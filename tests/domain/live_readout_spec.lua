@@ -41,17 +41,18 @@ end
 
 do
   local state = {}
-  live.read(state, "Ship.Info", { piloting = "Krayt Fang", hull = 900, maxHull = 1000, shield = 0, maxShield = 400,
+  live.read(state, "Ship.Info", { piloting = true, hull = 900, maxHull = 1000, shield = 0, maxShield = 400,
     energy = 1, maxEnergy = 3, speed = 50, maxSpeed = 100, posX = 10.4, posY = -2, posZ = 3 })
   local pilot = live.panel(state, "pilot")
-  assert(#pilot == 5 and pilot[1].kind == "text" and pilot[1].text == "Krayt Fang" and pilot[1].source == "GMCP Ship.Info")
+  assert(#pilot == 5 and pilot[1].kind == "text" and pilot[1].text == "PILOTANDO" and pilot[1].label == "POSTO" and pilot[1].source == "GMCP Ship.Info")
   local nav = byId(live.panel(state, "nav"))
   assert(nav.position.text == "10 -2 3" and nav.speed.pct == 50)
   assert(byId(pilot).shield.pct == 0 and byId(pilot).energy.pct == 33)
   live.read(state, "Ship.Info", {})
   assert(#live.panel(state, "pilot") == 0, "empty Ship.Info: left the ship")
   live.read(state, "Ship.Info", { posX = 1, posY = 2 })
-  assert(#live.panel(state, "nav") == 0, "no position without all three axes")
+  local navItems = live.panel(state, "nav")
+  assert(#navItems == 1 and navItems[1].text == "A BORDO", "no position without all three axes")
   live.read(state, "Ship.Info", "junk")
   assert(state.ship == nil)
   print("PASS: ship readouts from Ship.Info; leaving the ship clears them")

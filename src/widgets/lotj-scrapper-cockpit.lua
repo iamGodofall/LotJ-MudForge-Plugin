@@ -49,6 +49,9 @@ local HTML = [=[
   .target[data-status="sent"] .badge { color:var(--amber); border-color:var(--amber); }
   .target[data-status="lost"] { border-style:dashed; opacity:.75; }
   #target-warning { color:var(--amber); font-size:12px; margin:6px 0 0; }
+  .tool.ready { border-color:var(--amber); color:var(--amber); animation:pulse 1.2s ease-in-out infinite; }
+  .badge.chaff { color:var(--amber); border-color:var(--amber); animation:pulse 1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .tool.ready, .badge.chaff { animation:none; } }
   @keyframes pulse { 50% { box-shadow:0 0 0 3px rgba(241,206,140,.35) inset; } }
   @media (prefers-reduced-motion: reduce) { .target[data-status="sent"] { animation:none; } }
   .sky { position:relative; width:100%; aspect-ratio:1.55; min-height:255px; isolation:isolate; border:1px solid var(--edge); border-radius:8px;
@@ -93,6 +96,8 @@ local HTML = [=[
     <div class="actions">
       <button id="radar" class="tool primary" type="button">Radar</button>
       <button id="proximity" class="tool" type="button">Proximity</button>
+      <button id="hyper" class="tool" type="button" disabled title="Ready after the game reports hyperspace calculations completed">Hyper</button>
+      <span id="chaff" class="badge chaff" role="status" hidden>CHAFF</span>
     </div>
     <div class="actions">
       <button id="zoom-out" class="tool" type="button" aria-label="Increase radar range">−</button>
@@ -164,7 +169,7 @@ local HTML = [=[
       }
     });
   }
-  for (const event of ["radar", "proximity", "open-map", "open-comms", "fit-panel"]) {
+  for (const event of ["radar", "proximity", "hyper", "open-map", "open-comms", "fit-panel"]) {
     $(event).addEventListener("click", () => mudforge.send(event, {}));
   }
   $("target-aim").addEventListener("click", () => {
@@ -347,6 +352,12 @@ local HTML = [=[
       if (message.systems) systems = list(message.systems);
       galaxyLocation = message.location;
       drawGalaxy();
+    } else if (message.event === "flight") {
+      $("hyper").disabled = !message.hyperReady;
+      if (message.hyperReady) $("hyper").classList.add("ready"); else $("hyper").classList.remove("ready");
+      $("chaff").hidden = !message.chaff;
+    } else if (message.event === "tab") {
+      if (tabs.includes(message.name)) switchTab(message.name, false);
     } else if (message.event === "room") {
       $("room").textContent = message.name ? message.name + (message.zone ? " · " + message.zone : "")
         : "Waiting for room information";
@@ -412,7 +423,18 @@ local function create(ports)
     })
   end
 
-  local function bind(cockpit, target)
+  -- NAV-05/07: HYPER key and chaff badge; NAV-06: switch the visible tab.
+  local function publishFlight(state)
+    if not ready then return end
+    sendWidgetMessage(id, { event = "flight", hyperReady = state.hyperReady, chaff = state.chaff })
+  end
+
+  local function publishTab(name)
+    if not ready then return end
+    sendWidgetMessage(id, { event = "tab", name = name })
+  end
+
+  local function bind(cockpit, target, flight)
     registerWidgetEvent(id, "luamsg", function(message)
       if not message then return end
       if message.event == "ready" then
@@ -420,6 +442,9 @@ local function create(ports)
         publishGalaxy(true)
         cockpit.refresh()
         if target then target.refresh() end
+        if flight then flight.refresh() end
+      elseif flight and message.event == "hyper" then
+        if not flight.hyper() then sendWidgetMessage(id, { event = "disconnected" }) end
       elseif message.event == "radar" or message.event == "proximity" then
         if not cockpit.requestScan(message.event) then
           sendWidgetMessage(id, { event = "disconnected" })
@@ -459,7 +484,7 @@ local function create(ports)
 
   return {
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
-    publishTarget = publishTarget,
+    publishTarget = publishTarget, publishFlight = publishFlight, publishTab = publishTab,
   }
 end
 

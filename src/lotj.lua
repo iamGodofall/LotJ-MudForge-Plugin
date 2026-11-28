@@ -20,6 +20,13 @@ local removeTimer = host.removeTimer or removeTimer
 local createWidget = host.createWidget or createWidget
 local onGMCPUpdate = host.onGMCPUpdate or onGMCPUpdate
 local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
+local sendGMCP = host.sendGMCP or sendGMCP
+local loadTable = host.loadTable or loadTable
+local saveTable = host.saveTable or saveTable
+local registerCommand = host.registerCommand or registerCommand
+local addMacro = host.addMacro or addMacro
+local enableMacro = host.enableMacro or enableMacro
+local disableMacro = host.disableMacro or disableMacro
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -31,6 +38,19 @@ local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
 local liveReadout -- UI-04: GMCP gauges on the station console
+local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
+local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
+local shipState -- NAV-10: aboard/piloting/space from the last Ship.Info (nil = unknown)
+local stationConsole
+
+-- NAV-10: redraw the console's flight keys only when the ship state changes.
+local function setShipState(state)
+  local old = shipState
+  shipState = state
+  local a, b = old or {}, state or {}
+  local changed = (old == nil) ~= (state == nil) or a.aboard ~= b.aboard or a.piloting ~= b.piloting or a.space ~= b.space
+  if changed and stationConsole then stationConsole.regate() end
+end
 
 local function sendGameCommand(command)
   local session = getSession()
@@ -75,6 +95,28 @@ function init()
   local consoleWidget = loadModule("src/widgets/lotj-station-console.lua")
   local liveRules = loadModule("src/domain/live-readout.lua")
   local liveApplication = loadModule("src/application/live-readout.lua")
+  local settingsRules = loadModule("src/domain/settings.lua")
+  local settingsApplication = loadModule("src/application/settings.lua")
+  local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
+  local flightEvents = loadModule("src/domain/flight-events.lua")
+  local flightApplication = loadModule("src/application/flight-status.lua")
+  local flightGates = loadModule("src/domain/flight-gates.lua")
+  local keyBindings = loadModule("src/domain/keybinds.lua")
+  local keyApplication = loadModule("src/application/keybinds.lua")
+
+  -- FND-06: saved per world (loadTable/saveTable default scope).
+  settings = settingsApplication.new({
+    rules = settingsRules,
+    load = function() return loadTable and loadTable("lotj-settings") end,
+    save = function(values) return saveTable and saveTable("lotj-settings", values) end,
+  })
+  registerCommand("lotj-set", function(args)
+    for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
+  end, "Show or change LOTJ settings (lotj-set <setting> on|off)")
+  -- FND-04: ask for Ship and Galaxy once per connection.
+  gmcpSupport = gmcpSupportApplication.new({
+    sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
+  })
 
   -- Compute positions based on window size (60/40 split)
   local win = getWindowSize()
@@ -138,8 +180,9 @@ function init()
     kit = uiKit, font = uiFont,
     position = { x = statusBarX + 340, y = statusBarY },
   })
+  local aurebesh = settings.get("aurebesh")
   local datapad = datapadWidget.create({
-    kit = uiKit, font = uiFont, dock = dock,
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX, y = datapadY },
     newApp = function(publish)
       return datapadApplication.new({ rules = datapadRules, send = sendGameCommand, publish = publish })
@@ -148,20 +191,26 @@ function init()
   WIDGET_DATAPAD = datapad and datapad.id
   -- Station consoles (UI-03): every catalog command on a key, the palette and the Holocron.
   local console = consoleWidget.create({
-    kit = uiKit, font = uiFont, dock = dock,
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX + 20, y = datapadY + 20 },
     openDatapad = datapad and function()
       dock.remove(datapad.id)
       datapad.show()
     end,
     newApp = function(publish)
-      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish })
+      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish,
+        gates = function(id, keys) return flightGates.gates(id, keys, shipState) end })
     end,
     newLive = function(publish)
       return liveApplication.new({ rules = liveRules, publish = publish })
     end,
   })
   liveReadout = console and console.live
+  stationConsole = console
+  settings.onChange("aurebesh", function(on)
+    if datapad then datapad.script(on) end
+    if console then console.script(on) end
+  end)
 
   -- Set initial active widget for canvas drawing
   setActiveWidget(WIDGET_SPACE_RADAR)
@@ -194,9 +243,34 @@ function init()
       scan = sendGameCommand,
       schedule = scheduleNavigationReadout,
     })
-    navigation.bind(scrapperCockpit, targetCockpit)
+    flightStatus = flightApplication.new({
+      events = flightEvents,
+      setting = settings.get,
+      scan = function() scrapperCockpit.requestScan("radar") end,
+      send = sendGameCommand,
+      schedule = function(milliseconds, callback)
+        local timer = addTimer(milliseconds, callback)
+        if not timer or timer == "" then return nil end
+        return function() removeTimer(timer) end
+      end,
+      publish = navigation.publishFlight,
+      tab = navigation.publishTab,
+    })
+    navigation.bind(scrapperCockpit, targetCockpit, flightStatus)
   end
   groundMap.init(navigation and navigation.publishRoom)
+
+  -- ROOM-05 numpad movement and scan, COMMS-03 Alt+1..0 (addMacro, never addAlias).
+  if addMacro then
+    keyApplication.new({
+      bindings = keyBindings, addMacro = addMacro, enableMacro = enableMacro, disableMacro = disableMacro,
+      setting = settings.get, onChange = settings.onChange,
+      selectTab = function(index)
+        commsWidget.selectTab(index)
+        focusPrompt()
+      end,
+    }).install()
+  end
 
   -- Register theme on connect (also handled in onConnect for reconnects)
   registerLOTJTheme()
@@ -215,6 +289,7 @@ function init()
   end)
   onGMCPUpdate("Ship.Info", function(data)
     observeLive("Ship.Info", data)
+    setShipState(flightGates.ship(data))
     if type(data) ~= "table" then data = nil end
     statusBar.onGMCPUpdateShipInfo(data)
     local session = getSession()
@@ -241,6 +316,10 @@ function init()
     observeLive("Char.Enemy", data)
   end)
   onGMCPUpdate("Char.Info", function(data) observeLive("Char.Info", data) end)
+
+  -- Loaded mid-session: onConnect will not fire for this connection.
+  local session = getSession()
+  if session and session.connected then gmcpSupport.connected(session.id) end
   onGMCPUpdate("Char.Chat", onGMCPUpdateCharChat)
 end
 
@@ -300,6 +379,7 @@ function onConnect(sessionId)
   loadSavedState()
   local session = getSession()
   if session and session.id == sessionId and session.connected then
+    if gmcpSupport then gmcpSupport.connected(sessionId) end
     if scrapperCockpit then scrapperCockpit.resetSession() end
     if targetCockpit then targetCockpit.reset() end
     if commsHub then commsHub.resetHistory() end
@@ -313,13 +393,19 @@ function onDisconnect(sessionId)
     scrapperCockpit.resetSession()
     if targetCockpit then targetCockpit.reset() end
   end
-  if liveReadout and (not session or (session.id == sessionId and not session.connected)) then liveReadout.reset() end
+  if not session or (session.id == sessionId and not session.connected) then
+    if liveReadout then liveReadout.reset() end
+    if flightStatus then flightStatus.reset() end
+    setShipState(nil)
+    if gmcpSupport then gmcpSupport.disconnected() end
+  end
 end
 
 function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
   if not session or not session.connected or session.id ~= sessionId then return end
   if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
+  if flightStatus then flightStatus.readLine(cleanLine) end
   if commsHub and chatLine then
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end

@@ -104,6 +104,28 @@ for the initial load and display checks.
 4. Disable the test plugin when finished. Check that its widgets are no longer
    active, and restore your previous theme if the preview changed it.
 
+## Settings (`lotj-set`)
+
+`/lotj-set` lists every switch with its state. `/lotj-set <setting> on` or
+`off` changes one, and `/lotj-set <setting>` toggles it. Settings are saved per
+world (per character) with MudForge's `saveTable`, so each character keeps its
+own. Unknown or old values fall back to the defaults.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `auto_radar` | on | Sends one `radar` after launch and hyperjump (NAV-04) |
+| `auto_tabs` | on | Switches Navigation to System on launch and Map on leaving the ship (NAV-06) |
+| `gag_blanklines` | off | Hides empty lines from the game (UTIL-09) |
+| `numpad_movement` | off | Moves with the number pad (ROOM-05) |
+| `numpad_scanning` | off | Ctrl+number pad scans that direction (ROOM-05) |
+| `chat_tab_keys` | off | Alt+1..0 opens a Comms Hub tab (COMMS-03) |
+| `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
+
+On each connection the plugin also asks the server for the `Ship` and
+`Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
+community Mudlet UI does), so `Ship.Info`, `Ship.System` and
+`Galaxy.Systems` arrive without a manual step (FND-04).
+
 ## Current limits
 
 - **Status bar:** The layout includes HP, movement, a conditional Force gauge,
@@ -142,6 +164,25 @@ for the initial load and display checks.
   unconfirmed" instead of a confirmed lock. Geometry uses the last radar
   readout, and a ship missing from a new readout is shown as lost. Whether we
   are in an enemy's sights (NAV-09) is still under research.
+- **Flight events (NAV-04..07):** The plugin reads the same game lines as the
+  community Mudlet UI triggers. Launch, inaugural launch and `Hyperjump
+  complete.` each request one Radar readout (`auto_radar`). Launch shows
+  **System** and `You exit the ship.` shows **Map** (`auto_tabs`).
+  `[Status]: Hyperspace calculations have been completed.` lights the
+  **Hyper** key, which sends `hyper`; a completed jump, a new launch or leaving
+  the ship turns it off. A chaff burst shows a pulsing **CHAFF** badge until
+  the game reports the chaff cleared, or for 20 seconds at most, as upstream
+  does. These lines still need a live flight check (DEV scenario
+  `flight_events`).
+- **Keys (ROOM-05, COMMS-03):** With `numpad_movement` on, number pad 1-9
+  move (5 is free), minus goes down and plus goes up. With `numpad_scanning`
+  on, Ctrl plus the same keys sends `scan <direction>`, and Ctrl+5 sends `l`.
+  With `chat_tab_keys` on, Alt+1..Alt+0 open the Comms Hub on tab 1..10 (All,
+  Local, CommNet, Clan, Broadcast, OOC, Tell, Imm, Stats, AutoPilot). The
+  bindings are the upstream Mudlet keys, made with `addMacro` and typed as
+  commands, so your aliases still apply; a key you bound yourself in Settings
+  wins. Unread badges pulse on each new line, and the hub writes nothing to the
+  terminal.
 - **Ship HUD and Holocron Datapad:** Hidden placeholders.
 
 ## Offline development checks

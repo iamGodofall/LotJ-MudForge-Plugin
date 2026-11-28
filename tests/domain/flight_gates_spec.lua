@@ -1,0 +1,28 @@
+-- Flight gates (src/domain/flight-gates.lua, NAV-10).
+local gates = dofile("src/domain/flight-gates.lua")
+local R = gates.REASONS
+
+local keys = { { label = "LAUNCH" }, { label = "LAND" }, { label = "AUTOPILOT" }, { label = "EJECT" } }
+local function reasons(station, state, list)
+  local out = {}
+  for _, gate in ipairs(gates.gates(station, list or keys, state)) do out[gate.index] = gate.reason end
+  return out
+end
+
+assert(next(reasons("pilot", nil)) == nil, "unknown state blocks nothing")
+local away = reasons("pilot", gates.ship({}))
+assert(away[1] == R.aboard and away[2] == R.aboard and away[3] == R.aboard and away[4] == nil)
+local passenger = reasons("pilot", gates.ship({ hull = 1 }))
+assert(passenger[1] == R.piloting and passenger[3] == R.piloting)
+local landed = reasons("pilot", gates.ship({ piloting = true, hull = 1 }))
+assert(landed[1] == nil and landed[2] == R.space and landed[3] == nil)
+local flying = reasons("pilot", gates.ship({ piloting = true, posX = 0, posY = 0, posZ = 0 }))
+assert(flying[1] == R.landed and flying[2] == nil)
+local nav = { { label = "RADAR" }, { label = "CALCULATE" }, { label = "INFO" } }
+local seated = reasons("nav", gates.ship({ hull = 1 }), nav)
+assert(seated[1] == nil and seated[2] == R.piloting and seated[3] == nil, "radar needs only a ship")
+assert(reasons("nav", gates.ship(nil), nav)[1] == R.aboard)
+assert(next(reasons("combat", gates.ship({}))) == nil and #gates.gates("pilot", nil, nil) == 0)
+assert(gates.uses("pilot") and gates.uses("nav") and not gates.uses("trade"))
+assert(gates.ship({ piloting = "yes" }).piloting == false, "only a real true means the pilot seat")
+print("PASS: flight keys follow aboard, pilot seat and space from Ship.Info")

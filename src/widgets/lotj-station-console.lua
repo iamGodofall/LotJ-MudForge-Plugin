@@ -167,6 +167,22 @@ local SCRIPT = [==[<script>
       values: inputs.map(function (input) { return input.value; }) });
   }
 
+  // NAV-10: keys the ship state rules out stay visible, dark, with the reason.
+  function applyGates(list) {
+    var grid = $("grid").children;
+    station.keys.forEach(function (k, i) {
+      k.blocked = null;
+      if (!k.inactive) { grid[i].classList.remove("off"); grid[i].title = k.variants[0].syntax; }
+    });
+    list.forEach(function (gate) {
+      var k = station.keys[gate.index - 1], b = grid[gate.index - 1];
+      if (!k) return;
+      k.blocked = gate.reason;
+      b.classList.add("off");
+      b.title = gate.reason + " · " + k.variants[0].syntax;
+    });
+  }
+
   function renderStation(message) {
     station = message;
     $("title").textContent = message.title;
@@ -181,11 +197,13 @@ local SCRIPT = [==[<script>
       b.appendChild(el("span", "lbl", k.label + (k.input ? " ▸" : "")));
       b.appendChild(el("span", "hint", k.hint || ""));
       b.addEventListener("click", function () {
-        if (k.input) openForm(i + 1);
+        if (k.blocked) say(k.label + " · " + k.blocked, true);
+        else if (k.input) openForm(i + 1);
         else LotjUi.send("press", { id: message.id, index: i + 1 });
       });
       grid.appendChild(b);
     });
+    applyGates(message.gates || []);
     showForm(false);
     $("results").hidden = true;
     renderTabs(message.id);
@@ -250,11 +268,13 @@ local SCRIPT = [==[<script>
     else if (message.event === "station") renderStation(message);
     else if (message.event === "results") renderResults(message.list);
     else if (message.event === "live") renderLive(message.items);
+    else if (message.event === "gates") { if (station && station.id === message.station) applyGates(message.list); }
     else if (message.event === "confirm") say("PRESSIONE DE NOVO PARA ENVIAR · " + message.command, true);
     else if (message.event === "sent") { showForm(false); say("ENVIADO · " + message.command); }
     else if (message.event === "offline") say("SEM CONEXÃO · nada enviado", true);
     else if (message.event === "invalid") {
       if (message.reason === "inactive") { say(message.label + " · comando inativo no jogo", true); return; }
+      if (message.reason === "blocked") { say(message.label + " · " + message.text, true); return; }
       var input = inputs[message.field - 1];
       if (input) { input.classList.add("invalid"); input.focus(); }
       say("CONFIRA " + (key && key.variants[variant - 1].args[message.field - 1] || { name: "?" }).name
@@ -283,6 +303,7 @@ local function create(ports)
     position = ports.position or { x = 40, y = 80 }, size = { width = 640, height = 500 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
+    aurebesh = ports.aurebesh,
     onMessage = function(event, data)
       if event == "ready" then
         app.list()
@@ -314,7 +335,7 @@ local function create(ports)
     window.show()
   end
   registerCommand("lotj-console", show, "Open the LOTJ station console (optional station, e.g. lotj-console pilot)")
-  return { id = window.id, show = show, live = live }
+  return { id = window.id, show = show, live = live, script = window.script, regate = app.regate }
 end
 
 return { create = create }

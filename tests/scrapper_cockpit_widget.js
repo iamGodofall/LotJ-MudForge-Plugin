@@ -9,8 +9,9 @@ assert.ok(script, "navigation HTML must contain its bridge script");
 function element() {
   const events = new Map();
   const attributes = new Map();
-  return {
-    textContent: "", style: {}, dataset: {}, children: [],
+  return withOwner({
+    textContent: "", style: {}, dataset: {}, children: [], classes: new Set(),
+    classList: { add(name) { this.owner.classes.add(name); }, remove(name) { this.owner.classes.delete(name); } },
     setAttribute(name, value) { attributes.set(name, value); },
     getAttribute(name) { return attributes.get(name); },
     addEventListener(event, listener) { events.set(event, listener); },
@@ -20,8 +21,9 @@ function element() {
     appendChild(child) { this.children.push(child); },
     replaceChildren(fragment) { this.children = fragment.children; },
     querySelector() { return this.children.find(child => child.getAttribute("aria-pressed") === "true"); },
-  };
+  });
 }
+function withOwner(node) { node.classList.owner = node; return node; }
 const elements = new Map([...source.matchAll(/\bid="([^"]+)"/g)].map(match => [match[1], element()]));
 const markers = [];
 const paths = [];
@@ -169,3 +171,24 @@ assert.equal(elements.get("target-status").textContent, "locked-by-server", "an 
 onMessage({ event: "position", scanState: "awaiting-origin" });
 assert.match(elements.get("notice").textContent, /establish position/);
 console.log("PASS: room, galaxy and target fallbacks render readable text");
+
+// NAV-05/07: HYPER key and chaff badge; NAV-06: Lua switches the tab.
+posted.length = 0;
+onMessage({ event: "flight", hyperReady: true, chaff: true });
+assert.equal(elements.get("hyper").disabled, false);
+assert.ok(elements.get("hyper").classes.has("ready"));
+assert.equal(elements.get("chaff").hidden, false);
+elements.get("hyper").click();
+assert.deepEqual(posted, ["hyper"]);
+onMessage({ event: "flight", hyperReady: false, chaff: false });
+assert.equal(elements.get("hyper").disabled, true);
+assert.ok(!elements.get("hyper").classes.has("ready"));
+assert.equal(elements.get("chaff").hidden, true);
+onMessage({ event: "tab", name: "map" });
+assert.equal(elements.get("map").hidden, false);
+assert.equal(elements.get("system").hidden, true);
+onMessage({ event: "tab", name: "cargo" });
+assert.equal(elements.get("map").hidden, false, "unknown tab names are ignored");
+onMessage({ event: "tab", name: "system" });
+assert.equal(elements.get("system").hidden, false);
+console.log("PASS: HYPER, chaff badge and tab switching from Lua");
