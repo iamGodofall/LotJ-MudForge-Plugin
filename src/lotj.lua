@@ -37,6 +37,17 @@ local commsHub, chatLine
 local liveReadout -- UI-04: GMCP gauges on the station console
 local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
 local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
+local shipState -- NAV-10: aboard/piloting/space from the last Ship.Info (nil = unknown)
+local stationConsole
+
+-- NAV-10: redraw the console's flight keys only when the ship state changes.
+local function setShipState(state)
+  local old = shipState
+  shipState = state
+  local a, b = old or {}, state or {}
+  local changed = (old == nil) ~= (state == nil) or a.aboard ~= b.aboard or a.piloting ~= b.piloting or a.space ~= b.space
+  if changed and stationConsole then stationConsole.regate() end
+end
 
 local function sendGameCommand(command)
   local session = getSession()
@@ -86,6 +97,7 @@ function init()
   local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
   local flightEvents = loadModule("src/domain/flight-events.lua")
   local flightApplication = loadModule("src/application/flight-status.lua")
+  local flightGates = loadModule("src/domain/flight-gates.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -181,13 +193,15 @@ function init()
       datapad.show()
     end,
     newApp = function(publish)
-      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish })
+      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish,
+        gates = function(id, keys) return flightGates.gates(id, keys, shipState) end })
     end,
     newLive = function(publish)
       return liveApplication.new({ rules = liveRules, publish = publish })
     end,
   })
   liveReadout = console and console.live
+  stationConsole = console
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
@@ -258,6 +272,7 @@ function init()
   end)
   onGMCPUpdate("Ship.Info", function(data)
     observeLive("Ship.Info", data)
+    setShipState(flightGates.ship(data))
     if type(data) ~= "table" then data = nil end
     statusBar.onGMCPUpdateShipInfo(data)
     local session = getSession()
@@ -364,6 +379,7 @@ function onDisconnect(sessionId)
   if not session or (session.id == sessionId and not session.connected) then
     if liveReadout then liveReadout.reset() end
     if flightStatus then flightStatus.reset() end
+    setShipState(nil)
     if gmcpSupport then gmcpSupport.disconnected() end
   end
 end

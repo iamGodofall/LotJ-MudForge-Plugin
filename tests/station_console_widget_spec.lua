@@ -69,9 +69,9 @@ do -- live readouts (UI-04): GMCP gauges for the open station; disconnect clears
   host.loadPlugin()
   host.post("lotj-station-console", "ready", {})
   assert(host.last("lotj-station-console", "live").station == "pilot" and #host.last("lotj-station-console", "live").items == 0)
-  host.gmcp("Ship.Info", { piloting = "Krayt Fang", hull = 50, maxHull = 100 })
+  host.gmcp("Ship.Info", { hull = 50, maxHull = 100 })
   local pilot = host.last("lotj-station-console", "live").items
-  assert(pilot[1].text == "Krayt Fang" and pilot[2].id == "hull" and pilot[2].pct == 50)
+  assert(pilot[1].text == "A BORDO" and pilot[2].id == "hull" and pilot[2].pct == 50)
   host.gmcp("Char.Vitals", { hp = 30, maxHp = 60, move = 1, maxMove = 2, mana = 0, maxMana = 0 })
   host.gmcp("Char.Enemy", { name = "&Rwampa", percent = 80 })
   host.gmcp("Char.Info", { name = "Mara" })
@@ -99,4 +99,35 @@ do -- offline and failed widgets
   noDatapad.post("lotj-station-console", "device", {})
   assert(#noDatapad.calls > 0 and noDatapad.widgets["lotj-datapad"] == nil, "no datapad: the device key does nothing")
   print("PASS: offline console sends nothing; failed widgets register nothing")
+end
+
+do -- NAV-10: Ship.Info gates the flight keys of the open station
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post("lotj-station-console", "ready", {})
+  local station = host.last("lotj-station-console", "station")
+  assert(#station.gates == 0, "no Ship.Info yet: nothing is blocked")
+  local launch
+  for index, key in ipairs(station.keys) do
+    if key.label == "LAUNCH" then launch = index end
+  end
+  host.gmcp("Ship.Info", { hull = 10, maxHull = 10 })
+  local gates = host.last("lotj-station-console", "gates")
+  assert(gates.station == "pilot" and #gates.list > 0)
+  local count = #host.messages["lotj-station-console"]
+  host.gmcp("Ship.Info", { hull = 9, maxHull = 10 })
+  local after = 0
+  for index = count + 1, #host.messages["lotj-station-console"] do
+    if host.messages["lotj-station-console"][index].event == "gates" then after = after + 1 end
+  end
+  assert(after == 0, "the same state does not redraw the keys")
+  host.post("lotj-station-console", "press", { id = "pilot", index = launch, variant = 1, values = {} })
+  assert(#host.sends == 0 and host.last("lotj-station-console").reason == "blocked")
+  host.gmcp("Ship.Info", { piloting = true, hull = 10 })
+  host.post("lotj-station-console", "press", { id = "pilot", index = launch, variant = 1, values = {} })
+  assert(host.sends[1] == "launch hover", "landed in the pilot seat: LAUNCH sends")
+  host.session.connected = false
+  host.env.onDisconnect(host.session.id)
+  assert(#host.last("lotj-station-console", "gates").list == 0, "disconnect: state unknown again")
+  print("PASS: Ship.Info gates LAUNCH, LAND and the other flight keys")
 end

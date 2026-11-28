@@ -19,7 +19,7 @@ local READOUTS = {
   move = { id = "move", kind = "gauge", label = "MOVIMENTO", part = "vitals", value = "move", max = "maxMove", tone = "amber" },
   force = { id = "force", kind = "gauge", label = "FORÇA", part = "vitals", value = "mana", max = "maxMana", tone = "blue" },
   enemy = { id = "enemy", kind = "gauge", label = "INIMIGO", part = "enemy", value = "percent", tone = "red", caption = "name" },
-  ship = { id = "ship", kind = "text", label = "NAVE", part = "ship", value = "piloting" },
+  ship = { id = "ship", kind = "seat", label = "POSTO", part = "ship" },
   speed = { id = "speed", kind = "gauge", label = "VELOCIDADE", part = "ship", value = "speed", max = "maxSpeed", tone = "blue" },
   hull = { id = "hull", kind = "gauge", label = "CASCO", part = "ship", value = "hull", max = "maxHull", tone = "green" },
   shield = { id = "shield", kind = "gauge", label = "ESCUDO", part = "ship", value = "shield", max = "maxShield", tone = "blue" },
@@ -91,6 +91,9 @@ end
 
 local function shape(spec, data)
   if spec.kind == "gauge" then return gauge(spec, data) end
+  if spec.kind == "seat" then
+    return { kind = "text", id = spec.id, label = spec.label, text = data.piloting == true and "PILOTANDO" or "A BORDO" }
+  end
   if spec.kind == "position" then
     local x, y, z = number(data.posX), number(data.posY), number(data.posZ)
     if not (x and y and z) then return nil end

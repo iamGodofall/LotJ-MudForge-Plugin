@@ -12,8 +12,8 @@ return { name = "live readouts: GMCP gauges on the station console", run = funct
   t.gmcp("Char.Enemy", { name = "", percent = 0 })
   t.eq(#t.last("lotj-station-console", "live").items, 3, "fight over: the enemy gauge goes away")
   t.post("lotj-station-console", "open", { id = "pilot" })
-  t.gmcp("Ship.Info", { piloting = "DEV Shuttle", hull = 300, maxHull = 300, shield = 0, maxShield = 100 })
-  t.eq(t.last("lotj-station-console", "live").items[1].text, "DEV Shuttle", "ship readouts on the helm")
+  t.gmcp("Ship.Info", { piloting = true, hull = 300, maxHull = 300, shield = 0, maxShield = 100 })
+  t.eq(t.last("lotj-station-console", "live").items[1].text, "PILOTANDO", "ship readouts on the helm")
   t.gmcp("Ship.Info", {})
   t.eq(#t.last("lotj-station-console", "live").items, 0, "leaving the ship clears the helm readouts")
 end }

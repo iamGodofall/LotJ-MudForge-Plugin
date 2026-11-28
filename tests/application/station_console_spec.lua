@@ -79,3 +79,25 @@ do
   assert(offline.press("pilot", 1) == false and offSent[1] == "autopilot" and offPublished[1].event == "offline")
   print("PASS: palette, Holocron help and offline sends")
 end
+
+do -- NAV-10: gated keys publish their reason and send nothing
+  local sent, published = {}, {}
+  local blockedKey
+  local app = Console.new({
+    catalog = catalog, rules = rules,
+    send = function(command) sent[#sent + 1] = command; return true end,
+    publish = function(message) published[#published + 1] = message end,
+    gates = function(id) return id == "pilot" and blockedKey and { { index = blockedKey, reason = "SÓ PILOTANDO" } } or {} end,
+  })
+  app.open("pilot")
+  assert(#published[1].gates == 0)
+  blockedKey = 1
+  app.regate()
+  assert(published[2].event == "gates" and published[2].station == "pilot" and published[2].list[1].index == 1)
+  assert(app.press("pilot", 1) == false and #sent == 0)
+  assert(published[3].event == "invalid" and published[3].reason == "blocked" and published[3].text == "SÓ PILOTANDO")
+  assert(app.press("pilot", 2, 2, { "Kuat" }) == true, "other keys still send")
+  app.open("pilot")
+  assert(published[#published].gates[1].reason == "SÓ PILOTANDO")
+  print("PASS: gated keys say why and send nothing")
+end

@@ -135,20 +135,37 @@ The station console draws a strip of gauges above the keys of the open station. 
 
 | Station | Readouts | Source |
 |---|---|---|
-| PILOTO (`pilot`) | NAVE, VELOCIDADE, CASCO, ESCUDO, ENERGIA | `Ship.Info` piloting, speed/maxSpeed, hull/maxHull, shield/maxShield, energy/maxEnergy |
-| NAVEGAÇÃO (`nav`) | NAVE, POSIÇÃO, VELOCIDADE | `Ship.Info` piloting, posX/posY/posZ, speed |
+| PILOTO (`pilot`) | POSTO, VELOCIDADE, CASCO, ESCUDO, ENERGIA | `Ship.Info` piloting, speed/maxSpeed, hull/maxHull, shield/maxShield, energy/maxEnergy |
+| NAVEGAÇÃO (`nav`) | POSTO, POSIÇÃO, VELOCIDADE | `Ship.Info` piloting, posX/posY/posZ, speed |
 | ARMAS (`weapons`), ENGENHARIA (`engineering`) | CASCO, ESCUDO, ENERGIA (+ VELOCIDADE on engineering) | `Ship.Info` |
-| FROTA (`fleet`) | NAVE, CASCO, ESCUDO | `Ship.Info` |
-| ACESSO, RÁDIO, ESTALEIRO (`access`, `comms`, `shipyard`) | NAVE | `Ship.Info` piloting |
+| FROTA (`fleet`) | POSTO, CASCO, ESCUDO | `Ship.Info` |
+| ACESSO, RÁDIO, ESTALEIRO (`access`, `comms`, `shipyard`) | POSTO | `Ship.Info` piloting |
 | COMBATE (`combat`) | VIDA (with the wimpy mark), MOVIMENTO, FORÇA, INIMIGO · name | `Char.Vitals` hp/maxHp, wimpy, move/maxMove, mana/maxMana; `Char.Enemy` name, percent |
 | FICHA (`sheet`) | PERSONAGEM, VIDA, MOVIMENTO, FORÇA | `Char.Info` name; `Char.Vitals` |
 | FORÇA (`force`) | FORÇA, VIDA | `Char.Vitals` |
 | MEDICINA (`medical`) | VIDA, MOVIMENTO | `Char.Vitals` |
 
 - A packet that leaves fields out keeps their last value, like the status bar. Numbers sent as strings are read; anything else hides that gauge.
+- POSTO reads `Ship.Info.piloting`, which is true in the pilot seat (upstream lights its pilot icon on it): PILOTANDO, otherwise A BORDO. GMCP sends no ship name.
 - FORÇA appears only when `maxMana > 0` (Force-sensitive characters), as in the upstream info panel.
 - The enemy name loses its `&x` colour codes; a `Char.Enemy` without a name (fight over) removes the gauge. An empty `Ship.Info` (left the ship) removes the ship readouts.
 - Disconnecting clears every readout: nothing the game said before is shown as current.
 - Each GMCP package keeps one listener in `src/lotj.lua`, which feeds its old widget (status bar, cockpit) first and then the live readouts.
 
 Gaps (no confirmed source, so nothing is drawn): injuries (`injurys`), credits (`money`/`bank`), droid rows (`droidstat`), datapad slots and every other station. Their game output is plain text whose format has not been captured from a live session; each needs a recorded sample and a parser with fixtures before a panel shows it. DEV scenario: `lotjdev live_readout`. Not yet checked inside MudForge.
+
+## NAV-10 · flight keys follow the ship state
+
+The flight keys of the PILOTO and NAVEGAÇÃO consoles (`src/domain/flight-gates.lua`) stay on the console but go dark, with the reason on hover and in the readout, when the last `Ship.Info` packet rules them out. Each packet is read whole, as the upstream Mudlet UI reads `gmcp.Ship.Info`:
+
+| Key | Needs | Reason shown |
+|---|---|---|
+| LAUNCH | pilot seat, no `posX` (landed) | SÓ PILOTANDO EM SOLO |
+| LAND, COURSE, SPEED, FACE, MATCHVECTOR, CALCULATE | pilot seat, `posX` present (in space) | SÓ PILOTANDO NO ESPAÇO |
+| AUTOPILOT | pilot seat (`piloting = true`) | SÓ NO ASSENTO DO PILOTO |
+| RADAR, PROXIMITY | any non-empty `Ship.Info` (aboard) | SÓ A BORDO DE UMA NAVE |
+
+- Before the first `Ship.Info` and after a disconnect the state is unknown and nothing is blocked, so a missing packet never hides a command.
+- The keys are redrawn only when aboard, pilot seat or space changes, not on every space tick.
+- HYPER is the navigation cockpit's key (NAV-05): it lights only after the game reports the hyperspace calculation.
+- All commands are the help's own syntax lines (LAUNCH, LAND, COURSE, CALCULATE/HYPERSPACE). Not yet checked in a live flight.
