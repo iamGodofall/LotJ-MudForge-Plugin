@@ -104,6 +104,28 @@ for the initial load and display checks.
 4. Disable the test plugin when finished. Check that its widgets are no longer
    active, and restore your previous theme if the preview changed it.
 
+## Settings (`lotj-set`)
+
+`/lotj-set` lists every switch with its state. `/lotj-set <setting> on` or
+`off` changes one, and `/lotj-set <setting>` toggles it. Settings are saved per
+world (per character) with MudForge's `saveTable`, so each character keeps its
+own. Unknown or old values fall back to the defaults.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `auto_radar` | on | Sends one `radar` after launch and hyperjump (NAV-04) |
+| `auto_tabs` | on | Switches Navigation to System on launch and Map on leaving the ship (NAV-06) |
+| `gag_blanklines` | off | Hides empty lines from the game (UTIL-09) |
+| `numpad_movement` | off | Moves with the number pad (ROOM-05) |
+| `numpad_scanning` | off | Ctrl+number pad scans that direction (ROOM-05) |
+| `chat_tab_keys` | off | Alt+1..0 opens a Comms Hub tab (COMMS-03) |
+| `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
+
+On each connection the plugin also asks the server for the `Ship` and
+`Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
+community Mudlet UI does), so `Ship.Info`, `Ship.System` and
+`Galaxy.Systems` arrive without a manual step (FND-04).
+
 ## Current limits
 
 - **Status bar:** The layout includes HP, movement, a conditional Force gauge,

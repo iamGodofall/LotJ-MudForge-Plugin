@@ -39,6 +39,9 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/widgets/lotj-station-console.lua": "src/widgets/lotj-station-console.lua",
             "LOTJ Companion/src/domain/live-readout.lua": "src/domain/live-readout.lua",
             "LOTJ Companion/src/application/live-readout.lua": "src/application/live-readout.lua",
+            "LOTJ Companion/src/domain/settings.lua": "src/domain/settings.lua",
+            "LOTJ Companion/src/application/settings.lua": "src/application/settings.lua",
+            "LOTJ Companion/src/application/gmcp-support.lua": "src/application/gmcp-support.lua",
         }
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "preview.zip"
