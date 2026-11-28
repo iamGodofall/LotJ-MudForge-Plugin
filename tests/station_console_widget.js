@@ -161,6 +161,27 @@ assert.equal($("live").hidden, true);
 assert.equal($("live").children.length, 0);
 console.log("PASS: live readouts draw GMCP gauges and hide without data");
 
+// NAV-10: gated keys stay dark with the reason and do not press.
+env.receive({ ...station, gates: [{ index: 1, reason: "SÓ PILOTANDO" }, { index: 9, reason: "x" }] });
+let keys = $("grid").children;
+assert.ok(keys[0].classList.contains("off"));
+assert.equal(keys[0].title, "SÓ PILOTANDO · autopilot");
+take();
+keys[0].click();
+assert.deepEqual(take(), []);
+assert.equal($("readout").textContent, "AUTOPILOT · SÓ PILOTANDO");
+env.receive({ event: "gates", station: "other", list: [] });
+assert.ok(keys[0].classList.contains("off"), "gates for another station are ignored");
+env.receive({ event: "gates", station: "pilot", list: [] });
+assert.ok(!keys[0].classList.contains("off"));
+assert.ok(keys[2].classList.contains("off"), "inactive keys stay dark");
+assert.equal(keys[0].title, "autopilot");
+keys[0].click();
+assert.deepEqual(take(), [["press", { id: "pilot", index: 1 }]]);
+env.receive({ event: "invalid", reason: "blocked", label: "LAND", text: "SÓ PILOTANDO NO ESPAÇO" });
+assert.equal($("readout").textContent, "LAND · SÓ PILOTANDO NO ESPAÇO");
+console.log("PASS: gated keys show why and never press");
+
 // The datapad station and kit messages.
 env.receive({ event: "station", id: "datapad", title: "DATAPAD", passive: [], keys: [] });
 assert.equal($("device").hidden, false);
