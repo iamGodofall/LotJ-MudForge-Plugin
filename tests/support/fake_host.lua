@@ -65,9 +65,15 @@ local function new(options)
   define("onGMCPUpdate", function(package, callback) host.gmcpHandlers[package] = callback end)
   define("registerCommand", function(name, callback) host.commands[name] = callback end)
   define("addTrigger", function(pattern, callback, regex)
-    host.triggers[#host.triggers + 1] = { pattern = pattern, callback = callback, regex = regex }
+    local trigger = { pattern = pattern, callback = callback, regex = regex, enabled = true }
+    if type(regex) == "table" then
+      trigger.options, trigger.regex, trigger.enabled = regex, regex.type == "regex", regex.enabled ~= false
+    end
+    host.triggers[#host.triggers + 1] = trigger
     return #host.triggers
   end)
+  define("enableTrigger", function(id) host.triggers[id].enabled = true end)
+  define("disableTrigger", function(id) host.triggers[id].enabled = false end)
   -- Offline stand-in for the client's trigger engine: plain triggers match as
   -- substrings; regex triggers only support the `(.*?)` and `\.` the plugin
   -- uses today. Runs synchronously; the client runs the batch afterwards.

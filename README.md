@@ -183,6 +183,16 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   commands, so your aliases still apply; a key you bound yourself in Settings
   wins. Unread badges pulse on each new line, and the hub writes nothing to the
   terminal.
+- **Terminal tools (UTIL-07, UTIL-09):** `gradient "text" [n] [rgb|hsv|lab]
+  <colours>` sends the text with the game's 24-bit colour codes (`&#rrggbb`
+  per character, a new colour every `n` characters), blending two or more
+  colours given as `#rrggbb` or a three-digit code from 000 to 255.
+  `cgradient` sends the same text to `colorcheck` so you can preview it first.
+  The colour math is ported from the community Mudlet gradient script, and the
+  three-digit codes use the standard xterm palette. `gag_blanklines` hides empty
+  lines with a regex trigger (`omitFromOutput`). Copy with colours is not
+  available: the MudForge guide has no API for reading a mouse selection or
+  writing to the clipboard.
 - **Ship HUD and Holocron Datapad:** Hidden placeholders.
 
 ## Offline development checks

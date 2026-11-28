@@ -1,8 +1,18 @@
--- QA-08 acceptance placeholder for ONB-02. Generated from the roadmap card;
--- when work on the card starts, replace the pending() call with real
--- assertions that fail first (TDD). This file is never regenerated.
-local pending = dofile("tests/support/pending.lua")
-pending("ONB-02", "Paleta de comandos com busca", {
-  "Busca por nome/categoria",
-  "preencher ou executar.",
-})
+-- ONB-02 acceptance (delivered by UI-03): the command palette searches the
+-- catalog by name and by category (station), fills a key's form, or sends a
+-- direct key.
+local fake_host = dofile("tests/support/fake_host.lua")
+
+local host = fake_host.new()
+host.loadPlugin()
+host.post("lotj-station-console", "search", { query = "radar" })
+local hits = host.last("lotj-station-console", "results").list
+assert(hits[1].kind == "key" and hits[1].label == "RADAR", "busca por nome")
+host.post("lotj-station-console", "search", { query = "course" })
+local course = host.last("lotj-station-console", "results").list[1]
+assert(course.station == "pilot" and course.title == "PILOTO", "categoria: o posto do comando")
+host.post("lotj-station-console", "press", { id = "nav", index = hits[1].index })
+assert(host.sends[1] == "radar", "executar")
+host.post("lotj-station-console", "press", { id = "pilot", index = course.index, variant = 1, values = { "1", "2", "3" } })
+assert(host.sends[2] == "course 1 2 3", "preencher")
+print("PASS: ONB-02 palette by name and station, fill or run")
