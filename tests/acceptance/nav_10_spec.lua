@@ -14,9 +14,10 @@ for _, item in ipairs({ { "pilot", "LAUNCH" }, { "pilot", "LAND" }, { "pilot", "
   assert(index(item[1], item[2]), "só comandos com fonte: " .. item[2])
 end
 host.post("lotj-station-console", "ready", {})
-host.gmcp("Ship.Info", { piloting = true, posX = 1, posY = 2, posZ = 3 })
+host.gmcp("Ship.Info", { hull = 1 })
 host.post("lotj-station-console", "press", { id = "pilot", index = index("pilot", "LAUNCH"), variant = 1, values = {} })
-assert(#host.sends == 0, "pré-condição: no espaço não há launch")
+assert(#host.sends == 0, "pré-condição: launch só no assento do piloto")
+host.gmcp("Ship.Info", { piloting = true, posX = 1, posY = 2, posZ = 3 })
 host.post("lotj-station-console", "press", { id = "pilot", index = index("pilot", "LAND"), variant = 1, values = {} })
 assert(#host.sends == 1, "no espaço, LAND envia")
 host.post("lotj-scrapper-cockpit", "ready", {})

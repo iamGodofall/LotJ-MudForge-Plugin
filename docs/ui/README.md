@@ -156,13 +156,12 @@ Gaps (no confirmed source, so nothing is drawn): injuries (`injurys`), credits (
 
 ## NAV-10 · flight keys follow the ship state
 
-The flight keys of the PILOTO and NAVEGAÇÃO consoles (`src/domain/flight-gates.lua`) stay on the console but go dark, with the reason on hover and in the readout, when the last `Ship.Info` packet rules them out. Each packet is read whole, as the upstream Mudlet UI reads `gmcp.Ship.Info`:
+The flight keys of the PILOTO and NAVEGAÇÃO consoles (`src/domain/flight-gates.lua`) stay on the console but go dark, with the reason on hover and in the readout, when `Ship.Info` rules them out. A packet that leaves `piloting` or `posX` out keeps the last value; an empty packet, a new connection or a disconnect clears the state. Stale values can only leave a key usable, never block one, so no key needs "not in space":
 
 | Key | Needs | Reason shown |
 |---|---|---|
-| LAUNCH | pilot seat, no `posX` (landed) | SÓ PILOTANDO EM SOLO |
+| LAUNCH, AUTOPILOT | pilot seat (`piloting = true`) | SÓ NO ASSENTO DO PILOTO |
 | LAND, COURSE, SPEED, FACE, MATCHVECTOR, CALCULATE | pilot seat, `posX` present (in space) | SÓ PILOTANDO NO ESPAÇO |
-| AUTOPILOT | pilot seat (`piloting = true`) | SÓ NO ASSENTO DO PILOTO |
 | RADAR, PROXIMITY | any non-empty `Ship.Info` (aboard) | SÓ A BORDO DE UMA NAVE |
 
 - Before the first `Ship.Info` and after a disconnect the state is unknown and nothing is blocked, so a missing packet never hides a command.
