@@ -186,6 +186,7 @@ local function create(ports)
     position = ports.position or { x = 20, y = 60 }, size = { width = 600, height = 470 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
+    aurebesh = ports.aurebesh,
     onMessage = function(event, data)
       if event == "ready" then
         window.post({ event = "slot", slot = app.slot() })

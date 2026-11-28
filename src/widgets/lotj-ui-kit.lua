@@ -156,13 +156,13 @@ local function page(options)
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
     .. cssVars(themeVars(options.theme)) .. CSS .. (options.css or "")
-    .. "</style></head><body class=\"script\">" .. options.body .. SCRIPT .. (options.script or "")
+    .. "</style></head><body" .. (options.aurebesh == false and "" or " class=\"script\"") .. ">" .. options.body .. SCRIPT .. (options.script or "")
     .. "</body></html>"
 end
 
 -- A frameless console window. config: name, title, position, size, zIndex,
 -- visible, label (dock icon text), font, theme, css, body, script,
--- dock ({ add(id, label) }), onMessage(event, data).
+-- aurebesh (false: Basic labels, FND-06), dock ({ add(id, label) }), onMessage(event, data).
 local function window(config)
   local position = { x = config.position.x, y = config.position.y }
   local id = createWidget({
@@ -205,6 +205,7 @@ local function window(config)
     show = function() showWidget(id, true) end,
     theme = function(name) sendWidgetMessage(id, { event = "theme", vars = themeVars(name) }) end,
     position = function() return position.x, position.y end,
+    script = function(on) sendWidgetMessage(id, { event = "script", on = on ~= false }) end,
   }
 end
 

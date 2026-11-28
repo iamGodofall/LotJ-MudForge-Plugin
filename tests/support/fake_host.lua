@@ -98,6 +98,18 @@ local function new(options)
     if timer then timer.cancelled = true end
   end)
   define("send", function(command) host.sends[#host.sends + 1] = command end)
+  host.gmcpSent, host.tables = {}, options.tables or {}
+  define("sendGMCP", function(package, payload)
+    host.gmcpSent[#host.gmcpSent + 1] = { package, payload }
+    return host.session.connected
+  end)
+  define("loadTable", function(name) return host.tables[name] end)
+  define("saveTable", function(name, data)
+    local copy = {}
+    for key, value in pairs(data) do copy[key] = value end
+    host.tables[name] = copy
+    return true
+  end)
   define("getCurrentRoom", function() return host.room end)
   define("getPlayerRoom", function() return host.room and host.room.id end)
   define("setPlayerRoom", function() end)

@@ -20,6 +20,10 @@ local removeTimer = host.removeTimer or removeTimer
 local createWidget = host.createWidget or createWidget
 local onGMCPUpdate = host.onGMCPUpdate or onGMCPUpdate
 local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
+local sendGMCP = host.sendGMCP or sendGMCP
+local loadTable = host.loadTable or loadTable
+local saveTable = host.saveTable or saveTable
+local registerCommand = host.registerCommand or registerCommand
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -31,6 +35,7 @@ local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
 local liveReadout -- UI-04: GMCP gauges on the station console
+local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
 
 local function sendGameCommand(command)
   local session = getSession()
@@ -75,6 +80,23 @@ function init()
   local consoleWidget = loadModule("src/widgets/lotj-station-console.lua")
   local liveRules = loadModule("src/domain/live-readout.lua")
   local liveApplication = loadModule("src/application/live-readout.lua")
+  local settingsRules = loadModule("src/domain/settings.lua")
+  local settingsApplication = loadModule("src/application/settings.lua")
+  local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
+
+  -- FND-06: saved per world (loadTable/saveTable default scope).
+  settings = settingsApplication.new({
+    rules = settingsRules,
+    load = function() return loadTable and loadTable("lotj-settings") end,
+    save = function(values) return saveTable and saveTable("lotj-settings", values) end,
+  })
+  registerCommand("lotj-set", function(args)
+    for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
+  end, "Show or change LOTJ settings (lotj-set <setting> on|off)")
+  -- FND-04: ask for Ship and Galaxy once per connection.
+  gmcpSupport = gmcpSupportApplication.new({
+    sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
+  })
 
   -- Compute positions based on window size (60/40 split)
   local win = getWindowSize()
@@ -138,8 +160,9 @@ function init()
     kit = uiKit, font = uiFont,
     position = { x = statusBarX + 340, y = statusBarY },
   })
+  local aurebesh = settings.get("aurebesh")
   local datapad = datapadWidget.create({
-    kit = uiKit, font = uiFont, dock = dock,
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX, y = datapadY },
     newApp = function(publish)
       return datapadApplication.new({ rules = datapadRules, send = sendGameCommand, publish = publish })
@@ -148,7 +171,7 @@ function init()
   WIDGET_DATAPAD = datapad and datapad.id
   -- Station consoles (UI-03): every catalog command on a key, the palette and the Holocron.
   local console = consoleWidget.create({
-    kit = uiKit, font = uiFont, dock = dock,
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX + 20, y = datapadY + 20 },
     openDatapad = datapad and function()
       dock.remove(datapad.id)
@@ -162,6 +185,10 @@ function init()
     end,
   })
   liveReadout = console and console.live
+  settings.onChange("aurebesh", function(on)
+    if datapad then datapad.script(on) end
+    if console then console.script(on) end
+  end)
 
   -- Set initial active widget for canvas drawing
   setActiveWidget(WIDGET_SPACE_RADAR)
@@ -241,6 +268,10 @@ function init()
     observeLive("Char.Enemy", data)
   end)
   onGMCPUpdate("Char.Info", function(data) observeLive("Char.Info", data) end)
+
+  -- Loaded mid-session: onConnect will not fire for this connection.
+  local session = getSession()
+  if session and session.connected then gmcpSupport.connected(session.id) end
   onGMCPUpdate("Char.Chat", onGMCPUpdateCharChat)
 end
 
@@ -300,6 +331,7 @@ function onConnect(sessionId)
   loadSavedState()
   local session = getSession()
   if session and session.id == sessionId and session.connected then
+    if gmcpSupport then gmcpSupport.connected(sessionId) end
     if scrapperCockpit then scrapperCockpit.resetSession() end
     if targetCockpit then targetCockpit.reset() end
     if commsHub then commsHub.resetHistory() end
@@ -313,7 +345,10 @@ function onDisconnect(sessionId)
     scrapperCockpit.resetSession()
     if targetCockpit then targetCockpit.reset() end
   end
-  if liveReadout and (not session or (session.id == sessionId and not session.connected)) then liveReadout.reset() end
+  if not session or (session.id == sessionId and not session.connected) then
+    if liveReadout then liveReadout.reset() end
+    if gmcpSupport then gmcpSupport.disconnected() end
+  end
 end
 
 function onLine(sessionId, rawLine, cleanLine)

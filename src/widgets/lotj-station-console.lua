@@ -283,6 +283,7 @@ local function create(ports)
     position = ports.position or { x = 40, y = 80 }, size = { width = 640, height = 500 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
+    aurebesh = ports.aurebesh,
     onMessage = function(event, data)
       if event == "ready" then
         app.list()
@@ -314,7 +315,7 @@ local function create(ports)
     window.show()
   end
   registerCommand("lotj-console", show, "Open the LOTJ station console (optional station, e.g. lotj-console pilot)")
-  return { id = window.id, show = show, live = live }
+  return { id = window.id, show = show, live = live, script = window.script }
 end
 
 return { create = create }
