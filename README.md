@@ -174,6 +174,15 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   the game reports the chaff cleared, or for 20 seconds at most, as upstream
   does. These lines still need a live flight check (DEV scenario
   `flight_events`).
+- **Keys (ROOM-05, COMMS-03):** With `numpad_movement` on, number pad 1-9
+  move (5 is free), minus goes down and plus goes up. With `numpad_scanning`
+  on, Ctrl plus the same keys sends `scan <direction>`, and Ctrl+5 sends `l`.
+  With `chat_tab_keys` on, Alt+1..Alt+0 open the Comms Hub on tab 1..10 (All,
+  Local, CommNet, Clan, Broadcast, OOC, Tell, Imm, Stats, AutoPilot). The
+  bindings are the upstream Mudlet keys, made with `addMacro` and typed as
+  commands, so your aliases still apply; a key you bound yourself in Settings
+  wins. Unread badges pulse on each new line, and the hub writes nothing to the
+  terminal.
 - **Ship HUD and Holocron Datapad:** Hidden placeholders.
 
 ## Offline development checks

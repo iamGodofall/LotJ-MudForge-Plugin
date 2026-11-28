@@ -103,6 +103,26 @@ local function new(options)
     host.gmcpSent[#host.gmcpSent + 1] = { package, payload }
     return host.session.connected
   end)
+  host.macros = {}
+  define("addMacro", function(key, action, macroOptions)
+    host.macros[#host.macros + 1] = { key = key, action = action, options = macroOptions,
+      enabled = not macroOptions or macroOptions.enabled ~= false }
+    return #host.macros
+  end)
+  define("enableMacro", function(id) host.macros[id].enabled = true; return true end)
+  define("disableMacro", function(id) host.macros[id].enabled = false; return true end)
+  -- Presses a bound key the way the client does: text is typed, a function is called.
+  function host.press(key)
+    for index = #host.macros, 1, -1 do
+      local macro = host.macros[index]
+      if macro.key == key and macro.enabled then
+        if type(macro.action) == "function" then return macro.action(key) end
+        host.sends[#host.sends + 1] = macro.action
+        return true
+      end
+    end
+    return false
+  end
   define("loadTable", function(name) return host.tables[name] end)
   define("saveTable", function(name, data)
     local copy = {}

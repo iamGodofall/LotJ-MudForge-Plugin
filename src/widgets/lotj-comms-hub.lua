@@ -52,6 +52,11 @@ function initCommsHub(id)
   .tab.active { background: var(--lotj-active-tab); color: var(--lotj-text); border-color: var(--lotj-border); border-bottom-color: var(--lotj-active-tab); }
   .unread-badge { background: var(--lotj-warn); color: #000; font-size: 0.7em;
                   padding: 0 3px; border-radius: 8px; font-weight: bold; min-width: 14px; text-align: center; }
+  .unread-badge.pulse-a { animation: lotj-pulse-a .9s ease-out 2; }
+  .unread-badge.pulse-b { animation: lotj-pulse-b .9s ease-out 2; }
+  @keyframes lotj-pulse-a { 50% { box-shadow: 0 0 0 4px rgba(245,158,11,.45); } }
+  @keyframes lotj-pulse-b { 50% { box-shadow: 0 0 0 4px rgba(245,158,11,.45); } }
+  @media (prefers-reduced-motion: reduce) { .unread-badge.pulse-a, .unread-badge.pulse-b { animation: none; } }
   .tab-content { flex: 1; overflow-y: auto; display: none; }
   .tab-content.active { display: block; }
   .msg { padding: 1px 3px; border-bottom: 1px solid rgba(51,65,85,0.3); font-size: 0.85em; line-height: 1.4; }
@@ -102,11 +107,14 @@ function initCommsHub(id)
 <script>
   var channels = ["all", "local", "commnet", "clan", "broadcast", "ooc", "tell", "imm"];
   var activeChannel = "all";
-  var unread = {};
+  var unread = {}, pulses = {};
   var historyLimit = 250;
   document.getElementById("tabs").addEventListener("click", function(e) {
     var tab = e.target.closest(".tab");
-    if (!tab) return;
+    if (tab) selectTab(tab);
+  });
+  // COMMS-03: Alt+1..0 (Lua macros) pick a tab by its position.
+  function selectTab(tab) {
     var tabName = tab.getAttribute("data-tab");
     document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
     document.querySelectorAll(".tab-content").forEach(function(c) { c.classList.remove("active"); });
@@ -117,13 +125,17 @@ function initCommsHub(id)
     updateBadge(tabName, 0);
     // Return focus to MUD prompt after tab switch
     mudforge.send("tabClick", { tab: tabName });
-  });
+  }
   mudforge.onMessage(function(data) {
     if (data.event === "chatMessage" && data.msg) appendChat(data.msg);
     if (data.event === "chatReset") resetHistory();
     if (data.event === "combatStats" && data.stats) updateStats(data.stats);
     if (data.event === "autopilotRoute" && data.route) updateAutopilot(data.route);
     if (data.event === "unreadBadge" && data.channel) updateBadge(data.channel, data.count);
+    if (data.event === "selectTab") {
+      var tab = document.querySelectorAll(".tab")[data.index - 1];
+      if (tab) selectTab(tab);
+    }
   });
   function appendChat(msg) {
     var channel = channels.includes(msg.channel) ? msg.channel : "all";
@@ -175,6 +187,12 @@ function initCommsHub(id)
   function updateBadge(channel, count) {
     var badge = document.getElementById("lotj-" + channel + "-badge");
     if (badge) {
+      // COMMS-03: each new unread line restarts the pulse (two class names alternate).
+      if (count > (unread[channel] || 0)) {
+        badge.classList.remove(pulses[channel] || "pulse-b");
+        pulses[channel] = pulses[channel] === "pulse-a" ? "pulse-b" : "pulse-a";
+        badge.classList.add(pulses[channel]);
+      }
       unread[channel] = count;
       badge.textContent = count;
       badge.style.display = count > 0 ? "inline" : "none";
@@ -210,6 +228,14 @@ function handleAutopilotRoute(route)
   sendWidgetMessage(commsHub, { event = "autopilotRoute", route = route })
 end
 
+-- COMMS-03: show the hub and pick tab 1..10 (All, Local, ..., AutoPilot).
+function selectCommsTab(index)
+  if not commsHub or commsHub == "" then return false end
+  showWidget(commsHub, true)
+  sendWidgetMessage(commsHub, { event = "selectTab", index = index })
+  return true
+end
+
 function handleUnreadBadge(channel, count)
   if not commsHub then return end
   sendWidgetMessage(commsHub, { event = "unreadBadge", channel = channel, count = count })
@@ -222,4 +248,5 @@ return {
   handleCombatStats = handleCombatStats,
   handleAutopilotRoute = handleAutopilotRoute,
   handleUnreadBadge = handleUnreadBadge,
+  selectTab = selectCommsTab,
 }

@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 function element() {
-  return {
-    children: [], style: {}, classList: { add() {}, remove() {} },
+  const node = {
+    children: [], style: {}, classes: [],
+    classList: { add(name) { this.owner.classes.push(name); }, remove(name) { const o = this.owner; o.classes = o.classes.filter(c => c !== name); } },
     appendChild(child) {
       this.children.push(child);
       child.remove = () => this.children.splice(this.children.indexOf(child), 1);
@@ -14,6 +15,8 @@ function element() {
     get firstElementChild() { return this.children[0]; },
     set innerHTML(value) { throw new Error('Unexpected HTML rendering: ' + value); },
   };
+  node.classList.owner = node;
+  return node;
 }
 
 const channels = ['all', 'local', 'commnet', 'clan', 'broadcast', 'ooc', 'tell', 'imm'];
@@ -35,13 +38,15 @@ elements.get('tabs').addEventListener = (event, callback) => {
   });
 };
 const posts = [];
+const tabNames = ['all', 'local', 'commnet', 'clan', 'broadcast', 'ooc', 'tell', 'imm', 'stats', 'autopilot'];
+const tabs = tabNames.map(name => ({ classList: { add() {}, remove() {} }, getAttribute: () => name }));
 const source = fs.readFileSync('src/widgets/lotj-comms-hub.lua', 'utf8');
 const [ , script ] = source.match(/<script>([\s\S]+?)<\/script>/);
 widgetScript.run('src/widgets/lotj-comms-hub.lua', {
   document: {
     getElementById: (id) => elements.get(id),
     createElement: element,
-    querySelectorAll: () => [],
+    querySelectorAll: (selector) => selector === '.tab' ? tabs : [],
   },
   mudforge: {
     onMessage(callback) { receive = callback; },
@@ -108,3 +113,21 @@ receive({ event: 'autopilotRoute' });
 elements.delete('autopilot-content');
 receive({ event: 'autopilotRoute', route: { name: 'Nowhere' } });
 console.log('PASS: autopilot route renders escaped text or the empty state');
+
+// COMMS-03: Alt+N picks tab N; a new unread line restarts the badge pulse.
+receive({ event: 'chatReset' });
+select('all');
+chat('tell', 'one');
+assert.deepEqual(badge('tell').classes, ['pulse-a']);
+chat('tell', 'two');
+assert.deepEqual(badge('tell').classes, ['pulse-b'], 'the pulse restarts on each new line');
+chat('tell', 'three');
+assert.deepEqual(badge('tell').classes, ['pulse-a']);
+receive({ event: 'selectTab', index: 7 });
+assert.equal(posts.at(-1)[0], 'tabClick');
+assert.equal(posts.at(-1)[1].tab, 'tell');
+assert.equal(badge('tell').style.display, 'none', 'opening the tab clears its count');
+const before = posts.length;
+receive({ event: 'selectTab', index: 11 });
+assert.equal(posts.length, before, 'no tab 11');
+console.log('PASS: Alt+N selects a tab; unread badges pulse on new lines');
