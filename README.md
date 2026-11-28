@@ -164,6 +164,16 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   unconfirmed" instead of a confirmed lock. Geometry uses the last radar
   readout, and a ship missing from a new readout is shown as lost. Whether we
   are in an enemy's sights (NAV-09) is still under research.
+- **Flight events (NAV-04..07):** The plugin reads the same game lines as the
+  community Mudlet UI triggers. Launch, inaugural launch and `Hyperjump
+  complete.` each request one Radar readout (`auto_radar`). Launch shows
+  **System** and `You exit the ship.` shows **Map** (`auto_tabs`).
+  `[Status]: Hyperspace calculations have been completed.` lights the
+  **Hyper** key, which sends `hyper`; a completed jump, a new launch or leaving
+  the ship turns it off. A chaff burst shows a pulsing **CHAFF** badge until
+  the game reports the chaff cleared, or for 20 seconds at most, as upstream
+  does. These lines still need a live flight check (DEV scenario
+  `flight_events`).
 - **Ship HUD and Holocron Datapad:** Hidden placeholders.
 
 ## Offline development checks

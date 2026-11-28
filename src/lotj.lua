@@ -36,6 +36,7 @@ local targetCockpit = nil
 local commsHub, chatLine
 local liveReadout -- UI-04: GMCP gauges on the station console
 local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
+local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
 
 local function sendGameCommand(command)
   local session = getSession()
@@ -83,6 +84,8 @@ function init()
   local settingsRules = loadModule("src/domain/settings.lua")
   local settingsApplication = loadModule("src/application/settings.lua")
   local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
+  local flightEvents = loadModule("src/domain/flight-events.lua")
+  local flightApplication = loadModule("src/application/flight-status.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -221,7 +224,20 @@ function init()
       scan = sendGameCommand,
       schedule = scheduleNavigationReadout,
     })
-    navigation.bind(scrapperCockpit, targetCockpit)
+    flightStatus = flightApplication.new({
+      events = flightEvents,
+      setting = settings.get,
+      scan = function() scrapperCockpit.requestScan("radar") end,
+      send = sendGameCommand,
+      schedule = function(milliseconds, callback)
+        local timer = addTimer(milliseconds, callback)
+        if not timer or timer == "" then return nil end
+        return function() removeTimer(timer) end
+      end,
+      publish = navigation.publishFlight,
+      tab = navigation.publishTab,
+    })
+    navigation.bind(scrapperCockpit, targetCockpit, flightStatus)
   end
   groundMap.init(navigation and navigation.publishRoom)
 
@@ -347,6 +363,7 @@ function onDisconnect(sessionId)
   end
   if not session or (session.id == sessionId and not session.connected) then
     if liveReadout then liveReadout.reset() end
+    if flightStatus then flightStatus.reset() end
     if gmcpSupport then gmcpSupport.disconnected() end
   end
 end
@@ -355,6 +372,7 @@ function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
   if not session or not session.connected or session.id ~= sessionId then return end
   if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
+  if flightStatus then flightStatus.readLine(cleanLine) end
   if commsHub and chatLine then
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end

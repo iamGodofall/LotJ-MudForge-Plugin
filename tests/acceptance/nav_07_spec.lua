@@ -1,7 +1,12 @@
--- QA-08 acceptance placeholder for NAV-07. Generated from the roadmap card;
--- when work on the card starts, replace the pending() call with real
--- assertions that fail first (TDD). This file is never regenerated.
-local pending = dofile("tests/support/pending.lua")
-pending("NAV-07", "Indicar chaff ativo e dissipado", {
-  "Estado chaff no HUD da nave com efeito visual.",
-})
+-- NAV-07 acceptance: chaff state on the ship HUD (navigation cockpit) with a visual effect.
+local fake_host = dofile("tests/support/fake_host.lua")
+
+local host = fake_host.new()
+host.loadPlugin()
+host.post("lotj-scrapper-cockpit", "ready", {})
+host.line("A burst of chaff is released from the ship.")
+assert(host.last("lotj-scrapper-cockpit", "flight").chaff == true, "chaff ativo")
+host.line("The chaff has cleared, leaving the ship vulnerable again.")
+assert(host.last("lotj-scrapper-cockpit", "flight").chaff == false, "chaff dissipado")
+assert(host.widgets["lotj-scrapper-cockpit"].properties.content:find(".badge.chaff", 1, true), "efeito visual")
+print("PASS: NAV-07 chaff badge on and off")
