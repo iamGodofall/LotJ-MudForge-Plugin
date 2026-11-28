@@ -13,4 +13,5 @@ return {
   "dev/scenarios/datapad.lua",
   "dev/scenarios/station_console.lua",
   "dev/scenarios/live_readout.lua",
+  "dev/scenarios/flight_events.lua",
 }

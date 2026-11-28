@@ -1,0 +1,17 @@
+-- NAV-04..07: real trigger lines from the game drive auto radar, HYPER, chaff and tabs.
+return { name = "flight events: auto radar, HYPER, chaff and tabs", run = function(t)
+  t.post("lotj-scrapper-cockpit", "ready")
+  t.line("The ship leaves the platform far behind as it flies into space.")
+  t.eq(t.lastSend(), "radar", "launch requests one radar")
+  t.eq(t.last("lotj-scrapper-cockpit", "tab").name, "system", "launch shows System")
+  t.line("[Status]: Hyperspace calculations have been completed.")
+  t.eq(t.last("lotj-scrapper-cockpit", "flight").hyperReady, true, "HYPER arms")
+  t.post("lotj-scrapper-cockpit", "hyper")
+  t.eq(t.lastSend(), "hyper", "HYPER sends hyper")
+  t.line("A burst of chaff is released from the ship.")
+  t.eq(t.last("lotj-scrapper-cockpit", "flight").chaff, true, "chaff lights")
+  t.line("The chaff has cleared, leaving the ship vulnerable again.")
+  t.eq(t.last("lotj-scrapper-cockpit", "flight").chaff, false, "chaff clears")
+  t.line("You exit the ship.")
+  t.eq(t.last("lotj-scrapper-cockpit", "tab").name, "map", "leaving the ship shows Map")
+end }

@@ -102,11 +102,11 @@ local function post(event, data)
   widget_events.luamsg({ event = event, data = data })
 end
 
--- Target snapshots (NAV-08) interleave with navigation messages; they have
+-- Target snapshots (NAV-08) and flight states (NAV-05/07) interleave with navigation messages; they have
 -- their own assertions below.
 local function latest()
   for i = #messages, 1, -1 do
-    if messages[i].event ~= "target" then return messages[i] end
+    if messages[i].event ~= "target" and messages[i].event ~= "flight" then return messages[i] end
   end
 end
 
