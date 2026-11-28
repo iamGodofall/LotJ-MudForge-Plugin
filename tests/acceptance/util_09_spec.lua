@@ -1,7 +1,13 @@
--- QA-08 acceptance placeholder for UTIL-09. Generated from the roadmap card;
--- when work on the card starts, replace the pending() call with real
--- assertions that fail first (TDD). This file is never regenerated.
-local pending = dofile("tests/support/pending.lua")
-pending("UTIL-09", "Remover linhas vazias do terminal", {
-  "Gag opcional em settings.",
-})
+-- UTIL-09 acceptance: an optional gag for blank lines, switched in settings.
+local fake_host = dofile("tests/support/fake_host.lua")
+
+local host = fake_host.new()
+host.loadPlugin()
+local gag
+for _, trigger in ipairs(host.triggers) do
+  if trigger.pattern == [[^\s*$]] then gag = trigger end
+end
+assert(gag and gag.options.omitFromOutput == true and gag.enabled == false, "gag opcional, desligado por padrão")
+host.commands["lotj-set"]("gag_blanklines on")
+assert(gag.enabled == true, "em settings")
+print("PASS: UTIL-09 blank-line gag through lotj-set")

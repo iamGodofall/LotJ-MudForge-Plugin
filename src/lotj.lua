@@ -27,6 +27,9 @@ local registerCommand = host.registerCommand or registerCommand
 local addMacro = host.addMacro or addMacro
 local enableMacro = host.enableMacro or enableMacro
 local disableMacro = host.disableMacro or disableMacro
+local addTrigger = host.addTrigger or addTrigger
+local enableTrigger = host.enableTrigger or enableTrigger
+local disableTrigger = host.disableTrigger or disableTrigger
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -103,6 +106,8 @@ function init()
   local flightGates = loadModule("src/domain/flight-gates.lua")
   local keyBindings = loadModule("src/domain/keybinds.lua")
   local keyApplication = loadModule("src/application/keybinds.lua")
+  local gradientRules = loadModule("src/domain/gradient.lua")
+  local terminalApplication = loadModule("src/application/terminal-tools.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -259,6 +264,21 @@ function init()
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus)
   end
   groundMap.init(navigation and navigation.publishRoom)
+
+  -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
+  local terminalTools = terminalApplication.new({
+    gradient = gradientRules, send = sendGameCommand,
+    addTrigger = addTrigger, enableTrigger = enableTrigger, disableTrigger = disableTrigger,
+    setting = settings.get, onChange = settings.onChange,
+  })
+  if addTrigger and enableTrigger then terminalTools.install() end
+  local function printLines(lines)
+    for _, line in ipairs(lines) do print("LOTJ " .. line) end
+  end
+  registerCommand("gradient", function(args) printLines(terminalTools.gradient(args, false)) end,
+    'Send text with a colour gradient: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb')
+  registerCommand("cgradient", function(args) printLines(terminalTools.gradient(args, true)) end,
+    "Preview a colour gradient with the game's colorcheck")
 
   -- ROOM-05 numpad movement and scan, COMMS-03 Alt+1..0 (addMacro, never addAlias).
   if addMacro then
