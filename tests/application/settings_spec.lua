@@ -30,3 +30,12 @@ assert(settings.command("gag_blanklines talvez")[1]:find("valor inválido", 1, t
 assert(settings.command("nope on")[1]:find("ajuste desconhecido: nope", 1, true))
 assert(settings.command(nil)[2]:find("^auto_tabs=off"))
 print("PASS: lotj-set lists, sets and toggles")
+
+do -- storage refused: the change holds for this session and says so
+  local failing = Settings.new({ rules = rules, load = function() return nil end, save = function() return false end })
+  local ok, reason = failing.set("auto_radar", false)
+  assert(ok == true and reason == "unsaved" and failing.get("auto_radar") == false)
+  assert(failing.command("auto_tabs off")[1] == "auto_tabs=off · não salvo: vale só até fechar o MudForge")
+  assert(failing.command({ "auto_tabs", "on" })[1]:find("^auto_tabs=on"), "a word list is accepted too")
+  print("PASS: a refused save is reported, not hidden")
+end
