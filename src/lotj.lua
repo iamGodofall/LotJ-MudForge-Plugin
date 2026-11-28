@@ -309,7 +309,7 @@ function init()
   end)
   onGMCPUpdate("Ship.Info", function(data)
     observeLive("Ship.Info", data)
-    setShipState(flightGates.ship(data))
+    setShipState(flightGates.ship(data, shipState))
     if type(data) ~= "table" then data = nil end
     statusBar.onGMCPUpdateShipInfo(data)
     local session = getSession()
@@ -404,6 +404,7 @@ function onConnect(sessionId)
     if targetCockpit then targetCockpit.reset() end
     if commsHub then commsHub.resetHistory() end
     if liveReadout then liveReadout.reset() end
+    setShipState(nil)
   end
 end
 

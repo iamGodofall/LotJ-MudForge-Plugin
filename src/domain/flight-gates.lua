@@ -1,13 +1,16 @@
 -- Flight gates (NAV-10): which flight keys of the station consoles make sense
--- in the ship state GMCP reports. Pure. The state comes from each Ship.Info
--- packet, read whole as upstream lotj-mudlet-ui reads gmcp.Ship.Info:
+-- in the ship state GMCP reports. Pure. The state comes from Ship.Info, the
+-- fields upstream lotj-mudlet-ui reads:
 --   aboard   = the packet has fields (an empty Ship.Info means not on a ship)
 --   piloting = Ship.Info.piloting is true (upstream lights the pilot icon on it)
---   space    = Ship.Info.posX is present (upstream shows coordinates only then)
+--   space    = Ship.Info.posX has been seen (upstream shows coordinates only then)
+-- A packet that leaves a field out keeps the last value. A stale value can only
+-- leave a key usable (the game then answers), never block one: no key needs
+-- "not in space", and an empty packet or a disconnect clears everything.
 -- With no packet yet nothing is blocked: an unknown state never hides a key.
 
 local NEEDS = {
-  pilot = { LAUNCH = "landed", LAND = "space", COURSE = "space", SPEED = "space", FACE = "space",
+  pilot = { LAUNCH = "piloting", LAND = "space", COURSE = "space", SPEED = "space", FACE = "space",
     MATCHVECTOR = "space", AUTOPILOT = "piloting" },
   nav = { CALCULATE = "space", RADAR = "aboard", PROXIMITY = "aboard" },
 }
@@ -16,13 +19,15 @@ local REASONS = {
   aboard = "SÓ A BORDO DE UMA NAVE",
   piloting = "SÓ NO ASSENTO DO PILOTO",
   space = "SÓ PILOTANDO NO ESPAÇO",
-  landed = "SÓ PILOTANDO EM SOLO",
 }
 
--- ship(packet): the state one Ship.Info packet describes.
-local function ship(packet)
+-- ship(packet, previous): the state after one Ship.Info packet.
+local function ship(packet, previous)
   if type(packet) ~= "table" or next(packet) == nil then return { aboard = false } end
-  return { aboard = true, piloting = packet.piloting == true, space = packet.posX ~= nil }
+  local last = previous and previous.aboard and previous or {}
+  local piloting = last.piloting == true
+  if packet.piloting ~= nil then piloting = packet.piloting == true end
+  return { aboard = true, piloting = piloting, space = packet.posX ~= nil or last.space == true }
 end
 
 local function reason(need, state)
@@ -31,7 +36,6 @@ local function reason(need, state)
   if need == "aboard" then return nil end
   if not state.piloting then return REASONS.piloting end
   if need == "space" and not state.space then return REASONS.space end
-  if need == "landed" and state.space then return REASONS.landed end
   return nil
 end
 

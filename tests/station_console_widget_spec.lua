@@ -131,3 +131,14 @@ do -- NAV-10: Ship.Info gates the flight keys of the open station
   assert(#host.last("lotj-station-console", "gates").list == 0, "disconnect: state unknown again")
   print("PASS: Ship.Info gates LAUNCH, LAND and the other flight keys")
 end
+
+do -- a new connection forgets the old session's ship state
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post("lotj-station-console", "ready", {})
+  host.gmcp("Ship.Info", { hull = 1 })
+  assert(#host.last("lotj-station-console", "gates").list > 0)
+  host.env.onConnect(host.session.id)
+  assert(#host.last("lotj-station-console", "gates").list == 0, "unknown again on connect")
+  print("PASS: onConnect clears the ship state")
+end
