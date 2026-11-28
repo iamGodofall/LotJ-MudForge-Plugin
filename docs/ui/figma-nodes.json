@@ -822,7 +822,7 @@
   },
   {
    "id": "17:1108",
-   "name": "FIG-02 · Mobile 390",
+   "name": "FIG-02 · Mobile 390 (substituída por FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
@@ -900,7 +900,7 @@
   },
   {
    "id": "18:1613",
-   "name": "FIG-03 · Mobile 390",
+   "name": "FIG-03 · Mobile 390 (substituída por FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
@@ -1605,7 +1605,7 @@
   },
   {
    "id": "27:2842",
-   "name": "FIG-04..06 · Mobile 390",
+   "name": "FIG-04..06 · Mobile 390 (substituída por FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
@@ -1624,6 +1624,198 @@
   {
    "id": "27:3045",
    "name": "Mobile · Clã",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "31:3346",
+   "name": "FIG-07 · iPhone SE 375×667 (teclas e teclado aberto)",
+   "kind": "section",
+   "topics": []
+  },
+  {
+   "id": "32:3547",
+   "name": "SE · Radar (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:4168",
+   "name": "SE · Alvo (folha)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:3702",
+   "name": "SE · Fluxo CALCULATE (digitando)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:3770",
+   "name": "SE · Sala (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:4345",
+   "name": "SE · RP (digitando)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:3945",
+   "name": "SE · Mapa",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6296",
+   "name": "SE · Combate (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:4236",
+   "name": "SE · Combate (digitando)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6385",
+   "name": "SE · Oficina (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6473",
+   "name": "SE · Clã (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:4644",
+   "name": "SE · Piloto (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:4811",
+   "name": "SE · Armas (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:4734",
+   "name": "SE · Comms (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:4900",
+   "name": "SE · Acesso (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:4986",
+   "name": "SE · Engenharia (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5079",
+   "name": "SE · Frota (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5150",
+   "name": "SE · Estaleiro (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5237",
+   "name": "SE · Ficha (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5324",
+   "name": "SE · Força (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5414",
+   "name": "SE · Equipamento (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5505",
+   "name": "SE · Medicina (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5596",
+   "name": "SE · Comércio (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5689",
+   "name": "SE · Slicer (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5781",
+   "name": "SE · Droides (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5864",
+   "name": "SE · Datapad (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:5940",
+   "name": "SE · Planetas (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6025",
+   "name": "SE · Eventos (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6117",
+   "name": "SE · Ajuda e conta (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "33:6208",
+   "name": "SE · Sistema (teclas)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:4451",
+   "name": "SE · Postos (aba MORE)",
+   "kind": "screen",
+   "topics": []
+  },
+  {
+   "id": "32:4572",
+   "name": "SE · Lista completa (MORE ▾)",
    "kind": "screen",
    "topics": []
   }
