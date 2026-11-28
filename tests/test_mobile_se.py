@@ -1,6 +1,7 @@
 """FIG-07: phone screens fit an iPhone SE (375x667) with the keyboard open or closed."""
 
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
@@ -29,8 +30,13 @@ class MobileSeTests(unittest.TestCase):
         subprocess.run([sys.executable, "-W", "ignore", "mobile_se.py"], cwd=GEN, check=True, capture_output=True)
         cls.svgs = screens()
 
-    def test_all_ten_screens_are_generated(self):
-        self.assertEqual(len(self.svgs), 10, sorted(self.svgs))
+    def test_every_station_has_a_phone_screen(self):
+        self.assertEqual(len(self.svgs), 31, sorted(self.svgs))
+        drawn = set(re.findall(r'\("se_[a-z_]+", "[^"]+", "([a-z]+)"', GEN.joinpath("mobile_se.py").read_text(encoding="utf-8")))
+        drawn |= {"nav", "room", "rp"}  # radar, room and RP screens are drawn by hand
+        stations = {e["station"] for e in json.loads((ROOT / "docs/ui/command-ui.json").read_text(encoding="utf-8"))["entries"]
+                    if e["kind"] != "reference" and e.get("station")}
+        self.assertEqual(stations - drawn, set())
 
     def test_no_text_below_11pt(self):
         for name, svg in self.svgs.items():
@@ -63,7 +69,7 @@ class MobileSeTests(unittest.TestCase):
             if name in TYPING or name == "se_alvo":
                 continue
             self.assertIn('y="618" width="65.4" height="44"', svg, name)  # 5 station tabs
-            if name != "se_mapa":
+            if name not in ("se_mapa", "se_postos", "se_mais"):  # sheets over the screen
                 self.assertIn("commands ▴", svg, name)
 
 

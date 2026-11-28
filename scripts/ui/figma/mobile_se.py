@@ -142,7 +142,8 @@ class Phone(Svg):
 def station_keys(station, prefer, n=8):
     es = [e for e in catalog()["entries"] if e.get("station") == station and e["kind"] != "reference"
           and e["pattern"] != "readout" and e.get("status") != "inactive"]
-    es = [e for e in es if e["topic"].split(" ")[0] in prefer] + [e for e in es if e["topic"].split(" ")[0] not in prefer]
+    rank = {w: i for i, w in enumerate(prefer)}
+    es = sorted(es, key=lambda e: rank.get(e["topic"].split(" ")[0], len(rank)))  # stable: catalog order after prefer
     out, seen = [], set()
     for e in es:
         lab, hint = label_and_hint(e)
@@ -307,16 +308,24 @@ s.note("pinch zoom · two fingers rotate · tap a room = walk there",
 s.save("se_mapa")
 
 # ---- FIG-04..06 · stations ------------------------------------------------------------------
-def station_phone(name, title, station, tabs, active, prefer, vitals=True):
-    s = Phone(title, "● LOTJ")
+def station_phone(name, title, station, tabs, active, prefer, vitals=True, right="● LOTJ"):
+    s = Phone(title, right)
     y = s.vitals() if vitals else 56
-    ky = CMD_Y - 8 - 3 * KEY_H - 2 * GAP
+    every = station_keys(station, prefer, n=99)
+    more = len(every) > 8
+    shown = every[:8] if more else every
+    rows = -(-(len(shown) + more) // 3)
+    ky = CMD_Y - 8 - rows * KEY_H - (rows - 1) * GAP  # short stations give the room back to the log
     s.log(y, ky - 8)
-    s.keys(station_keys(station, prefer))
+    s.keys(shown, y=ky, more=more)
     s.cmdline()
     s.tabs(tabs, active)
-    s.note("8 most used keys + MORE ▾ (full station list as a sheet)",
-           "long-press a key = its help syntax · Aurebesh labels are desktop only")
+    if more:
+        s.note(f"8 most used keys + MORE ▾ (all {len(every)} as a sheet)",
+               "long-press a key = its help syntax · Aurebesh labels are desktop only")
+    else:
+        s.note(f"all {len(every)} commands fit as keys (no MORE ▾); the log takes the rest",
+               "long-press a key = its help syntax · Aurebesh labels are desktop only")
     s.save(name)
 
 
@@ -325,8 +334,91 @@ station_phone("se_combate", "COMBAT", "combat", CHAR_TABS, "COMBAT",
               ("KILL", "FLEE", "KICK", "BASH", "DISARM", "RESCUE", "AIM", "SNIPE"))
 station_phone("se_oficina", "WORKSHOP", "workshop", ["TRADE", "SHOP", "SLICE", "DROID", "MORE"], "SHOP",
               ("GATHER", "DIG", "SURVEY", "MAKEBLASTER", "MAKEMEDPAC", "MAKEDATAPAD"))
-station_phone("se_cla", "CLAN", "clan", ["CLAN", "PLANET", "EVENT", "HELP", "MORE"], "CLAN",
+CLAN_TABS = ["CLAN", "PLANET", "EVENT", "HELP", "MORE"]
+WORK_TABS = ["TRADE", "SHOP", "SLICE", "DROID", "MORE"]
+station_phone("se_cla", "CLAN", "clan", CLAN_TABS, "CLAN",
               ("ROSTER", "CGWHO", "CLANMOTD", "CLANBOUNTY", "INDUCT", "PROMOTE", "CLANDB", "CLANCRIMES"))
+
+# ---- every other station gets the same KEYS screen (FIG-07 · full coverage) -----------------
+SHIP = "● Z-95 · KUAT"
+for name, title, station, tabs, active, prefer, right in (
+        ("se_piloto", "PILOT", "pilot", SPACE_TABS, "PILOT",
+         ("LAUNCH", "LAND", "AUTOPILOT", "COURSE", "SPEED", "FACE", "MATCHVECTOR", "AUTOTRACK"), SHIP),
+        ("se_armas", "WEAPONS", "weapons", SPACE_TABS, "ARMS",
+         ("FIRE", "TARGET", "RELOAD", "CHAFF", "TRACTORBEAM", "JAM", "CLOAK", "AUTORECHARGE"), SHIP),
+        ("se_comms", "COMMS", "comms", SPACE_TABS, "COMMS", ("HAIL", "RADIO", "INTERCOM", "SYSTEMTALK"), SHIP),
+        ("se_acesso", "ACCESS", "access", SPACE_TABS, "MORE",
+         ("BOARD", "LEAVESHIP", "OPENHATCH", "PILOT", "ADDPILOT", "ADDCREW", "PICK", "HIJACK"), SHIP),
+        ("se_engenharia", "ENGINEERING", "engineering", SPACE_TABS, "MORE",
+         ("REFUEL", "REPAIRSHIP", "DOCK", "UNDOCK", "LOADSHIP", "UNLOADSHIP", "OPENBAY", "TRANSFERFUEL"), SHIP),
+        ("se_frota", "FLEET", "fleet", SPACE_TABS, "MORE", ("SQUADRON", "BATTLEGROUP"), SHIP),
+        ("se_estaleiro", "SHIPYARD", "shipyard", SPACE_TABS, "MORE",
+         ("BUYSHIP", "BUILDSHIP", "RENAMESHIP", "TRADESHIP", "REMODEL", "DECORATESHIP", "CLANBUYSHIP", "PIRATESHIP"), SHIP),
+        ("se_ficha", "SHEET", "sheet", CHAR_TABS, "SHEET",
+         ("SCORE", "CHARSHEET", "AFFECTED", "PRACTICE", "LEVEL", "WIMPY", "SAVE", "AFK"), "● LOTJ"),
+        ("se_forca", "FORCE", "force", CHAR_TABS, "FORCE",
+         ("FEEL", "AWARENESS", "FARSIGHT", "CALM", "CLARITY", "FEAR", "CHOKE", "DRAIN"), "● LOTJ"),
+        ("se_equipamento", "GEAR", "gear", CHAR_TABS, "GEAR",
+         ("EQUIPMENT", "DRAW", "AMMO", "USE", "COMPARE", "REPAIRWEAPON", "REPAIRARMOR", "FILL"), "● LOTJ"),
+        ("se_medicina", "MEDICAL", "medical", CHAR_TABS, "MORE",
+         ("AID", "HEALWOUND", "DIAGNOSE", "INJECT", "FIRST", "REVIVE", "CLONE", "INJURYS"), "● LOTJ"),
+        ("se_comercio", "TRADE", "trade", WORK_TABS, "TRADE",
+         ("BUY", "BANK", "WITHDRAW", "SPLIT", "DONATE", "SHOW", "REPAIR", "UPKEEP"), "● LOTJ"),
+        ("se_slicer", "SLICER", "slicer", WORK_TABS, "SLICE",
+         ("HACK", "CRACKDATAPAD", "NETWORKHACK", "SETLOCK", "SECURE", "DETRAP", "SABOTAGE", "TAPDATA"), "● LOTJ"),
+        ("se_droides", "DROIDS", "droids", WORK_TABS, "DROID", (), "● LOTJ"),
+        ("se_datapad", "DATAPAD", "datapad", WORK_TABS, "MORE", ("DATAMEM", "MAIL", "NOTE", "DATASTAT"), "● LOTJ"),
+        ("se_planetas", "PLANETS", "planet", CLAN_TABS, "PLANET",
+         ("PLANETS", "SHOWPLANET", "PSTAT", "PSHIELDS", "LEADPLANET", "RESIDENT", "JAIL"), "● LOTJ"),
+        ("se_eventos", "EVENTS", "events", CLAN_TABS, "EVENT",
+         ("NEWS", "NOTE", "VOTE", "DICE", "PAGE", "REPORT", "BUG", "INFORM"), "● LOTJ"),
+        ("se_boasvindas", "HELP", "onboarding", CLAN_TABS, "HELP",
+         ("HELP", "CONFIG", "PASSWORD", "ACCOUNT", "TIME", "TIMEZONE", "ANSI", "NEWNAME"), "● LOTJ"),
+        ("se_sistema", "SYSTEM", "system", CLAN_TABS, "MORE",
+         ("SETHOME", "LOOKUP", "ROLL", "CLEAR", "AREAS", "GREET", "SHORT", "SWITCHMODE"), "● LOTJ")):
+    station_phone(name, title, station, tabs, active, prefer, right=right)
+
+# ---- MORE tab: every station on one sheet ---------------------------------------------------
+GROUPS = (("SPACE", ("NAV", "PILOT", "ARMS", "COMMS", "ACCESS", "ENG", "FLEET", "YARD")),
+          ("GROUND", ("ROOM", "RP", "MAP")),
+          ("CHARACTER", ("SHEET", "COMBAT", "FORCE", "GEAR", "MED")),
+          ("WORK", ("TRADE", "SHOP", "SLICE", "DROID", "DATAPAD")),
+          ("CLAN & ACCOUNT", ("CLAN", "PLANET", "EVENT", "HELP", "SYSTEM")))
+s = Phone("STATIONS", "MORE tab")
+y = s.vitals()
+kw = (W - 2 * M - 4 * GAP) / 5
+for g, names in GROUPS:
+    s.text(M + 2, y + 2, g, 11, PAL["amber"])
+    y += 18
+    for i, n in enumerate(names):
+        r, c = divmod(i, 5)
+        s.pkey(round(M + c * (kw + GAP), 1), y + r * (KEY_H + GAP), round(kw, 1),
+               "amber" if n == "COMBAT" else "off", n)
+    y += ((len(names) - 1) // 5 + 1) * (KEY_H + GAP) + 4
+s.text(M + 2, y + 2, "TABS · long-press a station = pin it to the bar", 11, PAL["dim"])
+s.tabs(CHAR_TABS, "MORE")
+s.note("MORE tab = every station; the 4 tabs follow the context (ship, ground,",
+       "character, work, clan) and change when you board or land")
+s.save("se_postos")
+
+# ---- MORE ▾ key: the station's full list ----------------------------------------------------
+every = sorted(station_keys("combat", (), n=99), key=lambda k: k[1])
+s = Phone("COMBAT · ALL", f"{len(every)} commands")
+s.rect(M, 56, W - 2 * M, 44, PAL["screen"], PAL["amber"], r=4)
+s.text(M + 10, 70, "⌕ filter commands", 13, PAL["dim"])
+y = 108
+for col, lab, hint in every[:10]:
+    s.rect(M, y, W - 2 * M - 26, 44, "#2a2621", PAL["red"] if col == "red" else PAL["off"], r=4)
+    s.text(M + 10, y + 14, lab, 13, PAL["red"] if col == "red" else PAL["hi"])
+    if hint:
+        s.text(W - M - 36, y + 15, hint[:22], 11, PAL["dim"], anchor="end")
+    y += 50
+for i, ch in enumerate("ABCDEFGHIKLMRSTUW"):
+    s.text(W - M - 6, 110 + i * 29, ch, 11, PAL["amber"], anchor="middle")
+s.tabs(CHAR_TABS, "COMBAT")
+s.note("MORE ▾ sheet: every command of the station, A–Z, with its syntax",
+       "tap = fill the command line · letter rail jumps · filter types fuzzy")
+s.save("se_mais")
 
 s = Phone("COMBAT", "● LOTJ")
 y = s.vitals()
