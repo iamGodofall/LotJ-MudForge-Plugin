@@ -24,6 +24,9 @@ local sendGMCP = host.sendGMCP or sendGMCP
 local loadTable = host.loadTable or loadTable
 local saveTable = host.saveTable or saveTable
 local registerCommand = host.registerCommand or registerCommand
+local addMacro = host.addMacro or addMacro
+local enableMacro = host.enableMacro or enableMacro
+local disableMacro = host.disableMacro or disableMacro
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -98,6 +101,8 @@ function init()
   local flightEvents = loadModule("src/domain/flight-events.lua")
   local flightApplication = loadModule("src/application/flight-status.lua")
   local flightGates = loadModule("src/domain/flight-gates.lua")
+  local keyBindings = loadModule("src/domain/keybinds.lua")
+  local keyApplication = loadModule("src/application/keybinds.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -254,6 +259,18 @@ function init()
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus)
   end
   groundMap.init(navigation and navigation.publishRoom)
+
+  -- ROOM-05 numpad movement and scan, COMMS-03 Alt+1..0 (addMacro, never addAlias).
+  if addMacro then
+    keyApplication.new({
+      bindings = keyBindings, addMacro = addMacro, enableMacro = enableMacro, disableMacro = disableMacro,
+      setting = settings.get, onChange = settings.onChange,
+      selectTab = function(index)
+        commsWidget.selectTab(index)
+        focusPrompt()
+      end,
+    }).install()
+  end
 
   -- Register theme on connect (also handled in onConnect for reconnects)
   registerLOTJTheme()
