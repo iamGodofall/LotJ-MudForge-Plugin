@@ -77,6 +77,7 @@ function init()
   -- Load sub-widget modules
   local statusBar = loadModule("src/widgets/lotj-status-bar.lua")
   local shipHud = loadModule("src/domain/ship-hud.lua")
+  local vitalsHud = loadModule("src/domain/vitals-hud.lua")
   local commsWidget = loadModule("src/widgets/lotj-comms-hub.lua")
   local chatParser = loadModule("src/domain/chat-line.lua")
   local groundMap = loadModule("src/widgets/lotj-ground-map.lua")
@@ -226,7 +227,7 @@ function init()
   setActiveWidget(WIDGET_SPACE_RADAR)
 
   -- Initialize sub-widgets with widget IDs
-  statusBar.init(WIDGET_STATUS_BAR, shipHud)
+  statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud })
   commsWidget.init(WIDGET_COMMS_HUB)
   commsHub, chatLine = commsWidget, chatParser
   local navigation = cockpitWidget.create({

@@ -20,33 +20,28 @@ do -- theme registration failure leaves the user's theme alone
   print("PASS: no setTheme when registerTheme fails")
 end
 
-do -- Char.Vitals reaches the status bar, Force only with a positive maxMana
+do -- Char.Vitals reaches the status bar as a view, Force only with a positive maxMana
   local host = fake_host.new()
   host.loadPlugin()
   host.gmcp("Char.Vitals", { hp = 10, maxHp = 20, move = 5, maxMove = 9, mana = 0, maxMana = 0, wimpy = 3 })
-  local values = host.last("lotj-status-bar", "vitals").values
-  assert(values.hp == 10 and values.maxHp == 20 and values.move == 5 and values.maxMove == 9)
-  assert(values.force == nil and values.mana == 0 and values.maxMana == 0 and values.wimpy == 3)
-  host.gmcp("Char.Vitals", { hp = 1, maxHp = 2, move = 3, maxMove = 4, mana = 7, maxMana = 8 })
-  values = host.last("lotj-status-bar", "vitals").values
-  assert(values.force == 7 and values.maxForce == 8 and values.wimpy == nil)
-  host.gmcp("Char.Vitals", { hp = 1, maxHp = 2, move = 3, maxMove = 4 })
-  values = host.last("lotj-status-bar", "vitals").values
-  assert(values.mana == nil and values.force == nil, "no mana fields, no Force bar")
+  local view = host.last("lotj-status-bar", "vitals").view
+  assert(view.hp.text == "10/20" and view.move.text == "5/9" and view.force == nil and view.wimpyPct == 15)
+  host.gmcp("Char.Vitals", { mana = 7, maxMana = 8 })
+  assert(host.last("lotj-status-bar", "vitals").view.force.text == "7/8")
+  host.gmcp("Char.Vitals", "not a table")
   print("PASS: vitals route to the status bar with Force gated on maxMana")
 end
 
-do -- Char.Enemy strips colour codes and sends `percent`, the key the HTML reads
+do -- Char.Enemy strips colour codes; an empty packet hides the opponent
   local host = fake_host.new()
   host.loadPlugin()
   host.gmcp("Char.Enemy", { name = "&Ra &Wstormtrooper", percent = 42 })
-  local enemy = host.last("lotj-status-bar", "enemyInfo").enemy
-  assert(enemy.name == "a stormtrooper" and enemy.percent == 42 and enemy.enemyPercent == nil)
+  local message = host.last("lotj-status-bar", "enemyInfo")
+  assert(message.visible == true and message.enemy.name == "a stormtrooper" and message.enemy.pct == 42)
   host.gmcp("Char.Enemy", {})
-  enemy = host.last("lotj-status-bar", "enemyInfo").enemy
-  assert(enemy.name == "" and enemy.percent == 0)
+  assert(host.last("lotj-status-bar", "enemyInfo").visible == false)
   local html = host.widgets["lotj-status-bar"].properties.content
-  assert(html:find("enemy.percent", 1, true), "the HTML must read the key the handler sends")
+  assert(html:find("enemy.pct", 1, true), "the HTML must read the key the handler sends")
   print("PASS: opponent name and percent reach the status bar")
 end
 

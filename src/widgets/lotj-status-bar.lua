@@ -7,12 +7,13 @@ local host = LotjHost or {}
 local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
 
 local statusBar = nil
-local hudRules, shipState = nil, nil
+local rules, shipState, vitalsState = nil, nil, nil
 
-function initStatusBar(id, rules)
+-- hudRules = { vitals = src/domain/vitals-hud.lua, ship = src/domain/ship-hud.lua }
+function initStatusBar(id, hudRules)
   statusBar = id
-  hudRules = rules
-  shipState = nil
+  rules = hudRules
+  shipState, vitalsState = nil, nil
 
   -- Set initial HTML content
   setWidgetProperty(statusBar, "content", [[
@@ -93,7 +94,7 @@ function initStatusBar(id, rules)
 <script>
   mudforge.send("ready", { widget: "lotj-status-bar" });
   mudforge.onMessage(function(data) {
-    if (data.event === "vitals" && data.values) updateVitals(data.values);
+    if (data.event === "vitals" && data.view) updateVitals(data.view);
     if (data.event === "shipVisible") {
       if (data.visible === false) {
         var row = document.getElementById("ship-row");
@@ -102,34 +103,22 @@ function initStatusBar(id, rules)
         updateShipRow(data.hud);
       }
     }
-    if (data.event === "enemyInfo" && data.enemy) updateOpponent(data.enemy);
+    if (data.event === "enemyInfo") updateOpponent(data.visible, data.enemy);
     if (data.event === "comlink" && data.channel) updateComlink(data.channel);
   });
+  function setGauge(name, g) {
+    document.getElementById(name + "-fill").style.width = (g ? g.pct : 0) + "%";
+    document.getElementById(name + "-text").textContent = g ? g.text : "";
+  }
   function updateVitals(v) {
-    if (v.hp !== undefined && v.maxHp !== undefined) {
-      var pct = Math.min(100, Math.max(0, (v.hp / v.maxHp) * 100));
-      document.getElementById("hp-fill").style.width = pct + "%";
-      document.getElementById("hp-text").textContent = v.hp + "/" + v.maxHp;
-      if (v.wimpy && v.wimpy > 0 && v.wimpy < v.maxHp) {
-        var wimpyPct = Math.min(100, (v.wimpy / v.maxHp) * 100);
-        var tick = document.getElementById("wimpy-tick");
-        if (tick) { tick.style.left = wimpyPct + "%"; tick.style.opacity = "1"; }
-      } else {
-        var tick = document.getElementById("wimpy-tick");
-        if (tick) { tick.style.opacity = "0"; }
-      }
-    }
-    if (v.move !== undefined && v.maxMove !== undefined) {
-      var pct = Math.min(100, Math.max(0, (v.move / v.maxMove) * 100));
-      document.getElementById("mv-fill").style.width = pct + "%";
-      document.getElementById("mv-text").textContent = v.move + "/" + v.maxMove;
-    }
-    if (v.force !== undefined && v.maxForce !== undefined) {
-      var fg = document.getElementById("gauge-force");
-      if (v.maxForce > 0) { fg.style.display = "flex"; document.getElementById("force-fill").style.width = Math.min(100, (v.force / v.maxForce) * 100) + "%"; document.getElementById("force-text").textContent = v.force + "/" + v.maxForce; }
-      else { fg.style.display = "none"; }
-    }
-    // Mana gauge removed - Force bar is driven by mana/maxMana
+    setGauge("hp", v.hp);
+    setGauge("mv", v.move);
+    var fg = document.getElementById("gauge-force");
+    fg.style.display = v.force ? "flex" : "none";
+    if (v.force) setGauge("force", v.force);
+    var tick = document.getElementById("wimpy-tick");
+    if (v.wimpyPct === undefined || v.wimpyPct === null) { tick.style.opacity = "0"; }
+    else { tick.style.left = v.wimpyPct + "%"; tick.style.opacity = "1"; }
   }
   function updateShipRow(hud) {
     document.getElementById("ship-row").classList.add("visible");
@@ -143,11 +132,13 @@ function initStatusBar(id, rules)
     if (hud.speed) document.getElementById("speed-text").textContent = hud.speed;
     document.getElementById("pilot-light").className = hud.piloting ? "pilot on" : "pilot";
   }
-  function updateOpponent(enemy) {
+  function updateOpponent(visible, enemy) {
     var bar = document.getElementById("opponent-bar");
+    if (!visible || !enemy) { bar.classList.remove("visible"); return; }
     bar.classList.add("visible");
-    document.getElementById("target-name").textContent = enemy.name || "Unknown";
-    if (enemy.percent !== undefined) { document.getElementById("target-fill").style.width = enemy.percent + "%"; document.getElementById("target-pct").textContent = enemy.percent + "%"; }
+    document.getElementById("target-name").textContent = enemy.name;
+    document.getElementById("target-fill").style.width = enemy.pct + "%";
+    document.getElementById("target-pct").textContent = enemy.pct + "%";
   }
   function updateComlink(channel) {
     var el = document.getElementById("comlink-indicator");
@@ -163,24 +154,16 @@ function initStatusBar(id, rules)
   -- Push state via sendWidgetMessage instead (see onGMCPUpdate handlers below).
 end
 
--- GMCP handlers
+-- GMCP handlers (HUD-01): each packet is merged and turned into a view by the
+-- HUD rules (src/domain/vitals-hud.lua, src/domain/ship-hud.lua); the page only draws.
 function onGMCPUpdateCharVitals(data)
   if not statusBar then return end
-  local values = {
-    hp = data.hp, maxHp = data.maxHp,
-    move = data.move, maxMove = data.maxMove,
-  }
-  -- Force bar only shows when maxMana > 0 (per upstream info-panel.lua behavior)
-  if data.mana ~= nil and data.maxMana ~= nil and data.maxMana > 0 then
-    values.force = data.mana  -- Note: upstream uses mana for force when maxMana > 0
-    values.maxForce = data.maxMana
+  if type(data) == "table" then
+    data = { hp = data.hp, maxHp = data.maxHp, move = data.move, maxMove = data.maxMove,
+      mana = data.mana, maxMana = data.maxMana, wimpy = data.wimpy }
   end
-  if data.mana ~= nil and data.maxMana ~= nil then
-    values.mana = data.mana
-    values.maxMana = data.maxMana
-  end
-  if data.wimpy then values.wimpy = data.wimpy end
-  sendWidgetMessage(statusBar, { event = "vitals", values = values })
+  vitalsState = rules.vitals.merge(vitalsState, data)
+  if vitalsState then sendWidgetMessage(statusBar, { event = "vitals", view = rules.vitals.view(vitalsState) }) end
 end
 
 -- SHIP-01: Ship.Info packets are merged by the ship HUD rules
@@ -192,29 +175,26 @@ function onGMCPUpdateShipInfo(data)
       energy = data.energy, maxEnergy = data.maxEnergy, piloting = data.piloting,
       speed = data.speed, maxSpeed = data.maxSpeed, posX = data.posX, posY = data.posY, posZ = data.posZ }
   end
-  shipState = hudRules.merge(shipState, data)
+  shipState = rules.ship.merge(shipState, data)
   if not shipState then
     sendWidgetMessage(statusBar, { event = "shipVisible", visible = false })
     return
   end
-  sendWidgetMessage(statusBar, { event = "shipVisible", visible = true, ship = shipState, hud = hudRules.view(shipState) })
+  sendWidgetMessage(statusBar, { event = "shipVisible", visible = true, ship = shipState, hud = rules.ship.view(shipState) })
 end
 
--- Connect/disconnect: forget the ship and hide the row until the next Ship.Info.
+-- Connect/disconnect: forget vitals, opponent and ship until the next packets.
 function resetStatusBarShip()
-  shipState = nil
-  if statusBar then sendWidgetMessage(statusBar, { event = "shipVisible", visible = false }) end
+  shipState, vitalsState = nil, nil
+  if not statusBar then return end
+  sendWidgetMessage(statusBar, { event = "shipVisible", visible = false })
+  sendWidgetMessage(statusBar, { event = "enemyInfo", visible = false })
 end
 
 function onGMCPUpdateCharEnemy(data)
   if not statusBar then return end
-  -- Strip Mud color codes (&r, &n, etc.) from enemy name
-  local name = data.name or ""
-  name = name:gsub("&.", "")
-  sendWidgetMessage(statusBar, { event = "enemyInfo", enemy = {
-    name = name,
-    percent = data.percent or 0,
-  }})
+  local enemy = rules.vitals.enemy(data)
+  sendWidgetMessage(statusBar, { event = "enemyInfo", visible = enemy ~= nil, enemy = enemy })
 end
 
 function onGMCPUpdateCharChat(data)
@@ -229,7 +209,7 @@ return {
   init = initStatusBar,
   onGMCPUpdateCharVitals = onGMCPUpdateCharVitals,
   onGMCPUpdateShipInfo = onGMCPUpdateShipInfo,
-  resetShip = resetStatusBarShip,
+  reset = resetStatusBarShip,
   onGMCPUpdateCharEnemy = onGMCPUpdateCharEnemy,
   onGMCPUpdateCharChat = onGMCPUpdateCharChat,
 }
