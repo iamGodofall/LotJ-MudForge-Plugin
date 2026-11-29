@@ -200,6 +200,8 @@ assert.equal(menuPrevented, 2);
 console.log("PASS: galaxy systems show government colour, the current planet and a calculate/showplanet menu");
 onMessage({ event: "target", target: { status: "locked-by-server", name: "Raider", distance: 1, bearing: 0, elevation: 0, dx: 1, dy: 0, dz: 0 } });
 assert.equal(elements.get("target-status").textContent, "locked-by-server", "an unknown status is shown as-is");
+onMessage({ event: "position", scanState: "failed" });
+assert.match(elements.get("notice").textContent, /fail to work the controls/, "NAV-03 control failure notice");
 onMessage({ event: "position", scanState: "awaiting-origin" });
 assert.match(elements.get("notice").textContent, /establish position/);
 console.log("PASS: room, galaxy and target fallbacks render readable text");

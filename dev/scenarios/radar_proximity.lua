@@ -1,4 +1,4 @@
--- NAV-02: proximity is one explicit command; a cockpit refusal ends a scan.
+-- NAV-02/03: proximity is one explicit command; a cockpit refusal or control failure ends a scan.
 return { name = "radar: proximity click and cockpit refusal", run = function(t)
   t.post("lotj-scrapper-cockpit", "ready")
   t.post("lotj-scrapper-cockpit", "proximity")
@@ -7,4 +7,8 @@ return { name = "radar: proximity click and cockpit refusal", run = function(t)
   t.line("You must be in the cockpit or turret of a ship to do that!")
   t.eq(t.last("lotj-scrapper-cockpit", "position").scanState, "rejected", "refusal ends the scan")
   t.eq(#t.sends(), 2, "two clicks, two sends")
+  -- NAV-03: the control failure seen live after Radar or Proximity.
+  t.post("lotj-scrapper-cockpit", "radar")
+  t.line("You fail to work the controls properly.")
+  t.eq(t.last("lotj-scrapper-cockpit", "position").scanState, "failed", "control failure ends the scan")
 end }

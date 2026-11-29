@@ -12,6 +12,10 @@ local function read(line)
   if line:match("^%s*You must be in the cockpit or turret of a ship to do that!%s*$") then
     return { kind = "rejected" }
   end
+  -- NAV-03 / QA-03: seen live after Radar or Proximity on 2026-11-27.
+  if line:match("^%s*You fail to work the controls properly%.%s*$") then
+    return { kind = "failed" }
+  end
 
   -- LotJ's readout uses an object label followed by three signed coordinates.
   local label, x, y, z = line:match("^%s*(.-)%s+(%S+)%s+(%S+)%s+(%S+)%s*$")

@@ -347,6 +347,7 @@ local HTML = [=[
         scanning: "Waiting for radar readout…",
         timeout: message.radarBusy ? "Discarding late lines after an incomplete radar readout…" : "No complete radar readout arrived.",
         rejected: "The game requires a ship cockpit or turret to scan.",
+        failed: "You fail to work the controls properly. Try the scan again.",
         truncated: "Showing the first 256 contacts from this scan.",
         proximity: "Proximity readout goes to the terminal.",
         "awaiting-origin": "Run Radar to establish position in the new system.",

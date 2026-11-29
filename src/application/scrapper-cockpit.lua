@@ -7,7 +7,7 @@ local MAX_CONTACTS = 256
 -- LotJ's terminal lines carry no request identifier.
 local function new(ports)
   local position, system, scanState = nil, nil, "idle"
-  local pending, draining = nil, nil
+  local pending, draining, proximity = nil, nil, nil
   local awaitingOrigin = false
   local contacts = {}
 
@@ -40,9 +40,27 @@ local function new(ports)
     end)
   end
 
+  local function stopProximity()
+    local previous = proximity
+    proximity = nil
+    if previous and previous.cancel then previous.cancel() end
+  end
+
+  -- A Proximity request has no readout to parse, but the game may still
+  -- answer it with a control failure (NAV-03); listen for that a short while.
+  local function watchProximity()
+    stopProximity()
+    local watch = {}
+    proximity = watch
+    watch.cancel = ports.schedule(READOUT_TIMEOUT_MS, function()
+      if proximity == watch then proximity = nil end
+    end)
+  end
+
   local function resetSession()
     cancelPending()
     cancelDrain()
+    stopProximity()
     position, system, scanState = nil, nil, "idle"
     contacts = {}
     awaitingOrigin = false
@@ -91,6 +109,7 @@ local function new(ports)
   local function requestScan(kind)
     if kind == "proximity" then
       if not ports.scan(kind) then return false end
+      watchProximity()
       if not pending then
         scanState = awaitingOrigin and "awaiting-origin" or "proximity"
         refresh()
@@ -126,18 +145,26 @@ local function new(ports)
   end
 
   local function readLine(line)
-    if not pending and not draining then return end
+    if not pending and not draining and not proximity then return end
     local reading = ports.radarScan.read(line)
     if not reading then return end
+    if not pending and not draining then
+      if reading.kind == "failed" then
+        stopProximity()
+        scanState = "failed"
+        refresh()
+      end
+      return
+    end
     if draining then
       drainLateLines()
       return
     end
 
     local request = pending
-    if reading.kind == "rejected" then
+    if reading.kind == "rejected" or reading.kind == "failed" then
       cancelPending()
-      scanState = "rejected"
+      scanState = reading.kind
       refresh()
       return
     end
