@@ -26,5 +26,7 @@
 
 ## Still to check in the MudForge client
 
+The full client walkthrough for 1.0.0 is [docs/client-checklist.md](client-checklist.md).
+
 - Desktop and mobile layout, focus and keyboard (UI-01).
 - Installing over an older version keeps saved settings and markers (REL-01).
