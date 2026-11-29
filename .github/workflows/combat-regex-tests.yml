@@ -44,3 +44,6 @@ jobs:
 
       - name: Check the station console catalog matches docs/ui/command-ui.json (UI-03)
         run: python3 tests/test_build_consoles.py -v
+
+      - name: Release version, changelog notes and reproducible ZIP (REL-01)
+        run: python3 tests/test_release.py -v

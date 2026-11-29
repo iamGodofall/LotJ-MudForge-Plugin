@@ -45,6 +45,10 @@ and CSS files in the checkout are not needed for this workflow.
 
 ## Build and import the preview ZIP
 
+Releases: see [docs/INSTALL.md](docs/INSTALL.md) to install, update and recover, and
+[CHANGELOG.md](CHANGELOG.md) for what changed. A `vX.Y.Z` tag publishes the ZIP
+through `.github/workflows/release.yml`.
+
 From the repository root with Python 3:
 
 ```sh
