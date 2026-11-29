@@ -259,6 +259,10 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
 - **Holocron (ONB-03):** `lotj-holocron [topic]` lists every public help topic
   by category. HELP NO JOGO sends `help <word>`; PÁGINA OFICIAL prints a link
   to the official help page. Only the index is in the plugin, never the help text.
+- **Tutorial (ONB-01):** opens on the first load in a world and teaches the
+  basics (look, move, score, talk, help) with buttons that send or prefill real
+  help commands. Skip it any time; `lotj-tutorial` resumes it and
+  `lotj-tutorial restart` starts over. See [docs/tutorial.md](docs/tutorial.md).
 
 ## Offline development checks
 

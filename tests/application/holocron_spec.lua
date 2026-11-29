@@ -5,13 +5,14 @@ local rules = dofile("src/domain/holocron.lua")
 local catalog = {
   base = "https://example.test/help?topic=",
   categories = {
-    { id = "pilot", title = "PILOTO", group = "NAVE", count = 2 },
+    { id = "pilot", title = "PILOTO", group = "NAVE", count = 3 },
     { id = "guide-general", title = "GERAL", group = "GUIAS", count = 1 },
   },
   topics = {
     { c = 1, t = "AUTOPILOT", h = "autopilot", q = "AUTOPILOT", s = { 3 } },
     { c = 1, t = "COURSE", h = "course", q = "COURSE", s = {} },
     { c = 2, t = "NEWBIE", h = "newbie", q = "NEWBIE", s = {} },
+    { c = 1, t = "COURSE VECTOR", h = "course", q = "COURSE%20VECTOR", s = {} },
   },
 }
 
@@ -35,7 +36,7 @@ do -- ready lists categories, the first category and no topic
   local app, _, _, _, last = setup()
   app.ready()
   assert(#last("categories").list == 2 and last("categories").current == 1)
-  assert(#last("category").topics == 2 and last("topic").detail == false)
+  assert(#last("category").topics == 3 and last("topic").detail == false)
   print("PASS: ready shows the categories and the first category")
 end
 
@@ -71,6 +72,7 @@ end
 do -- find by name
   local app, _, _, _, last = setup()
   assert(app.find("  cou ") and last("topic").detail.topic == "COURSE")
+  assert(app.find("vector") and last("topic").detail.topic == "COURSE VECTOR", "a whole word inside the name")
   assert(not app.find("zzz") and not app.find("") and not app.find(nil))
   print("PASS: find opens the first topic by name")
 end

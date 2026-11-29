@@ -109,6 +109,9 @@ function init()
   local holocronRules = loadModule("src/domain/holocron.lua")
   local holocronApplication = loadModule("src/application/holocron.lua")
   local holocronWidget = loadModule("src/widgets/lotj-holocron.lua")
+  local tutorialRules = loadModule("src/domain/tutorial.lua")
+  local tutorialApplication = loadModule("src/application/tutorial.lua")
+  local tutorialWidget = loadModule("src/widgets/lotj-tutorial.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -299,11 +302,39 @@ function init()
         publish = publish, send = sendGameCommand, gag = gag })
     end,
   })
+  -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
+  local windows = {
+    console = console and function() console.show() end,
+    datapad = datapad and function()
+      dock.remove(datapad.id)
+      datapad.show()
+    end,
+    holocron = holocron and function() holocron.open() end,
+  }
+  local tutorial = tutorialWidget.create({
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = datapadX + 100, y = datapadY + 20 },
+    newApp = function(view)
+      local ports = {
+        rules = tutorialRules, publish = view.publish, show = view.show, hide = view.hide,
+        load = function() return loadTable and loadTable("lotj-tutorial") end,
+        save = function(progress) return saveTable and saveTable("lotj-tutorial", progress) end,
+        send = sendGameCommand,
+        prefill = function(text) focusPrompt(text) end,
+        holocron = function(topic) if holocron then holocron.open(topic) end end,
+        open = function(target) if windows[target] then windows[target]() end end,
+      }
+      return tutorialApplication.new(ports)
+    end,
+  })
+  -- Opens by itself only where a skip can be remembered (per-world tables).
+  if tutorial and loadTable and saveTable then tutorial.start() end
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
     if holocron then holocron.script(on) end
     if roomPanel then roomPanel.script(on) end
+    if tutorial then tutorial.script(on) end
   end)
 
   -- Set initial active widget for canvas drawing
