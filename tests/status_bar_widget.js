@@ -46,18 +46,28 @@ onMessage({ event: "vitals" });
 onMessage({ event: "vitals", values: {} });
 console.log("PASS: vitals fill HP, MV, Force and the wimpy tick");
 
-// Ship row: shown with gauges and the piloting label, hidden by visible=false.
-onMessage({ event: "shipVisible", visible: true, ship: { shield: 25, maxShield: 50, hull: 10, maxHull: 10, energy: 1, maxEnergy: 4, piloting: "Red Fury" } });
+// Ship row (SHIP-01): gauges with numbers, speed and the pilot light from the
+// HUD view; the comlink indicator is left to Char.Chat; visible=false hides it.
+const view = (piloting, gauges) => ({ speed: "Sp: 75/100", piloting, gauges });
+onMessage({ event: "shipVisible", visible: true, hud: view(true, [
+  { id: "shield", text: "25/50", pct: 50 }, { id: "hull", text: "10/10", pct: 100 },
+  { id: "energy", text: "N/A" }, { id: "missing", text: "x", pct: 1 }]) });
 assert.ok(get("ship-row").classList.has("visible"));
 assert.equal(get("shield-fill").style.width, "50%");
+assert.equal(get("shield-text").textContent, "25/50");
 assert.equal(get("hull-fill").style.width, "100%");
-assert.equal(get("energy-fill").style.width, "25%");
-assert.equal(get("comlink-indicator").textContent, "📡 Red Fury");
-onMessage({ event: "shipVisible", visible: true, ship: {} });
-assert.equal(get("shield-fill").style.width, "50%", "a partial packet keeps the old gauges");
+assert.equal(get("energy-fill").style.width, "0%", "N/A has an empty bar");
+assert.equal(get("energy-text").textContent, "N/A");
+assert.equal(get("speed-text").textContent, "Sp: 75/100");
+assert.equal(get("pilot-light").className, "pilot on");
+assert.equal(get("comlink-indicator").textContent, "", "piloting no longer writes the comlink");
+onMessage({ event: "shipVisible", visible: true, hud: { piloting: false } });
+assert.equal(get("pilot-light").className, "pilot");
+assert.equal(get("speed-text").textContent, "Sp: 75/100", "no speed keeps the text");
+onMessage({ event: "shipVisible", visible: true });
 onMessage({ event: "shipVisible", visible: false });
 assert.ok(!get("ship-row").classList.has("visible"));
-console.log("PASS: ship row shows gauges and hides on visible=false");
+console.log("PASS: ship row shows gauges, speed and the pilot light, and hides on visible=false");
 
 // Opponent and comlink.
 onMessage({ event: "enemyInfo", enemy: { name: "a stormtrooper", percent: 42 } });

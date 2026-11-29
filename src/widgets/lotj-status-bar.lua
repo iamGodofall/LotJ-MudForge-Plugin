@@ -7,9 +7,12 @@ local host = LotjHost or {}
 local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
 
 local statusBar = nil
+local hudRules, shipState = nil, nil
 
-function initStatusBar(id)
+function initStatusBar(id, rules)
   statusBar = id
+  hudRules = rules
+  shipState = nil
 
   -- Set initial HTML content
   setWidgetProperty(statusBar, "content", [[
@@ -26,6 +29,15 @@ function initStatusBar(id)
          background: var(--lotj-bg); color: var(--lotj-text); padding: 2px 6px; height: 100%; }
   .ship-row { display: none; flex-wrap: wrap; gap: 4px; align-items: center; padding: 1px 0; border-bottom: 1px solid var(--lotj-border); }
   .ship-row.visible { display: flex; }
+  .ship-bar { flex: 1 1 40px; min-width: 30px; }
+  .ship-label { color: var(--lotj-muted); font-size: 0.7em; }
+  .ship-value { font-size: 0.7em; white-space: nowrap; }
+  .gauge-fill.shield { background: var(--lotj-force); }
+  .gauge-fill.hull { background: var(--lotj-hp); }
+  .gauge-fill.energy { background: var(--lotj-mv); }
+  .pilot { font-size: 0.65em; padding: 0 3px; border: 1px solid var(--lotj-muted); border-radius: 2px;
+           color: var(--lotj-muted); background: #073f3f; }
+  .pilot.on { color: var(--lotj-bg); background: #29efef; border-color: #eeeeee; }
   .vitals-row { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
   .gauge { flex: 1 1 45%; min-width: 60px; display: flex; flex-direction: column; gap: 1px; }
   .gauge-label { font-size: 0.7em; color: var(--lotj-muted); display: flex; justify-content: space-between; }
@@ -46,12 +58,17 @@ function initStatusBar(id)
   @media (pointer: coarse) { .gauge { min-height: 44px; } }
 </style></head><body>
 <div id="ship-row" class="ship-row">
-  <span style="color:var(--lotj-muted);font-size:0.7em">🛡️ Shield</span>
-  <div class="gauge-bar" style="flex:1"><div class="gauge-fill" id="shield-fill" style="width:0%"></div></div>
-  <span style="color:var(--lotj-muted);font-size:0.7em">Hull</span>
-  <div class="gauge-bar" style="flex:1"><div class="gauge-fill" id="hull-fill" style="width:0%"></div></div>
-  <span style="color:var(--lotj-muted);font-size:0.7em">Energy</span>
-  <div class="gauge-bar" style="flex:1"><div class="gauge-fill" id="energy-fill" style="width:0%"></div></div>
+  <span class="ship-label">SH</span>
+  <div class="gauge-bar ship-bar"><div class="gauge-fill shield" id="shield-fill" style="width:0%"></div></div>
+  <span class="ship-value" id="shield-text">N/A</span>
+  <span class="ship-label">HL</span>
+  <div class="gauge-bar ship-bar"><div class="gauge-fill hull" id="hull-fill" style="width:0%"></div></div>
+  <span class="ship-value" id="hull-text">N/A</span>
+  <span class="ship-label">EN</span>
+  <div class="gauge-bar ship-bar"><div class="gauge-fill energy" id="energy-fill" style="width:0%"></div></div>
+  <span class="ship-value" id="energy-text">N/A</span>
+  <span class="pilot" id="pilot-light" role="status" aria-label="Pilot seat">PILOT</span>
+  <span class="ship-value" id="speed-text">Sp: N/A</span>
   <span class="comlink" id="comlink-indicator">🔇</span>
 </div>
 <div class="vitals-row">
@@ -82,7 +99,7 @@ function initStatusBar(id)
         var row = document.getElementById("ship-row");
         if (row) row.classList.remove("visible");
       } else {
-        updateShipRow(data.ship);
+        updateShipRow(data.hud);
       }
     }
     if (data.event === "enemyInfo" && data.enemy) updateOpponent(data.enemy);
@@ -114,13 +131,17 @@ function initStatusBar(id)
     }
     // Mana gauge removed - Force bar is driven by mana/maxMana
   }
-  function updateShipRow(ship) {
-    var row = document.getElementById("ship-row");
-    row.classList.add("visible");
-    if (ship.shield !== undefined && ship.maxShield !== undefined) document.getElementById("shield-fill").style.width = Math.min(100, (ship.shield / ship.maxShield) * 100) + "%";
-    if (ship.hull !== undefined && ship.maxHull !== undefined) document.getElementById("hull-fill").style.width = Math.min(100, (ship.hull / ship.maxHull) * 100) + "%";
-    if (ship.energy !== undefined && ship.maxEnergy !== undefined) document.getElementById("energy-fill").style.width = Math.min(100, (ship.energy / ship.maxEnergy) * 100) + "%";
-    if (ship.piloting) { document.getElementById("comlink-indicator").textContent = "📡 " + ship.piloting; }
+  function updateShipRow(hud) {
+    document.getElementById("ship-row").classList.add("visible");
+    if (!hud) return;
+    (hud.gauges || []).forEach(function(g) {
+      var fill = document.getElementById(g.id + "-fill"), text = document.getElementById(g.id + "-text");
+      if (!fill || !text) return;
+      fill.style.width = (g.pct === undefined || g.pct === null ? 0 : g.pct) + "%";
+      text.textContent = g.text;
+    });
+    if (hud.speed) document.getElementById("speed-text").textContent = hud.speed;
+    document.getElementById("pilot-light").className = hud.piloting ? "pilot on" : "pilot";
   }
   function updateOpponent(enemy) {
     var bar = document.getElementById("opponent-bar");
@@ -162,21 +183,27 @@ function onGMCPUpdateCharVitals(data)
   sendWidgetMessage(statusBar, { event = "vitals", values = values })
 end
 
+-- SHIP-01: Ship.Info packets are merged by the ship HUD rules
+-- (src/domain/ship-hud.lua); an empty packet hides the ship row.
 function onGMCPUpdateShipInfo(data)
   if not statusBar then return end
-  if not data or next(data) == nil then
-    -- Empty Ship.Info: hide the ship row
+  if type(data) == "table" and next(data) ~= nil then
+    data = { shield = data.shield, maxShield = data.maxShield, hull = data.hull, maxHull = data.maxHull,
+      energy = data.energy, maxEnergy = data.maxEnergy, piloting = data.piloting,
+      speed = data.speed, maxSpeed = data.maxSpeed, posX = data.posX, posY = data.posY, posZ = data.posZ }
+  end
+  shipState = hudRules.merge(shipState, data)
+  if not shipState then
     sendWidgetMessage(statusBar, { event = "shipVisible", visible = false })
     return
   end
-  sendWidgetMessage(statusBar, { event = "shipVisible", visible = true, ship = {
-    shield = data.shield, maxShield = data.maxShield,
-    hull = data.hull, maxHull = data.maxHull,
-    energy = data.energy, maxEnergy = data.maxEnergy,
-    piloting = data.piloting,
-    speed = data.speed, maxSpeed = data.maxSpeed,
-    posX = data.posX, posY = data.posY, posZ = data.posZ,
-  }})
+  sendWidgetMessage(statusBar, { event = "shipVisible", visible = true, ship = shipState, hud = hudRules.view(shipState) })
+end
+
+-- Connect/disconnect: forget the ship and hide the row until the next Ship.Info.
+function resetStatusBarShip()
+  shipState = nil
+  if statusBar then sendWidgetMessage(statusBar, { event = "shipVisible", visible = false }) end
 end
 
 function onGMCPUpdateCharEnemy(data)
@@ -202,6 +229,7 @@ return {
   init = initStatusBar,
   onGMCPUpdateCharVitals = onGMCPUpdateCharVitals,
   onGMCPUpdateShipInfo = onGMCPUpdateShipInfo,
+  resetShip = resetStatusBarShip,
   onGMCPUpdateCharEnemy = onGMCPUpdateCharEnemy,
   onGMCPUpdateCharChat = onGMCPUpdateCharChat,
 }
