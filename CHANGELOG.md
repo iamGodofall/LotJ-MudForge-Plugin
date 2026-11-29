@@ -6,13 +6,49 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
-### Added
-- Ship HUD row: shield, hull and energy with numbers, `Sp:` speed and the pilot light (SHIP-01).
-- Vitals and opponent HUD rules in the domain: partial packets, Force only with a Force pool, opponent hidden out of combat (HUD-01).
-- Galaxy map from `Galaxy.Systems`, right-click route and planet menus, local `gmap` markers (GAL-01..03).
-- Radar reports "You fail to work the controls properly." (NAV-03).
+## [1.0.0] - 2026-11-29
+
+First public release. Offline specs cover every feature on Lua 5.1 and 5.4;
+the MudForge client checks still to do are listed in `docs/compatibility.md`.
+
+### Piloting and space
+- Ship HUD row with shield, hull and energy values, `Sp:` speed and the pilot light (SHIP-01).
+- Radar and Proximity readouts, including "You fail to work the controls properly." (NAV-03).
+- Automatic radar after launch and hyperjump, a HYPER key, the chaff badge and automatic tab switching (NAV-04..07).
+- Flight panel with launch, land, course, calculate and hyper; its keys follow the ship state (NAV-10).
+- Galaxy map built from `Galaxy.Systems`, with right-click `calculate` and `showplanet` menus (GAL-02, GAL-03).
+- Local galaxy markers with `gmap add|list|remove|clear`, saved per world (GAL-01).
+
+### HUD and combat
+- Vitals and opponent rules: partial packets, Force shown only when there is a Force pool, opponent hidden out of combat (HUD-01).
+- Spam-free event feed with damage flash, numbers and toasts (HUD-02).
+- Combat statistics from combat lines (HUD-03).
+- Opponent panel with quick actions (HUD-04).
+
+### Room and ground
+- Game lines classified in the domain (FND-05).
+- Fixed room panel with the description and exit buttons (ROOM-01).
+- Room entity list with a right-click menu of sourced commands (ROOM-02).
+- Ground mapper parity with the upstream automapper (ROOM-03).
+- Ship, follow, taxi, dark room and invalid-move states (ROOM-04).
+
+### Comms, onboarding and tools
+- Comlink channel and code per character (COMMS-02).
+- Clickable datanet, changes, mail and note lines (ONB-04).
+- Datapad first delivery (DATA-01).
+- Holocron help topics by category, with official help links (ONB-03).
+- Guided tutorial you can skip and resume (ONB-01).
+- Daily session log, one file per day, which can be turned off (UTIL-08).
+
+### Foundation and release
+- Onion layout under `src/{domain,application,adapters/{ui,gmcp,text,host}}`, with `src/lotj.lua` as the only composition root (FND-02).
+- Application event bus: after loading, only `plugin` and the MudForge hooks are global (FND-03).
 - Release regressions and the compatibility matrix in `docs/compatibility.md` (QA-04).
-- Release workflow: a `vX.Y.Z` tag publishes a reproducible plugin ZIP with its SHA-256 (REL-01).
+- A `vX.Y.Z` tag publishes a reproducible plugin ZIP with its SHA-256; install, update and recovery are in `docs/INSTALL.md` (REL-01).
+
+### Not included
+- NAV-09 (knowing an enemy has locked on to us): no game source; blocked.
+- Automation: UTIL-01..06 and NAV-11, held back by the LotJ anti-bot rule.
 
 ## [0.2.0]
 
