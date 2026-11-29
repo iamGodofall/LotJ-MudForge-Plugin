@@ -14,4 +14,5 @@ return {
   "dev/scenarios/station_console.lua",
   "dev/scenarios/live_readout.lua",
   "dev/scenarios/flight_events.lua",
+  "dev/scenarios/galaxy_map.lua",
 }

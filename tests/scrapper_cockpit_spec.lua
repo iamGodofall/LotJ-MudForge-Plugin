@@ -298,3 +298,32 @@ post("aim", {})
 assert(#sends == after_disconnect and latest().event == "disconnected",
   "a target action while disconnected tells the panel and sends nothing")
 print("PASS: target cockpit selects radar ships and sends one documented command per click")
+
+-- GAL-02/03: Galaxy.Systems through the entry point, Room.Info.planet, and the right-click menu.
+local function latestGalaxy()
+  for i = #messages, 1, -1 do
+    if messages[i].event == "galaxy" then return messages[i] end
+  end
+end
+assert(widget_events.menuselect, "the cockpit listens for the system menu")
+assert(gmcp["Galaxy.Systems"], "one Galaxy.Systems listener in the entry point")
+gmcp["Galaxy.Systems"]({ ["Kuat Sector"] = { x = 5, y = -5, Kuat = { government = "The Empire" } } })
+local map = latestGalaxy()
+assert(#map.systems == 1 and map.systems[1].name == "Kuat Sector" and map.systems[1].color == "#56B4E9"
+  and map.systems[1].menu[1].id == "calc:Kuat Sector", "Galaxy.Systems replaces the public catalogue")
+gmcp["Room.Info"]({ planet = "Kuat", name = "Landing Pad" })
+assert(latestGalaxy().planet == "Kuat" and latestGalaxy().systems == nil, "the planet is marked without resending systems")
+local before_menu = #sends
+widget_events.menuselect({ id = "res:Kuat" })
+assert(#sends == before_menu and latest().event == "disconnected", "a menu choice while disconnected sends nothing")
+connected = true
+widget_events.menuselect({ id = "res:Kuat" })
+widget_events.menuselect({ id = "calc:Kuat Sector" })
+assert(sends[#sends - 1] == 'showplanet "Kuat" resources' and sends[#sends] == "calculate '5 -5'")
+widget_events.menuselect({ id = "calc:Corusca Sector" })
+widget_events.menuselect(nil)
+assert(#sends == before_menu + 2, "ids not on the current map send nothing")
+post("read-galaxy", {})
+assert(latestGalaxy().systems[1].name == "Kuat Sector" and latestGalaxy().planet == "Kuat",
+  "a reload of the panel gets the live map back")
+print("PASS: galaxy map draws Galaxy.Systems, marks the planet and sends calculate/showplanet from its menu")

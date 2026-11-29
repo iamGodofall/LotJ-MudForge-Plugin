@@ -102,6 +102,13 @@ local function context(settle)
     t.check(handler, "no luamsg handler for widget " .. name)
     handler({ event = event, data = data or {} })
   end
+  -- A choice from a widget's mudforge.showMenu menu (the "menuselect" event).
+  function t.menu(name, id)
+    local key = state.ids[name] or name
+    local handler = state.events[key] and state.events[key].menuselect
+    t.check(handler, "no menuselect handler for widget " .. name)
+    handler({ id = id })
+  end
   function t.last(name, event)
     local list = state.messages[state.ids[name] or name] or {}
     for i = #list, 1, -1 do
