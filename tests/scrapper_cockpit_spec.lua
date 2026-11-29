@@ -226,6 +226,22 @@ post("proximity", {})
 assert(latest().scanState == "proximity" and sends[#sends] == "proximity",
   "a proximity request must clear the previous radar error")
 
+-- NAV-03: "You fail to work the controls properly." after Radar or Proximity (QA-03, live).
+line("You fail to work the controls properly.")
+assert(latest().scanState == "failed" and not latest().radarBusy, "a failed Proximity is shown on the panel")
+local after_failure = #messages
+line("You fail to work the controls properly.")
+assert(#messages == after_failure, "one failure per request")
+post("radar", {})
+line("You fail to work the controls properly.")
+assert(latest().scanState == "failed" and not latest().radarBusy, "a failed Radar ends the request")
+post("proximity", {})
+fireTimer(8000)
+local quiet_after = #messages
+line("You fail to work the controls properly.")
+assert(#messages == quiet_after, "a failure long after Proximity is not attributed to it")
+post("proximity", {})
+
 post("radar", {})
 line("Incomplete Object 10 20 30")
 fireTimer(8000)

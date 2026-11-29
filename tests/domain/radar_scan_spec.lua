@@ -12,6 +12,7 @@ assert(planet.category == "planet" and planet.x == -1.5 and planet.y == 2 and pl
 local origin = radar.read("Your Coordinates: 0 0 0")
 assert(origin.kind == "origin" and origin.x == 0)
 assert(radar.read("You must be in the cockpit or turret of a ship to do that!").kind == "rejected")
+assert(radar.read("You fail to work the controls properly.").kind == "failed", "NAV-03 control failure")
 print("PASS: radar rows parse ships, stars, planets, origin and the cockpit refusal")
 
 for _, line in ipairs({
