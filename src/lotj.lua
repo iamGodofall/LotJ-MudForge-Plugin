@@ -39,6 +39,7 @@ local WIDGET_COMMS_HUB  = nil
 local WIDGET_SHIP_HUD   = nil
 local WIDGET_SPACE_RADAR = nil
 local WIDGET_DATAPAD    = nil
+local WIDGET_EVENT_FEED = nil
 local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
@@ -49,6 +50,7 @@ local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
 local shipState -- NAV-10: aboard/piloting/space from the last Ship.Info (nil = unknown)
 local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
+local eventFeed -- HUD-02: combat and flight events as on-screen effects
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -124,6 +126,9 @@ function init()
   local combatLine = loadModule("src/domain/combat-line.lua")
   local combatStatsRules = loadModule("src/domain/combat-stats.lua")
   local combatStatsApplication = loadModule("src/application/combat-stats.lua")
+  local eventFeedRules = loadModule("src/domain/event-feed.lua")
+  local eventFeedApplication = loadModule("src/application/event-feed.lua")
+  local eventFeedWidget = loadModule("src/widgets/lotj-event-feed.lua")
   local galaxyMap
   local comlinkRules = loadModule("src/domain/comlinks.lua")
   local linkRules = loadModule("src/domain/game-links.lua")
@@ -201,6 +206,17 @@ function init()
     visible  = false,
   })
 
+  -- Event feed (HUD-02): transparent overlay above the status bar.
+  WIDGET_EVENT_FEED = createWidget({
+    type        = "html",
+    name        = "lotj-event-feed",
+    title       = "LOTJ Event Feed",
+    position    = { x = statusBarX, y = math.max(0, statusBarY - 150) },
+    size        = { width = 320, height = 140 },
+    zIndex      = 21,
+    transparent = true,
+  })
+
   -- Console windows (UI-02): frameless widgets drawn by the UI kit; [_] docks them.
   local dock = windowDock.create({
     kit = uiKit, font = uiFont,
@@ -258,6 +274,20 @@ function init()
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud })
   commsWidget.init(WIDGET_COMMS_HUB)
   commsHub, chatLine = commsWidget, chatParser
+  -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
+  eventFeed = eventFeedApplication.new({
+    rules = eventFeedRules, combat = combatLine.classify, flight = flightEvents.classify,
+    publish = eventFeedWidget.publish,
+    now = function() return math.floor(os.clock() * 1000) end,
+    terminal = {
+      hide = function() return hideWidget("terminal", true) end,
+      show = function() return showWidget("terminal", true) end,
+    },
+  })
+  eventFeedWidget.init(WIDGET_EVENT_FEED, { ready = eventFeed.refresh, toggleTerminal = eventFeed.toggleTerminal })
+  registerCommand("lotj-feed", function(args)
+    for _, line in ipairs(eventFeed.command(args)) do print("LOTJ " .. line) end
+  end, "Event feed: lotj-feed terminal hides or shows the game terminal")
   -- COMMS-02: one per-world table keyed by Char.Info.name, shown on the hub's Comlinks tab.
   comlinks = comlinkApplication.new({
     rules = comlinkRules,
@@ -391,6 +421,7 @@ function init()
     onGMCPUpdateCharVitals(data)
     observeLive("Char.Vitals", data)
     if combatStats then combatStats.observeVitals(data) end
+    if eventFeed then eventFeed.observeVitals(data) end
   end)
   onGMCPUpdate("Ship.Info", function(data)
     observeLive("Ship.Info", data)
@@ -491,6 +522,7 @@ function onConnect(sessionId)
   local session = getSession()
   if session and session.id == sessionId and session.connected then
     if gmcpSupport then gmcpSupport.connected(sessionId) end
+    if eventFeed then eventFeed.connected() end
     if scrapperCockpit then scrapperCockpit.resetSession() end
     if targetCockpit then targetCockpit.reset() end
     if commsHub then commsHub.resetHistory() end
@@ -510,6 +542,7 @@ function onDisconnect(sessionId)
     if liveReadout then liveReadout.reset() end
     if flightStatus then flightStatus.reset() end
     if combatStats then combatStats.disconnected() end
+    if eventFeed then eventFeed.disconnected() end
     if resetStatusBarShip then resetStatusBarShip() end
     setShipState(nil)
     if gmcpSupport then gmcpSupport.disconnected() end
@@ -521,6 +554,7 @@ function onLine(sessionId, rawLine, cleanLine)
   if not session or not session.connected or session.id ~= sessionId then return end
   if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
   if flightStatus then flightStatus.readLine(cleanLine) end
+  if eventFeed then eventFeed.readLine(cleanLine) end
   if comlinks then comlinks.readLine(cleanLine) end
   if combatStats then combatStats.readLine(cleanLine) end
   if commsHub and chatLine then

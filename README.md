@@ -151,6 +151,13 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   `combatstats` (or `combatstats print`) to see the same numbers in the
   terminal, and `combatstats clear` to start over. Kills are not counted,
   because the package has no kill line. Not yet checked against real combat.
+- **Event feed (HUD-02):** A see-through panel above the status bar shows your
+  damage, MISS, DODGE and damage taken as floating numbers, flashes when you
+  are hit, and shows flight events (launch, hyperjump, chaff, leaving the ship)
+  and connection changes as toasts. A repeated event within 4 seconds counts up
+  (×2, ×3) instead of adding lines. **Hide terminal** (or `lotj-feed terminal`)
+  hides MudForge's terminal and shows it again; MudForge ignores this on a
+  phone. Not yet checked in MudForge.
 - **Ground Map:** MudForge tracks the player's room. Text captures and map
   refreshes leave the native cursor in place. Offline fixtures cover room
   changes, click targets, and the resize handler. Live tracking still needs a
