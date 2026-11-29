@@ -47,6 +47,7 @@ local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiatio
 local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
 local shipState -- NAV-10: aboard/piloting/space from the last Ship.Info (nil = unknown)
 local stationConsole
+local combatStats -- HUD-03: combatstats from combat lines and vitals
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -119,6 +120,9 @@ function init()
   local galaxyRules = loadModule("src/domain/galaxy-systems.lua")
   local galaxyApplication = loadModule("src/application/galaxy-map.lua")
   local galaxyMarkers = loadModule("src/domain/galaxy-markers.lua")
+  local combatLine = loadModule("src/domain/combat-line.lua")
+  local combatStatsRules = loadModule("src/domain/combat-stats.lua")
+  local combatStatsApplication = loadModule("src/application/combat-stats.lua")
   local galaxyMap
   local comlinkRules = loadModule("src/domain/comlinks.lua")
   local comlinkApplication = loadModule("src/application/comlinks.lua")
@@ -261,6 +265,13 @@ function init()
   registerCommand("comlinks", function(args)
     for _, line in ipairs(comlinks.command(args)) do print("LOTJ comlinks · " .. line) end
   end, 'Stored comlinks: comlinks [list] | notes | note <comlink> ["note"] | delete <comlink> | reset')
+  -- HUD-03: upstream combatstats, shown in the comms hub Stats tab.
+  combatStats = combatStatsApplication.new({
+    rules = combatStatsRules, classify = combatLine.classify, publish = commsWidget.handleCombatStats,
+  })
+  registerCommand("combatstats", function(args)
+    for _, line in ipairs(combatStats.command(args)) do print("LOTJ " .. line) end
+  end, "Combat statistics: combatstats print | clear | help")
   local navigation = cockpitWidget.create({
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
@@ -358,6 +369,7 @@ function init()
   onGMCPUpdate("Char.Vitals", function(data)
     onGMCPUpdateCharVitals(data)
     observeLive("Char.Vitals", data)
+    if combatStats then combatStats.observeVitals(data) end
   end)
   onGMCPUpdate("Ship.Info", function(data)
     observeLive("Ship.Info", data)
@@ -476,6 +488,7 @@ function onDisconnect(sessionId)
   if not session or (session.id == sessionId and not session.connected) then
     if liveReadout then liveReadout.reset() end
     if flightStatus then flightStatus.reset() end
+    if combatStats then combatStats.disconnected() end
     if resetStatusBarShip then resetStatusBarShip() end
     setShipState(nil)
     if gmcpSupport then gmcpSupport.disconnected() end
@@ -488,6 +501,7 @@ function onLine(sessionId, rawLine, cleanLine)
   if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
   if flightStatus then flightStatus.readLine(cleanLine) end
   if comlinks then comlinks.readLine(cleanLine) end
+  if combatStats then combatStats.readLine(cleanLine) end
   if commsHub and chatLine then
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end

@@ -99,12 +99,17 @@ function initCommsHub(id)
 <div class="tab-content" id="tab-tell"></div>
 <div class="tab-content" id="tab-imm"></div>
 <div class="tab-content" id="tab-stats">
-  <div class="stats-row"><span class="label">Damage Dealt</span><span class="value" id="stat-damage-dealt">0</span></div>
-  <div class="stats-row"><span class="label">Hits Given</span><span class="value" id="stat-hits-given">0</span></div>
+  <div class="stats-row"><span class="label">Damage dealt</span><span class="value" id="stat-damage-dealt">0</span></div>
+  <div class="stats-row"><span class="label">Attacks</span><span class="value" id="stat-attacks">0</span></div>
+  <div class="stats-row"><span class="label">Hits given</span><span class="value" id="stat-hits-given">0</span></div>
   <div class="stats-row"><span class="label">Misses</span><span class="value" id="stat-misses">0</span></div>
+  <div class="stats-row"><span class="label">Hits taken</span><span class="value" id="stat-hits-taken">0</span></div>
   <div class="stats-row"><span class="label">Dodges</span><span class="value" id="stat-dodges">0</span></div>
-  <div class="stats-row"><span class="label">Damage Taken</span><span class="value" id="stat-damage-taken">0</span></div>
-  <div class="stats-row"><span class="label">Bacta Change</span><span class="value" id="stat-bacta-change">0</span></div>
+  <div class="stats-row"><span class="label">Damage taken</span><span class="value" id="stat-damage-taken">0</span></div>
+  <div class="stats-row"><span class="label">Average damage</span><span class="value" id="stat-avg-damage">0</span></div>
+  <div class="stats-row"><span class="label">Accuracy</span><span class="value" id="stat-accuracy">0</span></div>
+  <div class="stats-row"><span class="label">Dodge rate</span><span class="value" id="stat-dodge-rate">0</span></div>
+  <div class="stats-row"><span class="label">Avg damage taken</span><span class="value" id="stat-avg-taken">0</span></div>
 </div>
 <div class="tab-content" id="tab-autopilot">
   <div id="autopilot-content"><p style="color:var(--lotj-muted);font-size:0.85em">No active route.</p></div>
@@ -197,13 +202,14 @@ function initCommsHub(id)
       tab.appendChild(row);
     });
   }
+  // HUD-03: one cell per combatstats value; a missing value keeps its cell.
+  var statCells = { damageDealt: "damage-dealt", attacks: "attacks", hitsGiven: "hits-given", misses: "misses",
+    hitsTaken: "hits-taken", dodges: "dodges", damageTaken: "damage-taken", avgDamage: "avg-damage",
+    accuracy: "accuracy", dodgeRate: "dodge-rate", avgTaken: "avg-taken" };
   function updateStats(stats) {
-    if (stats.damageDealt !== undefined) document.getElementById("stat-damage-dealt").textContent = stats.damageDealt;
-    if (stats.hitsGiven !== undefined) document.getElementById("stat-hits-given").textContent = stats.hitsGiven;
-    if (stats.misses !== undefined) document.getElementById("stat-misses").textContent = stats.misses;
-    if (stats.dodges !== undefined) document.getElementById("stat-dodges").textContent = stats.dodges;
-    if (stats.damageTaken !== undefined) document.getElementById("stat-damage-taken").textContent = stats.damageTaken;
-    if (stats.bactaChange !== undefined) document.getElementById("stat-bacta-change").textContent = stats.bactaChange;
+    Object.keys(statCells).forEach(function(key) {
+      if (stats[key] !== undefined) document.getElementById("stat-" + statCells[key]).textContent = stats[key];
+    });
   }
   function updateAutopilot(route) {
     var el = document.getElementById("autopilot-content");
