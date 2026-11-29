@@ -68,6 +68,7 @@ local HTML = [=[
   .sector::before { content:""; display:inline-block; width:6px; height:6px; margin-right:3px; border-radius:50%;
     background:#bad5ff; box-shadow:0 0 8px #95bdff; }
   .sector[data-current="true"] { color:#b0ffef; border-color:var(--mint); }
+  .sector[data-manual="true"] { border-style:dashed; }
   .sector[data-current="true"]::before { background:var(--mint); }
   .map-info { padding:14px; border:1px solid var(--edge); border-radius:8px; background:#10242d; }
   .map-info p { margin:0 0 12px; color:var(--muted); }
@@ -309,6 +310,7 @@ local HTML = [=[
       button.setAttribute("aria-label", s.name);
       button.setAttribute("aria-pressed", String(sector === s.name));
       if (s.color) button.style.borderColor = s.color;
+      button.dataset.manual = String(s.manual === true);
       const here = (!!galaxyLocation && galaxyLocation.x === s.x && galaxyLocation.y === s.y)
         || (!!galaxyPlanet && worlds(s).includes(galaxyPlanet));
       button.dataset.current = String(here);
@@ -317,7 +319,7 @@ local HTML = [=[
         sector = s.name;
         const names = worlds(s);
         $("sector-detail").textContent = s.name + " · X " + s.x + " · Y " + s.y
-          + (names.length ? " · " + names.join(", ") : " · No known planets")
+          + (s.manual ? " · Local marker (gmap)" : names.length ? " · " + names.join(", ") : " · No known planets")
           + (s.government ? " · " + s.government : "");
         drawGalaxy();
         $("galaxy-chart").querySelector('[aria-pressed="true"]')?.focus();

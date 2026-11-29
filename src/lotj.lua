@@ -110,6 +110,7 @@ function init()
   local terminalApplication = loadModule("src/application/terminal-tools.lua")
   local galaxyRules = loadModule("src/domain/galaxy-systems.lua")
   local galaxyApplication = loadModule("src/application/galaxy-map.lua")
+  local galaxyMarkers = loadModule("src/domain/galaxy-markers.lua")
   local galaxyMap
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
@@ -268,7 +269,14 @@ function init()
     galaxyMap = galaxyApplication.new({
       rules = galaxyRules, public = publicGalaxy, send = sendGameCommand,
       publishSystems = navigation.publishSystems, publishPlanet = navigation.publishPlanet,
+      -- GAL-01: local markers, saved per world like the settings.
+      markers = galaxyMarkers,
+      load = function() return loadTable and loadTable("lotj-galaxy-markers") end,
+      save = function(list) return saveTable and saveTable("lotj-galaxy-markers", list) == true end,
     })
+    registerCommand("gmap", function(args)
+      for _, line in ipairs(galaxyMap.gmap(args)) do print("LOTJ gmap · " .. line) end
+    end, 'Galaxy map markers: gmap add "name" x y | list | remove "name" | clear')
     navigation.publishSystems(galaxyMap.systems())
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus, galaxyMap)
   end

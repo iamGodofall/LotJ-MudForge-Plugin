@@ -7,7 +7,8 @@ host.loadPlugin()
 host.commands["lotj-set"]("auto_radar off")
 for _, call in ipairs(host.calls) do
   if call[1] == "saveTable" or call[1] == "loadTable" then
-    assert(call[2] == "lotj-settings" and call[4] == nil and (call[1] == "saveTable" or call[3] == nil), "sem dados globais")
+    -- lotj-settings, or another per-world table such as lotj-galaxy-markers (GAL-01).
+    assert(tostring(call[2]):find("^lotj%-") and call[4] == nil and (call[1] == "saveTable" or call[3] == nil), "sem dados globais")
   end
 end
 local next = fake_host.new({ tables = host.tables })

@@ -85,4 +85,17 @@ local function catalogue(public)
   return finish(list)
 end
 
-return { parse = parse, catalogue = catalogue, NEUTRAL = NEUTRAL }
+-- markers(list): GAL-01 local markers as map points. Their menu calculates a
+-- route or deletes the marker; "delete:" ids are handled locally, never sent.
+local function markers(list)
+  local out = {}
+  for _, m in ipairs(type(list) == "table" and list or {}) do
+    local system = { name = m.name, label = m.name, x = m.x, y = m.y, planets = {}, manual = true, color = GREY }
+    system.menu = menu(system)
+    system.menu[#system.menu + 1] = { id = "delete:" .. m.name, text = "Delete marker" }
+    out[#out + 1] = system
+  end
+  return out
+end
+
+return { parse = parse, catalogue = catalogue, markers = markers, NEUTRAL = NEUTRAL }
