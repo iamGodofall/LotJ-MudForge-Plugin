@@ -71,13 +71,47 @@ local function isNameLine(line, name)
   return tagged ~= nil and sameName(tagged, name)
 end
 
--- endsDescription(line, kind): a blank line, an exits listing, or a line
--- FND-05 classified as anything but other.
+local function isExitsLine(line)
+  return line:match("^%[?[Ee]xits") ~= nil
+end
+
+-- A prompt like HELP A's example `<20hp 10bp 20mv>`.
+local function isPromptLine(line)
+  return line:match("^<[^>]*%d+hp[^>]*>") ~= nil
+end
+
+-- endsListing(line, kind): the room's contents end at a blank line, a
+-- prompt or a line FND-05 classified as anything but other.
+local function endsListing(line, kind)
+  return line:match("^%s*$") ~= nil or isPromptLine(line) or kind ~= "other"
+end
+
+-- endsDescription(line, kind): as endsListing, or the exits line.
 local function endsDescription(line, kind)
-  return line:match("^%s*$") ~= nil or line:match("^%[?[Ee]xits") ~= nil or kind ~= "other"
+  return endsListing(line, kind) or isExitsLine(line)
+end
+
+-- ROOM-02 right-click commands on a listed entity, each with its help topic
+-- in docs/reference/lotj-commands.json. A listing line does not name the
+-- target keyword, so the command is prefilled for the player to finish.
+local ENTITY_ACTIONS = {
+  { id = "look", command = "look", help = "EXAMINE LOOK", syntax = "look <character> / look <object>" },
+  { id = "glance", command = "glance", help = "GLANCE", syntax = "glance <victim>" },
+  { id = "consider", command = "consider", help = "CONSIDER", syntax = "consider <character>" },
+  { id = "follow", command = "follow", help = "FOLLOW GROUP", syntax = "follow <character>;" },
+  { id = "get", command = "get", help = "DROP GET GIVE PUT TAKE", syntax = "get <object>" },
+  { id = "kill", command = "kill", help = "KILL MURDER", syntax = "kill <victim>" },
+}
+
+local function entityCommand(id)
+  for _, action in ipairs(ENTITY_ACTIONS) do
+    if action.id == id then return action.command end
+  end
 end
 
 return {
   DIRS = DIRS, MAX_LINES = MAX_LINES, exits = exits, merge = merge, isNew = isNew,
-  isNameLine = isNameLine, endsDescription = endsDescription,
+  isNameLine = isNameLine, endsDescription = endsDescription, isExitsLine = isExitsLine,
+  isPromptLine = isPromptLine, endsListing = endsListing,
+  ENTITY_ACTIONS = ENTITY_ACTIONS, entityCommand = entityCommand,
 }

@@ -120,3 +120,51 @@ do -- ROOM-04: movement state and the invalid-move effect, nothing printed
   assert(status.dark == false and status.taxi == false and status.following == "Kyle Katarn")
   print("PASS: ROOM-04 ship, follow, taxi, dark room and invalid moves reach the panel")
 end
+
+do -- ROOM-02: entities under the exits line; the menu prefills a sourced command
+  local published, prefilled = {}, {}
+  local app = application.new({
+    rules = rules, classify = gameLine.classify,
+    publish = function(snapshot) published[#published + 1] = snapshot end,
+    gag = function() return true end, send = function() return true end,
+    prefill = function(text) prefilled[#prefilled + 1] = text end,
+  })
+  app.observeRoom({ vnum = 8, name = "Cantina", exits = { "north" } })
+  app.readLine("Cantina")
+  assert(app.readLine("Smoke hangs over the bar.") == true)
+  assert(app.readLine("Exits: north.") == false)
+  assert(app.readLine("A Bith musician is standing here.") == false, "entities stay in the terminal")
+  assert(app.readLine("A blaster pistol lies on the floor.") == false)
+  assert(app.readLine("<20hp 10bp 20mv>") == false)
+  app.readLine("A stray line after the prompt.")
+  local snap = published[#published]
+  assert(#snap.entities == 2 and snap.entities[1] == "A Bith musician is standing here.")
+  assert(snap.actions == rules.ENTITY_ACTIONS)
+  assert(app.menu("consider:1") == true and prefilled[1] == "consider ")
+  assert(app.menu("quit:1") == false and app.menu("look:9") == false and app.menu(nil) == false)
+  assert(#prefilled == 1)
+  app.readLine("Cantina")
+  assert(#published[#published].entities == 0, "a new look clears the list")
+  for i = 1, rules.MAX_LINES + 2 do app.readLine(i == 1 and "Exits: north." or ("Thing " .. i)) end
+  print("PASS: ROOM-02 entities listed under the exits line; menu prefills sourced commands")
+end
+
+do -- ROOM-02: Room.Info after the text replays the listing too; the cap holds
+  local published = {}
+  local app = application.new({
+    rules = rules, classify = gameLine.classify,
+    publish = function(snapshot) published[#published + 1] = snapshot end,
+    gag = function() return true end, send = function() return true end, prefill = function() end,
+  })
+  app.observeRoom({ vnum = 1, name = "Street" })
+  for _, line in ipairs({ "Market", "Stalls.", "Exits: west.", "A vendor is standing here." }) do app.readLine(line) end
+  app.observeRoom({ vnum = 2, name = "Market" })
+  local snap = published[#published]
+  assert(snap.description[1] == "Stalls." and snap.entities[1] == "A vendor is standing here.")
+  app.readLine("Market")
+  app.readLine("Exits: west.")
+  for i = 1, rules.MAX_LINES + 2 do app.readLine("Crate " .. i) end
+  assert(#published[#published].entities == rules.MAX_LINES)
+  assert(#app.snapshot().entities == rules.MAX_LINES)
+  print("PASS: a late Room.Info replays the listing; the entity cap holds")
+end
