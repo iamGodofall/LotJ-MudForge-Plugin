@@ -299,7 +299,7 @@ function init()
     newApp = function(publish, shown)
       local function gag() return settings.get("room_panel_gag") and shown() end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
-        publish = publish, send = sendGameCommand, gag = gag })
+        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt })
     end,
   })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.

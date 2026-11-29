@@ -1,32 +1,39 @@
 -- Room panel use case (ROOM-01): keeps the current room from Room.Info and
 -- the description lines that follow the room-name line. ROOM-04: also the
 -- movement state (ship, follow, taxi, dark room) and an invalid-move effect.
+-- ROOM-02: the lines listed under the exits line are the room's entities;
+-- their right-click menu prefills a sourced command (docs/research/room-02-listing.md).
+--
+-- The room text is read as phases: the name line starts "description"; the
+-- exits line moves to "listing"; a blank, prompt or classified line ends it.
 --
 -- ports:
 --   rules     src/domain/room.lua
 --   classify  game-line classify(line, context) → { kind } (FND-05)
 --   status    src/domain/room-status.lua (optional; ROOM-04)
 --   publish   publish(snapshot) — { vnum, name, planet, exits, description,
---             status = { ship, aboard, following, taxi, dark },
+--             entities, actions, status = { ship, aboard, following, taxi, dark },
 --             effect = { kind = "invalidMove", reason, seq } or nil }
 --   gag       gag() → true when description lines should leave the terminal
 --             (panel visible and the room_panel_gag setting on)
 --   send      send(command) → true when sent; used by move(dir)
+--   prefill   prefill(text) → puts text in the command line (ROOM-02)
 local RECENT = 30
 
 local function new(ports)
   local rules = ports.rules
-  local room, reading = nil, false
+  local room, phase = nil, nil
   local recent = {}
   local statusRules = ports.status
   local status = statusRules and statusRules.initial() or {}
   local effect, effects = nil, 0
 
   local function snapshot()
-    local current = room or { exits = {}, description = {} }
+    local current = room or { exits = {}, description = {}, entities = {} }
     return {
       vnum = current.vnum, name = current.name, planet = current.planet,
-      exits = current.exits, description = current.description,
+      exits = current.exits, description = current.description, entities = current.entities or {},
+      actions = rules.ENTITY_ACTIONS,
       status = { ship = status.ship, aboard = status.aboard, following = status.following,
         taxi = status.taxi, dark = status.dark },
       effect = effect,
@@ -37,21 +44,36 @@ local function new(ports)
   local function classify(line)
     return ports.classify(line, { roomName = room and room.name })
   end
-  local function isDescription(line, kind)
-    kind = kind or classify(line).kind
-    return not rules.endsDescription(line, kind) and #room.description < rules.MAX_LINES
+
+  local function startRoomText()
+    room.description, room.entities, phase = {}, {}, "description"
   end
 
-  -- The text came before Room.Info: take the lines after the name line.
+  -- consume(line, kind): advances the phases; true for a description line.
+  local function consume(line, kind)
+    if phase == "description" then
+      if not rules.endsDescription(line, kind) and #room.description < rules.MAX_LINES then
+        room.description[#room.description + 1] = line
+        return true
+      end
+      phase = rules.isExitsLine(line) and "listing" or nil
+    elseif phase == "listing" then
+      if rules.endsListing(line, kind) or #room.entities >= rules.MAX_LINES then
+        phase = nil
+      else
+        room.entities[#room.entities + 1] = line
+      end
+    end
+    return false
+  end
+
+  -- The text came before Room.Info: replay the lines after the name line.
   local function catchUp()
-    reading = false
+    phase = nil
     for index = #recent, 1, -1 do
       if rules.isNameLine(recent[index], room.name) then
-        reading = true
-        for after = index + 1, #recent do
-          if not isDescription(recent[after]) then reading = false break end
-          room.description[#room.description + 1] = recent[after]
-        end
+        startRoomText()
+        for after = index + 1, #recent do consume(recent[after], classify(recent[after]).kind) end
         break
       end
     end
@@ -70,31 +92,31 @@ local function new(ports)
     publish()
   end
 
+  local function observeStatus(found)
+    if found.event == "invalidMove" then
+      effects = effects + 1
+      effect = { kind = "invalidMove", reason = found.data.reason, seq = effects }
+    else
+      status = statusRules.apply(status, found.event, found.data)
+    end
+    publish()
+  end
+
   -- readLine(line): true when the line is a description line to gag.
   local function readLine(line)
     if type(line) ~= "string" then return false end
     local found = classify(line)
-    if found.kind == "room" and statusRules then
-      if found.event == "invalidMove" then
-        effects = effects + 1
-        effect = { kind = "invalidMove", reason = found.data.reason, seq = effects }
-      else
-        status = statusRules.apply(status, found.event, found.data)
-      end
-      publish()
-    end
+    if found.kind == "room" and statusRules then observeStatus(found) end
     if room and rules.isNameLine(line, room.name) then
-      room.description, reading, recent = {}, true, {}
+      startRoomText()
+      recent = {}
       publish()
       return false
     end
-    if reading then
-      if isDescription(line, found.kind) then
-        room.description[#room.description + 1] = line
-        publish()
-        return ports.gag() == true
-      end
-      reading = false
+    if phase then
+      local described = consume(line, found.kind)
+      publish()
+      return described and ports.gag() == true
     end
     recent[#recent + 1] = line
     if #recent > RECENT then table.remove(recent, 1) end
@@ -110,7 +132,18 @@ local function new(ports)
     return false
   end
 
-  return { observeRoom = observeRoom, readLine = readLine, snapshot = snapshot, move = move }
+  -- menu(choice): a right-click choice "<action>:<entity index>". The line
+  -- does not name the target keyword, so the command is prefilled, not sent.
+  local function menu(choice)
+    local action, index = tostring(choice or ""):match("^(%w+):(%d+)$")
+    local entity = room and room.entities and room.entities[tonumber(index or "")]
+    local command = action and rules.entityCommand(action)
+    if not entity or not command then return false end
+    ports.prefill(command .. " ")
+    return true
+  end
+
+  return { observeRoom = observeRoom, readLine = readLine, snapshot = snapshot, move = move, menu = menu }
 end
 
 return { new = new }

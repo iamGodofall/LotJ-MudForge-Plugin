@@ -41,3 +41,22 @@ assert(room.endsDescription("Han says 'hi'", "comms"))
 assert(not room.endsDescription("Sand drifts in.", "other"))
 assert(room.MAX_LINES >= 10)
 print("PASS: blank, Exits and classified lines end a description")
+
+-- ROOM-02: the listing under the exits line, and the sourced menu commands.
+assert(room.isExitsLine("Exits: north.") and room.isExitsLine("[Exits: n s]") and not room.isExitsLine("exit"))
+assert(room.isPromptLine("<20hp 10bp 20mv>") and room.isPromptLine("<20hp 10bp 20mv> "), "HELP A prompt")
+assert(not room.isPromptLine("<Kyle> hi"))
+assert(room.endsDescription("<20hp 10bp 20mv>", "other"), "a prompt ends the description")
+assert(room.endsListing("", "other") and room.endsListing("<5hp 1mv>", "other") and room.endsListing("x", "comms"))
+assert(not room.endsListing("A stormtrooper is standing here.", "other"))
+local reference = io.open("docs/reference/lotj-commands.json"):read("*a")
+for _, action in ipairs(room.ENTITY_ACTIONS) do
+  assert(reference:find('"topic": "' .. action.help .. '"', 1, true), "help topic exists: " .. action.help)
+  for word in action.syntax:gmatch("[^/]+") do
+    word = word:gsub("^%s+", ""):gsub("%s+$", "")
+    assert(reference:find('"' .. word .. '"', 1, true), "syntax from the help: " .. word)
+  end
+  assert(room.entityCommand(action.id) == action.command)
+end
+assert(room.entityCommand("quit") == nil)
+print("PASS: listing ends and every menu command has a help source")

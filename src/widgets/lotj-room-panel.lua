@@ -5,11 +5,14 @@
 -- this window is open it leaves the terminal (setting room_panel_gag).
 -- ROOM-04: status chips (ship, follow, taxi, dark room) and a red jolt when
 -- the game refuses a move. Nothing is printed to the terminal.
+-- ROOM-02: the lines under the exits line, each with a right-click menu
+-- (mudforge.showMenu → menuselect) that prefills a command from the help.
 
 -- Host port (QA-07): a plugin cannot reassign MudForge API names, so the DEV
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
 local registerCommand = host.registerCommand or registerCommand
+local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
 
 local BODY = [==[
 <div class="case">
@@ -21,6 +24,8 @@ local BODY = [==[
     <div id="room-desc" class="room-desc" aria-live="polite"></div>
     <div class="dim">EXITS</div>
     <div id="room-exits" class="room-exits"></div>
+    <div class="dim">HERE</div>
+    <div id="room-entities" class="room-entities"></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
@@ -38,6 +43,9 @@ local CSS = [==[
 .room-desc p{margin:0 0 3px 0}
 .room-exits{display:flex;flex-wrap:wrap;gap:4px}
 .gap{flex:1}
+.room-entities{display:flex;flex-direction:column;gap:2px;max-height:90px;overflow:auto}
+.entity{cursor:context-menu;padding:0 3px;border-left:2px solid var(--ph-edge)}
+.entity:hover{color:var(--ph-hi);border-left-color:var(--ph-hi)}
 .room-status{display:flex;flex-wrap:wrap;gap:4px;min-height:14px}
 .chip{border:1px solid var(--ph-edge);padding:0 4px;font-size:10px;color:var(--ph-hi)}
 .chip.warn{color:#ffb13b;border-color:#ffb13b}
@@ -56,7 +64,31 @@ local SCRIPT = [==[<script>
   var exitsEl = document.getElementById("room-exits");
   var screenEl = document.getElementById("room-screen");
   var statusEl = document.getElementById("room-status");
+  var entitiesEl = document.getElementById("room-entities");
   var lastEffect = 0;
+
+  function menuFor(text, index, actions) {
+    var items = [{ type: "label", text: text }, { type: "separator" }];
+    actions.forEach(function (action) {
+      items.push({ type: "item", id: action.id + ":" + index, text: action.command + " …  (" + action.syntax + ")" });
+    });
+    return items;
+  }
+  function renderEntities(list, actions) {
+    entitiesEl.textContent = "";
+    list.forEach(function (text, i) {
+      var row = document.createElement("div");
+      row.className = "entity";
+      row.textContent = text;
+      function open(event) {
+        event.preventDefault();
+        mudforge.showMenu(menuFor(text, i + 1, actions), event);
+      }
+      row.addEventListener("contextmenu", open);
+      row.addEventListener("click", open);
+      entitiesEl.appendChild(row);
+    });
+  }
 
   function chip(text, warn) {
     var el = document.createElement("span");
@@ -94,6 +126,7 @@ local SCRIPT = [==[<script>
       descEl.appendChild(p);
     });
     renderStatus(room.status || {}, room.effect);
+    renderEntities(room.entities || [], room.actions || []);
     exitsEl.textContent = "";
     (room.exits || []).forEach(function (exit) {
       var button = document.createElement("button");
@@ -142,6 +175,9 @@ local function create(ports)
     end,
   })
   if not window then return nil end
+  registerWidgetEvent(window.id, "menuselect", function(data)
+    app.menu(type(data) == "table" and data.id or nil)
+  end)
 
   registerCommand("lotj-room", function()
     if ports.dock then ports.dock.remove(window.id) end

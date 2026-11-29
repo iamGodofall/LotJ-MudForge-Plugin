@@ -65,3 +65,26 @@ assert.equal($("room-screen").getAttribute("title"), "");
 assert.deepEqual(chips(), []);
 assert.deepEqual(take(), [], "status is display only");
 console.log("PASS: status chips, dark room and a jolt per refused move");
+
+// ROOM-02: entity rows open the right-click menu with the sourced commands.
+const menus = [];
+env.mudforge.showMenu = (items, event) => { menus.push({ items, event }); return true; };
+env.receive({ event: "room", room: {
+  entities: ["A Bith musician is standing here.", "A crate."],
+  actions: [{ id: "look", command: "look", syntax: "look <character>" }, { id: "kill", command: "kill", syntax: "kill <victim>" }],
+} });
+const rows = $("room-entities").children;
+assert.deepEqual(rows.map(r => r.textContent), ["A Bith musician is standing here.", "A crate."]);
+const opened = rows[1].dispatch("contextmenu", { clientX: 5, clientY: 6 });
+assert.ok(opened.prevented, "the browser menu is replaced");
+assert.equal(menus[0].items[0].type + "/" + menus[0].items[0].text, "label/A crate.");
+assert.equal(menus[0].items[1].type, "separator");
+assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "look:2,kill:2");
+assert.equal(menus[0].items[3].text, "kill \u2026  (kill <victim>)");
+rows[0].click();
+assert.equal(menus[1].items[2].id, "look:1", "a click opens it too (touch)");
+env.receive({ event: "room", room: { entities: ["x"] } });
+$("room-entities").children[0].click();
+assert.equal(menus[2].items.length, 2, "no actions, only the label");
+assert.deepEqual(take(), [], "the menu answer comes back as menuselect, not luamsg");
+console.log("PASS: entity rows open a menu with the sourced commands");
