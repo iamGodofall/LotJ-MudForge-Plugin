@@ -108,9 +108,11 @@ local function new(options)
     if timer then timer.cancelled = true end
   end)
   define("send", function(command) host.sends[#host.sends + 1] = command end)
-  host.links = {}
-  define("hyperlink", function(text, action, linkOptions)
-    host.links[#host.links + 1] = { text = text, action = action, options = linkOptions }
+  host.files = {}
+  define("appendPluginFile", function(name, text)
+    if options.appendFails then return false end
+    host.files[name] = (host.files[name] or "") .. text
+    return true
   end)
   host.gmcpSent, host.tables = {}, options.tables or {}
   define("sendGMCP", function(package, payload)

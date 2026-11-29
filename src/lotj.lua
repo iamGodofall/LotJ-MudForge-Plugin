@@ -31,7 +31,7 @@ local hyperlink = host.hyperlink or hyperlink
 local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
-local hyperlink = host.hyperlink or hyperlink
+local appendPluginFile = host.appendPluginFile or appendPluginFile
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -44,6 +44,7 @@ local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
 local comlinks -- COMMS-02: channel and code of each comlink, per character
+local sessionLog -- UTIL-08: daily log of the game lines
 local liveReadout -- UI-04: GMCP gauges on the station console
 local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
 local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
@@ -133,6 +134,8 @@ function init()
   local comlinkRules = loadModule("src/domain/comlinks.lua")
   local linkRules = loadModule("src/domain/game-links.lua")
   local linkApplication = loadModule("src/application/game-links.lua")
+  local logRules = loadModule("src/domain/session-log.lua")
+  local logApplication = loadModule("src/application/session-log.lua")
   local comlinkApplication = loadModule("src/application/comlinks.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
@@ -386,6 +389,14 @@ function init()
       if gameLinks.read(line) then return false end
     end, { type = "regex", name = "lotj-game-links" })
   end
+  -- UTIL-08: one plugin file per day (per world), only while session_log is on.
+  sessionLog = logApplication.new({
+    rules = logRules, setting = settings.get, date = os.date,
+    append = function(name, text) return appendPluginFile and appendPluginFile(name, text) == true end,
+  })
+  registerCommand("lotj-log", function()
+    for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end
+  end, "Daily session log: show today's file (lotj-set session_log on|off)")
   local function printLines(lines)
     for _, line in ipairs(lines) do print("LOTJ " .. line) end
   end
@@ -556,6 +567,11 @@ function onLine(sessionId, rawLine, cleanLine)
   if flightStatus then flightStatus.readLine(cleanLine) end
   if eventFeed then eventFeed.readLine(cleanLine) end
   if comlinks then comlinks.readLine(cleanLine) end
+  if sessionLog then
+    sessionLog.line(cleanLine)
+    local warning = sessionLog.warning()
+    if warning then print("LOTJ log · " .. warning) end
+  end
   if combatStats then combatStats.readLine(cleanLine) end
   if commsHub and chatLine then
     local message = chatLine.read(cleanLine)

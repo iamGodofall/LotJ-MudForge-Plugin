@@ -125,6 +125,7 @@ own. Unknown or old values fall back to the defaults.
 | `chat_tab_keys` | off | Alt+1..0 opens a Comms Hub tab (COMMS-03) |
 | `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
 | `clickable_links` | on | Datanet, changes, mail and note lines become links (ONB-04) |
+| `session_log` | off | Writes every game line to a log file of the day (UTIL-08) |
 
 On each connection the plugin also asks the server for the `Ship` and
 `Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
@@ -227,6 +228,13 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   its right-click menu. The reprinted line loses the game's colours, and a line
   containing `$` is left alone because MudForge would read it as a colour code.
   Not yet checked in MudForge.
+- **Daily session log (UTIL-08):** With `session_log` on, each game line is
+  appended as `[HH:MM:SS] text` to `lotj-log-YYYY-MM-DD.txt`, a plugin file
+  saved with the world (`appendPluginFile`), so each day gets its own file, as
+  the upstream Mudlet UI restarts its log at midnight. `lotj-log` shows today's
+  file; open it from the session tab's File Manager. A failed write is reported
+  once. MudForge's own Settings → Logging also records sessions. Not yet
+  checked in MudForge.
 - **Terminal tools (UTIL-07, UTIL-09):** `gradient "text" [n] [rgb|hsv|lab]
   <colours>` sends the text with the game's 24-bit colour codes (`&#rrggbb`
   per character, a new colour every `n` characters), blending two or more
