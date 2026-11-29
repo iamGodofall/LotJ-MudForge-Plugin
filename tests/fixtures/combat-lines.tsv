@@ -1,0 +1,23 @@
+# Combat line fixtures (synthetic lines shaped by the upstream combatstats.mpackage regexes).
+# Columns, tab-separated: kind, line, then the expected captures. Lines with kind "none" must not classify.
+# Shared by tests/test_combat_regex_fixtures.py (upstream PCRE) and tests/domain/combat_line_spec.lua.
+hit	Your blaster bolt hits a stormtrooper. (42)	blaster bolt	hits	42
+hit	Your vibroblade *** ANNIHILATES *** the rancor! (310)	vibroblade	*** ANNIHILATES ***	310
+hit	Your punch barely scratches a womp rat. (1)	punch	barely scratches	1
+hit	Your blaster bolt misses a stormtrooper. (0)	blaster bolt	misses	0
+hit	Your slash * OBLITERATES * a gamorrean guard! (120)	slash	* OBLITERATES *	120
+hit	You attempt to counter...Your lightsaber MUTILATES a dark jedi. (88)	lightsaber	MUTILATES	88
+miss	A stormtrooper dodges your attack.	A stormtrooper
+miss	You miss the bounty hunter.	the bounty hunter
+dodge	You dodge a stormtrooper's attack.	a stormtrooper's
+dodge	A gamorrean guard misses you.	A gamorrean guard
+dodge	A dark jedi seems to move in slow motion as you swerve away from his attack.	A dark jedi	his
+dodge	Your foresight reveals the assassin's next move, and you step out of the way.	the assassin's
+hit_taken	A stormtrooper's blaster bolt hits you.	hits you
+hit_taken	The rancor's claw DISEMBOWLS you!	DISEMBOWLS you
+hit_taken	A thug's punch nicks you.	nicks you
+hit_taken	The droid thrases you.	thrases you
+none	You say 'hello'	
+none	Your blaster bolt blocks the droid. (42)	
+none	Your blaster bolt hits a stormtrooper (42)	
+hit	You attempt to counter!!!Your fist hits a droid. (3)	fist	hits	3
