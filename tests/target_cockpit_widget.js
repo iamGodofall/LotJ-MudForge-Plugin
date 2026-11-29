@@ -3,7 +3,7 @@ const widgetScript = require("./support/widget_script.js");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-const source = fs.readFileSync("src/widgets/lotj-scrapper-cockpit.lua", "utf8");
+const source = fs.readFileSync("src/adapters/ui/lotj-scrapper-cockpit.lua", "utf8");
 const script = source.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function element() {
@@ -29,7 +29,7 @@ Object.assign(elements.get("plot"), { width: 720, height: 448, getContext: () =>
 
 const posted = [];
 let onMessage;
-widgetScript.run("src/widgets/lotj-scrapper-cockpit.lua", {
+widgetScript.run("src/adapters/ui/lotj-scrapper-cockpit.lua", {
   document: { getElementById: id => elements.get(id), createElement: element, createDocumentFragment: element },
   mudforge: { send: (event, data) => posted.push(JSON.parse(JSON.stringify([event, data ?? null]))), onMessage: fn => { onMessage = fn; } },
 });

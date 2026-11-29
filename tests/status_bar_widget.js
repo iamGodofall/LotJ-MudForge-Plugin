@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 
-const LUA = "src/widgets/lotj-status-bar.lua";
+const LUA = "src/adapters/ui/lotj-status-bar.lua";
 const source = fs.readFileSync(LUA, "utf8");
 
 function element() {

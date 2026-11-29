@@ -3,7 +3,7 @@
 local load_env = dofile("tests/support/load_env.lua")
 
 local function load_widget(name, env)
-  return load_env("src/widgets/" .. name .. ".lua", setmetatable(env, { __index = _G }))()
+  return load_env("src/adapters/ui/" .. name .. ".lua", setmetatable(env, { __index = _G }))()
 end
 
 local function expect_html(widget, property, html)

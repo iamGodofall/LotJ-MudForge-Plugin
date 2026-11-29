@@ -15,7 +15,7 @@ VALIDATOR = [sys.executable, str(ROOT / "scripts/ci/gmcp/validate.py")]
 class ValidatorTests(unittest.TestCase):
     def run_lua(self, lua):
         with tempfile.TemporaryDirectory() as tmp:
-            widgets = Path(tmp) / "src/widgets"
+            widgets = Path(tmp) / "src/adapters/ui"
             widgets.mkdir(parents=True)
             (widgets / "plugin.lua").write_text(
                 textwrap.dedent(lua).lstrip("\n"), encoding="utf-8"
@@ -31,7 +31,7 @@ class ValidatorTests(unittest.TestCase):
     def assert_invalid(self, lua, diagnostic, line):
         result = self.run_lua(lua)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        source = Path("src/widgets/plugin.lua")
+        source = Path("src/adapters/ui/plugin.lua")
         self.assertIn(f"{source}:{line}: {diagnostic}", result.stderr)
 
     def test_vitals_comment_and_documented_camel_case_pass(self):

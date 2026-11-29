@@ -101,7 +101,7 @@ end
 
 do -- kit pieces on their own
   local host = fake_host.new()
-  local kit = host.env.loadModule("src/widgets/lotj-ui-kit.lua")
+  local kit = host.env.loadModule("src/adapters/ui/lotj-ui-kit.lua")
   assert(kit.themeVars("empire").ph == "#ff5a45" and kit.themeVars("nope") == kit.THEMES.neutral)
   local window = kit.window({ name = "w", title = "W", position = { x = 1, y = 2 }, size = { width = 9, height = 9 }, body = "" })
   window.theme("empire")

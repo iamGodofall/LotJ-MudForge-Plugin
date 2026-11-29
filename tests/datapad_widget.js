@@ -5,10 +5,10 @@ const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
 
-const LUA = "src/widgets/lotj-datapad.lua";
+const LUA = "src/adapters/ui/lotj-datapad.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
 const env = sandbox(body);
-widgetScript.run("src/widgets/lotj-ui-kit.lua", env);
+widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
 const $ = id => document.getElementById(id);

@@ -1,7 +1,7 @@
 // Runs the <script> embedded in a widget's .lua file inside a node:vm sandbox.
 // The script is compiled with the .lua file's URL (plus "#script") and its
 // line/column offset, so stack traces and V8 coverage point at the real lines
-// in src/widgets/*.lua (QA-06, read by tests/js_coverage.js).
+// in src/adapters/ui/*.lua (QA-06, read by tests/js_coverage.js).
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");

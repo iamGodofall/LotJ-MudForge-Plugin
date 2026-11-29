@@ -18,8 +18,8 @@ class PluginFilesTests(unittest.TestCase):
         for path in ("release/lotj.lua", "release/domain/target-lock.lua", "dev/harness.lua", "dev/scenarios/index.lua"):
             self.assertIn(f"LotJ Plugin DEV/{path}", files)
         self.assertFalse(any(name.startswith("LotJ Plugin DEV/src/") for name in files))
-        widget = "src/widgets/lotj-status-bar.lua"
-        self.assertEqual(files["LotJ Plugin DEV/release/widgets/lotj-status-bar.lua"], (ROOT / widget).read_bytes())
+        widget = "src/adapters/ui/lotj-status-bar.lua"
+        self.assertEqual(files["LotJ Plugin DEV/release/adapters/ui/lotj-status-bar.lua"], (ROOT / widget).read_bytes())
         self.assertNotIn("LotJ Plugin DEV/dev/main.lua", files)
         self.assertFalse(any("/tests/" in name for name in files), "specs stay out of the plugin")
 
@@ -28,7 +28,7 @@ class PluginFilesTests(unittest.TestCase):
         self.assertNotIn(b"\nplugin = {", entry, "the watcher would match it to the release plugin")
         self.assertIn(b"\nLotjReleasePlugin = {", entry)
         self.assertNotIn(b'loadModule("src/', entry)
-        self.assertIn(b'loadModule("release/widgets/lotj-status-bar.lua")', entry)
+        self.assertIn(b'loadModule("release/adapters/ui/lotj-status-bar.lua")', entry)
         original = (ROOT / "src/lotj.lua").read_bytes()
         self.assertEqual(entry.count(b"\n"), original.count(b"\n"), "only names change, never lines")
 

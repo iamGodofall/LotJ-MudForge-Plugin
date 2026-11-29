@@ -49,7 +49,7 @@ tried })` after every change. `status` is `new`, `active`, `skipped` or
 - `src/domain/tutorial.lua`: steps and pure transitions.
 - `src/application/tutorial.lua`: use case with load/save, send, prefill,
   Holocron, open-window and show/hide ports.
-- `src/widgets/lotj-tutorial.lua`: the kit window.
+- `src/adapters/ui/lotj-tutorial.lua`: the kit window.
 
 ## Still to check in MudForge
 

@@ -5,11 +5,11 @@ const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
 
-const DOCK = "src/widgets/lotj-window-dock.lua";
+const DOCK = "src/adapters/ui/lotj-window-dock.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DOCK, "utf8"))[1]
   + '<button data-window="off"></button><button data-window="dock"></button>';
 const env = sandbox(body);
-widgetScript.run("src/widgets/lotj-ui-kit.lua", env);
+widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(DOCK, env);
 const { document, posted, frames } = env;
 const ui = env.LotjUi;
