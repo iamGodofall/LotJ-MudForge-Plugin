@@ -1,26 +1,34 @@
--- Galaxy map use case (GAL-02, GAL-03).
+-- Galaxy map use case (GAL-01, GAL-02, GAL-03).
 -- Ports: rules (src/domain/galaxy-systems.lua), public (src/domain/public-galaxy.lua),
--- publishSystems(list), publishPlanet(name|nil), send(command) -> boolean.
+-- publishSystems(list), publishPlanet(name|nil), send(command) -> boolean,
+-- markers (src/domain/galaxy-markers.lua), load() -> saved markers, save(list) -> boolean.
 --   GAL-02: systems come from Galaxy.Systems (public catalogue until it arrives);
 --           Room.Info.planet marks the planet the player is on.
 --   GAL-03: a right-click menu id sends `calculate 'X Y'` or `showplanet "P" ...`
---           only when it belongs to a system on the current map.
+--           only when it belongs to a point on the current map.
+--   GAL-01: `gmap` adds, lists, removes and clears local markers, saved per
+--           world; "Delete marker" in a marker's menu removes it. Never sent.
 
 local function new(ports)
-  local list, commands, planet = {}, {}, nil
+  local base, list, commands, planet = {}, {}, {}, nil
+  local saved = ports.markers.load(ports.load())
 
-  local function load(systems)
-    list, commands = systems, {}
-    for _, system in ipairs(systems) do
-      for _, item in ipairs(system.menu) do commands[item.id] = item.command end
+  local function rebuild()
+    list, commands = {}, {}
+    for _, system in ipairs(base) do list[#list + 1] = system end
+    for _, point in ipairs(ports.rules.markers(saved)) do list[#list + 1] = point end
+    for _, system in ipairs(list) do
+      for _, item in ipairs(system.menu) do commands[item.id] = item.command or false end
     end
   end
-  load(ports.rules.catalogue(ports.public))
+  base = ports.rules.catalogue(ports.public)
+  rebuild()
 
   local function observe(data)
     local systems = ports.rules.parse(data)
     if #systems == 0 then return false end
-    load(systems)
+    base = systems
+    rebuild()
     ports.publishSystems(list)
     return true
   end
@@ -34,14 +42,33 @@ local function new(ports)
     return true
   end
 
+  -- Store and redraw changed markers; a failed save is reported to the player.
+  local function keep(markers, lines)
+    saved = markers
+    rebuild()
+    ports.publishSystems(list)
+    if ports.save(saved) ~= true then lines[#lines + 1] = "não salvo: os marcadores valem só nesta sessão" end
+    return lines
+  end
+
   local function choose(id)
     local command = id ~= nil and commands[id]
-    if not command then return false end
-    return ports.send(command) == true
+    if command then return ports.send(command) == true end
+    local name = command == false and tostring(id):match("^delete:(.+)$")
+    local markers = name and ports.markers.remove(saved, name)
+    if not markers then return false end
+    keep(markers, {})
+    return true
+  end
+
+  local function gmap(args)
+    local markers, lines = ports.markers.command(saved, args)
+    if not markers then return lines end
+    return keep(markers, lines)
   end
 
   return {
-    observe = observe, observeRoom = observeRoom, choose = choose,
+    observe = observe, observeRoom = observeRoom, choose = choose, gmap = gmap,
     systems = function() return list end, planet = function() return planet end,
   }
 end

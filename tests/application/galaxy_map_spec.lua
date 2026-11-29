@@ -1,10 +1,15 @@
 -- Galaxy map use case (src/application/galaxy-map.lua, GAL-02/03).
 local rules = dofile("src/domain/galaxy-systems.lua")
 local Galaxy = dofile("src/application/galaxy-map.lua")
+local markerRules = dofile("src/domain/galaxy-markers.lua")
 
 local systems, planets, sent = {}, {}, {}
 local online = true
+local stored, saves, saveResult = { { name = "Old Base", x = 9, y = 9 } }, {}, true
 local app = Galaxy.new({
+  markers = markerRules,
+  load = function() return stored end,
+  save = function(list) saves[#saves + 1] = list; return saveResult end,
   rules = rules,
   public = { { name = "Corusca Sector", label = "Coruscant", x = 0, y = 0, planets = "Coruscant" } },
   publishSystems = function(list) systems[#systems + 1] = list end,
@@ -13,7 +18,8 @@ local app = Galaxy.new({
 })
 
 -- Before Galaxy.Systems: the public catalogue, so the tab is never empty.
-assert(app.systems()[1].name == "Corusca Sector" and #systems == 0)
+assert(app.systems()[1].name == "Corusca Sector" and app.systems()[2].name == "Old Base" and #systems == 0,
+  "saved markers load with the map")
 assert(app.choose("calc:Corusca Sector") == true and sent[1] == "calculate '0 0'")
 
 -- GAL-02: a Galaxy.Systems packet replaces the catalogue and redraws.
@@ -37,5 +43,23 @@ assert(app.observeRoom({ planet = "Kuat", name = "Dock" }) == false and #planets
 assert(app.planet() == "Kuat")
 assert(app.observeRoom({ name = "Space" }) == true and planets[2] == false, "leaving the planet clears it")
 assert(app.observeRoom(nil) == false and #planets == 2)
+
+-- GAL-01: gmap markers join the map, are saved, and never reach the game.
+local before = #sent
+local lines = app.gmap('add "Hidden Base" -50 75')
+assert(lines[1]:find("adicionado") and #saves == 1 and #saves[1] == 2)
+local drawn = systems[#systems]
+assert(drawn[1].name == "Kuat Sector" and drawn[2].name == "Hidden Base" and drawn[2].manual and drawn[3].name == "Old Base")
+assert(#app.gmap("list") == 2 and #saves == 1, "list changes nothing")
+assert(app.choose("delete:Old Base") == true and #saves == 2 and #saves[2] == 1, "Delete marker in the menu")
+assert(app.choose("delete:Kuat Sector") == false, "a game system cannot be deleted")
+assert(app.choose("delete:Old Base") == false, "already gone")
+online = true
+assert(app.choose("calc:Hidden Base") == true and sent[#sent] == "calculate '-50 75'", "route to a marker")
+assert(#sent == before + 1, "only the route was sent")
+saveResult = false
+lines = app.gmap("clear")
+assert(lines[1] == "1 marcador removido" and lines[2]:find("^não salvo"), "a failed save is reported")
+assert(#app.systems() == 1)
 
 print("PASS: galaxy map follows Galaxy.Systems and Room.Info and sends menu commands")

@@ -1,0 +1,84 @@
+-- Local galaxy markers (GAL-01). Pure. Ported from the upstream lotj-mudlet-ui
+-- `gmap` aliases (src/aliases/galaxy-map, galaxy-map.lua addManualSystem /
+-- removeManualSystem / clearManualSystems): the player adds a named point at
+-- galactic X/Y, lists, removes or clears them. Adding an existing name moves it.
+-- Nothing here is sent to the game. Markers are a list sorted by name.
+
+local USAGE = {
+  'gmap add "<name>" <x> <y>   add or move a marker (gmap add "Unknown System" -50 75)',
+  "gmap list                   list your markers",
+  'gmap remove "<name>"        remove a marker',
+  "gmap clear                  remove every marker",
+}
+
+local function copy(markers)
+  local out = {}
+  for _, m in ipairs(type(markers) == "table" and markers or {}) do
+    if type(m) == "table" and type(m.name) == "string" and tonumber(m.x) and tonumber(m.y) then
+      out[#out + 1] = { name = m.name, x = tonumber(m.x), y = tonumber(m.y) }
+    end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  return out
+end
+
+local function find(markers, name)
+  for index, m in ipairs(markers) do
+    if m.name:lower() == name:lower() then return index end
+  end
+end
+
+-- '"Unknown System" -50 75' or 'Unknown System -50 75' -> name, x, y
+local function addArgs(rest)
+  local pattern = rest:sub(1, 1) == '"' and '^"([^"]+)"%s+(%S+)%s+(%S+)$' or "^(.-)%s+(%S+)%s+(%S+)$"
+  local name, x, y = rest:match(pattern)
+  return name, tonumber(x), tonumber(y)
+end
+
+local function unquote(text) return text:match('^"(.*)"$') or text end
+
+local function format(n) return n == math.floor(n) and ("%d"):format(n) or tostring(n) end
+
+-- command(markers, args): next markers (nil when unchanged), lines to print.
+local function command(markers, args)
+  markers = copy(markers)
+  local text = tostring(args or ""):match("^%s*(.-)%s*$")
+  local verb, rest = text:match("^(%S+)%s*(.-)$")
+  verb = verb and verb:lower()
+  if verb == "add" then
+    local name, x, y = addArgs(rest)
+    if not name or name == "" or not x or not y then return nil, { "uso: " .. USAGE[1] } end
+    local index = find(markers, name)
+    local moved = index ~= nil
+    if moved then table.remove(markers, index) end
+    markers[#markers + 1] = { name = name, x = x, y = y }
+    return copy(markers), { (moved and "marcador movido: " or "marcador adicionado: ")
+      .. name .. " (" .. format(x) .. ", " .. format(y) .. ")" }
+  elseif verb == "list" then
+    if #markers == 0 then return nil, { "nenhum marcador" } end
+    local lines = {}
+    for _, m in ipairs(markers) do lines[#lines + 1] = m.name .. " (" .. format(m.x) .. ", " .. format(m.y) .. ")" end
+    return nil, lines
+  elseif verb == "remove" then
+    local name = unquote(rest)
+    local index = name ~= "" and find(markers, name)
+    if not index then return nil, { "marcador não encontrado: " .. name } end
+    local removed = table.remove(markers, index)
+    return markers, { "marcador removido: " .. removed.name }
+  elseif verb == "clear" then
+    if #markers == 0 then return nil, { "nenhum marcador" } end
+    return {}, { #markers .. (#markers == 1 and " marcador removido" or " marcadores removidos") }
+  end
+  return nil, USAGE
+end
+
+-- remove(markers, name): next markers, or nil when the name is unknown.
+local function remove(markers, name)
+  markers = copy(markers)
+  local index = type(name) == "string" and find(markers, name)
+  if not index then return nil end
+  table.remove(markers, index)
+  return markers
+end
+
+return { command = command, remove = remove, load = copy, USAGE = USAGE }

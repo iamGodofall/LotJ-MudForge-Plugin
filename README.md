@@ -156,8 +156,11 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   catalogue verified on 2026-11-27.[4] It highlights the `Ship.System` position
   and the system of the `Room.Info` planet. Right-click a system for
   `calculate 'X Y'` and, per planet, `showplanet "P"`, `resources` and `ai`
-  (one command per choice, as the upstream galaxy map). Not yet checked in
-  MudForge. **Map** opens MudForge's native map in its own widget.
+  (one command per choice, as the upstream galaxy map). Your own markers
+  (GAL-01) are typed commands that never reach the game, saved per world:
+  `gmap add "Hidden Base" -50 75` adds or moves one, `gmap list`,
+  `gmap remove "Hidden Base"` and `gmap clear`; a marker's right-click menu
+  also has **Delete marker**. Not yet checked in MudForge. **Map** opens MudForge's native map in its own widget.
 - **Target cockpit (NAV-08):** Clicking a radar ship selects it. The panel shows
   distance, bearing, elevation and ΔX/ΔY/ΔZ, and the radar draws a reticle.
   **Target**, **Face** and **Fire** (best weapon or one of the eight weapon

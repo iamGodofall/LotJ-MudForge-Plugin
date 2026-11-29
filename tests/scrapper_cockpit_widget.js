@@ -197,6 +197,15 @@ assert.equal(shown[2].text, "Kuat · info");
 empty.dispatch("contextmenu", { preventDefault: () => menuPrevented++ });
 assert.equal(menus.length, 1, "a system with no menu opens none");
 assert.equal(menuPrevented, 2);
+onMessage({ event: "galaxy", systems: { 1: { name: "Hidden Base", label: "Hidden Base", x: 1, y: 2, manual: true, color: "#AAAAAA",
+  menu: { 1: { id: "calc:Hidden Base", text: "Calculate route" }, 2: { id: "delete:Hidden Base", text: "Delete marker" } } } } });
+const marker = elements.get("galaxy-chart").children[0];
+assert.equal(marker.dataset.manual, "true");
+marker.click();
+assert.match(elements.get("sector-detail").textContent, /Hidden Base · X 1 · Y 2 · Local marker/);
+marker.dispatch("contextmenu", { preventDefault() {} });
+assert.equal(JSON.parse(JSON.stringify(menus[menus.length - 1].items))[2].text, "Delete marker");
+assert.equal(kuat.dataset.manual, "false");
 console.log("PASS: galaxy systems show government colour, the current planet and a calculate/showplanet menu");
 onMessage({ event: "target", target: { status: "locked-by-server", name: "Raider", distance: 1, bearing: 0, elevation: 0, dx: 1, dy: 0, dz: 0 } });
 assert.equal(elements.get("target-status").textContent, "locked-by-server", "an unknown status is shown as-is");
