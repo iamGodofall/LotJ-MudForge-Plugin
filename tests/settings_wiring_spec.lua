@@ -41,7 +41,7 @@ do -- lotj-set persists per world; Aurebesh off reaches the kit windows
   for _, call in ipairs(host.calls) do
     if call[1] == "print" and tostring(call[2]):find("^LOTJ ") then printed = printed + 1 end
   end
-  assert(printed == 1 + 7, "one line for the change, then one per setting")
+  assert(printed == 1 + #dofile("src/domain/settings.lua").list, "one line for the change, then one per setting")
   local fresh = fake_host.new({ tables = host.tables })
   fresh.loadPlugin()
   assert(fresh.widgets["lotj-datapad"].properties.content:find("<body class=\"script\">", 1, true), "the next session keeps it")

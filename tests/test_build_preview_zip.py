@@ -64,6 +64,8 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/widgets/lotj-event-feed.lua": "src/widgets/lotj-event-feed.lua",
             "LOTJ Companion/src/domain/comlinks.lua": "src/domain/comlinks.lua",
             "LOTJ Companion/src/application/comlinks.lua": "src/application/comlinks.lua",
+            "LOTJ Companion/src/domain/game-links.lua": "src/domain/game-links.lua",
+            "LOTJ Companion/src/application/game-links.lua": "src/application/game-links.lua",
             "LOTJ Companion/src/domain/combat-stats.lua": "src/domain/combat-stats.lua",
             "LOTJ Companion/src/application/combat-stats.lua": "src/application/combat-stats.lua",
         }

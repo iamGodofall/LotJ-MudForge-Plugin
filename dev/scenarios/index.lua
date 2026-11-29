@@ -18,5 +18,6 @@ return {
   "dev/scenarios/galaxy_map.lua",
   "dev/scenarios/event_feed.lua",
   "dev/scenarios/comlinks.lua",
+  "dev/scenarios/game_links.lua",
   "dev/scenarios/combat_stats.lua",
 }
