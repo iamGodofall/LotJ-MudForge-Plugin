@@ -82,6 +82,7 @@ local function scheduleNavigationReadout(milliseconds, callback)
 end
 
 local roomPanel -- ROOM-01..04: room name, description, exits and movement state
+local groundMapper -- ROOM-03: Room.Info automapper, amenities and click walk
 
 -- ── Init: create all widgets ───────────────────────────────────
 function init()
@@ -433,10 +434,17 @@ function init()
     navigation.publishSystems(galaxyMap.systems())
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus, galaxyMap)
   end
+  -- ROOM-03: the automapper writes through the ground map's Mapper API port.
+  local mapperRules = loadModule("src/domain/ground-mapper.lua")
+  local mapperApplication = loadModule("src/application/ground-mapper.lua")
+  groundMapper = mapperApplication.new({
+    rules = mapperRules, classify = gameLine.classify, map = groundMap.port, setting = settings.get,
+    report = function(text) print("LOTJ map · " .. text) end,
+  })
   groundMap.init(navigation and navigation.publishRoom, function(data)
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
-  end)
+  end, groundMapper)
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({
@@ -653,6 +661,7 @@ function onLine(sessionId, rawLine, cleanLine)
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end
   end
+  if groundMapper then groundMapper.readLine(cleanLine) end
   -- ROOM-01: a description line shown in the room panel leaves the terminal.
   if roomPanel and roomPanel.readLine(cleanLine) then return false end
 end
@@ -662,7 +671,8 @@ function onCommand(sessionId, command)
 end
 
 function onSend(sessionId, text)
-  -- Block or modify commands (e.g., auto-format force power sends)
+  -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
+  if groundMapper then groundMapper.sent(text) end
 end
 
 

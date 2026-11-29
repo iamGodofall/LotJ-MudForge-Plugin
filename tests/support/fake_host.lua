@@ -148,7 +148,27 @@ local function new(options)
   end)
   define("getCurrentRoom", function() return host.room end)
   define("getPlayerRoom", function() return host.room and host.room.id end)
-  define("setPlayerRoom", function() end)
+  define("setPlayerRoom", function(vnum) host.playerRoom = vnum end)
+  -- ROOM-03: a small in-memory map for the Mapper API calls the plugin makes.
+  host.map = { rooms = {}, stubs = {}, doors = {}, exits = {}, walks = {} }
+  define("roomExists", function(vnum) return host.map.rooms[vnum] ~= nil end)
+  define("getMapRoom", function(vnum) return host.map.rooms[vnum] end)
+  define("getExitStubs", function(vnum) return host.map.stubs[vnum] or {} end)
+  define("addMapRoom", function(vnum, fields)
+    if host.map.rooms[vnum] then return false end
+    local room = { name = "", area = "", x = 0, y = 0, z = 0 }
+    for key, value in pairs(fields or {}) do room[key] = value end
+    host.map.rooms[vnum] = room
+    return true
+  end)
+  define("setExitStub", function(vnum, dir)
+    host.map.stubs[vnum] = host.map.stubs[vnum] or {}
+    table.insert(host.map.stubs[vnum], dir)
+    return true
+  end)
+  define("setDoor", function(vnum, dir, status) host.map.doors[vnum .. dir] = status; return true end)
+  define("setMapExit", function(from, dir, to) host.map.exits[from .. dir] = to; return true end)
+  define("walkTo", function(vnum, done) host.map.walks[#host.map.walks + 1] = { vnum = vnum, done = done } end)
   define("setRoomColor", function() end)
   define("setRoomSymbol", function() end)
   define("onMapReady", function(callback) host.mapReady = callback end)

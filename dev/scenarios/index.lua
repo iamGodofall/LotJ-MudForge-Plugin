@@ -25,4 +25,5 @@ return {
   "dev/scenarios/room_panel.lua",
   "dev/scenarios/room_movement.lua",
   "dev/scenarios/room_entities.lua",
+  "dev/scenarios/room_mapper.lua",
 }

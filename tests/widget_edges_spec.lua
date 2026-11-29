@@ -73,7 +73,8 @@ do -- ground map: toggle shows then hides; map clicks on known rooms announce a 
   local map = host.env.loadModule("src/widgets/lotj-ground-map.lua")
   map.init(function() end)
   host.mapReady()
-  host.roomChange(7, nil, { name = "Hangar", amenities = { "B", "unknown" } })
+  host.roomChange(7, nil, { name = "Hangar" })
+  host.map.rooms[7] = { name = "Hangar", area = "", x = 0, y = 0, z = 0 }
   host.widgets["lotj-ground-map"].visible = false
   host.env.toggleGroundMap()
   assert(host.widgets["lotj-ground-map"].visible == true)
