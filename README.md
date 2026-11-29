@@ -45,6 +45,10 @@ and CSS files in the checkout are not needed for this workflow.
 
 ## Build and import the preview ZIP
 
+Releases: see [docs/INSTALL.md](docs/INSTALL.md) to install, update and recover, and
+[CHANGELOG.md](CHANGELOG.md) for what changed. A `vX.Y.Z` tag publishes the ZIP
+through `.github/workflows/release.yml`.
+
 From the repository root with Python 3:
 
 ```sh
@@ -208,7 +212,10 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   lines with a regex trigger (`omitFromOutput`). Copy with colours is not
   available: the MudForge guide has no API for reading a mouse selection or
   writing to the clipboard.
-- **Ship HUD and Holocron Datapad:** Hidden placeholders.
+- **Datapad (DATA-01):** `lotj-datapad` opens the device. Each key sends one
+  `datamem`/`datastat` line from the game's help; replies stay in the main
+  window. What it shows and where each piece of data comes from:
+  [docs/datapad-holocron.md](docs/datapad-holocron.md).
 
 ## Offline development checks
 

@@ -21,6 +21,9 @@ jobs:
       - name: Check captures and rejections on synthetic lines
         run: python3 tests/test_combat_regex_fixtures.py -v
 
+      - name: Run the verbatim upstream regexes on the FND-05 game-line fixtures
+        run: python3 tests/test_game_line_regex.py -v
+
       - name: Build a preview ZIP and verify its layout and contents
         run: python3 tests/test_build_preview_zip.py -v
 
@@ -44,3 +47,6 @@ jobs:
 
       - name: Check the station console catalog matches docs/ui/command-ui.json (UI-03)
         run: python3 tests/test_build_consoles.py -v
+
+      - name: Release version, changelog notes and reproducible ZIP (REL-01)
+        run: python3 tests/test_release.py -v

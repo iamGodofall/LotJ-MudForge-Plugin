@@ -1,0 +1,44 @@
+# FND-05 game-line fixtures: kind<TAB>event<TAB>room name context (- = none)<TAB>line
+# Lines follow the upstream LotJ/lotj-mudlet-ui trigger patterns (mapper, chat, system-map, layout, info-panel, extras).
+room	darkRoom	-	It is pitch black ... 
+room	taxi	-	A taxi picks you up and drives you to a safe location.
+room	enterShip	-	You enter a Lambda-class shuttle 'Red Fury'.
+room	enterShip	-	You step through the hatchway of a YT-1300 'Millennium Hawk'.
+room	exitShip	-	You exit the ship.
+room	amenity	Coruscant Central Bank	Coruscant Central Bank [Bank]
+room	amenity	Turbolift Lobby	Turbolift Lobby [Turbolift Landing] (Lit)
+room	invalidMove	-	Alas, you cannot go that way.
+room	invalidMove	-	The door is closed.
+room	invalidMove	-	You can't go that way, the hull is in the way.
+room	invalidMove	-	You can't do that sitting down.
+room	invalidMove	-	Nah... You feel too relaxed...
+room	invalidMove	-	In your dreams, or what?
+room	invalidMove	-	You are too exhausted.
+room	invalidMove	-	That room is private right now.
+room	follow	-	You now follow Kyle Katarn.
+comms	local	-	Han Solo says 'Punch it.'
+comms	commnet	-	CommNet 100 [Bob]: anyone selling ore?
+comms	clan	-	Rebels{Navy}<Captain>[Wedge]: form up
+comms	tell	-	(OOC) Leia tells you 'help me'
+comms	ooc	-	(OOC) Lando: nice cape
+ship	launch	-	The ship leaves the platform far behind as it flies into space.
+ship	hyperjump	-	Hyperjump complete.
+ship	hyperReady	-	[Status]: Hyperspace calculations have been completed.
+ship	chaff	-	A burst of chaff is released from the ship.
+ship	chaffClear	-	The chaff has cleared, leaving the ship vulnerable again.
+ship	contact	-	Light Freighter 'Red Fury' 10 -20 30
+ship	origin	-	Your Coordinates: 0 0 0
+system	study	-	After some time studying you feel you know more.
+system	study	-	Copyover recovery complete.
+system	ponder	-	You ponder for some time, and things seem clearer.
+system	botHalt	-	Botting time limit reached.
+system	botResume	-	You may now bot again.
+system	afk	-	You are now afk.
+system	afk	-	You must turn off AFK first! Type AFK to toggle it off.
+system	notAfk	-	You are no longer afk.
+other	-	-	A tall tree sways in the wind.
+other	-	Somewhere Else	Coruscant Central Bank [Bank]
+other	-	Coruscant Central Bank	Coruscant Central Bank [Cantina]
+other	-	-	It is pitch black.
+other	-	-	You now follow
+other	-	-	You exit the ship

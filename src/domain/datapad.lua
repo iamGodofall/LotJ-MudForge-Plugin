@@ -65,4 +65,15 @@ local function needsConfirm(action)
   return CONFIRM[action] == true
 end
 
-return { command = command, needsConfirm = needsConfirm, slot = slot }
+-- The datapad's sections, in tab order (docs/datapad-holocron.md). Each lists
+-- the actions its panel offers and the help topic they come from.
+local sections = {
+  { id = "files", label = "FILES", help = "DATAMEM",
+    actions = { "view", "write", "send", "download", "eject", "delete", "show", "copy", "to", "from", "subject", "new" } },
+  { id = "inbox", label = "INBOX", help = "DATAMEM", actions = { "receive" } },
+  { id = "disks", label = "DISKS", help = "DATAMEM", actions = { "load" } },
+  { id = "security", label = "SECURITY", help = "DATAMEM", actions = { "setbiometrics" } },
+  { id = "status", label = "STATUS", help = "DATASTAT", actions = { "datastat" } },
+}
+
+return { command = command, needsConfirm = needsConfirm, slot = slot, sections = sections }
