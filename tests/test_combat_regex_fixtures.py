@@ -1,11 +1,15 @@
-"""Test inherited draft log patterns against synthetic lines using Python re.
+"""Test combat and log regexes against synthetic lines using Python re.
 
-These patterns are not registered by the plugin. These tests do not validate
-MudForge's regex engine, trigger registration, or real LOTJ log formats.
+CASES are inherited draft patterns the plugin does not register. UPSTREAM are
+the combatstats.mpackage patterns that src/domain/combat-line.lua copies; the
+shared fixture file tests/fixtures/combat-lines.tsv must classify the same way
+here and in tests/domain/combat_line_spec.lua. Real LOTJ lines still need a
+check in the client.
 """
 
 import re
 import unittest
+from pathlib import Path
 
 
 # Name, pattern, example line, expected captures, and a nonmatching line.
@@ -115,6 +119,85 @@ class DraftLogRegexTests(unittest.TestCase):
         for name, pattern, _, _, nonmatch in CASES:
             with self.subTest(pattern=name):
                 self.assertIsNone(re.search(pattern, nonmatch))
+
+
+# Upstream LotJCommunity/LOTJ-Mudlet-Scripts combatstats.mpackage (bf6be43), copied verbatim.
+# Upstream lists each damage pattern twice; one copy is kept. Kills have no upstream pattern.
+_VERBS = (
+    r"(misses|barely scratches|scratches|nicks|grazes|bruises|hits|injures|thrashes|wounds|mauls|decimates|"
+    r"devastates|maims|MUTILATES|DISEMBOWELS|MASSACRES|PULVERIZES|EVICERATES|\* OBLITERATES \*|"
+    r"\*\*\* ANNIHILATES \*\*\*)"
+)
+UPSTREAM = (
+    ("hit", (
+        r"^Your (.*?) " + _VERBS + r".*?[\.|!] \((.*?)\)$",
+        r"^You attempt to counter...Your (.*?) " + _VERBS + r".*?[\.|!] \((.*?)\)$",
+    )),
+    ("miss", (r"^(.*) dodges your attack.$", r"^You miss (.*).$")),
+    ("dodge", (
+        r"^You dodge (.*) attack.$",
+        r"^(.*) misses you.$",
+        r"^(.*) seems to move in slow motion as you swerve away from (.*) attack.$",
+        r"^Your foresight reveals (.*) next move, and you step out of the way.$",
+    )),
+)
+# combatstats.gethit.taken: plain substring triggers, upstream spelling kept ("thrases", "DISEMBOWLS").
+HIT_TAKEN = (
+    "nicks you", "barely scratches you", "scratches you", "grazes you", "bruises you", "hits you",
+    "injures you", "wounds you", "mauls you", "thrases you", "decimates you", "devastates you", "maims you",
+    "MUTILATES you", "DISEMBOWLS you", "EVISCERATES you", "MASSACRES you", "OBLITERATES you", "ANNIHILATES you",
+)
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "tests" / "fixtures" / "combat-lines.tsv"
+MODULE = ROOT / "src" / "domain" / "combat-line.lua"
+
+
+def upstream_classify(line):
+    """First upstream trigger group that matches, in combat-line.lua's priority order."""
+    for kind, patterns in UPSTREAM:
+        for pattern in patterns:
+            match = re.search(pattern, line)
+            if match:
+                return kind, match.groups()
+    for needle in HIT_TAKEN:
+        if needle in line:
+            return "hit_taken", (needle,)
+    return "none", ()
+
+
+def load_fixtures():
+    rows = []
+    for raw in FIXTURES.read_text(encoding="utf-8").splitlines():
+        if raw and not raw.startswith("#"):
+            kind, line, *captures = raw.split("\t")
+            rows.append((kind, line, tuple(c for c in captures if c)))
+    return rows
+
+
+class UpstreamCombatFixtureTests(unittest.TestCase):
+    def test_fixtures_follow_upstream_patterns(self):
+        rows = load_fixtures()
+        self.assertGreaterEqual(len(rows), 15)
+        for kind, line, captures in rows:
+            with self.subTest(line=line):
+                got_kind, got = upstream_classify(line)
+                self.assertEqual(got_kind, kind)
+                if kind == "hit":
+                    got = got[-3:]  # the counter pattern has no extra group; keep weapon, verb, damage
+                self.assertEqual(got, captures)
+
+    def test_every_kind_has_a_fixture(self):
+        kinds = {kind for kind, _, _ in load_fixtures()}
+        self.assertEqual(kinds, {"hit", "miss", "dodge", "hit_taken", "none"})
+
+    def test_lua_module_keeps_upstream_text_verbatim(self):
+        source = MODULE.read_text(encoding="utf-8")
+        for _, patterns in UPSTREAM:
+            for pattern in patterns:
+                with self.subTest(pattern=pattern):
+                    self.assertIn(pattern, source)
+        for needle in HIT_TAKEN:
+            self.assertIn('"' + needle + '"', source)
 
 
 if __name__ == "__main__":
