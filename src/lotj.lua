@@ -285,6 +285,7 @@ function init()
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
   local roomRules = loadModule("src/domain/room.lua")
+  local roomStatus = loadModule("src/domain/room-status.lua")
   local roomApplication = loadModule("src/application/room-panel.lua")
   local roomWidget = loadModule("src/widgets/lotj-room-panel.lua")
   local gameLine = gameLineRules.new({ chat = chatParser, flight = flightEvents, radar = radarScan,
@@ -294,7 +295,7 @@ function init()
     position = { x = commsHubX, y = math.max(20, commsHubY - 320) },
     newApp = function(publish, shown)
       local function gag() return settings.get("room_panel_gag") and shown() end
-      return roomApplication.new({ rules = roomRules, classify = gameLine.classify,
+      return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
         publish = publish, send = sendGameCommand, gag = gag })
     end,
   })

@@ -84,3 +84,39 @@ do -- exit buttons send only direction commands
   assert(app.move("say hi") == false and app.move(nil) == false and #sent == 1)
   print("PASS: move sends only the ten directions")
 end
+
+do -- ROOM-04: movement state and the invalid-move effect, nothing printed
+  local published = {}
+  local app = application.new({
+    rules = rules, status = dofile("src/domain/room-status.lua"),
+    classify = dofile("src/domain/game-line.lua").new({}).classify,
+    publish = function(snapshot) published[#published + 1] = snapshot end,
+    gag = function() return true end, send = function() return true end,
+  })
+  app.observeRoom({ vnum = 1, name = "Pad", planet = "Tatooine" })
+  assert(published[#published].status.aboard == false)
+  assert(app.readLine("You step through the hatchway of a YT-1300 'Millennium Hawk'.") == false)
+  assert(published[#published].status.ship == "Millennium Hawk")
+  app.observeRoom({ vnum = 2, name = "Cockpit" })
+  local status = published[#published].status
+  assert(status.aboard == true and status.ship == "Millennium Hawk", "no planet: aboard")
+  app.readLine("You now follow Kyle Katarn.")
+  assert(published[#published].status.following == "Kyle Katarn")
+  assert(app.readLine("Alas, you cannot go that way.") == false, "the game line stays; no line is added")
+  local effect = published[#published].effect
+  assert(effect.kind == "invalidMove" and effect.reason == "Alas, you cannot go that way." and effect.seq == 1)
+  app.readLine("You are too exhausted.")
+  assert(published[#published].effect.seq == 2, "each refusal is a new effect")
+  app.readLine("You exit the ship.")
+  app.readLine("A taxi picks you up and drives you to a safe location.")
+  app.observeRoom({ vnum = 3, name = "Plaza", planet = "Coruscant" })
+  status = published[#published].status
+  assert(status.taxi == true and status.ship == nil and status.aboard == false)
+  assert(published[#published].effect == nil, "a new room clears the effect")
+  app.readLine("It is pitch black ... ")
+  assert(published[#published].status.dark == true)
+  app.observeRoom({ vnum = 4, name = "Street", planet = "Coruscant" })
+  status = published[#published].status
+  assert(status.dark == false and status.taxi == false and status.following == "Kyle Katarn")
+  print("PASS: ROOM-04 ship, follow, taxi, dark room and invalid moves reach the panel")
+end

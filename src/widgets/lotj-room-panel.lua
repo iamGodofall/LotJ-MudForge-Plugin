@@ -3,6 +3,8 @@
 -- description and one button per exit. Name and exits come from Room.Info;
 -- the description is read from the game lines after the room name, and while
 -- this window is open it leaves the terminal (setting room_panel_gag).
+-- ROOM-04: status chips (ship, follow, taxi, dark room) and a red jolt when
+-- the game refuses a move. Nothing is printed to the terminal.
 
 -- Host port (QA-07): a plugin cannot reassign MudForge API names, so the DEV
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
@@ -13,7 +15,8 @@ local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>ROOM</span><span class="grip-lines"></span>
     <span id="room-meta" class="dim-ink">-</span></div>
-  <div class="bezel"><div class="crt"><div class="screen">
+  <div class="bezel"><div class="crt"><div id="room-screen" class="screen">
+    <div id="room-status" class="room-status"></div>
     <div id="room-name" class="room-name">NO ROOM DATA</div>
     <div id="room-desc" class="room-desc" aria-live="polite"></div>
     <div class="dim">EXITS</div>
@@ -35,6 +38,14 @@ local CSS = [==[
 .room-desc p{margin:0 0 3px 0}
 .room-exits{display:flex;flex-wrap:wrap;gap:4px}
 .gap{flex:1}
+.room-status{display:flex;flex-wrap:wrap;gap:4px;min-height:14px}
+.chip{border:1px solid var(--ph-edge);padding:0 4px;font-size:10px;color:var(--ph-hi)}
+.chip.warn{color:#ffb13b;border-color:#ffb13b}
+.screen.dark .room-desc,.screen.dark .room-name{opacity:.35}
+@keyframes lotj-bump{0%{transform:translateX(0);box-shadow:inset 0 0 0 2px #ff4d3b}
+25%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(0);box-shadow:none}}
+.screen.bump-a{animation:lotj-bump .35s ease-out}
+.screen.bump-b{animation:lotj-bump .35s ease-out}
 ]==]
 
 local SCRIPT = [==[<script>
@@ -43,6 +54,32 @@ local SCRIPT = [==[<script>
   var metaEl = document.getElementById("room-meta");
   var descEl = document.getElementById("room-desc");
   var exitsEl = document.getElementById("room-exits");
+  var screenEl = document.getElementById("room-screen");
+  var statusEl = document.getElementById("room-status");
+  var lastEffect = 0;
+
+  function chip(text, warn) {
+    var el = document.createElement("span");
+    el.className = warn ? "chip warn" : "chip";
+    el.textContent = text;
+    statusEl.appendChild(el);
+  }
+  function renderStatus(status, effect) {
+    statusEl.textContent = "";
+    if (status.ship) chip("SHIP " + status.ship);
+    else if (status.aboard) chip("ABOARD");
+    if (status.following) chip("FOLLOW " + status.following);
+    if (status.taxi) chip("TAXI");
+    if (status.dark) chip("DARK", true);
+    if (status.dark) screenEl.classList.add("dark"); else screenEl.classList.remove("dark");
+    if (effect && effect.seq !== lastEffect) {
+      lastEffect = effect.seq;
+      var next = screenEl.classList.contains("bump-a") ? "bump-b" : "bump-a";
+      screenEl.classList.remove("bump-a"); screenEl.classList.remove("bump-b");
+      screenEl.classList.add(next);
+      screenEl.setAttribute("title", effect.reason || "");
+    }
+  }
 
   function render(room) {
     nameEl.textContent = room.name || "NO ROOM DATA";
@@ -56,6 +93,7 @@ local SCRIPT = [==[<script>
       p.textContent = line;
       descEl.appendChild(p);
     });
+    renderStatus(room.status || {}, room.effect);
     exitsEl.textContent = "";
     (room.exits || []).forEach(function (exit) {
       var button = document.createElement("button");
