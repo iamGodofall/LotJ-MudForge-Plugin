@@ -226,6 +226,9 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   `datamem`/`datastat` line from the game's help; replies stay in the main
   window. What it shows and where each piece of data comes from:
   [docs/datapad-holocron.md](docs/datapad-holocron.md).
+- **Holocron (ONB-03):** `lotj-holocron [topic]` lists every public help topic
+  by category. HELP NO JOGO sends `help <word>`; PÁGINA OFICIAL prints a link
+  to the official help page. Only the index is in the plugin, never the help text.
 
 ## Offline development checks
 
