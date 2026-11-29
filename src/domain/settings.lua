@@ -12,6 +12,7 @@ local LIST = {
   { key = "aurebesh", default = true, label = "rótulos das teclas em Aurebesh" },
   { key = "clickable_links", default = true, label = "links clicáveis para datanet, changes, mail e note" },
   { key = "session_log", default = false, label = "log diário da sessão (um arquivo por dia)" },
+  { key = "room_panel_gag", default = true, label = "descrição da sala só no painel de sala (ROOM-01)" },
 }
 
 local BY_KEY = {}

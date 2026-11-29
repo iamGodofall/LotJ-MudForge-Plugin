@@ -159,6 +159,13 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   (×2, ×3) instead of adding lines. **Hide terminal** (or `lotj-feed terminal`)
   hides MudForge's terminal and shows it again; MudForge ignores this on a
   phone. Not yet checked in MudForge.
+- **Opponent panel (HUD-04):** A small panel opens when `Char.Enemy` names an
+  opponent and closes when the fight ends. It shows the name without colour
+  codes, a health bar, and buttons for direct combat commands from the LotJ
+  help: **Kick**, **Bash**, **Disarm**, **Gouge**, **Flurry** and **Flee** (one
+  command per click). Commands that need a target name, such as `kill`, are not
+  buttons, because `Char.Enemy` gives a display name and not the keyword the
+  game expects. Not yet checked in MudForge.
 - **Ground Map:** MudForge tracks the player's room. Text captures and map
   refreshes leave the native cursor in place. Offline fixtures cover room
   changes, click targets, and the resize handler. Live tracking still needs a

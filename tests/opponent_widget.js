@@ -1,0 +1,38 @@
+// Opponent panel page script (HUD-04): the view Lua sends sets the name, the
+// percentage, the bar width and band, and the empty state.
+const assert = require("node:assert/strict");
+const widgetScript = require("./support/widget_script.js");
+
+const LUA = "src/widgets/lotj-opponent.lua";
+function element() {
+  return { textContent: "", className: "", style: {}, attributes: {}, setAttribute(n, v) { this.attributes[n] = v; } };
+}
+const elements = new Map(["opponent-name", "opponent-pct", "opponent-bar", "opponent-fill"].map(id => [id, element()]));
+const get = id => elements.get(id);
+const posted = [];
+let onMessage;
+widgetScript.run(LUA, {
+  document: { getElementById: id => elements.get(id) },
+  mudforge: { send: (event, data) => posted.push([event, data]), onMessage: fn => { onMessage = fn; } },
+});
+assert.deepEqual(JSON.parse(JSON.stringify(posted)), [["ready", { widget: "lotj-opponent" }]]);
+
+onMessage({ event: "opponent", view: { visible: true, name: "a stormtrooper", pct: 42, band: "mid" } });
+assert.equal(get("opponent-name").textContent, "a stormtrooper");
+assert.equal(get("opponent-pct").textContent, "42%");
+assert.equal(get("opponent-fill").style.width, "42%");
+assert.equal(get("opponent-fill").className, "mid");
+assert.equal(get("opponent-bar").attributes["aria-valuenow"], "42");
+
+onMessage({ event: "opponent", view: { visible: false } });
+assert.equal(get("opponent-name").textContent, "No opponent");
+assert.equal(get("opponent-pct").textContent, "");
+assert.equal(get("opponent-fill").style.width, "0%");
+assert.equal(get("opponent-fill").className, "");
+assert.equal(get("opponent-bar").attributes["aria-valuenow"], "0");
+
+onMessage(null);
+onMessage({ event: "other" });
+onMessage({ event: "opponent" });
+assert.equal(get("opponent-name").textContent, "No opponent", "bad messages change nothing");
+console.log("PASS: opponent panel draws the name, the bar band and the empty state");

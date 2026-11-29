@@ -16,8 +16,10 @@ return {
   "dev/scenarios/live_readout.lua",
   "dev/scenarios/flight_events.lua",
   "dev/scenarios/galaxy_map.lua",
+  "dev/scenarios/opponent.lua",
   "dev/scenarios/event_feed.lua",
   "dev/scenarios/comlinks.lua",
   "dev/scenarios/game_links.lua",
   "dev/scenarios/combat_stats.lua",
+  "dev/scenarios/room_panel.lua",
 }
