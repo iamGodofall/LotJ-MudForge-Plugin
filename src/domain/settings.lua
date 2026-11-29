@@ -13,6 +13,8 @@ local LIST = {
   { key = "clickable_links", default = true, label = "links clicáveis para datanet, changes, mail e note" },
   { key = "session_log", default = false, label = "log diário da sessão (um arquivo por dia)" },
   { key = "room_panel_gag", default = true, label = "descrição da sala só no painel de sala (ROOM-01)" },
+  { key = "automap", default = true, label = "mapear salas novas pelo Room.Info (ROOM-03)" },
+  { key = "map_click_walk", default = true, label = "clicar numa sala do mapa anda até ela (ROOM-03)" },
 }
 
 local BY_KEY = {}

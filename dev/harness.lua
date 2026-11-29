@@ -53,6 +53,33 @@ function host.registerWidgetEvent(id, event, callback)
   state.events[key][event] = callback
   return registerWidgetEvent(id, event, callback)
 end
+-- ROOM-03: the automapper's Mapper API calls are recorded in state.map and
+-- never reach the player's real map.
+state.map = { rooms = {}, stubs = {}, exits = {}, doors = {}, symbols = {}, walks = {} }
+function host.roomExists(vnum) return state.map.rooms[vnum] ~= nil end
+function host.getMapRoom(vnum) return state.map.rooms[vnum] end
+function host.getExitStubs(vnum) return state.map.stubs[vnum] or {} end
+function host.addMapRoom(vnum, fields)
+  if state.map.rooms[vnum] then return false end
+  local room = { name = "", area = "", x = 0, y = 0, z = 0 }
+  for key, value in pairs(fields or {}) do room[key] = value end
+  state.map.rooms[vnum] = room
+  return true
+end
+function host.setExitStub(vnum, dir)
+  state.map.stubs[vnum] = state.map.stubs[vnum] or {}
+  table.insert(state.map.stubs[vnum], dir)
+  return true
+end
+function host.setDoor(vnum, dir, status) state.map.doors[vnum .. dir] = status return true end
+function host.setMapExit(from, dir, to) state.map.exits[from .. dir] = to return true end
+function host.getPlayerRoom() return state.map.here end
+function host.setPlayerRoom(vnum) state.map.here = vnum return true end
+function host.setRoomSymbol(vnum, symbol) state.map.symbols[vnum] = symbol return true end
+function host.walkTo(vnum) state.map.walks[#state.map.walks + 1] = vnum end
+-- The recorded map needs no loading: it is ready at once, before scenarios run.
+function host.onMapReady(callback) callback() end
+
 -- ONB-04: links are recorded, then printed by the real client.
 function host.hyperlink(text, action, options)
   state.links[#state.links + 1] = { text = text, action = action, options = options }
@@ -115,6 +142,8 @@ local function context(settle)
     t.check(handler, "no menuselect handler for widget " .. name)
     handler({ id = id })
   end
+  -- ROOM-03: the recorded Mapper API writes (rooms, stubs, exits, doors, here).
+  function t.map() return state.map end
   function t.last(name, event)
     local list = state.messages[state.ids[name] or name] or {}
     for i = #list, 1, -1 do

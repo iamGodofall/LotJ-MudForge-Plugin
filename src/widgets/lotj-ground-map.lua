@@ -1,5 +1,10 @@
 -- lotj-ground-map.lua
--- LOTJ Ground Map widget using MudForge type="map" and Mapper API §11.5
+-- LOTJ Ground Map widget using MudForge type="map" and the Mapper API (§11.5).
+-- ROOM-03: the MudForge side of the ground automapper. It owns the only
+-- Room.Info listener, feeds the automapper use case and adapts its map port
+-- to the Mapper API. Room ids are numbers end to end: the old text triggers
+-- ("You enter …", "The room is …") passed room names where vnums belong and
+-- had no upstream source, so they are gone.
 -- Part of the LotJ MudForge Plugin
 
 -- Host port (QA-07): a plugin cannot reassign MudForge API names, so the DEV
@@ -7,38 +12,95 @@
 local host = LotjHost or {}
 local createWidget = host.createWidget or createWidget
 local onGMCPUpdate = host.onGMCPUpdate or onGMCPUpdate
+-- Mapper API writes and reads (guide §11.5). The DEV harness records them so
+-- scenarios never touch the player's real map.
+local onMapReady = host.onMapReady or onMapReady
+local roomExists = host.roomExists or roomExists
+local getMapRoom = host.getMapRoom or getMapRoom
+local getExitStubs = host.getExitStubs or getExitStubs
+local addMapRoom = host.addMapRoom or addMapRoom
+local setExitStub = host.setExitStub or setExitStub
+local setDoor = host.setDoor or setDoor
+local setMapExit = host.setMapExit or setMapExit
+local getPlayerRoom = host.getPlayerRoom or getPlayerRoom
+local setPlayerRoom = host.setPlayerRoom or setPlayerRoom
+local setRoomSymbol = host.setRoomSymbol or setRoomSymbol
+local walkTo = host.walkTo or walkTo
 
 local groundMap = nil
 local mapInitialized = false
 local mapGeneration = 0
+local mapper = nil
 
--- Room cache for mapper
-local roomCache = {}
-
--- Color palette (Okabe-Ito, WCAG AA)
-local COLORS = {
-  room = "#009E73",
-  current = "#56B4E9",
-  unknown = "#131B2E",
-  corridor = "#94A3B8",
-  target = "#CC79A7",
-  danger = "#D55E00",
-  player = "#E69F00",
+-- Amenity symbols from the upstream mapper (amenityEnvCodes), coloured with
+-- the plugin palette (Okabe-Ito, WCAG AA).
+local AMENITY_COLORS = {
+  B = "#CC79A7", H = "#D55E00", L = "#94A3B8", W = "#009E73", P = "#56B4E9", T = "#E69F00",
 }
 
--- Amenity symbols from upstream lotj-mudlet-ui mapper
-local AMENITY_SYMBOLS = {
-  B = { color = "#CC79A7", label = "Bank" },
-  H = { color = "#D55E00", label = "Bacta" },
-  O = { color = "#E69F00", label = "Hotel" },
-  L = { color = "#94A3B8", label = "Locker/Library/Lift" },
-  W = { color = "#009E73", label = "Workshop" },
-  P = { color = "#56B4E9", label = "Package" },
+-- The automapper's map port (src/application/ground-mapper.lua) on the
+-- Mapper API. Every call waits for onMapReady (guide §11.5 rule 1).
+local function ready() return groundMap ~= nil and mapInitialized end
+local port = {
+  exists = function(vnum) return ready() and roomExists(vnum) == true end,
+  room = function(vnum)
+    local room = ready() and getMapRoom(vnum)
+    if not room then return nil end
+    return { x = room.x, y = room.y, z = room.z, area = room.area }
+  end,
+  -- getExitStubs is 0-indexed: ipairs reads it correctly (guide §11.5 rule 2).
+  stubs = function(vnum)
+    local list = {}
+    for _, dir in ipairs(ready() and getExitStubs(vnum) or {}) do list[#list + 1] = dir end
+    return list
+  end,
+  add = function(vnum, fields) return ready() and addMapRoom(vnum, fields) end,
+  stub = function(vnum, dir) return ready() and setExitStub(vnum, dir, true) end,
+  door = function(vnum, dir) return ready() and setDoor(vnum, dir, 2) end,
+  exit = function(from, dir, to) return ready() and setMapExit(from, dir, to) end,
+  here = function(vnum)
+    if ready() and getPlayerRoom() ~= vnum then setPlayerRoom(vnum) end
+  end,
+  symbol = function(vnum, symbol)
+    return ready() and setRoomSymbol(vnum, symbol, AMENITY_COLORS[symbol])
+  end,
+  walk = function(vnum, done) if ready() then walkTo(vnum, done) end end,
 }
+
+--- Handle map click events: announce the target and walk there (ROOM-03).
+function handleMapClick(vnum)
+  vnum = tonumber(vnum)
+  if not vnum then return end
+  local room = ready() and getMapRoom(vnum)
+  if room then
+    local name = room.name ~= "" and room.name or ("Room " .. vnum)
+    emit("lotj:target:set", { room = name, vnum = vnum })
+  end
+  if mapper then mapper.click(vnum) end
+end
+
+-- Handle map click from Mapper API
+function onMapRoomClickHandler(vnum)
+  handleMapClick(vnum)
+end
+
+--- Register Mapper API callbacks (§11.5)
+function registerMapperCallbacks(publishRoom)
+  -- Mapper API: onRoomChange(newVnum, oldVnum, room)
+  onRoomChange(function(newVnum, oldVnum, room)
+    if publishRoom then publishRoom(room) end
+  end)
+
+  -- Mapper API: onMapRoomClick(vnum)
+  onMapRoomClick(function(vnum)
+    handleMapClick(vnum)
+  end)
+end
 
 --- Initialize the ground map widget
--- onRoomInfo(data): extra consumer of each Room.Info packet (GAL-02 planet).
-function initGroundMap(publishRoom, onRoomInfo)
+-- onRoomInfo(data): extra consumer of each Room.Info packet (GAL-02 planet, ROOM-01 panel).
+-- groundMapper: the ROOM-03 automapper use case, built on `port`.
+function initGroundMap(publishRoom, onRoomInfo, groundMapper)
   if groundMap then return end
   groundMap = createWidget({
     type = "map",
@@ -54,6 +116,7 @@ function initGroundMap(publishRoom, onRoomInfo)
     print("LOTJ: Failed to create ground map widget")
     return
   end
+  mapper = groundMapper
 
   mapGeneration = mapGeneration + 1
   local generation = mapGeneration
@@ -65,27 +128,11 @@ function initGroundMap(publishRoom, onRoomInfo)
     registerMapperCallbacks(publishRoom)
   end)
 
-  -- MudForge uses JS regex; wildcards[1] is the first captured group.
-  addTrigger([[^You enter (.*?)\.$]], function(captures, line, wildcards)
-    local roomName = wildcards and wildcards[1]
-    if roomName and roomName ~= "" then
-      updateMapForRoom(roomName)
-    end
-  end, true)
-
-  addTrigger([[^The room is (.*?)\.$]], function(captures, line, wildcards)
-    local roomDesc = wildcards and wildcards[1]
-    if roomDesc and roomDesc ~= "" then
-      updateMapForRoom(roomDesc)
-    end
-  end, true)
-
-  -- Listen for map data updates via GMCP
+  -- The only Room.Info listener (one per package): feeds the automapper,
+  -- then the other consumers.
   onGMCPUpdate("Room.Info", function(data)
+    if mapper then mapper.roomInfo(data) end
     if onRoomInfo then onRoomInfo(data) end
-    if data and data.room then
-      updateMapDisplay()
-    end
   end)
 
   -- Handle window resize for map repositioning
@@ -99,71 +146,12 @@ function initGroundMap(publishRoom, onRoomInfo)
   print("LOTJ: Ground map widget initialized")
 end
 
---- Register Mapper API callbacks (§11.5)
-function registerMapperCallbacks(publishRoom)
-  -- Mapper API: onRoomChange(newVnum, oldVnum, room)
-  onRoomChange(function(newVnum, oldVnum, room)
-    if publishRoom then publishRoom(room) end
-    if room and type(newVnum) == "number" then
-      roomCache[newVnum] = room
-      updateMapDisplay()
-    end
-  end)
-
-  -- Mapper API: onMapRoomClick(vnum)
-  onMapRoomClick(function(vnum)
-    handleMapClick(vnum)
-  end)
-end
-
---- Update map for a specific room (vnum-based)
+--- Put the map cursor on an explicit numeric room id. Names never move it.
 function updateMapForRoom(vnum)
-  if not groundMap or not mapInitialized then return end
-
-  -- Text captures are display labels. Only an explicit numeric ID can
-  -- position the cursor, and setPlayerRoom itself fires onRoomChange.
-  if type(vnum) == "number" and roomCache[vnum] and getPlayerRoom() ~= vnum then
-    setPlayerRoom(vnum)
-  end
-  updateMapDisplay()
-end
-
---- The native map renders rooms and tracks movement. Refresh only our symbols.
-function updateMapDisplay()
-  if not groundMap or not mapInitialized then return end
-
-  -- Update room symbols for amenities (use 1-char key)
-  for roomVnum, data in pairs(roomCache) do
-    if data.amenities then
-      for _, amenity in ipairs(data.amenities) do
-        setRoomSymbol(roomVnum, amenity)
-        local sym = AMENITY_SYMBOLS[amenity]
-        if sym then
-          setRoomColor(roomVnum, sym.color)
-        end
-      end
-    end
-  end
-end
-
--- Accept a room-entry line from callers outside the registered text trigger.
-function handleRoomEntry(line)
-  local roomName = line:match("^You enter (.+)%.$")
-  if roomName then updateMapForRoom(roomName) end
-end
-
---- Handle map click events (click to target)
-function handleMapClick(vnum)
-  local room = roomCache[vnum]
-  if room then
-    emit("lotj:target:set", { room = room.name or ("Room " .. vnum), vnum = vnum })
-    print("LOTJ: Target set to " .. (room.name or ("Room " .. vnum)))
-  end
-end
-
--- Handle map click from Mapper API
-function onMapRoomClickHandler(vnum)
-  handleMapClick(vnum)
+  if type(vnum) ~= "number" then return false end
+  if not port.exists(vnum) then return false end
+  port.here(vnum)
+  return true
 end
 
 local function openGroundMap()
@@ -178,7 +166,6 @@ function toggleGroundMap()
     hideWidget(groundMap)
   else
     showWidget(groundMap)
-    updateMapDisplay()
   end
 end
 
@@ -189,7 +176,7 @@ function cleanupGroundMap()
     groundMap = nil
   end
   mapInitialized = false
-  roomCache = {}
+  mapper = nil
 end
 
 return {
@@ -199,5 +186,5 @@ return {
   cleanup = cleanupGroundMap,
   handleMapClick = handleMapClick,
   updateMapForRoom = updateMapForRoom,
-  updateMapDisplay = updateMapDisplay,
+  port = port,
 }
