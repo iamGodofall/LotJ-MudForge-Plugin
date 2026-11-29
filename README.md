@@ -124,6 +124,7 @@ own. Unknown or old values fall back to the defaults.
 | `numpad_scanning` | off | Ctrl+number pad scans that direction (ROOM-05) |
 | `chat_tab_keys` | off | Alt+1..0 opens a Comms Hub tab (COMMS-03) |
 | `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
+| `clickable_links` | on | Datanet, changes, mail and note lines become links (ONB-04) |
 
 On each connection the plugin also asks the server for the `Ship` and
 `Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
@@ -202,6 +203,15 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   `comlinks note <comlink> "text"` adds a note, `comlinks notes`,
   `comlinks delete <comlink>` and `comlinks reset`. Nothing is sent to the
   game. Not yet checked in MudForge.
+- **Clickable game lines (ONB-04):** With `clickable_links` on (the default),
+  a line with a datanet address (`haven:/news/`, `"Two Words":/path/`), a
+  `changes` number, or a row of a `mail`/board list (after its
+  `ID | SENDER | ... | SUBJECT` header) is reprinted as one underlined link that
+  sends `datanet X`, `changes N`, `mail read N` or `note read N`, as the
+  upstream Mudlet triggers do. A line with several addresses lists them all in
+  its right-click menu. The reprinted line loses the game's colours, and a line
+  containing `$` is left alone because MudForge would read it as a colour code.
+  Not yet checked in MudForge.
 - **Terminal tools (UTIL-07, UTIL-09):** `gradient "text" [n] [rgb|hsv|lab]
   <colours>` sends the text with the game's 24-bit colour codes (`&#rrggbb`
   per character, a new colour every `n` characters), blending two or more

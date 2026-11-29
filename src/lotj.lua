@@ -30,6 +30,7 @@ local disableMacro = host.disableMacro or disableMacro
 local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
+local hyperlink = host.hyperlink or hyperlink
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -116,6 +117,8 @@ function init()
   local galaxyMarkers = loadModule("src/domain/galaxy-markers.lua")
   local galaxyMap
   local comlinkRules = loadModule("src/domain/comlinks.lua")
+  local linkRules = loadModule("src/domain/game-links.lua")
+  local linkApplication = loadModule("src/application/game-links.lua")
   local comlinkApplication = loadModule("src/application/comlinks.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
@@ -306,6 +309,24 @@ function init()
     setting = settings.get, onChange = settings.onChange,
   })
   if addTrigger and enableTrigger then terminalTools.install() end
+  -- ONB-04: datanet, changes, mail and note lines reprinted in place as links
+  -- (a trigger callback that returns false hides the line; hyperlink() takes its place).
+  local gameLinks = linkApplication.new({
+    rules = linkRules, setting = settings.get,
+    show = function(line, commands)
+      local options = { hint = commands[1], style = { underline = true } }
+      if #commands > 1 then
+        options.title, options.menu = "LOTJ", {}
+        for _, command in ipairs(commands) do options.menu[#options.menu + 1] = { [command] = "send:" .. command } end
+      end
+      hyperlink(line, commands[1], options)
+    end,
+  })
+  if addTrigger and hyperlink then
+    addTrigger("^", function(_, line)
+      if gameLinks.read(line) then return false end
+    end, { type = "regex", name = "lotj-game-links" })
+  end
   local function printLines(lines)
     for _, line in ipairs(lines) do print("LOTJ " .. line) end
   end

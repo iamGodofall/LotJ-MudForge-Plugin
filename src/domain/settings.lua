@@ -10,6 +10,7 @@ local LIST = {
   { key = "numpad_scanning", default = false, label = "Ctrl+numpad faz scan na direção" },
   { key = "chat_tab_keys", default = false, label = "Alt+1..0 troca a aba do Comms Hub" },
   { key = "aurebesh", default = true, label = "rótulos das teclas em Aurebesh" },
+  { key = "clickable_links", default = true, label = "links clicáveis para datanet, changes, mail e note" },
 }
 
 local BY_KEY = {}
