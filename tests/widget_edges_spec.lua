@@ -37,7 +37,7 @@ end
 
 do -- comms hub helpers are inert before init and forward after it
   local host = fake_host.new()
-  local comms = host.env.loadModule("src/widgets/lotj-comms-hub.lua")
+  local comms = host.env.loadModule("src/adapters/ui/lotj-comms-hub.lua")
   comms.handleCombatStats({ hits = 1 })
   comms.handleAutopilotRoute({ "a" })
   comms.handleUnreadBadge("ooc", 2)
@@ -55,7 +55,7 @@ end
 
 do -- ground map: widget creation failure is reported and later calls are safe
   local host = fake_host.new({ failWidget = { ["lotj-ground-map"] = true } })
-  local map = host.env.loadModule("src/widgets/lotj-ground-map.lua")
+  local map = host.env.loadModule("src/adapters/ui/lotj-ground-map.lua")
   map.init(function() end)
   local reported = false
   for _, call in ipairs(host.calls) do
@@ -70,7 +70,7 @@ end
 
 do -- ground map: toggle shows then hides; map clicks on known rooms announce a target
   local host = fake_host.new()
-  local map = host.env.loadModule("src/widgets/lotj-ground-map.lua")
+  local map = host.env.loadModule("src/adapters/ui/lotj-ground-map.lua")
   map.init(function() end)
   host.mapReady()
   host.roomChange(7, nil, { name = "Hangar" })

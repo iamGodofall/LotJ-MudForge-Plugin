@@ -33,7 +33,7 @@ class EmbedFontTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_module_holds_the_font(self):
-        module = (ROOT / "src/widgets/lotj-ui-font.lua").read_text(encoding="utf-8")
+        module = (ROOT / "src/adapters/ui/lotj-ui-font.lua").read_text(encoding="utf-8")
         encoded = re.search(r'base64,([A-Za-z0-9+/=]+)"', module).group(1)
         self.assertEqual(base64.b64decode(encoded),
                          (ROOT / "assets/fonts/AurebeshAF-Canon.otf").read_bytes())

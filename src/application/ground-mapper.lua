@@ -6,7 +6,7 @@
 --   rules     src/domain/ground-mapper.lua
 --   classify  game-line classify(line, context) → { kind, event, data } (FND-05)
 --   setting   setting(key) → boolean (automap, map_click_walk)
---   map       MudForge mapper adapter (src/widgets/lotj-ground-map.lua):
+--   map       MudForge mapper adapter (src/adapters/ui/lotj-ground-map.lua):
 --     exists(vnum) → bool; room(vnum) → { x, y, z, area } | nil;
 --     stubs(vnum) → list of short dirs; add(vnum, fields) → bool;
 --     stub(vnum, dir); door(vnum, dir); exit(from, dir, to); here(vnum);

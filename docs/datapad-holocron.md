@@ -15,13 +15,13 @@ lotj-console / palette ─> Holocron: help topics by category ─> `help <topic>
 lotj-console sheet ─────> FICHA station: name and vitals from GMCP
 ```
 
-1. **Datapad device** (`src/widgets/lotj-datapad.lua`). The sections and
+1. **Datapad device** (`src/adapters/ui/lotj-datapad.lua`). The sections and
    their actions are defined in the domain (`sections` in
    `src/domain/datapad.lua`), and the widget draws one tab and one panel per
    section. PREV/NEXT and the SLOT field pick a slot from 1 to 999. DELETE and
    EJECT ask for a second press. DOCK and OFF hide the window; `lotj-datapad`
    or ABRIR DATAPAD on the console opens it again.
-2. **Holocron** (`src/widgets/lotj-holocron.lua`, ONB-03). `lotj-holocron
+2. **Holocron** (`src/adapters/ui/lotj-holocron.lua`, ONB-03). `lotj-holocron
    [topic]` opens it. Three columns: categories, the topics of the open
    category, and the open topic with its see-also links. HELP NO JOGO sends
    `help <word>`; PÁGINA OFICIAL prints a clickable link in the terminal

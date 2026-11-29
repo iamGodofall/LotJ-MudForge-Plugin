@@ -42,9 +42,9 @@ elements.get('tabs').addEventListener = (event, callback) => {
 const posts = [];
 const tabNames = ['all', 'local', 'commnet', 'clan', 'broadcast', 'ooc', 'tell', 'imm', 'stats', 'autopilot'];
 const tabs = tabNames.map(name => ({ classList: { add() {}, remove() {} }, getAttribute: () => name }));
-const source = fs.readFileSync('src/widgets/lotj-comms-hub.lua', 'utf8');
+const source = fs.readFileSync('src/adapters/ui/lotj-comms-hub.lua', 'utf8');
 const [ , script ] = source.match(/<script>([\s\S]+?)<\/script>/);
-widgetScript.run('src/widgets/lotj-comms-hub.lua', {
+widgetScript.run('src/adapters/ui/lotj-comms-hub.lua', {
   document: {
     getElementById: (id) => elements.get(id),
     createElement: element,

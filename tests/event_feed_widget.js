@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const widgetScript = require("./support/widget_script.js");
 
-const LUA = "src/widgets/lotj-event-feed.lua";
+const LUA = "src/adapters/ui/lotj-event-feed.lua";
 const byId = new Map();
 function element(id) {
   const el = {

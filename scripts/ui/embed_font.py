@@ -1,7 +1,7 @@
 """Embed the Aurebesh AF Canon font as a Lua module (UI-02).
 
 An HTML widget is its own page, so the font travels inside the markup as a
-base64 data URI. Writes src/widgets/lotj-ui-font.lua from assets/fonts.
+base64 data URI. Writes src/adapters/ui/lotj-ui-font.lua from assets/fonts.
 Usage: python scripts/ui/embed_font.py [--check]
 """
 import base64
@@ -10,7 +10,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FONT = ROOT / "assets" / "fonts" / "AurebeshAF-Canon.otf"
-OUT = ROOT / "src" / "widgets" / "lotj-ui-font.lua"
+OUT = ROOT / "src" / "adapters" / "ui" / "lotj-ui-font.lua"
 
 
 def render():

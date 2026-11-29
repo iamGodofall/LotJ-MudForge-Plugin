@@ -1,4 +1,4 @@
--- Ground map adapter (ROOM-03, src/widgets/lotj-ground-map.lua) through the
+-- Ground map adapter (ROOM-03, src/adapters/ui/lotj-ground-map.lua) through the
 -- fake host: the single Room.Info listener, the Mapper API port, numeric ids
 -- only (regression for the string vs number bug), click to walk, and resize
 -- and readiness guards.
@@ -41,7 +41,7 @@ end
 
 do -- before the map is ready nothing is written; explicit ids only
   local host = fake_host.new()
-  local map = host.env.loadModule("src/widgets/lotj-ground-map.lua")
+  local map = host.env.loadModule("src/adapters/ui/lotj-ground-map.lua")
   local seen = {}
   map.init(function() end, function(data) seen[#seen + 1] = data end, {
     roomInfo = function() end, click = function() end,
@@ -75,7 +75,7 @@ do -- resize waits for readiness; an old readiness callback cannot unlock a new 
   host.env.on = function(event, callback) if event == "windowResize" then resize = callback end end
   host.env.moveWidget = function(id, x, y) assert(x == 20 and y == 20) end
   host.env.resizeWidget = function(id, w, h) assert(w == 400 and h == 400) resizes = resizes + 1 end
-  local map = host.env.loadModule("src/widgets/lotj-ground-map.lua")
+  local map = host.env.loadModule("src/adapters/ui/lotj-ground-map.lua")
   map.init()
   resize()
   assert(resizes == 0, "resize before map readiness is ignored")

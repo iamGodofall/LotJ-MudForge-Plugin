@@ -23,17 +23,17 @@ unchanged.
 2. In the same draft's **Files** panel, add the following files. Copy the
    contents from the same checkout and make sure the saved paths match exactly,
    including case and a single `.lua` extension (the editor can append it).[1]
-   - [`src/widgets/lotj-status-bar.lua`](src/widgets/lotj-status-bar.lua)
-   - [`src/widgets/lotj-comms-hub.lua`](src/widgets/lotj-comms-hub.lua)
+   - [`src/adapters/ui/lotj-status-bar.lua`](src/adapters/ui/lotj-status-bar.lua)
+   - [`src/adapters/ui/lotj-comms-hub.lua`](src/adapters/ui/lotj-comms-hub.lua)
    - [`src/domain/chat-line.lua`](src/domain/chat-line.lua)
-   - [`src/widgets/lotj-ground-map.lua`](src/widgets/lotj-ground-map.lua)
+   - [`src/adapters/ui/lotj-ground-map.lua`](src/adapters/ui/lotj-ground-map.lua)
    - [`src/domain/ship-position.lua`](src/domain/ship-position.lua)
    - [`src/domain/radar-scan.lua`](src/domain/radar-scan.lua)
    - [`src/domain/public-galaxy.lua`](src/domain/public-galaxy.lua)
    - [`src/application/scrapper-cockpit.lua`](src/application/scrapper-cockpit.lua)
    - [`src/domain/target-lock.lua`](src/domain/target-lock.lua)
    - [`src/application/target-cockpit.lua`](src/application/target-cockpit.lua)
-   - [`src/widgets/lotj-scrapper-cockpit.lua`](src/widgets/lotj-scrapper-cockpit.lua)
+   - [`src/adapters/ui/lotj-scrapper-cockpit.lua`](src/adapters/ui/lotj-scrapper-cockpit.lua)
 3. Only after all eleven files are in place, use **Save & Run** (`Ctrl+Enter`)
    to save and enable the plugin. Check **Problems** and **Console** before
    testing any widgets. A `loadModule/dofile` error naming a missing file means
@@ -67,17 +67,17 @@ repository folder:[1]
 
 ```text
 LOTJ Companion.lua
-LOTJ Companion/src/widgets/lotj-status-bar.lua
-LOTJ Companion/src/widgets/lotj-comms-hub.lua
+LOTJ Companion/src/adapters/ui/lotj-status-bar.lua
+LOTJ Companion/src/adapters/ui/lotj-comms-hub.lua
 LOTJ Companion/src/domain/chat-line.lua
-LOTJ Companion/src/widgets/lotj-ground-map.lua
+LOTJ Companion/src/adapters/ui/lotj-ground-map.lua
 LOTJ Companion/src/domain/ship-position.lua
 LOTJ Companion/src/domain/radar-scan.lua
 LOTJ Companion/src/domain/public-galaxy.lua
 LOTJ Companion/src/application/scrapper-cockpit.lua
 LOTJ Companion/src/domain/target-lock.lua
 LOTJ Companion/src/application/target-cockpit.lua
-LOTJ Companion/src/widgets/lotj-scrapper-cockpit.lua
+LOTJ Companion/src/adapters/ui/lotj-scrapper-cockpit.lua
 ```
 
 `LOTJ Companion.lua` is a copy of `src/lotj.lua`; each module keeps its

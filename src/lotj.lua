@@ -92,42 +92,45 @@ local groundMapper -- ROOM-03: Room.Info automapper, amenities and click walk
 -- ── Init: create all widgets ───────────────────────────────────
 function init()
   -- Load sub-widget modules
-  local statusBar = loadModule("src/widgets/lotj-status-bar.lua")
+  local statusBar = loadModule("src/adapters/ui/lotj-status-bar.lua")
   local shipHud = loadModule("src/domain/ship-hud.lua")
   local vitalsHud = loadModule("src/domain/vitals-hud.lua")
-  local commsWidget = loadModule("src/widgets/lotj-comms-hub.lua")
+  local commsWidget = loadModule("src/adapters/ui/lotj-comms-hub.lua")
   local chatParser = loadModule("src/domain/chat-line.lua")
-  local groundMap = loadModule("src/widgets/lotj-ground-map.lua")
+  local groundMap = loadModule("src/adapters/ui/lotj-ground-map.lua")
   local shipPosition = loadModule("src/domain/ship-position.lua")
   local radarScan = loadModule("src/domain/radar-scan.lua")
   local publicGalaxy = loadModule("src/domain/public-galaxy.lua")
   local cockpitApplication = loadModule("src/application/scrapper-cockpit.lua")
   local targetLock = loadModule("src/domain/target-lock.lua")
   local targetApplication = loadModule("src/application/target-cockpit.lua")
-  local cockpitWidget = loadModule("src/widgets/lotj-scrapper-cockpit.lua")
-  local uiFont = loadModule("src/widgets/lotj-ui-font.lua")
-  local uiKit = loadModule("src/widgets/lotj-ui-kit.lua")
-  local windowDock = loadModule("src/widgets/lotj-window-dock.lua")
+  local cockpitWidget = loadModule("src/adapters/ui/lotj-scrapper-cockpit.lua")
+  local uiFont = loadModule("src/adapters/ui/lotj-ui-font.lua")
+  local uiKit = loadModule("src/adapters/ui/lotj-ui-kit.lua")
+  local windowDock = loadModule("src/adapters/ui/lotj-window-dock.lua")
   local datapadRules = loadModule("src/domain/datapad.lua")
   local datapadApplication = loadModule("src/application/datapad.lua")
-  local datapadWidget = loadModule("src/widgets/lotj-datapad.lua")
+  local datapadWidget = loadModule("src/adapters/ui/lotj-datapad.lua")
   local holocronCatalog = loadModule("src/domain/holocron-catalog.lua")
   local holocronRules = loadModule("src/domain/holocron.lua")
   local holocronApplication = loadModule("src/application/holocron.lua")
-  local holocronWidget = loadModule("src/widgets/lotj-holocron.lua")
+  local holocronWidget = loadModule("src/adapters/ui/lotj-holocron.lua")
   local tutorialRules = loadModule("src/domain/tutorial.lua")
   local tutorialApplication = loadModule("src/application/tutorial.lua")
-  local tutorialWidget = loadModule("src/widgets/lotj-tutorial.lua")
+  local tutorialWidget = loadModule("src/adapters/ui/lotj-tutorial.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
-  local consoleWidget = loadModule("src/widgets/lotj-station-console.lua")
+  local consoleWidget = loadModule("src/adapters/ui/lotj-station-console.lua")
   local liveRules = loadModule("src/domain/live-readout.lua")
   local liveApplication = loadModule("src/application/live-readout.lua")
   local settingsRules = loadModule("src/domain/settings.lua")
   local settingsApplication = loadModule("src/application/settings.lua")
   local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
   local eventBus = loadModule("src/application/event-bus.lua")
+  local gmcpBridge = loadModule("src/adapters/gmcp/gmcp-bridge.lua")
+  local textLinks = loadModule("src/adapters/text/game-links.lua")
+  local pluginFile = loadModule("src/adapters/host/plugin-file.lua")
   events = eventBus.new({ report = function(name, message) print("LOTJ · erro em " .. name .. ": " .. message) end })
   local flightEvents = loadModule("src/domain/flight-events.lua")
   local flightApplication = loadModule("src/application/flight-status.lua")
@@ -144,10 +147,10 @@ function init()
   local combatStatsApplication = loadModule("src/application/combat-stats.lua")
   local eventFeedRules = loadModule("src/domain/event-feed.lua")
   local eventFeedApplication = loadModule("src/application/event-feed.lua")
-  local eventFeedWidget = loadModule("src/widgets/lotj-event-feed.lua")
+  local eventFeedWidget = loadModule("src/adapters/ui/lotj-event-feed.lua")
   local opponentRules = loadModule("src/domain/opponent-panel.lua")
   local opponentApplication = loadModule("src/application/opponent-panel.lua")
-  local opponentWidget = loadModule("src/widgets/lotj-opponent.lua")
+  local opponentWidget = loadModule("src/adapters/ui/lotj-opponent.lua")
   local galaxyMap
   local comlinkRules = loadModule("src/domain/comlinks.lua")
   local linkRules = loadModule("src/domain/game-links.lua")
@@ -298,7 +301,7 @@ function init()
   local roomRules = loadModule("src/domain/room.lua")
   local roomStatus = loadModule("src/domain/room-status.lua")
   local roomApplication = loadModule("src/application/room-panel.lua")
-  local roomWidget = loadModule("src/widgets/lotj-room-panel.lua")
+  local roomWidget = loadModule("src/adapters/ui/lotj-room-panel.lua")
   local gameLine = gameLineRules.new({ chat = chatParser, flight = flightEvents, radar = radarScan,
     combat = combatLine })
   roomPanel = roomWidget.create({
@@ -464,24 +467,13 @@ function init()
   -- (a trigger callback that returns false hides the line; hyperlink() takes its place).
   local gameLinks = linkApplication.new({
     rules = linkRules, setting = settings.get,
-    show = function(line, commands)
-      local options = { hint = commands[1], style = { underline = true } }
-      if #commands > 1 then
-        options.title, options.menu = "LOTJ", {}
-        for _, command in ipairs(commands) do options.menu[#options.menu + 1] = { [command] = "send:" .. command } end
-      end
-      hyperlink(line, commands[1], options)
-    end,
+    show = textLinks.show({ hyperlink = hyperlink }),
   })
-  if addTrigger and hyperlink then
-    addTrigger("^", function(_, line)
-      if gameLinks.read(line) then return false end
-    end, { type = "regex", name = "lotj-game-links" })
-  end
+  textLinks.install({ addTrigger = addTrigger, hyperlink = hyperlink }, gameLinks.read)
   -- UTIL-08: one plugin file per day (per world), only while session_log is on.
   sessionLog = logApplication.new({
     rules = logRules, setting = settings.get, date = os.date,
-    append = function(name, text) return appendPluginFile and appendPluginFile(name, text) == true end,
+    append = pluginFile.appender(appendPluginFile),
   })
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end
@@ -560,10 +552,7 @@ function init()
     comlinks.observeInfo(data)
   end)
   events.subscribe("gmcp:Char.Chat", function(data) statusBar.onGMCPUpdateCharChat(data) end)
-  for _, package in ipairs({ "Char.Vitals", "Ship.Info", "Ship.System", "Galaxy.Systems",
-      "Char.Enemy", "Char.Info", "Char.Chat" }) do
-    onGMCPUpdate(package, function(data) events.publish("gmcp:" .. package, data) end)
-  end
+  gmcpBridge.install(onGMCPUpdate, events)
 
   -- Session hooks: onConnect/onDisconnect publish only for this session.
   events.subscribe("session:connected", function(sessionId)

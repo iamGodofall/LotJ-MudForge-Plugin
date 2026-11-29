@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const widgetScript = require("./support/widget_script.js");
 
-const LUA = "src/widgets/lotj-opponent.lua";
+const LUA = "src/adapters/ui/lotj-opponent.lua";
 function element() {
   return { textContent: "", className: "", style: {}, attributes: {}, setAttribute(n, v) { this.attributes[n] = v; } };
 }

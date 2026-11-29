@@ -1,4 +1,4 @@
-// Line coverage for the JavaScript embedded in src/widgets/*.lua (QA-06).
+// Line coverage for the JavaScript embedded in src/adapters/ui/*.lua (QA-06).
 // Runs every tests/*_widget.js with Node's built-in V8 coverage
 // (NODE_V8_COVERAGE, no npm packages), maps the scripts loaded through
 // tests/support/widget_script.js back to their .lua lines, and gates the total
@@ -87,8 +87,8 @@ function main() {
   const update = process.argv.includes("--update");
   const { files, failed } = collect();
   if (failed) process.exit(1);
-  const widgets = fs.readdirSync("src/widgets").filter(name => name.endsWith(".lua"))
-    .map(name => `src/widgets/${name}`)
+  const widgets = fs.readdirSync("src/adapters/ui").filter(name => name.endsWith(".lua"))
+    .map(name => `src/adapters/ui/${name}`)
     .filter(file => /<script>/.test(fs.readFileSync(file, "utf8")));
   let total = 0, hit = 0;
   for (const widget of widgets) {

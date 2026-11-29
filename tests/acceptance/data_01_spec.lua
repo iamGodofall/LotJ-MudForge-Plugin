@@ -70,7 +70,7 @@ do -- 1. data origin
 end
 
 do -- 2. flow: tabs and panels follow the domain sections
-  local widget = read("src/widgets/lotj-datapad.lua")
+  local widget = read("src/adapters/ui/lotj-datapad.lua")
   local body = widget:match("local BODY = %[==%[(.-)%]==%]")
   local tabs = {}
   for id in body:gmatch('data%-tab="([%w]+)"') do tabs[#tabs + 1] = id end

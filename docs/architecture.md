@@ -30,6 +30,18 @@ responsibilities, not an immediate directory move.
   one registration owner per event path, not a second registration on reconnect.
   On unload, release resources the plugin itself owns (guide §2).
 
+Layout (FND-02, checked by `tests/acceptance/fnd_02_spec.lua`):
+
+| Directory | Holds |
+|---|---|
+| `src/domain/` | Pure rules: parsing, classification, views. No MudForge API. |
+| `src/application/` | Use cases with injected ports, and the event bus. |
+| `src/adapters/ui/` | HTML widgets and the MudForge mapper widget. |
+| `src/adapters/gmcp/` | The one `onGMCPUpdate` listener per package, published on the bus. |
+| `src/adapters/text/` | Game lines turned into MudForge hyperlinks. |
+| `src/adapters/host/` | Host services such as the plugin's own log file. |
+| `src/lotj.lua` | The only composition root: the only file that calls `loadModule`. |
+
 Source dependencies point inward: `adapters → application → domain`.
 The root can see every layer. A use case may call an injected function whose
 implementation is outside it, but it neither loads that adapter nor knows which
@@ -56,7 +68,7 @@ Bind the host API only in the root and adapters. New modules must not register
 callbacks on load or publish their own globals; do not rely on MudForge making
 local functions visible across modules.
 
-Load bundled modules once from the root with `loadModule("src/widgets/lotj-ground-map.lua")`
+Load bundled modules once from the root with `loadModule("src/adapters/ui/lotj-ground-map.lua")`
 (or the exact registered path for that module). It resolves a case-sensitive,
 slash-separated path relative to the plugin's Files tree, not the main script's
 folder or the working directory. Calls execute in order, share plugin globals,
@@ -65,7 +77,7 @@ flat-name library loader with a restricted sandbox, not a filesystem resolver
 for bundled features (guide §§16, 16.4).
 
 The native preview builder (`scripts/build_preview_zip.py`) discovers unique,
-literal `loadModule` calls from `src/widgets`, `src/application`, and
+literal `loadModule` calls from `src/adapters/ui`, `src/application`, and
 `src/domain`, including calls assigned to locals. Update the builder and ZIP
 test if a new module path falls outside those directories. Keep the file list explicit
 and check that the archive contains `LOTJ Companion.lua` and every registered
