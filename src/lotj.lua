@@ -108,6 +108,9 @@ function init()
   local keyApplication = loadModule("src/application/keybinds.lua")
   local gradientRules = loadModule("src/domain/gradient.lua")
   local terminalApplication = loadModule("src/application/terminal-tools.lua")
+  local galaxyRules = loadModule("src/domain/galaxy-systems.lua")
+  local galaxyApplication = loadModule("src/application/galaxy-map.lua")
+  local galaxyMap
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -261,9 +264,17 @@ function init()
       publish = navigation.publishFlight,
       tab = navigation.publishTab,
     })
-    navigation.bind(scrapperCockpit, targetCockpit, flightStatus)
+    -- GAL-02/03: Galaxy.Systems map with calculate/showplanet menus.
+    galaxyMap = galaxyApplication.new({
+      rules = galaxyRules, public = publicGalaxy, send = sendGameCommand,
+      publishSystems = navigation.publishSystems, publishPlanet = navigation.publishPlanet,
+    })
+    navigation.publishSystems(galaxyMap.systems())
+    navigation.bind(scrapperCockpit, targetCockpit, flightStatus, galaxyMap)
   end
-  groundMap.init(navigation and navigation.publishRoom)
+  groundMap.init(navigation and navigation.publishRoom, function(data)
+    if galaxyMap then galaxyMap.observeRoom(data) end
+  end)
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({
@@ -330,6 +341,9 @@ function init()
         scrapperCockpit.observeSystem()
       end
     end
+  end)
+  onGMCPUpdate("Galaxy.Systems", function(data)
+    if galaxyMap then galaxyMap.observe(data) end
   end)
   onGMCPUpdate("Char.Enemy", function(data)
     onGMCPUpdateCharEnemy(data)

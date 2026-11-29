@@ -128,9 +128,9 @@ local HTML = [=[
   </section>
 </section>
 <section id="galaxy" class="panel" role="tabpanel" aria-labelledby="tab-galaxy" hidden>
-  <div class="bar"><span class="readout">Public systems · galactic X / Y</span>
+  <div class="bar"><span class="readout">Systems · galactic X / Y · right-click for route</span>
     <a href="https://www.legendsofthejedi.com/galaxy-map" target="_blank" rel="noopener noreferrer" style="color:var(--mint)">Source</a></div>
-  <div id="galaxy-chart" class="sky" aria-label="Public galaxy map"></div>
+  <div id="galaxy-chart" class="sky" aria-label="Galaxy map"></div>
   <p id="sector-detail" class="detail" aria-live="polite">Select a system for its coordinates and planets.</p>
 </section>
 <script>
@@ -145,7 +145,8 @@ local HTML = [=[
   let target = { status: "none" }, armedFor;
   const targetLabels = { selected: "Selected · not targeted", sent: "Target sent · unconfirmed",
     lost: "Lost from radar · run Radar" };
-  let systems = [], galaxyLocation, sector;
+  let systems = [], galaxyLocation, galaxyPlanet, sector;
+  const worlds = s => typeof s.planets === "string" ? s.planets.split(", ") : list(s.planets);
 
   function switchTab(name, focus) {
     for (const id of tabs) {
@@ -307,15 +308,25 @@ local HTML = [=[
       button.title = s.name;
       button.setAttribute("aria-label", s.name);
       button.setAttribute("aria-pressed", String(sector === s.name));
-      const here = !!galaxyLocation && galaxyLocation.x === s.x && galaxyLocation.y === s.y;
+      if (s.color) button.style.borderColor = s.color;
+      const here = (!!galaxyLocation && galaxyLocation.x === s.x && galaxyLocation.y === s.y)
+        || (!!galaxyPlanet && worlds(s).includes(galaxyPlanet));
       button.dataset.current = String(here);
       if (here) button.setAttribute("aria-current", "location");
       button.addEventListener("click", () => {
         sector = s.name;
+        const names = worlds(s);
         $("sector-detail").textContent = s.name + " · X " + s.x + " · Y " + s.y
-          + (s.planets ? " · " + s.planets : " · No public planets");
+          + (names.length ? " · " + names.join(", ") : " · No known planets")
+          + (s.government ? " · " + s.government : "");
         drawGalaxy();
         $("galaxy-chart").querySelector('[aria-pressed="true"]')?.focus();
+      });
+      // GAL-03: calculate and showplanet; Lua sends the command for the chosen id.
+      button.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        const items = list(s.menu).map(item => ({ type: "item", id: item.id, text: item.text }));
+        if (items.length) mudforge.showMenu([{ type: "label", text: s.name }, ...items], event);
       });
       fragment.appendChild(button);
     }
@@ -351,6 +362,7 @@ local HTML = [=[
     } else if (message.event === "galaxy") {
       if (message.systems) systems = list(message.systems);
       galaxyLocation = message.location;
+      galaxyPlanet = message.planet;
       drawGalaxy();
     } else if (message.event === "flight") {
       $("hyper").disabled = !message.hyperReady;
@@ -384,7 +396,8 @@ local function create(ports)
   })
   if not id then return nil end
 
-  local ready, location = false, nil
+  local ready, location, planet = false, nil, nil
+  local catalogue = ports.publicGalaxy
 
   local function publish(position, contacts, scanState, radarBusy)
     if not ready then return end
@@ -405,9 +418,20 @@ local function create(ports)
     if not ready then return end
     sendWidgetMessage(id, {
       event = "galaxy",
-      systems = includeCatalogue and ports.publicGalaxy or nil,
-      location = location,
+      systems = includeCatalogue and catalogue or nil,
+      location = location, planet = planet,
     })
+  end
+
+  -- GAL-02: Galaxy.Systems replaces the public catalogue; Room.Info.planet marks the planet.
+  local function publishSystems(list)
+    catalogue = list
+    publishGalaxy(true)
+  end
+
+  local function publishPlanet(name)
+    planet = name
+    publishGalaxy(false)
   end
 
   local function publishSystem(position)
@@ -434,7 +458,15 @@ local function create(ports)
     sendWidgetMessage(id, { event = "tab", name = name })
   end
 
-  local function bind(cockpit, target, flight)
+  local function bind(cockpit, target, flight, galaxy)
+    -- GAL-03: a choice from the system's right-click menu (mudforge.showMenu).
+    if galaxy then
+      registerWidgetEvent(id, "menuselect", function(choice)
+        if type(choice) == "table" and not galaxy.choose(choice.id) and not (getSession() or {}).connected then
+          sendWidgetMessage(id, { event = "disconnected" })
+        end
+      end)
+    end
     registerWidgetEvent(id, "luamsg", function(message)
       if not message then return end
       if message.event == "ready" then
@@ -484,6 +516,7 @@ local function create(ports)
 
   return {
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
+    publishSystems = publishSystems, publishPlanet = publishPlanet,
     publishTarget = publishTarget, publishFlight = publishFlight, publishTab = publishTab,
   }
 end

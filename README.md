@@ -91,8 +91,8 @@ for the initial load and display checks.
    labels and `0/0` values. Those defaults do not establish that GMCP works.
 2. Type `/lotj-nav` to open **LOTJ Navigation**. `/lotj-cockpit` also works.
    In **Map**, select **Open ground map** to show the native ground map.
-   **Comms** opens the separate Comms Hub. **Galaxy** lists the public systems
-   and their coordinates offline. Use **Fit** if an older saved layout leaves
+   **Comms** opens the separate Comms Hub. **Galaxy** lists the systems
+   and their coordinates (the public catalogue offline). Use **Fit** if an older saved layout leaves
    the panel too small to see the radar.
 3. On **System**, check the range buttons and the separate X, Y, and Z axes.
    While disconnected, **Radar** and **Proximity** show a connection notice.
@@ -151,10 +151,13 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   A scan displays at most 256 contacts and reports truncation. After a known
   system change, request Radar to establish the new origin before live
   coordinates resume. The successful ship scan path still needs a live LotJ
-  check. **Galaxy** uses
-  the public catalogue verified on 2026-11-27 and highlights a matching
-  `Ship.System` position when available.[4] **Map** opens MudForge's native
-  map in its own widget.
+  check. **Galaxy** (GAL-02/03) draws `Galaxy.Systems` once the game sends it,
+  each system bordered in its government's colour, and until then the public
+  catalogue verified on 2026-11-27.[4] It highlights the `Ship.System` position
+  and the system of the `Room.Info` planet. Right-click a system for
+  `calculate 'X Y'` and, per planet, `showplanet "P"`, `resources` and `ai`
+  (one command per choice, as the upstream galaxy map). Not yet checked in
+  MudForge. **Map** opens MudForge's native map in its own widget.
 - **Target cockpit (NAV-08):** Clicking a radar ship selects it. The panel shows
   distance, bearing, elevation and ΔX/ΔY/ΔZ, and the radar draws a reticle.
   **Target**, **Face** and **Fire** (best weapon or one of the eight weapon

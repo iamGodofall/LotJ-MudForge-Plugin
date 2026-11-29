@@ -41,6 +41,7 @@ Object.assign(elements.get("plot"), { width: 720, height: 448, getContext: () =>
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 224 }) });
 
 const posted = [];
+const menus = [];
 let onMessage;
 widgetScript.run("src/widgets/lotj-scrapper-cockpit.lua", {
   document: {
@@ -51,6 +52,7 @@ widgetScript.run("src/widgets/lotj-scrapper-cockpit.lua", {
   mudforge: {
     send: event => posted.push(event),
     onMessage: listener => { onMessage = listener; },
+    showMenu: (items, event) => { menus.push({ items, event }); return true; },
   },
 });
 
@@ -166,6 +168,36 @@ onMessage({ event: "galaxy", systems: { 1: { name: "Kuat", label: "K", x: 5, y: 
 elements.get("galaxy-chart").children[0].click();
 assert.match(elements.get("sector-detail").textContent, /Kuat · X 5 · Y 5 · Kuat/);
 onMessage({ event: "galaxy", systems: {} });
+
+// GAL-02: government colour and Room.Info planet; GAL-03: right-click menu.
+onMessage({ event: "galaxy", planet: "Kuat", systems: { 1: { name: "Kuat Sector", label: "Kuat", x: 5, y: -5,
+  planets: { 1: "Kuat" }, government: "The Empire", color: "#56B4E9",
+  menu: { 1: { id: "calc:Kuat Sector", text: "Calculate route", command: "calculate '5 -5'" },
+    2: { id: "info:Kuat", text: "Kuat · info" } } },
+  2: { name: "Empty", label: "Empty", x: 1, y: 1, menu: {} } } });
+const [kuat, empty] = elements.get("galaxy-chart").children;
+assert.equal(kuat.style.borderColor, "#56B4E9");
+assert.equal(kuat.dataset.current, "true", "the Room.Info planet marks its system");
+assert.equal(empty.dataset.current, "false");
+kuat.click();
+assert.match(elements.get("sector-detail").textContent, /Kuat Sector · X 5 · Y -5 · Kuat · The Empire/);
+empty.click();
+assert.match(elements.get("sector-detail").textContent, /No known planets/);
+let menuPrevented = 0;
+kuat.dispatch("contextmenu", { preventDefault: () => menuPrevented++ });
+assert.equal(menus.length, 1);
+const shown = JSON.parse(JSON.stringify(menus[0].items));
+assert.equal(shown.length, 3);
+assert.equal(shown[0].type, "label");
+assert.equal(shown[0].text, "Kuat Sector");
+assert.equal(shown[1].id, "calc:Kuat Sector");
+assert.equal(shown[1].type, "item");
+assert.equal(shown[1].command, undefined, "the command stays in Lua");
+assert.equal(shown[2].text, "Kuat · info");
+empty.dispatch("contextmenu", { preventDefault: () => menuPrevented++ });
+assert.equal(menus.length, 1, "a system with no menu opens none");
+assert.equal(menuPrevented, 2);
+console.log("PASS: galaxy systems show government colour, the current planet and a calculate/showplanet menu");
 onMessage({ event: "target", target: { status: "locked-by-server", name: "Raider", distance: 1, bearing: 0, elevation: 0, dx: 1, dy: 0, dz: 0 } });
 assert.equal(elements.get("target-status").textContent, "locked-by-server", "an unknown status is shown as-is");
 onMessage({ event: "position", scanState: "awaiting-origin" });

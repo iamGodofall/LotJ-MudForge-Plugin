@@ -37,7 +37,8 @@ local AMENITY_SYMBOLS = {
 }
 
 --- Initialize the ground map widget
-function initGroundMap(publishRoom)
+-- onRoomInfo(data): extra consumer of each Room.Info packet (GAL-02 planet).
+function initGroundMap(publishRoom, onRoomInfo)
   if groundMap then return end
   groundMap = createWidget({
     type = "map",
@@ -81,6 +82,7 @@ function initGroundMap(publishRoom)
 
   -- Listen for map data updates via GMCP
   onGMCPUpdate("Room.Info", function(data)
+    if onRoomInfo then onRoomInfo(data) end
     if data and data.room then
       updateMapDisplay()
     end
