@@ -13,6 +13,11 @@ local pending = {}
 local HISTORY_LIMIT = 250
 local comlinkRows = nil -- COMMS-02: last list for this character, sent once the page is ready
 
+
+-- FND-03: module functions are locals; other modules reach them only
+-- through the table this file returns (no cross-module globals).
+local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, selectCommsTab, handleUnreadBadge
+
 function initCommsHub(id)
   commsHub = id
   ready, pending = false, {}

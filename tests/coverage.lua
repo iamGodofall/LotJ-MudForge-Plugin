@@ -39,11 +39,16 @@ end
 
 for _, path in ipairs(lines("git ls-files -- src")) do
   if path:match("%.lua$") and not generated(path) then
-    local executable = {}
+    local executable, afterClosure = {}, false
     for _, row in ipairs(lines(luac .. ' -l -l -p "' .. path .. '"')) do
       local line, opcode = row:match("^%s+%d+%s+%[(%d+)%]%s+(%u+)")
+      -- 5.1: the MOVE/GETUPVAL pseudo-instructions after CLOSURE carry the
+      -- upvalues and never run; for `function name()` on a forward-declared
+      -- local they sit on the header line, which the hook then never reports.
+      local pseudo = _VERSION == "Lua 5.1" and afterClosure and (opcode == "MOVE" or opcode == "GETUPVAL")
       -- 5.4 VARARGPREP runs before the line hook can fire; it is never "hit".
-      if line and opcode ~= "VARARGPREP" then executable[tonumber(line)] = true end
+      if line and opcode ~= "VARARGPREP" and not pseudo then executable[tonumber(line)] = true end
+      if opcode then afterClosure = opcode == "CLOSURE" or pseudo end
     end
     local exec, hit, missed = 0, 0, {}
     for line in pairs(executable) do

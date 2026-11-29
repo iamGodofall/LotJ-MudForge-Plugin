@@ -33,6 +33,11 @@ local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
 local appendPluginFile = host.appendPluginFile or appendPluginFile
 
+-- FND-03: root helpers are locals and modules talk through the event bus;
+-- only MudForge hooks (init, onConnect, onLine, ...) and `plugin` are global.
+local registerLOTJTheme, registerWidgetEvents, handleShipHUDClick, handleRadarClick, loadSavedState
+local events -- src/application/event-bus.lua, created in init
+
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
 local WIDGET_COMMS_HUB  = nil
@@ -122,6 +127,8 @@ function init()
   local settingsRules = loadModule("src/domain/settings.lua")
   local settingsApplication = loadModule("src/application/settings.lua")
   local gmcpSupportApplication = loadModule("src/application/gmcp-support.lua")
+  local eventBus = loadModule("src/application/event-bus.lua")
+  events = eventBus.new({ report = function(name, message) print("LOTJ · erro em " .. name .. ": " .. message) end })
   local flightEvents = loadModule("src/domain/flight-events.lua")
   local flightApplication = loadModule("src/application/flight-status.lua")
   local flightGates = loadModule("src/domain/flight-gates.lua")
@@ -505,18 +512,18 @@ function init()
   -- Register event handlers
   registerWidgetEvents()
 
-  -- Register GMCP handlers (onGMCPUpdate is MudForge's global hook)
-  -- One listener per package: each feeds its widget, then the live readouts.
+  -- FND-03: one onGMCPUpdate listener per package publishes "gmcp:<package>";
+  -- each panel subscribes. Subscribers run in this order.
   local function observeLive(package, data)
     if liveReadout then liveReadout.observe(package, data) end
   end
-  onGMCPUpdate("Char.Vitals", function(data)
-    onGMCPUpdateCharVitals(data)
+  events.subscribe("gmcp:Char.Vitals", function(data)
+    statusBar.onGMCPUpdateCharVitals(data)
     observeLive("Char.Vitals", data)
     if combatStats then combatStats.observeVitals(data) end
     if eventFeed then eventFeed.observeVitals(data) end
   end)
-  onGMCPUpdate("Ship.Info", function(data)
+  events.subscribe("gmcp:Ship.Info", function(data)
     observeLive("Ship.Info", data)
     setShipState(flightGates.ship(data, shipState))
     if type(data) ~= "table" then data = nil end
@@ -530,7 +537,7 @@ function init()
       end
     end
   end)
-  onGMCPUpdate("Ship.System", function(data)
+  events.subscribe("gmcp:Ship.System", function(data)
     local session = getSession()
     if scrapperCockpit and session and session.connected then
       if type(data) == "table" then
@@ -540,27 +547,80 @@ function init()
       end
     end
   end)
-  onGMCPUpdate("Galaxy.Systems", function(data)
+  events.subscribe("gmcp:Galaxy.Systems", function(data)
     if galaxyMap then galaxyMap.observe(data) end
   end)
-  onGMCPUpdate("Char.Enemy", function(data)
-    onGMCPUpdateCharEnemy(data)
+  events.subscribe("gmcp:Char.Enemy", function(data)
+    statusBar.onGMCPUpdateCharEnemy(data)
     if opponentPanel then opponentPanel.observe(data) end
     observeLive("Char.Enemy", data)
   end)
-  onGMCPUpdate("Char.Info", function(data)
+  events.subscribe("gmcp:Char.Info", function(data)
     observeLive("Char.Info", data)
     comlinks.observeInfo(data)
+  end)
+  events.subscribe("gmcp:Char.Chat", function(data) statusBar.onGMCPUpdateCharChat(data) end)
+  for _, package in ipairs({ "Char.Vitals", "Ship.Info", "Ship.System", "Galaxy.Systems",
+      "Char.Enemy", "Char.Info", "Char.Chat" }) do
+    onGMCPUpdate(package, function(data) events.publish("gmcp:" .. package, data) end)
+  end
+
+  -- Session hooks: onConnect/onDisconnect publish only for this session.
+  events.subscribe("session:connected", function(sessionId)
+    if gmcpSupport then gmcpSupport.connected(sessionId) end
+    if eventFeed then eventFeed.connected() end
+    if scrapperCockpit then scrapperCockpit.resetSession() end
+    if targetCockpit then targetCockpit.reset() end
+    if commsHub then commsHub.resetHistory() end
+    if liveReadout then liveReadout.reset() end
+    statusBar.reset()
+    setShipState(nil)
+  end)
+  events.subscribe("session:disconnected", function()
+    if scrapperCockpit then scrapperCockpit.resetSession() end
+    if targetCockpit then targetCockpit.reset() end
+    if liveReadout then liveReadout.reset() end
+    if flightStatus then flightStatus.reset() end
+    if combatStats then combatStats.disconnected() end
+    if eventFeed then eventFeed.disconnected() end
+    if opponentPanel then opponentPanel.reset() end
+    statusBar.reset()
+    setShipState(nil)
+    if gmcpSupport then gmcpSupport.disconnected() end
+  end)
+
+  -- Game lines: a subscriber returning false keeps the line off the terminal.
+  events.subscribe("line", function(line)
+    if scrapperCockpit then scrapperCockpit.readLine(line) end
+    if flightStatus then flightStatus.readLine(line) end
+    if eventFeed then eventFeed.readLine(line) end
+    if comlinks then comlinks.readLine(line) end
+    if sessionLog then
+      sessionLog.line(line)
+      local warning = sessionLog.warning()
+      if warning then print("LOTJ log · " .. warning) end
+    end
+    if combatStats then combatStats.readLine(line) end
+    if commsHub and chatLine then
+      local message = chatLine.read(line)
+      if message then commsHub.handleChatMessage(message) end
+    end
+    if groundMapper then groundMapper.readLine(line) end
+    -- ROOM-01: a description line shown in the room panel leaves the terminal.
+    if roomPanel and roomPanel.readLine(line) then return false end
+  end)
+  -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
+  events.subscribe("send", function(text)
+    if groundMapper then groundMapper.sent(text) end
   end)
 
   -- Loaded mid-session: onConnect will not fire for this connection.
   local session = getSession()
   if session and session.connected then gmcpSupport.connected(session.id) end
-  onGMCPUpdate("Char.Chat", onGMCPUpdateCharChat)
 end
 
 -- ── Theme Registration ─────────────────────────────────────────
-function registerLOTJTheme()
+registerLOTJTheme = function()
   local themeId = registerTheme({
     id     = "lotj-holocron",
     name   = "LOTJ Holocron",
@@ -593,7 +653,7 @@ function registerLOTJTheme()
 end
 
 -- ── Widget Event Registration ──────────────────────────────────
-function registerWidgetEvents()
+registerWidgetEvents = function()
   -- Ship HUD click events
   registerWidgetEvent(WIDGET_SHIP_HUD, "click", function(data)
     handleShipHUDClick(data)
@@ -607,63 +667,28 @@ function registerWidgetEvents()
   end)
 end
 
--- ── Hook Stubs (to be filled in) ───────────────────────────────
+-- ── MudForge hooks: each one publishes a bus event (FND-03) ──
 function onConnect(sessionId)
   -- Re-register theme on reconnect
   registerLOTJTheme()
-  -- Load saved state
   loadSavedState()
   local session = getSession()
-  if session and session.id == sessionId and session.connected then
-    if gmcpSupport then gmcpSupport.connected(sessionId) end
-    if eventFeed then eventFeed.connected() end
-    if scrapperCockpit then scrapperCockpit.resetSession() end
-    if targetCockpit then targetCockpit.reset() end
-    if commsHub then commsHub.resetHistory() end
-    if liveReadout then liveReadout.reset() end
-    if resetStatusBarShip then resetStatusBarShip() end
-    setShipState(nil)
+  if events and session and session.id == sessionId and session.connected then
+    events.publish("session:connected", sessionId)
   end
 end
 
 function onDisconnect(sessionId)
   local session = getSession()
-  if scrapperCockpit and (not session or (session.id == sessionId and not session.connected)) then
-    scrapperCockpit.resetSession()
-    if targetCockpit then targetCockpit.reset() end
-  end
-  if not session or (session.id == sessionId and not session.connected) then
-    if liveReadout then liveReadout.reset() end
-    if flightStatus then flightStatus.reset() end
-    if combatStats then combatStats.disconnected() end
-    if eventFeed then eventFeed.disconnected() end
-    if opponentPanel then opponentPanel.reset() end
-    if resetStatusBarShip then resetStatusBarShip() end
-    setShipState(nil)
-    if gmcpSupport then gmcpSupport.disconnected() end
+  if events and (not session or (session.id == sessionId and not session.connected)) then
+    events.publish("session:disconnected", sessionId)
   end
 end
 
 function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
-  if not session or not session.connected or session.id ~= sessionId then return end
-  if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
-  if flightStatus then flightStatus.readLine(cleanLine) end
-  if eventFeed then eventFeed.readLine(cleanLine) end
-  if comlinks then comlinks.readLine(cleanLine) end
-  if sessionLog then
-    sessionLog.line(cleanLine)
-    local warning = sessionLog.warning()
-    if warning then print("LOTJ log · " .. warning) end
-  end
-  if combatStats then combatStats.readLine(cleanLine) end
-  if commsHub and chatLine then
-    local message = chatLine.read(cleanLine)
-    if message then commsHub.handleChatMessage(message) end
-  end
-  if groundMapper then groundMapper.readLine(cleanLine) end
-  -- ROOM-01: a description line shown in the room panel leaves the terminal.
-  if roomPanel and roomPanel.readLine(cleanLine) then return false end
+  if not events or not session or not session.connected or session.id ~= sessionId then return end
+  if events.publish("line", cleanLine) == false then return false end
 end
 
 function onCommand(sessionId, command)
@@ -671,8 +696,7 @@ function onCommand(sessionId, command)
 end
 
 function onSend(sessionId, text)
-  -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
-  if groundMapper then groundMapper.sent(text) end
+  if events then events.publish("send", text) end
 end
 
 
@@ -688,12 +712,6 @@ function cleanup()
 end
 
 -- ── Placeholder handlers ───────────────────────────────────────
--- Char.Vitals, Char.Enemy and Char.Chat are handled by the status bar module
--- (src/widgets/lotj-status-bar.lua), which defines onGMCPUpdateCharVitals,
--- onGMCPUpdateCharEnemy and onGMCPUpdateCharChat before init() registers them.
-
--- Placeholder handlers
-function handleCombatHUDClick(data) end
-function handleShipHUDClick(data) end
-function handleRadarClick(data) end
-function loadSavedState() end
+handleShipHUDClick = function(data) end
+handleRadarClick = function(data) end
+loadSavedState = function() end

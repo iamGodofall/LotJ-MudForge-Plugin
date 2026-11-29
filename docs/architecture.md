@@ -36,6 +36,15 @@ implementation is outside it, but it neither loads that adapter nor knows which
 one it received. The domain does not load the application. Keep the graph
 acyclic; do not use widget globals as a cross-feature API.
 
+Cross-feature events go through the application event bus
+(`src/application/event-bus.lua`, FND-03). The root turns every MudForge hook
+into one event (`gmcp:<package>` for each package's single `onGMCPUpdate`
+listener, plus `session:connected`, `session:disconnected`, `line` and `send`),
+and features subscribe. A `line` subscriber that returns `false` keeps the line
+off the terminal. A subscriber that errors is reported and does not stop the
+others. After loading, the only plugin globals are `plugin` and the MudForge
+hooks (`tests/acceptance/fnd_03_spec.lua`).
+
 ## Lua and module loading
 
 MudForge parses Lua 5.1 syntax and transpiles it to JavaScript; it is not a

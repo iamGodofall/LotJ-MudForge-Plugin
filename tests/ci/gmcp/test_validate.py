@@ -89,6 +89,17 @@ class ValidatorTests(unittest.TestCase):
                     2 + access.count("\n"),
                 )
 
+    def test_bus_subscriber_for_a_gmcp_package_is_checked(self):
+        self.assert_valid('''
+            events.subscribe("gmcp:Ship.Info", function(data) return data.posX end)
+            events.subscribe("line", function(data) return data.anything end)
+        ''')
+        self.assert_invalid('''
+            events.subscribe("gmcp:Ship.Info", function(data)
+              return data.posx
+            end)
+        ''', "Ship.Info: unsupported field 'posx'", 2)
+
     def test_unknown_ship_field_in_multiline_inline_handler_fails(self):
         self.assert_invalid('''
             onGMCPUpdate -- registration starts here

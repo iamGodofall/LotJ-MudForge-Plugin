@@ -38,15 +38,15 @@ end
 do -- comms hub helpers are inert before init and forward after it
   local host = fake_host.new()
   local comms = host.env.loadModule("src/widgets/lotj-comms-hub.lua")
-  host.env.handleCombatStats({ hits = 1 })
-  host.env.handleAutopilotRoute({ "a" })
-  host.env.handleUnreadBadge("ooc", 2)
+  comms.handleCombatStats({ hits = 1 })
+  comms.handleAutopilotRoute({ "a" })
+  comms.handleUnreadBadge("ooc", 2)
   assert(next(host.messages) == nil, "nothing is sent before the hub exists")
   host.env.createWidget({ name = "hub" })
   comms.init("hub")
-  host.env.handleCombatStats({ hits = 1 })
-  host.env.handleAutopilotRoute({ "a" })
-  host.env.handleUnreadBadge("ooc", 2)
+  comms.handleCombatStats({ hits = 1 })
+  comms.handleAutopilotRoute({ "a" })
+  comms.handleUnreadBadge("ooc", 2)
   local events = {}
   for _, message in ipairs(host.messages.hub) do events[#events + 1] = message.event end
   assert(table.concat(events, ",") == "combatStats,autopilotRoute,unreadBadge")
@@ -62,7 +62,7 @@ do -- ground map: widget creation failure is reported and later calls are safe
     if call[1] == "print" and tostring(call[2]):find("Failed to create ground map", 1, true) then reported = true end
   end
   assert(reported, "a failed widget must be reported")
-  host.env.toggleGroundMap()
+  map.toggle()
   map.open()
   assert(host.count("showWidget") == 0 and host.count("hideWidget") == 0)
   print("PASS: ground map tolerates a failed widget")
@@ -76,14 +76,12 @@ do -- ground map: toggle shows then hides; map clicks on known rooms announce a 
   host.roomChange(7, nil, { name = "Hangar" })
   host.map.rooms[7] = { name = "Hangar", area = "", x = 0, y = 0, z = 0 }
   host.widgets["lotj-ground-map"].visible = false
-  host.env.toggleGroundMap()
+  map.toggle()
   assert(host.widgets["lotj-ground-map"].visible == true)
-  host.env.toggleGroundMap()
+  map.toggle()
   assert(host.widgets["lotj-ground-map"].visible == false)
-  local emits = host.count("emit")
-  host.env.onMapRoomClickHandler(7)
-  assert(host.count("emit") == emits + 1, "a known room click emits lotj:target:set")
-  host.env.onMapRoomClickHandler(999)
-  assert(host.count("emit") == emits + 1, "unknown rooms emit nothing")
-  print("PASS: ground map toggle and room click target")
+  map.handleMapClick(7)
+  map.handleMapClick(999)
+  assert(host.count("emit") == 0, "map clicks emit no event nobody listens to (FND-03)")
+  print("PASS: ground map toggle and room clicks")
 end

@@ -63,11 +63,9 @@ do -- before the map is ready nothing is written; explicit ids only
   host.playerRoom = nil
   map.port.here(5)
   assert(host.playerRoom == nil, "already there: no cursor write")
-  local emits = host.count("emit")
   map.handleMapClick(5)
-  assert(host.count("emit") == emits + 1, "an unnamed room is announced by its number")
   map.handleMapClick("junk")
-  assert(host.count("emit") == emits + 1)
+  assert(host.count("emit") == 0, "map clicks emit nothing (FND-03)")
   print("PASS: writes wait for the map; only numeric ids move the cursor")
 end
 
