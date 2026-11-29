@@ -27,6 +27,7 @@ local registerCommand = host.registerCommand or registerCommand
 local addMacro = host.addMacro or addMacro
 local enableMacro = host.enableMacro or enableMacro
 local disableMacro = host.disableMacro or disableMacro
+local hyperlink = host.hyperlink or hyperlink
 local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
@@ -95,6 +96,10 @@ function init()
   local datapadRules = loadModule("src/domain/datapad.lua")
   local datapadApplication = loadModule("src/application/datapad.lua")
   local datapadWidget = loadModule("src/widgets/lotj-datapad.lua")
+  local holocronCatalog = loadModule("src/domain/holocron-catalog.lua")
+  local holocronRules = loadModule("src/domain/holocron.lua")
+  local holocronApplication = loadModule("src/application/holocron.lua")
+  local holocronWidget = loadModule("src/widgets/lotj-holocron.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -221,9 +226,22 @@ function init()
   })
   liveReadout = console and console.live
   stationConsole = console
+  -- ONB-03: help topics by category; links open the official help page.
+  local holocron = holocronWidget.create({
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = datapadX + 40, y = datapadY + 40 },
+    newApp = function(publish)
+      return holocronApplication.new({ catalog = holocronCatalog, rules = holocronRules, send = sendGameCommand,
+        publish = publish,
+        link = function(label, url)
+          if hyperlink then hyperlink("$C[HOLOCRON] " .. label .. "$n", url, { hint = "Abre o help oficial no navegador" }) end
+        end })
+    end,
+  })
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
+    if holocron then holocron.script(on) end
   end)
 
   -- Set initial active widget for canvas drawing
