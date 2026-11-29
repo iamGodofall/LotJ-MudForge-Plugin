@@ -26,7 +26,8 @@ for (const channel of channels) {
   if (channel !== 'all') elements.set('lotj-' + channel + '-badge', element());
 }
 elements.set('tab-comlinks', element());
-const stats = ['damage-dealt', 'hits-given', 'misses', 'dodges', 'damage-taken', 'bacta-change'];
+const stats = ['damage-dealt', 'attacks', 'hits-given', 'misses', 'hits-taken', 'dodges', 'damage-taken',
+  'avg-damage', 'accuracy', 'dodge-rate', 'avg-taken'];
 for (const stat of stats) elements.set('stat-' + stat, { textContent: '' });
 const autopilot = { html: '' };
 Object.defineProperty(autopilot, 'innerHTML', { set(value) { this.html = value; } });
@@ -90,13 +91,19 @@ assert.equal(tab('commnet').childElementCount, 0);
 assert.equal(badge('commnet').textContent, 0);
 console.log('PASS: chat mirrors once, renders text safely, tracks unread counts and bounds per-session history');
 
-receive({ event: 'combatStats', stats: { damageDealt: 120, hitsGiven: 7, misses: 2, dodges: 3, damageTaken: 40, bactaChange: -5 } });
+receive({ event: 'combatStats', stats: { damageDealt: 120, attacks: 9, hitsGiven: 7, misses: 2, hitsTaken: 3, dodges: 3,
+  damageTaken: 40, avgDamage: '17.14', accuracy: '77.78%', dodgeRate: '50.00%', avgTaken: '13.33' } });
 assert.equal(elements.get('stat-damage-dealt').textContent, 120);
+assert.equal(elements.get('stat-attacks').textContent, 9);
 assert.equal(elements.get('stat-hits-given').textContent, 7);
 assert.equal(elements.get('stat-misses').textContent, 2);
+assert.equal(elements.get('stat-hits-taken').textContent, 3);
 assert.equal(elements.get('stat-dodges').textContent, 3);
 assert.equal(elements.get('stat-damage-taken').textContent, 40);
-assert.equal(elements.get('stat-bacta-change').textContent, -5);
+assert.equal(elements.get('stat-avg-damage').textContent, '17.14');
+assert.equal(elements.get('stat-accuracy').textContent, '77.78%');
+assert.equal(elements.get('stat-dodge-rate').textContent, '50.00%');
+assert.equal(elements.get('stat-avg-taken').textContent, '13.33');
 receive({ event: 'combatStats', stats: {} });
 assert.equal(elements.get('stat-misses').textContent, 2, 'missing stats keep their values');
 receive({ event: 'combatStats' });
