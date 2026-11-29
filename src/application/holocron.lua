@@ -65,12 +65,16 @@ local function new(ports)
     return true
   end
 
-  -- `lotj-holocron <word>` opens the first topic whose name starts with the word.
+  -- `lotj-holocron <word>` opens the first topic whose name starts with the
+  -- word, else the first topic that has it as a whole word ("NEW NEWBIE").
   local function find(word)
     word = type(word) == "string" and word:gsub("^%s+", ""):gsub("%s+$", ""):upper() or ""
     if word == "" then return false end
     for index, entry in ipairs(catalog.topics) do
       if entry.t:upper():sub(1, #word) == word then return openTopic(index) end
+    end
+    for index, entry in ipairs(catalog.topics) do
+      if (" " .. entry.t:upper() .. " "):find(" " .. word .. " ", 1, true) then return openTopic(index) end
     end
     return false
   end
