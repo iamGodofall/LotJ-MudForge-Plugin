@@ -193,6 +193,15 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   commands, so your aliases still apply; a key you bound yourself in Settings
   wins. Unread badges pulse on each new line, and the hub writes nothing to the
   terminal.
+- **Comlinks (COMMS-02):** The plugin reads the same lines as the upstream
+  Mudlet comlink triggers (`You tune X to channel N.`, `You set X to encryption
+  code N.`, `X Frequency:N Encryption:N` and equipment lines with
+  `(Channel: N) (Code: N)`) and keeps each comlink's channel and code for the
+  character named by `Char.Info`, saved per world. The Comms Hub's
+  **Comlinks** tab lists them. `comlinks` lists them in the terminal,
+  `comlinks note <comlink> "text"` adds a note, `comlinks notes`,
+  `comlinks delete <comlink>` and `comlinks reset`. Nothing is sent to the
+  game. Not yet checked in MudForge.
 - **Terminal tools (UTIL-07, UTIL-09):** `gradient "text" [n] [rgb|hsv|lab]
   <colours>` sends the text with the game's 24-bit colour codes (`&#rrggbb`
   per character, a new colour every `n` characters), blending two or more

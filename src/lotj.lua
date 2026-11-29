@@ -40,6 +40,7 @@ local WIDGET_DATAPAD    = nil
 local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
+local comlinks -- COMMS-02: channel and code of each comlink, per character
 local liveReadout -- UI-04: GMCP gauges on the station console
 local settings, gmcpSupport -- FND-06 per-world switches, FND-04 GMCP negotiation
 local flightStatus -- NAV-04..07: auto radar, HYPER, chaff, tab switching
@@ -114,6 +115,8 @@ function init()
   local galaxyApplication = loadModule("src/application/galaxy-map.lua")
   local galaxyMarkers = loadModule("src/domain/galaxy-markers.lua")
   local galaxyMap
+  local comlinkRules = loadModule("src/domain/comlinks.lua")
+  local comlinkApplication = loadModule("src/application/comlinks.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -230,6 +233,16 @@ function init()
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud })
   commsWidget.init(WIDGET_COMMS_HUB)
   commsHub, chatLine = commsWidget, chatParser
+  -- COMMS-02: one per-world table keyed by Char.Info.name, shown on the hub's Comlinks tab.
+  comlinks = comlinkApplication.new({
+    rules = comlinkRules,
+    load = function() return loadTable and loadTable("lotj-comlinks") end,
+    save = function(all) return saveTable and saveTable("lotj-comlinks", all) == true end,
+    publish = commsWidget.handleComlinks,
+  })
+  registerCommand("comlinks", function(args)
+    for _, line in ipairs(comlinks.command(args)) do print("LOTJ comlinks · " .. line) end
+  end, 'Stored comlinks: comlinks [list] | notes | note <comlink> ["note"] | delete <comlink> | reset')
   local navigation = cockpitWidget.create({
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
@@ -359,7 +372,10 @@ function init()
     onGMCPUpdateCharEnemy(data)
     observeLive("Char.Enemy", data)
   end)
-  onGMCPUpdate("Char.Info", function(data) observeLive("Char.Info", data) end)
+  onGMCPUpdate("Char.Info", function(data)
+    observeLive("Char.Info", data)
+    comlinks.observeInfo(data)
+  end)
 
   -- Loaded mid-session: onConnect will not fire for this connection.
   local session = getSession()
@@ -453,6 +469,7 @@ function onLine(sessionId, rawLine, cleanLine)
   if not session or not session.connected or session.id ~= sessionId then return end
   if scrapperCockpit then scrapperCockpit.readLine(cleanLine) end
   if flightStatus then flightStatus.readLine(cleanLine) end
+  if comlinks then comlinks.readLine(cleanLine) end
   if commsHub and chatLine then
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end

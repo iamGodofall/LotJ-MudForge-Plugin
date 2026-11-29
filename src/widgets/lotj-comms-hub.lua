@@ -11,6 +11,7 @@ local commsHub = nil
 local ready = false
 local pending = {}
 local HISTORY_LIMIT = 250
+local comlinkRows = nil -- COMMS-02: last list for this character, sent once the page is ready
 
 function initCommsHub(id)
   commsHub = id
@@ -25,6 +26,7 @@ function initCommsHub(id)
         sendWidgetMessage(id, { event = "chatMessage", msg = msg })
       end
       pending = {}
+      if comlinkRows then sendWidgetMessage(id, { event = "comlinks", rows = comlinkRows }) end
     elseif m.event == "tabClick" then
       focusPrompt()
     end
@@ -68,6 +70,9 @@ function initCommsHub(id)
   .route { padding: 3px; background: var(--lotj-card); border-radius: 3px; margin-bottom: 3px; }
   .route-name { color: var(--lotj-accent); font-weight: bold; }
   .route-detail { color: var(--lotj-muted); font-size: 0.9em; }
+  .comlink .name { color: var(--lotj-accent); margin-right: 6px; }
+  .comlink .code { color: var(--lotj-muted); margin-right: 6px; }
+  .comlink .note { color: var(--lotj-warn); }
   .mods-slot { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--lotj-border); }
   @media (prefers-reduced-motion: reduce) { .tab-content { transition: none; } }
   @media (pointer: coarse) { .tab { min-height: 44px; min-width: 44px; } }
@@ -83,6 +88,7 @@ function initCommsHub(id)
   <div class="tab" data-tab="imm">Imm <span class="unread-badge" id="lotj-imm-badge" style="display:none">0</span></div>
   <div class="tab" data-tab="stats">Stats</div>
   <div class="tab" data-tab="autopilot">AutoPilot</div>
+  <div class="tab" data-tab="comlinks">Comlinks</div>
 </div>
 <div class="tab-content active" id="tab-all"></div>
 <div class="tab-content" id="tab-local"></div>
@@ -103,6 +109,7 @@ function initCommsHub(id)
 <div class="tab-content" id="tab-autopilot">
   <div id="autopilot-content"><p style="color:var(--lotj-muted);font-size:0.85em">No active route.</p></div>
 </div>
+<div class="tab-content" id="tab-comlinks"></div>
 <div class="mods-slot" id="mods-slot"></div>
 <script>
   var channels = ["all", "local", "commnet", "clan", "broadcast", "ooc", "tell", "imm"];
@@ -131,6 +138,7 @@ function initCommsHub(id)
     if (data.event === "chatReset") resetHistory();
     if (data.event === "combatStats" && data.stats) updateStats(data.stats);
     if (data.event === "autopilotRoute" && data.route) updateAutopilot(data.route);
+    if (data.event === "comlinks") showComlinks(data.rows || []);
     if (data.event === "unreadBadge" && data.channel) updateBadge(data.channel, data.count);
     if (data.event === "selectTab") {
       var tab = document.querySelectorAll(".tab")[data.index - 1];
@@ -168,6 +176,25 @@ function initCommsHub(id)
     channels.forEach(function(channel) {
       document.getElementById("tab-" + channel).replaceChildren();
       updateBadge(channel, 0);
+    });
+  }
+  // COMMS-02: the character's comlinks, channel and encryption code (and note).
+  function showComlinks(rows) {
+    var tab = document.getElementById("tab-comlinks");
+    tab.replaceChildren();
+    if (rows.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "msg";
+      addText(empty, "code", "No comlinks stored. Tune one or look at your equipment.");
+      tab.appendChild(empty);
+    }
+    rows.forEach(function(item) {
+      var row = document.createElement("div");
+      row.className = "msg comlink";
+      addText(row, "name", item.name);
+      addText(row, "code", "ch " + item.channel + " · enc " + item.encryption);
+      addText(row, "note", item.note);
+      tab.appendChild(row);
     });
   }
   function updateStats(stats) {
@@ -228,6 +255,12 @@ function handleAutopilotRoute(route)
   sendWidgetMessage(commsHub, { event = "autopilotRoute", route = route })
 end
 
+-- COMMS-02: the comlinks list (rows from src/domain/comlinks.lua list()).
+local function handleComlinks(rows)
+  comlinkRows = rows
+  if commsHub and commsHub ~= "" and ready then sendWidgetMessage(commsHub, { event = "comlinks", rows = rows }) end
+end
+
 -- COMMS-03: show the hub and pick tab 1..10 (All, Local, ..., AutoPilot).
 function selectCommsTab(index)
   if not commsHub or commsHub == "" then return false end
@@ -249,4 +282,5 @@ return {
   handleAutopilotRoute = handleAutopilotRoute,
   handleUnreadBadge = handleUnreadBadge,
   selectTab = selectCommsTab,
+  handleComlinks = handleComlinks,
 }

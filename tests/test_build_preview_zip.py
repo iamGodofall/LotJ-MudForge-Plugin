@@ -54,6 +54,8 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/galaxy-markers.lua": "src/domain/galaxy-markers.lua",
             "LOTJ Companion/src/domain/ship-hud.lua": "src/domain/ship-hud.lua",
             "LOTJ Companion/src/domain/vitals-hud.lua": "src/domain/vitals-hud.lua",
+            "LOTJ Companion/src/domain/comlinks.lua": "src/domain/comlinks.lua",
+            "LOTJ Companion/src/application/comlinks.lua": "src/application/comlinks.lua",
         }
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "preview.zip"
