@@ -8,8 +8,7 @@
 -- tests/domain/game_line_spec.lua runs `match` on the same lines.
 --
 -- Comms, ship and combat lines are read by injected parsers (chat-line,
--- flight-events + radar-scan, and combat-line once that module exists), so
--- each regex has one owner.
+-- flight-events + radar-scan, combat-line), so each regex has one owner.
 
 local KINDS = { "room", "combat", "comms", "ship", "system", "prompt", "other" }
 
@@ -129,7 +128,7 @@ local function result(kind, event, data)
 end
 
 -- new(parsers): parsers.chat.read(line), parsers.flight.classify(line),
--- parsers.radar.read(line) and parsers.combat.read(line) are optional; a
+-- parsers.radar.read(line) and parsers.combat.classify(line) are optional; a
 -- missing one is skipped. Returns { classify = function(line, context) }.
 -- context.provisional (MudForge `line` event) marks a prompt; context.roomName
 -- (the last Room.Info name) lets the amenity rule check the room.
@@ -141,8 +140,8 @@ local function new(parsers)
     if type(line) ~= "string" or line == "" then return result("other") end
     if context.provisional then return result("prompt", "prompt", { text = line }) end
 
-    local combat = parsers.combat and parsers.combat.read(line)
-    if combat then return result("combat", combat.event, combat) end
+    local combat = parsers.combat and parsers.combat.classify(line)
+    if combat then return result("combat", combat.kind, combat) end
     local chat = parsers.chat and parsers.chat.read(line)
     if chat then return result("comms", chat.channel, chat) end
     for _, rule in ipairs(RULES) do

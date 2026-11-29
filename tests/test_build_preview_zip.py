@@ -61,14 +61,23 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/galaxy-markers.lua": "src/domain/galaxy-markers.lua",
             "LOTJ Companion/src/domain/ship-hud.lua": "src/domain/ship-hud.lua",
             "LOTJ Companion/src/domain/vitals-hud.lua": "src/domain/vitals-hud.lua",
+            "LOTJ Companion/src/domain/opponent-panel.lua": "src/domain/opponent-panel.lua",
+            "LOTJ Companion/src/application/opponent-panel.lua": "src/application/opponent-panel.lua",
+            "LOTJ Companion/src/widgets/lotj-opponent.lua": "src/widgets/lotj-opponent.lua",
             "LOTJ Companion/src/domain/combat-line.lua": "src/domain/combat-line.lua",
             "LOTJ Companion/src/domain/event-feed.lua": "src/domain/event-feed.lua",
             "LOTJ Companion/src/application/event-feed.lua": "src/application/event-feed.lua",
             "LOTJ Companion/src/widgets/lotj-event-feed.lua": "src/widgets/lotj-event-feed.lua",
             "LOTJ Companion/src/domain/comlinks.lua": "src/domain/comlinks.lua",
             "LOTJ Companion/src/application/comlinks.lua": "src/application/comlinks.lua",
+            "LOTJ Companion/src/domain/game-links.lua": "src/domain/game-links.lua",
+            "LOTJ Companion/src/application/game-links.lua": "src/application/game-links.lua",
             "LOTJ Companion/src/domain/combat-stats.lua": "src/domain/combat-stats.lua",
             "LOTJ Companion/src/application/combat-stats.lua": "src/application/combat-stats.lua",
+            "LOTJ Companion/src/domain/game-line.lua": "src/domain/game-line.lua",
+            "LOTJ Companion/src/domain/room.lua": "src/domain/room.lua",
+            "LOTJ Companion/src/application/room-panel.lua": "src/application/room-panel.lua",
+            "LOTJ Companion/src/widgets/lotj-room-panel.lua": "src/widgets/lotj-room-panel.lua",
         }
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "preview.zip"

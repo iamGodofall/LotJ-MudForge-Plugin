@@ -47,14 +47,12 @@ assert(prompt.kind == "prompt" and prompt.data.text == "<100/100hp 50/50mv>")
 assert(classifier.classify("<100/100hp 50/50mv>").kind == "other")
 print("PASS: provisional lines are prompts")
 
--- Combat hook: a combat classifier plugs in ahead of everything else.
+-- Combat: src/domain/combat-line.lua runs ahead of everything else.
 local combat = gameLine.new({
-  combat = { read = function(line)
-    if line:match("^Your blaster hits") then return { event = "hit", damage = 4 } end
-  end },
+  combat = dofile("src/domain/combat-line.lua"),
 }).classify
-local hit = combat("Your blaster hits the droid.")
-assert(hit.kind == "combat" and hit.event == "hit" and hit.data.damage == 4)
+local hit = combat("Your blaster bolt hits a stormtrooper. (42)")
+assert(hit.kind == "combat" and hit.event == "hit" and hit.data.damage == 42)
 assert(combat("Hyperjump complete.").kind == "other", "missing parsers are skipped")
 assert(combat("You exit the ship.").event == "exitShip", "mapper rules need no parser")
 print("PASS: the combat hook runs first; absent parsers are skipped")

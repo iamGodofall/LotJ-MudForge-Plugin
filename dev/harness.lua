@@ -9,7 +9,7 @@
 -- guide; `setmetatable`/`debug` are blocked in the client, so none are used.
 local state = {
   session = { id = "lotj-dev", connected = true },
-  sends = {}, timers = {}, messages = {}, events = {}, gmcp = {}, ids = {},
+  sends = {}, timers = {}, messages = {}, events = {}, gmcp = {}, ids = {}, links = {},
 }
 
 local host = {}
@@ -53,6 +53,11 @@ function host.registerWidgetEvent(id, event, callback)
   state.events[key][event] = callback
   return registerWidgetEvent(id, event, callback)
 end
+-- ONB-04: links are recorded, then printed by the real client.
+function host.hyperlink(text, action, options)
+  state.links[#state.links + 1] = { text = text, action = action, options = options }
+  return hyperlink(text, action, options)
+end
 function host.onGMCPUpdate(package, callback)
   state.gmcp[package] = callback
   return onGMCPUpdate(package, callback)
@@ -75,6 +80,7 @@ local function context(settle)
   end
   function t.send(command) return host.send(command) end
   function t.sends() return state.sends end
+  function t.links() return state.links end
   function t.lastSend() return state.sends[#state.sends] end
   function t.gmcp(package, data)
     local handler = state.gmcp[package]

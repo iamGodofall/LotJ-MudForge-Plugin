@@ -1,0 +1,43 @@
+-- Pure domain spec for room state (ROOM-01, src/domain/room.lua).
+local room = dofile("src/domain/room.lua")
+
+local exits = room.exits({ "south", "north", "up", "bogus", "ne" })
+assert(#exits == 4 and exits[1].dir == "north" and exits[1].short == "n",
+  "upstream mapper order; short names accepted; unknown dropped")
+assert(exits[2].dir == "northeast" and exits[3].dir == "south" and exits[4].dir == "up")
+local keyed = room.exits({ west = 12, east = 13 })
+assert(#keyed == 2 and keyed[1].dir == "east" and keyed[2].dir == "west", "a dir → vnum map uses its keys")
+assert(#room.exits(nil) == 0 and #room.exits("north") == 0)
+print("PASS: exits follow the upstream direction order")
+
+local a = room.merge(nil, { vnum = "100", name = "Docking Bay 7", exits = { "north" }, planet = "Tatooine" })
+assert(a.vnum == 100 and a.name == "Docking Bay 7" and #a.exits == 1 and a.planet == "Tatooine",
+  "a string vnum becomes a number")
+assert(#a.description == 0)
+a.description = { "Sand drifts in." }
+local b = room.merge(a, { exits = { "north", "south" } })
+assert(b.vnum == 100 and b.name == "Docking Bay 7" and #b.exits == 2 and b.description[1] == "Sand drifts in.",
+  "a partial packet keeps the other fields")
+assert(room.isNew(a, b) == false)
+local c = room.merge(b, { vnum = 101, name = "Street" })
+assert(c.vnum == 101 and #c.exits == 0 and #c.description == 0 and c.planet == nil, "a new vnum starts fresh")
+assert(room.isNew(b, c) and room.isNew(nil, c))
+local d = room.merge(c, { name = "Alley" })
+assert(room.isNew(c, d) and d.vnum == 101, "a new name without vnum is a new room too")
+assert(room.merge(nil, "junk").name == nil)
+print("PASS: partial Room.Info packets merge; a new room starts fresh")
+
+assert(room.isNameLine("Docking Bay 7", "Docking Bay 7"))
+assert(room.isNameLine("Docking  Bay&7", "Docking Bay 7"), "spaces and & ignored like upstream")
+assert(room.isNameLine("Coruscant Bank [Bank]", "Coruscant Bank"), "amenity tag after the name")
+assert(not room.isNameLine("Docking Bay 8", "Docking Bay 7"))
+assert(not room.isNameLine("Docking Bay 7", nil) and not room.isNameLine(nil, "x"))
+print("PASS: the room-name line is recognised")
+
+assert(room.endsDescription("", "other") and room.endsDescription("   ", "other"))
+assert(room.endsDescription("Exits: north south.", "other"))
+assert(room.endsDescription("[Exits: north]", "other"))
+assert(room.endsDescription("Han says 'hi'", "comms"))
+assert(not room.endsDescription("Sand drifts in.", "other"))
+assert(room.MAX_LINES >= 10)
+print("PASS: blank, Exits and classified lines end a description")

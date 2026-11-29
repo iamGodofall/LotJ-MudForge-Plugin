@@ -31,6 +31,7 @@ local hyperlink = host.hyperlink or hyperlink
 local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
+local hyperlink = host.hyperlink or hyperlink
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -39,6 +40,7 @@ local WIDGET_SHIP_HUD   = nil
 local WIDGET_SPACE_RADAR = nil
 local WIDGET_DATAPAD    = nil
 local WIDGET_EVENT_FEED = nil
+local WIDGET_OPPONENT   = nil
 local scrapperCockpit = nil
 local targetCockpit = nil
 local commsHub, chatLine
@@ -50,6 +52,7 @@ local shipState -- NAV-10: aboard/piloting/space from the last Ship.Info (nil = 
 local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
+local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -76,6 +79,8 @@ local function scheduleNavigationReadout(milliseconds, callback)
   end
   return function() removeTimer(timer) end
 end
+
+local roomPanel -- ROOM-01..04: room name, description, exits and movement state
 
 -- ── Init: create all widgets ───────────────────────────────────
 function init()
@@ -131,8 +136,13 @@ function init()
   local eventFeedRules = loadModule("src/domain/event-feed.lua")
   local eventFeedApplication = loadModule("src/application/event-feed.lua")
   local eventFeedWidget = loadModule("src/widgets/lotj-event-feed.lua")
+  local opponentRules = loadModule("src/domain/opponent-panel.lua")
+  local opponentApplication = loadModule("src/application/opponent-panel.lua")
+  local opponentWidget = loadModule("src/widgets/lotj-opponent.lua")
   local galaxyMap
   local comlinkRules = loadModule("src/domain/comlinks.lua")
+  local linkRules = loadModule("src/domain/game-links.lua")
+  local linkApplication = loadModule("src/application/game-links.lua")
   local comlinkApplication = loadModule("src/application/comlinks.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
@@ -217,6 +227,17 @@ function init()
     transparent = true,
   })
 
+  -- Opponent panel (HUD-04): shown while Char.Enemy names an opponent.
+  WIDGET_OPPONENT = createWidget({
+    type     = "html",
+    name     = "lotj-opponent",
+    title    = "LOTJ Opponent",
+    position = { x = statusBarX + 330, y = math.max(0, statusBarY - 150) },
+    size     = { width = 220, height = 110 },
+    zIndex   = 21,
+    visible  = false,
+  })
+
   -- Console windows (UI-02): frameless widgets drawn by the UI kit; [_] docks them.
   local dock = windowDock.create({
     kit = uiKit, font = uiFont,
@@ -261,6 +282,22 @@ function init()
         end })
     end,
   })
+  -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
+  local gameLineRules = loadModule("src/domain/game-line.lua")
+  local roomRules = loadModule("src/domain/room.lua")
+  local roomApplication = loadModule("src/application/room-panel.lua")
+  local roomWidget = loadModule("src/widgets/lotj-room-panel.lua")
+  local gameLine = gameLineRules.new({ chat = chatParser, flight = flightEvents, radar = radarScan,
+    combat = combatLine })
+  roomPanel = roomWidget.create({
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = commsHubX, y = math.max(20, commsHubY - 320) },
+    newApp = function(publish, shown)
+      local function gag() return settings.get("room_panel_gag") and shown() end
+      return roomApplication.new({ rules = roomRules, classify = gameLine.classify,
+        publish = publish, send = sendGameCommand, gag = gag })
+    end,
+  })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
   local windows = {
     console = console and function() console.show() end,
@@ -292,6 +329,7 @@ function init()
     if datapad then datapad.script(on) end
     if console then console.script(on) end
     if holocron then holocron.script(on) end
+    if roomPanel then roomPanel.script(on) end
     if tutorial then tutorial.script(on) end
   end)
 
@@ -313,6 +351,12 @@ function init()
     },
   })
   eventFeedWidget.init(WIDGET_EVENT_FEED, { ready = eventFeed.refresh, toggleTerminal = eventFeed.toggleTerminal })
+  opponentPanel = opponentApplication.new({
+    enemy = vitalsHud.enemy, rules = opponentRules, publish = opponentWidget.publish, send = sendGameCommand,
+    show = function() if WIDGET_OPPONENT then showWidget(WIDGET_OPPONENT) end end,
+    hide = function() if WIDGET_OPPONENT then hideWidget(WIDGET_OPPONENT) end end,
+  })
+  opponentWidget.init(WIDGET_OPPONENT, opponentRules.ACTIONS, { ready = opponentPanel.refresh, action = opponentPanel.action })
   registerCommand("lotj-feed", function(args)
     for _, line in ipairs(eventFeed.command(args)) do print("LOTJ " .. line) end
   end, "Event feed: lotj-feed terminal hides or shows the game terminal")
@@ -387,6 +431,7 @@ function init()
   end
   groundMap.init(navigation and navigation.publishRoom, function(data)
     if galaxyMap then galaxyMap.observeRoom(data) end
+    if roomPanel then roomPanel.observeRoom(data) end
   end)
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
@@ -396,6 +441,24 @@ function init()
     setting = settings.get, onChange = settings.onChange,
   })
   if addTrigger and enableTrigger then terminalTools.install() end
+  -- ONB-04: datanet, changes, mail and note lines reprinted in place as links
+  -- (a trigger callback that returns false hides the line; hyperlink() takes its place).
+  local gameLinks = linkApplication.new({
+    rules = linkRules, setting = settings.get,
+    show = function(line, commands)
+      local options = { hint = commands[1], style = { underline = true } }
+      if #commands > 1 then
+        options.title, options.menu = "LOTJ", {}
+        for _, command in ipairs(commands) do options.menu[#options.menu + 1] = { [command] = "send:" .. command } end
+      end
+      hyperlink(line, commands[1], options)
+    end,
+  })
+  if addTrigger and hyperlink then
+    addTrigger("^", function(_, line)
+      if gameLinks.read(line) then return false end
+    end, { type = "regex", name = "lotj-game-links" })
+  end
   local function printLines(lines)
     for _, line in ipairs(lines) do print("LOTJ " .. line) end
   end
@@ -462,6 +525,7 @@ function init()
   end)
   onGMCPUpdate("Char.Enemy", function(data)
     onGMCPUpdateCharEnemy(data)
+    if opponentPanel then opponentPanel.observe(data) end
     observeLive("Char.Enemy", data)
   end)
   onGMCPUpdate("Char.Info", function(data)
@@ -553,6 +617,7 @@ function onDisconnect(sessionId)
     if flightStatus then flightStatus.reset() end
     if combatStats then combatStats.disconnected() end
     if eventFeed then eventFeed.disconnected() end
+    if opponentPanel then opponentPanel.reset() end
     if resetStatusBarShip then resetStatusBarShip() end
     setShipState(nil)
     if gmcpSupport then gmcpSupport.disconnected() end
@@ -571,6 +636,8 @@ function onLine(sessionId, rawLine, cleanLine)
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end
   end
+  -- ROOM-01: a description line shown in the room panel leaves the terminal.
+  if roomPanel and roomPanel.readLine(cleanLine) then return false end
 end
 
 function onCommand(sessionId, command)
