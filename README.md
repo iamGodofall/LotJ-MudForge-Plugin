@@ -142,7 +142,15 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   250 lines per tab and resets history on a new connection. Opening a channel
   clears its unread count. The terminal keeps the original line. Offline tests
   use formats from the [community chat triggers](https://github.com/LotJ/lotj-mudlet-ui/blob/dc6ae9c471c6aa8e4dcfdb4814b79a4cc0c3753c/src/triggers/chat/triggers.json).
-  Live channel verification, Debug, combat stats, and autopilot are pending.
+  Live channel verification, Debug, and autopilot are pending.
+- **Combat stats (HUD-03):** The comms hub **Stats** tab counts your hits,
+  misses, dodges and hits taken from the lines the community
+  [combatstats package](https://github.com/LotJCommunity/LOTJ-Mudlet-Scripts)
+  matches. Damage taken is the sum of HP drops in `Char.Vitals`. It shows
+  average damage, accuracy, dodge rate and average damage taken. Type
+  `combatstats` (or `combatstats print`) to see the same numbers in the
+  terminal, and `combatstats clear` to start over. Kills are not counted,
+  because the package has no kill line. Not yet checked against real combat.
 - **Ground Map:** MudForge tracks the player's room. Text captures and map
   refreshes leave the native cursor in place. Offline fixtures cover room
   changes, click targets, and the resize handler. Live tracking still needs a
