@@ -15,4 +15,5 @@ return {
   "dev/scenarios/live_readout.lua",
   "dev/scenarios/flight_events.lua",
   "dev/scenarios/galaxy_map.lua",
+  "dev/scenarios/comlinks.lua",
 }

@@ -25,6 +25,7 @@ for (const channel of channels) {
   elements.set('tab-' + channel, element());
   if (channel !== 'all') elements.set('lotj-' + channel + '-badge', element());
 }
+elements.set('tab-comlinks', element());
 const stats = ['damage-dealt', 'hits-given', 'misses', 'dodges', 'damage-taken', 'bacta-change'];
 for (const stat of stats) elements.set('stat-' + stat, { textContent: '' });
 const autopilot = { html: '' };
@@ -131,3 +132,19 @@ const before = posts.length;
 receive({ event: 'selectTab', index: 11 });
 assert.equal(posts.length, before, 'no tab 11');
 console.log('PASS: Alt+N selects a tab; unread badges pulse on new lines');
+
+// COMMS-02: the Comlinks tab lists the character's comlinks as text.
+receive({ event: 'comlinks', rows: [
+  { name: '<b>wrist</b> comlink', channel: 55, encryption: 9, note: 'clan' },
+  { name: 'cheap comlink', channel: 3, encryption: 0 },
+] });
+const comlinkTab = elements.get('tab-comlinks');
+assert.equal(comlinkTab.childElementCount, 2);
+assert.deepEqual(comlinkTab.children[0].children.map(s => s.textContent), ['<b>wrist</b> comlink', 'ch 55 · enc 9', 'clan']);
+assert.equal(comlinkTab.children[1].children.length, 2, 'no note, no note span');
+receive({ event: 'comlinks', rows: [] });
+assert.equal(comlinkTab.childElementCount, 1);
+assert.match(comlinkTab.children[0].children[0].textContent, /No comlinks stored/);
+receive({ event: 'comlinks' });
+assert.equal(comlinkTab.childElementCount, 1);
+console.log('PASS: the Comlinks tab lists comlinks as text and shows the empty state');
