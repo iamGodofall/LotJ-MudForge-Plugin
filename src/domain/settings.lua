@@ -11,6 +11,7 @@ local LIST = {
   { key = "chat_tab_keys", default = false, label = "Alt+1..0 troca a aba do Comms Hub" },
   { key = "aurebesh", default = true, label = "rótulos das teclas em Aurebesh" },
   { key = "clickable_links", default = true, label = "links clicáveis para datanet, changes, mail e note" },
+  { key = "session_log", default = false, label = "log diário da sessão (um arquivo por dia)" },
   { key = "room_panel_gag", default = true, label = "descrição da sala só no painel de sala (ROOM-01)" },
 }
 
