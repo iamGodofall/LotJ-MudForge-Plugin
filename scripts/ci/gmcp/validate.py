@@ -173,10 +173,18 @@ class LuaTokens:
             named[name].append((i, params))
             if name in HANDLER_EVENTS:
                 bindings.add((i, params, HANDLER_EVENTS[name]))
-        for token, args in calls:
-            if token.value != 'onGMCPUpdate' or len(args) < 2:
+        # FND-03: bus.subscribe("gmcp:<package>", fn) reads that package too.
+        subscriptions = [
+            (token, self.parts(i + 2, self.ends[i + 1]))
+            for i, token in enumerate(self.tokens[:-1])
+            if token.code == 'subscribe' and self.code(i - 1) in ('.', ':') and self.code(i + 1) == '('
+        ]
+        for token, args in list(calls) + subscriptions:
+            if token.value not in ('onGMCPUpdate', 'subscribe') or len(args) < 2:
                 continue
             event = self.string(*args[0])
+            if token.value == 'subscribe':
+                event = event[5:] if isinstance(event, str) and event.startswith('gmcp:') else None
             if event not in FIELDS:
                 continue
             start, end = args[1]

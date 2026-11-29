@@ -67,21 +67,17 @@ local port = {
   walk = function(vnum, done) if ready() then walkTo(vnum, done) end end,
 }
 
---- Handle map click events: announce the target and walk there (ROOM-03).
+--- Handle map click events: walk there (ROOM-03).
+
+-- FND-03: module functions are locals; other modules reach them only
+-- through the table this file returns (no cross-module globals).
+local handleMapClick, registerMapperCallbacks, initGroundMap, updateMapForRoom, toggleGroundMap, cleanupGroundMap
+
 function handleMapClick(vnum)
   vnum = tonumber(vnum)
   if not vnum then return end
-  local room = ready() and getMapRoom(vnum)
-  if room then
-    local name = room.name ~= "" and room.name or ("Room " .. vnum)
-    emit("lotj:target:set", { room = name, vnum = vnum })
-  end
+  -- FND-03: the old `lotj:target:set` emit had no listener and is gone.
   if mapper then mapper.click(vnum) end
-end
-
--- Handle map click from Mapper API
-function onMapRoomClickHandler(vnum)
-  handleMapClick(vnum)
 end
 
 --- Register Mapper API callbacks (§11.5)

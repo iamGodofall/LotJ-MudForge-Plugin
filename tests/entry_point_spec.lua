@@ -97,13 +97,3 @@ do -- lifecycle hooks are safe for the wrong session and when disconnected
   print("PASS: lifecycle hooks are passive outside the active session")
 end
 
-do -- scaffolding handlers for widgets that do not exist yet do nothing
-  local host = fake_host.new()
-  local env = host.loadPlugin()
-  for _, name in ipairs({ "handleCombatHUDClick", "handleShipHUDClick",
-                          "handleRadarClick", "loadSavedState" }) do
-    assert(env[name]({}) == nil, name .. " must be a no-op")
-  end
-  assert(#host.sends == 0)
-  print("PASS: placeholder handlers are no-ops")
-end

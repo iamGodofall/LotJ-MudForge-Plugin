@@ -10,6 +10,11 @@ local statusBar = nil
 local rules, shipState, vitalsState = nil, nil, nil
 
 -- hudRules = { vitals = src/domain/vitals-hud.lua, ship = src/domain/ship-hud.lua }
+
+-- FND-03: module functions are locals; other modules reach them only
+-- through the table this file returns (no cross-module globals).
+local initStatusBar, onGMCPUpdateCharVitals, onGMCPUpdateShipInfo, resetStatusBarShip, onGMCPUpdateCharEnemy, onGMCPUpdateCharChat
+
 function initStatusBar(id, hudRules)
   statusBar = id
   rules = hudRules
