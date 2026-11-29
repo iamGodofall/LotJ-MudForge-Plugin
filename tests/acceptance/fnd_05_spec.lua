@@ -5,13 +5,13 @@ local classify = gameLine.new({
   chat = dofile("src/domain/chat-line.lua"),
   flight = dofile("src/domain/flight-events.lua"),
   radar = dofile("src/domain/radar-scan.lua"),
-  combat = { read = function(line) return line == "You dodge the guard's attack." and {} or nil end },
+  combat = dofile("src/domain/combat-line.lua"),
 }).classify
 
 local seen = {}
 for _, case in ipairs({
   { "It is pitch black ... ", "room" },
-  { "You dodge the guard's attack.", "combat" },
+  { "Your blaster bolt hits a stormtrooper. (42)", "combat" },
   { "CommNet 100 [Bob]: hi", "comms" },
   { "Hyperjump complete.", "ship" },
   { "You are now afk.", "system" },

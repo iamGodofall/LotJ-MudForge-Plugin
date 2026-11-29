@@ -78,6 +78,8 @@ local function scheduleNavigationReadout(milliseconds, callback)
   return function() removeTimer(timer) end
 end
 
+local roomPanel -- ROOM-01..04: room name, description, exits and movement state
+
 -- ── Init: create all widgets ───────────────────────────────────
 function init()
   -- Load sub-widget modules
@@ -261,10 +263,27 @@ function init()
         end })
     end,
   })
+  -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
+  local gameLineRules = loadModule("src/domain/game-line.lua")
+  local roomRules = loadModule("src/domain/room.lua")
+  local roomApplication = loadModule("src/application/room-panel.lua")
+  local roomWidget = loadModule("src/widgets/lotj-room-panel.lua")
+  local gameLine = gameLineRules.new({ chat = chatParser, flight = flightEvents, radar = radarScan,
+    combat = combatLine })
+  roomPanel = roomWidget.create({
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = commsHubX, y = math.max(20, commsHubY - 320) },
+    newApp = function(publish, shown)
+      local function gag() return settings.get("room_panel_gag") and shown() end
+      return roomApplication.new({ rules = roomRules, classify = gameLine.classify,
+        publish = publish, send = sendGameCommand, gag = gag })
+    end,
+  })
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
     if holocron then holocron.script(on) end
+    if roomPanel then roomPanel.script(on) end
   end)
 
   -- Set initial active widget for canvas drawing
@@ -359,6 +378,7 @@ function init()
   end
   groundMap.init(navigation and navigation.publishRoom, function(data)
     if galaxyMap then galaxyMap.observeRoom(data) end
+    if roomPanel then roomPanel.observeRoom(data) end
   end)
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
@@ -561,6 +581,8 @@ function onLine(sessionId, rawLine, cleanLine)
     local message = chatLine.read(cleanLine)
     if message then commsHub.handleChatMessage(message) end
   end
+  -- ROOM-01: a description line shown in the room panel leaves the terminal.
+  if roomPanel and roomPanel.readLine(cleanLine) then return false end
 end
 
 function onCommand(sessionId, command)

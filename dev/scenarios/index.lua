@@ -20,4 +20,5 @@ return {
   "dev/scenarios/comlinks.lua",
   "dev/scenarios/game_links.lua",
   "dev/scenarios/combat_stats.lua",
+  "dev/scenarios/room_panel.lua",
 }
