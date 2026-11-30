@@ -53,7 +53,7 @@ button,input{font:inherit;color:inherit}
   background:linear-gradient(180deg,var(--hull-1) 0%,var(--hull-2) 55%,var(--hull-3) 100%);
   box-shadow:0 10px 24px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:10px;min-height:20px;color:var(--hull-ink);letter-spacing:2px;font-size:12px;
-  user-select:none;cursor:move;touch-action:none}
+  user-select:none}
 .head .grip-lines{flex:1;height:6px;opacity:.5;
   background:repeating-linear-gradient(90deg,var(--hull-ink) 0 1px,transparent 1px 4px)}
 .bezel{flex:1;min-height:0;display:flex;border-radius:14px;padding:8px;background:var(--bezel);
@@ -103,22 +103,28 @@ button,input{font:inherit;color:inherit}
 ]==]
 
 local SCRIPT = [==[<script>
-// Lua sends an empty table as {} (not []). Every message is normalised before
-// the widget sees it: an empty object becomes [], so list code never breaks.
-(function () {
-  var on = mudforge.onMessage;
-  function norm(value) {
-    if (Array.isArray(value)) return value.map(norm);
-    if (!value || typeof value !== "object") return value;
-    var keys = Object.keys(value), out = {};
-    if (!keys.length) return [];
-    keys.forEach(function (key) { out[key] = norm(value[key]); });
-    return out;
+// Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
+// or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;
+// LotjOnMessage hands every message to the page already normalised (the
+// client does not let a page replace mudforge.onMessage itself).
+function LotjNorm(value) {
+  if (Array.isArray(value)) return value.map(LotjNorm);
+  if (!value || typeof value !== "object") return value;
+  var keys = Object.keys(value);
+  if (!keys.length) return [];
+  var list = keys.every(function (key, i) { return /^[1-9][0-9]*$/.test(key); });
+  if (list) {
+    var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
+    list = numbers.every(function (n, i) { return n === i + 1; });
+    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
   }
-  mudforge.onMessage = function (fn) {
-    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
-  };
-})();
+  var out = {};
+  keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });
+  return out;
+}
+function LotjOnMessage(fn) {
+  mudforge.onMessage(function (message) { return fn(LotjNorm(message)); });
+}
 var LotjUi = (function () {
   var root = document.documentElement;
   // Keys keep one width whether the label shows Aurebesh or the translation:
@@ -184,7 +190,8 @@ var LotjUi = (function () {
         requestAnimationFrame(function () { queued = false; lockAll(); });
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
     }
-    document.querySelectorAll("[data-grip]").forEach(grip);
+    // Windows move with MudForge's native title bar (smooth); the casing head
+    // is a label. grip() stays for a window created without a title bar.
     document.querySelectorAll("[data-window]").forEach(function (el) {
       el.addEventListener("click", function () { send("window", { action: el.getAttribute("data-window") }); });
     });
@@ -221,7 +228,14 @@ local function window(config)
     type = "html", name = config.name, title = config.title,
     position = config.position, size = config.size, zIndex = config.zIndex, visible = config.visible,
     transparent = true,
-    appearance = { showTitleBar = false, autoHideSettingsCog = true },
+    -- The native title bar drags the window at the client's own speed (a
+    -- drag through Lua lagged behind the mouse); it is painted as the hull.
+    appearance = {
+      showTitleBar = true, autoHideSettingsCog = true,
+      titleGradient = "linear-gradient(180deg," .. themeVars(config.theme)["hull-1"] .. ","
+        .. themeVars(config.theme)["hull-2"] .. ")",
+      titleTextColor = themeVars(config.theme)["hull-ink"],
+    },
   })
   if not id then return nil end
 

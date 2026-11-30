@@ -91,7 +91,7 @@ local SCRIPT = [==[<script>
   $("skip").addEventListener("click", function () { LotjUi.send("skip", {}); });
   $("finish").addEventListener("click", function () { LotjUi.send("finish", {}); });
 
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "step") render(message.step);
     else if (message.event === "offline") say("SEM CONEXÃO · nada enviado", true);

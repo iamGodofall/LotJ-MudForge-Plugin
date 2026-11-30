@@ -21,13 +21,13 @@ console.log("PASS: the page says ready once");
 env.receive({ event: "room", room: {
   name: "Docking Bay 7", planet: "Tatooine", vnum: 100,
   description: ["Sand drifts in.", "Ships wait."],
-  exits: [{ dir: "north", short: "n" }, { dir: "up", short: "u" }],
+  exits: { "1": { dir: "north", short: "n", name: "Main Street" }, "2": { dir: "up", short: "u" } },
 } });
 assert.equal($("room-name").textContent, "Docking Bay 7");
 assert.equal($("room-meta").textContent, "TATOOINE · #100");
 assert.deepEqual($("room-desc").children.map(p => p.textContent), ["Sand drifts in.", "Ships wait."]);
 const exits = $("room-exits").children;
-assert.deepEqual(exits.map(b => b.textContent), ["N", "U"]);
+assert.deepEqual(exits.map(b => b.textContent), ["N · Main Street", "U"], "Lua lists as numbered objects; destination shown");
 assert.equal(exits[0].getAttribute("data-dir"), "north");
 exits[1].click();
 assert.deepEqual(take(), [["move", { dir: "up" }]]);

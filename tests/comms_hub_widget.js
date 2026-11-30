@@ -155,3 +155,6 @@ assert.match(comlinkTab.children[0].children[0].textContent, /No comlinks stored
 receive({ event: 'comlinks' });
 assert.equal(comlinkTab.childElementCount, 1);
 console.log('PASS: the Comlinks tab lists comlinks as text and shows the empty state');
+
+// Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
+receive({ event: "unknown", list: { "1": 1, "2": { "1": "a" } }, map: { "1": 1, "3": 3 } });

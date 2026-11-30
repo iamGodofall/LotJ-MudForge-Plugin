@@ -1,65 +1,219 @@
-# Roteiro de teste no cliente (Mac) — LOTJ Companion 1.0.x
+# Teste do LOTJ Companion no MudForge — passo a passo
 
-Um roteiro só para conferir tudo no MudForge. Os testes offline já passaram;
-aqui o que importa é o cliente e o jogo de verdade. Em cada seção, mande um
-print (ou mais) e anote o que estiver errado. As correções saem em um lote só.
+Este roteiro é para quem nunca viu o plugin. Siga os passos na ordem. Cada
+passo diz **o que fazer**, **o que deve acontecer** e **o que mandar** (um print
+ou um texto). Se algo não acontecer como descrito, mande o print mesmo assim e
+escreva uma linha dizendo o que viu.
 
-## 0. Instalação e DEV
+Tempo: uns 30 minutos. Você precisa do MudForge (desktop) e de um personagem
+no Legends of the Jedi (dá para criar um na hora, digitando `NEW`).
 
-1. Baixe o ZIP da release mais nova (`LOTJ-Companion-1.0.1.zip`) da release (ou gere com `python3 scripts/release.py build dist`).
-2. **Plugin Manager → importar ZIP** por cima da versão antiga. As configurações (`lotj-set`) e os marcadores (`gmap list`) precisam continuar lá.
-3. Opcional: instale o plugin DEV (`python3 scripts/dev/install_dev_plugin.py`), rode `lotjdev` e mande a linha `LOTJDEV SUMMARY`.
-4. Print: Plugin Manager com a versão e a tela inicial. Nada deve abrir sozinho além da barra de status, Comms, painel da sala e a **barra LOTJ** (NAV, MAPA, SALA, COMMS, POSTO, PAD, HOLO, GUIA).
-5. Rode `lotj-theme`: o cliente inteiro deve ficar no estilo console (casco cinza, telas verde-fósforo, terminal verde) e não só mudar de cor. Print.
-6. Passe o mouse nas teclas: o tamanho não muda e a tradução aparece em negrito.
+---
 
-## 1. Barra de status (HUD-01, SHIP-01)
+## Parte A — Instalar
 
-- Vida, movimento e o tick do wimpy; Force só aparece para quem tem.
-- Em combate: a barra do oponente aparece com o nome sem códigos de cor e some quando a luta acaba.
-- Na nave: SH/HL/EN com valor/máximo, `Sp: v/máx` e a luz PILOT ciano no assento do piloto.
-- Sair do assento: confira se a PILOT apaga. Se ficar acesa, o jogo não manda `piloting=false`.
-- Sair da nave esconde a linha da nave; reconectar esconde até chegar o próximo pacote.
+**A1. Baixar o plugin**
+1. Abra a página da [última release](https://github.com/maxjonata/LotJ-MudForge-Plugin/releases/latest).
+2. Em *Assets*, clique em `LOTJ-Companion-X.Y.Z.zip` para baixar. **Não descompacte.**
 
-## 2. Voo e espaço (NAV-03..07, NAV-10, GAL-01..03)
+**A2. Importar no MudForge**
+1. No MudForge, abra o mundo do Legends of the Jedi (ainda não precisa entrar no jogo).
+2. Abra o **Plugin Manager** (ícone de cubo na barra de baixo).
+3. Clique em **Import** e escolha o ZIP que você baixou.
+4. Se já existia um "LOTJ Companion" instalado, aceite substituir.
+5. Confira se ele aparece ligado e com a versão do ZIP.
 
-- `launch`: o radar roda sozinho, a aba vai para System, as teclas de voo acompanham o estado da nave.
-- Radar e Proximity pelo painel; "You fail to work the controls properly." aparece no painel.
-- HYPER pronto vira botão; chaff acende e apaga.
-- Mapa galáctico: sistemas com as cores de governo; clique direito → Calculate route / showplanet.
-- `gmap add "Teste" 10 20`, `gmap list`, "Delete marker" no menu do marcador; recarregar o plugin mantém os marcadores.
-- Pousar e sair da nave: a aba volta para Map.
+✅ Sem você abrir nada, devem aparecer na tela: a **barra LOTJ** (uma régua
+cinza com 8 teclas coloridas), o **painel ROOM** e as janelas do próprio MudForge.
+❌ Não devem abrir sozinhos: o Guia do Novato, o Datapad e o Holocron.
 
-## 3. Sala e mapa (ROOM-01..05, FND-05)
+📸 **Mande:** um print da tela inteira e um print do Plugin Manager mostrando a versão.
 
-- Janela "LOTJ Room": nome, planeta e saídas como botões. A descrição some do terminal só com o painel aberto; `lotj-set room_panel_gag off` devolve.
-- Confira onde a descrição termina no texto real (linha vazia, `Exits:` com autoexit, objetos e mobs).
-- Com `CONFIG +AUTOEXIT`: as entidades aparecem em HERE; clique direito abre o menu e a escolha preenche o comando.
-- Chips SHIP/ABOARD/FOLLOW/TAXI/DARK e o tremor vermelho num movimento inválido; nenhuma linha nova no terminal.
-- Mapa: ande algumas salas num planeta e numa nave. Salas ligadas nas posições certas, portas, símbolos Hotel/Bank. Clique numa sala anda até ela uma vez só (senão: `lotj-set map_click_walk off`).
-- Numpad move e Ctrl+numpad faz scan.
+**A3. Avisos no terminal**
+Olhe o terminal. Se aparecer algum quadro **PLUGIN WARNING** do "LOTJ Companion",
+📸 **mande** o quadro inteiro (o botão *copy details* copia o texto).
 
-## 4. Combate (HUD-02..04)
+---
 
-- Feed de eventos: flash de dano, números e toasts sobre o terminal; confira posição e transparência.
-- Estatísticas de combate contam acertos, erros e esquivas com linhas reais.
-- Painel do oponente abre e fecha com `Char.Enemy`; os botões enviam os comandos certos.
+## Parte B — Visual
 
-## 5. Comms (COMMS-02, COMMS-03, ONB-04)
+**B1. Tema de console**
+1. Digite `lotj-theme` e aperte Enter.
 
-- Canais no Comms Hub, badge e pulso; Alt+1..0 troca de aba.
-- `tune` e `encrypt` um comlink; a aba Comlinks lista. Reconectar recarrega; trocar de personagem troca a lista. Teste `comlinks note`, `delete` e `reset`.
-- Linhas de datanet, changes, mail e note viram links; o clique envia o comando e o botão direito mostra os vários endereços.
+✅ O terminal fica verde-fósforo, com fonte retrô.
+✅ As janelas do MudForge (o terminal, o Chat e as outras que o plugin achar) ganham moldura de console: faixa de título cinza, borda grossa escura e fundo escuro esverdeado.
+✅ O terminal mostra três linhas `LOTJ tema · ...`. A segunda lista em quais janelas a moldura foi aplicada.
 
-## 6. Datapad, Holocron, tutorial e ferramentas (DATA-01, ONB-01, ONB-03, UTIL-07..09, UI-02..04)
+📸 **Mande:** um print da tela inteira e o texto das três linhas.
 
-- Datapad abre e navega; Holocron por categoria abre o help oficial no navegador.
-- Tutorial: pular, sair no meio e retomar do mesmo passo.
-- Consoles por posto com as leituras ao vivo; paleta de comandos.
-- `gradient "texto" #ff0000 #0000ff`; as linhas vazias somem do terminal.
-- `lotj-set session_log on`, jogue um pouco, `lotj-log` e abra o arquivo do dia.
+**B2. Janelas que ficaram sem moldura**
+1. Se alguma janela do MudForge (por exemplo **Party**, **Status** ou **Map**) ficou sem moldura,
+   passe o mouse sobre ela até aparecer o nome técnico (algo como `HTML Widget ...`),
+   ou abra o ⚙️ dela e procure o identificador.
+2. Digite `lotj-theme widget <identificador>`, trocando `<identificador>` pelo nome que você achou.
 
-## 7. Layout (UI-01, QA-04)
+✅ Essa janela ganha a moldura.
+📸 **Mande:** quais nomes você achou e se a moldura apareceu.
 
-- Janela grande e janela estreita: nada cortado, foco volta para o prompt depois de cada clique.
-- Configurações salvas continuam depois de fechar e abrir o MudForge.
+**B3. Desfazer e refazer**
+1. Digite `lotj-theme off`: tudo volta ao visual padrão do MudForge.
+2. Digite `lotj-theme` de novo: o console volta.
+
+📸 **Mande:** só se algo não voltar.
+
+**B4. Teclas**
+1. Passe o mouse devagar sobre as teclas da **barra LOTJ**.
+
+✅ O rótulo troca do alfabeto Aurebesh para o português (NAV, MAPA, SALA...) em
+**negrito**, e a tecla **não muda de tamanho** nem empurra as vizinhas.
+📸 **Mande:** um print com o mouse sobre uma tecla.
+
+**B5. Arrastar janelas**
+1. Arraste a **barra LOTJ** e o **painel ROOM** pela faixa de título de cima.
+
+✅ A janela acompanha o mouse sem atraso.
+📸 **Mande:** só se travar ou atrasar, dizendo qual janela.
+
+---
+
+## Parte C — Barra LOTJ (abrir cada interface)
+
+Clique em cada tecla, na ordem. Depois de olhar, feche a janela (com a tecla vermelha
+OFF ou com o X) antes de passar para a próxima.
+
+| Tecla | O que deve abrir |
+|---|---|
+| **NAV** (laranja) | Navegação: radar, sistema e galáxia |
+| **MAPA** (azul) | Mapa terrestre |
+| **SALA** (verde) | Painel ROOM (se estava fechado, ele volta) |
+| **COMMS** (azul) | Comms Hub, com as abas de canais |
+| **POSTO** (laranja) | Console por posto, com as teclas de comandos |
+| **PAD** (verde) | Datapad |
+| **HOLO** (azul) | Holocron, com os tópicos de ajuda |
+| **GUIA** (branca) | Guia do Novato |
+
+📸 **Mande:** um print de cada janela aberta (8 prints) e diga se alguma não abriu.
+
+---
+
+## Parte D — Entrar no jogo e testar a sala
+
+**D1. Entrar**
+1. Conecte e entre com seu personagem (ou digite `NEW` para criar um).
+
+✅ A **barra de status** do LOTJ mostra HP e MV com números.
+
+**D2. Painel ROOM**
+1. Digite `look`.
+
+✅ O painel ROOM mostra:
+- o nome da sala, o planeta e o número (#...);
+- a **descrição**;
+- os botões de **saída**, com o destino (ex.: `E · Enter The Game World`);
+- em **HERE**, as coisas e as pessoas da sala.
+
+✅ A descrição **some do terminal** e fica só no painel.
+
+2. Digite `lotj-debug room`.
+
+📸 **Mande:** um print do painel ROOM e um print do terminal com o `look` e as 4 linhas
+`LOTJ debug · ...` (copie o texto, se puder).
+
+**D3. Andar pelo painel**
+1. Clique num botão de saída do painel ROOM.
+
+✅ Seu personagem anda naquela direção e o painel troca para a nova sala.
+
+**D4. Menu das coisas da sala**
+1. Clique com o botão direito numa linha de **HERE**.
+
+✅ Abre um menu com look, glance, consider, follow, get e kill. Escolher um item
+escreve o comando na linha de digitação, sem enviar.
+
+📸 **Mande:** um print do menu aberto.
+
+**D5. Mapa**
+1. Ande umas 5 salas.
+2. Clique na tecla **MAPA**.
+
+✅ As salas aparecem ligadas, na posição certa. Clicar numa sala visitada leva você até ela.
+📸 **Mande:** um print do mapa.
+
+---
+
+## Parte E — Guia do Novato
+
+1. Clique na tecla **GUIA**.
+2. Avance com **PRÓXIMO →** até o fim, clicando também nos botões verdes de cada passo.
+3. No último passo, clique em **CONCLUIR E FECHAR**.
+
+✅ A janela fecha e **não** abre sozinha quando você conectar de novo.
+✅ Clicar em **GUIA** de novo reabre onde você parou; `lotj-tutorial restart` recomeça do início.
+
+📸 **Mande:** um print do último passo, antes de concluir.
+
+---
+
+## Parte F — Comunicação
+
+1. Mande uma mensagem num canal (ex.: `ooc oi`) e use `say oi`.
+2. Clique na tecla **COMMS**.
+
+✅ As mensagens aparecem nas abas certas (OOC, Local...).
+✅ Uma aba que recebe mensagem enquanto você está em outra mostra um número e pisca.
+✅ Alt+1..0 troca de aba.
+
+📸 **Mande:** um print do Comms Hub.
+
+---
+
+## Parte G — Se você tiver nave (opcional)
+
+1. Embarque, sente no assento do piloto e lance (`launch`).
+
+✅ A barra de status ganha a linha da nave: SH/HL/EN com números, `Sp:` e a luz
+**PILOT** em ciano. A Navegação abre o radar sozinha depois do lançamento.
+
+2. Levante do assento do piloto.
+
+✅ A luz PILOT apaga.
+
+3. Pouse e saia da nave.
+
+✅ A linha da nave some.
+
+📸 **Mande:** um print em voo e diga se a luz PILOT apagou quando você levantou.
+
+---
+
+## Parte H — Combate (opcional)
+
+1. Ataque um alvo fraco.
+
+✅ Aparece a barra do oponente, com nome e porcentagem.
+✅ Os danos aparecem como números e flashes sobre o terminal.
+✅ Quando a luta acaba, a barra do oponente some.
+
+2. Digite `combatstats print`.
+
+📸 **Mande:** um print durante a luta e o texto do `combatstats print`.
+
+---
+
+## Parte I — Testes automáticos (opcional, só para quem desenvolve)
+
+1. Baixe o ZIP do **LotJ Plugin DEV** que o desenvolvedor mandou.
+2. **Desligue** o LOTJ Companion no Plugin Manager e importe o DEV.
+3. O terminal mostra `LOTJDEV SUMMARY passed=N failed=M`.
+4. Desligue o DEV e religue o LOTJ Companion.
+
+📸 **Mande:** a linha `LOTJDEV SUMMARY` e qualquer linha `FAIL`.
+
+---
+
+## Ao terminar
+
+Mande também:
+- a versão do MudForge, que aparece no topo (ex.: `v2.0.6762`);
+- o seu sistema (Mac ou Windows);
+- o tamanho da janela (tela cheia ou não).

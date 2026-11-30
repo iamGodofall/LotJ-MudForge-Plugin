@@ -60,3 +60,15 @@ for _, action in ipairs(room.ENTITY_ACTIONS) do
 end
 assert(room.entityCommand("quit") == nil)
 print("PASS: listing ends and every menu command has a help source")
+
+-- LotJ's real exits block (Mac client, 2026-11-30): "Obvious exits:" then
+-- "East  - Enter The Game World" lines, one per exit.
+assert(room.isExitsLine("Obvious exits:") and room.isExitsLine("Obvious exits: none"))
+local dir, where = room.exitLine("East  - Enter The Game World")
+assert(dir == "east" and where == "Enter The Game World")
+dir, where = room.exitLine("northwest - Docking Bay 3")
+assert(dir == "northwest" and where == "Docking Bay 3")
+assert(room.exitLine("Kafrene Graduate Shuttle: Destiny") == nil, "not an exit line")
+assert(room.exitLine("Somewhere - not a direction") == nil)
+assert(room.exitLine(nil) == nil)
+print("PASS: the Obvious exits block and its direction lines")

@@ -24,15 +24,32 @@ local function new(ports)
   local rules = ports.rules
   local room, phase = nil, nil
   local recent = {}
+  local lastPacket, exitNames = nil, {}
   local statusRules = ports.status
   local status = statusRules and statusRules.initial() or {}
   local effect, effects = nil, 0
+
+  -- Exits: Room.Info's directions (in their order) with the destination the
+  -- "Obvious exits:" block named; the text block alone when Room.Info has none.
+  local function exitsView(current)
+    local out, seen = {}, {}
+    for _, exit in ipairs(current.exits or {}) do
+      out[#out + 1] = { dir = exit.dir, short = exit.short, name = exitNames[exit.dir] }
+      seen[exit.dir] = true
+    end
+    for _, entry in ipairs(rules.DIRS) do
+      if not seen[entry.dir] and exitNames[entry.dir] then
+        out[#out + 1] = { dir = entry.dir, short = entry.short, name = exitNames[entry.dir] }
+      end
+    end
+    return out
+  end
 
   local function snapshot()
     local current = room or { exits = {}, description = {}, entities = {} }
     return {
       vnum = current.vnum, name = current.name, planet = current.planet,
-      exits = current.exits, description = current.description, entities = current.entities or {},
+      exits = exitsView(current), description = current.description, entities = current.entities or {},
       actions = rules.ENTITY_ACTIONS,
       status = { ship = status.ship, aboard = status.aboard, following = status.following,
         taxi = status.taxi, dark = status.dark },
@@ -58,7 +75,10 @@ local function new(ports)
       end
       phase = rules.isExitsLine(line) and "listing" or nil
     elseif phase == "listing" then
-      if rules.endsListing(line, kind) or #room.entities >= rules.MAX_LINES then
+      local dir, where = rules.exitLine(line)
+      if dir then
+        exitNames[dir] = where
+      elseif rules.endsListing(line, kind) or #room.entities >= rules.MAX_LINES then
         phase = nil
       else
         room.entities[#room.entities + 1] = line
@@ -82,8 +102,10 @@ local function new(ports)
 
   -- observeRoom(packet): one Room.Info packet, possibly partial.
   local function observeRoom(packet)
+    lastPacket = packet
     local old = room
     room = rules.merge(room, packet)
+    if old and old.vnum ~= room.vnum then exitNames = {} end
     if rules.isNew(old, room) then
       if statusRules then status = statusRules.enterRoom(status, room) end
       effect = nil
@@ -111,6 +133,12 @@ local function new(ports)
       startRoomText()
       recent = {}
       publish()
+      return false
+    end
+    -- LotJ puts a blank line and more text between the description and its
+    -- "Obvious exits:" block, so the exits line can open the listing later.
+    if not phase and room and room.entities and rules.isExitsLine(line) then
+      phase = "listing"
       return false
     end
     if phase then
@@ -143,7 +171,36 @@ local function new(ports)
     return true
   end
 
-  return { observeRoom = observeRoom, readLine = readLine, snapshot = snapshot, move = move, menu = menu }
+  -- debug(): lines for `lotj-debug room` — the last Room.Info packet and the
+  -- reading state, so a player can report what the panel saw.
+  local function show(value)
+    if type(value) ~= "table" then return tostring(value) end
+    local keys = {}
+    for key in pairs(value) do keys[#keys + 1] = tostring(key) end
+    table.sort(keys)
+    local parts = {}
+    for _, key in ipairs(keys) do
+      local item = value[key]
+      if item == nil then item = value[tonumber(key)] end
+      parts[#parts + 1] = key .. "=" .. (type(item) == "table" and show(item) or tostring(item))
+    end
+    return "{" .. table.concat(parts, " ") .. "}"
+  end
+  local function debug()
+    local current = room or {}
+    local names = {}
+    for _, exit in ipairs(exitsView(current)) do names[#names + 1] = exit.dir .. (exit.name and ("=" .. exit.name) or "") end
+    return {
+      "Room.Info: " .. (lastPacket == nil and "nenhum" or show(lastPacket)),
+      "sala: vnum=" .. tostring(current.vnum) .. " name=" .. tostring(current.name) .. " fase=" .. tostring(phase),
+      "descrição: " .. #(current.description or {}) .. " linhas · entidades: " .. #(current.entities or {})
+        .. " · saídas: " .. (#names > 0 and table.concat(names, ", ") or "nenhuma"),
+      "esconder descrição do terminal: " .. tostring(ports.gag() == true),
+    }
+  end
+
+  return { observeRoom = observeRoom, readLine = readLine, snapshot = snapshot, move = move, menu = menu,
+    debug = debug }
 end
 
 return { new = new }

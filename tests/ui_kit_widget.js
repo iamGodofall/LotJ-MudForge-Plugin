@@ -50,6 +50,11 @@ console.log("PASS: OFF and DOCK keys post window actions");
 
 // Grip: deltas summed per animation frame, ignored on buttons and when idle.
 const head = document.querySelectorAll("[data-grip]")[0];
+assert.equal(frames.length, 0);
+head.dispatch("pointerdown", { screenX: 1, screenY: 1 });
+head.dispatch("pointermove", { screenX: 9, screenY: 9 });
+assert.equal(frames.length, 0, "the head does not drag: the native title bar moves the window");
+ui.grip(head);
 head.dispatch("pointermove", { screenX: 5, screenY: 5 });
 assert.equal(frames.length, 0, "no drag before pointerdown");
 let captured = null;
@@ -90,7 +95,11 @@ key.click();
 assert.deepEqual(posted.splice(0), [["restore", { id: "lotj-datapad" }]]);
 env.receive({ event: "windows", list: {} });
 assert.equal(slots.children.length, 0, "an empty Lua table ({}) arrives as an empty list");
-env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { deep: {} } }] });
+env.receive({ event: "windows", list: { "2": { id: "b", label: "B" }, "1": { id: "a", label: "A", extra: { deep: {} } } } });
+assert.equal(slots.children.length, 2, "a Lua list sent as {\"1\":..,\"2\":..} arrives as an ordered list");
+assert.equal(slots.children[0].children[0].textContent, "A");
+env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { "1": 1, "3": 3, x0: 1 } }] });
+env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { "1": 1, "3": 3 } }] });
 assert.equal(slots.children.length, 1);
 env.receive({ event: "windows" });
 env.receive({ event: "other" });

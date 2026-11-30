@@ -133,14 +133,14 @@ local SCRIPT = [==[<script>
       button.className = "soft";
       button.setAttribute("type", "button");
       button.setAttribute("data-dir", exit.dir);
-      button.setAttribute("title", exit.dir);
-      button.textContent = String(exit.short).toUpperCase();
+      button.setAttribute("title", exit.dir + (exit.name ? " · " + exit.name : ""));
+      button.textContent = String(exit.short).toUpperCase() + (exit.name ? " · " + exit.name : "");
       button.addEventListener("click", function () { LotjUi.send("move", { dir: exit.dir }); });
       exitsEl.appendChild(button);
     });
   }
 
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "room") render(message.room || {});
   });

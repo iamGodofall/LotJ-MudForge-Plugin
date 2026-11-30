@@ -88,3 +88,11 @@ assert.equal(get("comlink-indicator").className, "comlink");
 onMessage({ event: "comlink" });
 onMessage({ event: "unknown" });
 console.log("PASS: opponent and comlink indicators follow their messages");
+
+// Lua lists reach the page as {"1":..,"2":..,"3":..}: the ship gauges still draw.
+onMessage({ event: "shipVisible", visible: true, hud: { speed: "Sp: 1/2", piloting: true,
+  gauges: { "1": { id: "shield", text: "1/2", pct: 50 }, "2": { id: "hull", text: "2/2", pct: 100 }, "3": { id: "energy", text: "N/A" } } } });
+assert.equal(get("hull-text").textContent, "2/2");
+assert.equal(get("shield-fill").style.width, "50%");
+onMessage({ event: "unknown", map: { "1": 1, "3": 3 } });
+console.log("PASS: Lua lists sent as numbered objects are drawn as lists");
