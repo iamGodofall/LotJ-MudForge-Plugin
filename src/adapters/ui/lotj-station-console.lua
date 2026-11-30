@@ -262,7 +262,7 @@ local SCRIPT = [==[<script>
   $("back").addEventListener("click", function () { showForm(false); LotjUi.send("cancel", {}); });
   $("device").addEventListener("click", function () { LotjUi.send("device", {}); });
 
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "stations") { stations = message.list; renderTabs(message.current); }
     else if (message.event === "station") renderStation(message);

@@ -6,6 +6,21 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-30
+
+Second batch of fixes from the Mac client test.
+
+### Fixed
+- Lua lists reach the widget page as numbered objects (`{"1":..}`), or as `{}` when empty. The client also ignores a page's attempt to replace `mudforge.onMessage`. Every page now reads its messages through `LotjOnMessage`, which turns those objects back into lists. This fixes the ship gauges (`hud.gauges.forEach`), the room description and exits, and the other lists.
+- Dragging our windows no longer lags. They move with MudForge's native title bar, painted as the hull, instead of a drag that went through Lua on every mouse move.
+- The room panel reads LotJ's real `Obvious exits:` block. `East  - Enter The Game World` becomes an exit button with its destination; the lines after it are the entities.
+- The event feed is a frameless overlay near the top, no longer a titled window over the command line.
+
+### Added
+- Console mode: `lotj-theme` gives MudForge's own widgets (terminal, chat and the others the client reports) the console frame: hull title strip, bezel border and a dark CRT body. `lotj-theme widget <id>` frames one more widget, and `lotj-theme off` puts everything back.
+- `lotj-debug room` prints the last `Room.Info` and what the room panel read, for bug reports.
+- `docs/client-checklist.md` is now a step-by-step guide for testers: what to type, what should happen, and what to send.
+
 ## [1.0.1] - 2026-11-30
 
 First fixes from the MudForge client test on the Mac.

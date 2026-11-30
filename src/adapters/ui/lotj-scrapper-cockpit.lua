@@ -135,22 +135,28 @@ local HTML = [=[
   <p id="sector-detail" class="detail" aria-live="polite">Select a system for its coordinates and planets.</p>
 </section>
 <script>
-// Lua sends an empty table as {} (not []): an empty object becomes [] before
-// this page sees the message, so list code never breaks.
-(function () {
-  var on = mudforge.onMessage;
-  function norm(value) {
-    if (Array.isArray(value)) return value.map(norm);
-    if (!value || typeof value !== "object") return value;
-    var keys = Object.keys(value), out = {};
-    if (!keys.length) return [];
-    keys.forEach(function (key) { out[key] = norm(value[key]); });
-    return out;
+// Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
+// or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;
+// LotjOnMessage hands every message to the page already normalised (the
+// client does not let a page replace mudforge.onMessage itself).
+function LotjNorm(value) {
+  if (Array.isArray(value)) return value.map(LotjNorm);
+  if (!value || typeof value !== "object") return value;
+  var keys = Object.keys(value);
+  if (!keys.length) return [];
+  var list = keys.every(function (key, i) { return /^[1-9][0-9]*$/.test(key); });
+  if (list) {
+    var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
+    list = numbers.every(function (n, i) { return n === i + 1; });
+    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
   }
-  mudforge.onMessage = function (fn) {
-    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
-  };
-})();
+  var out = {};
+  keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });
+  return out;
+}
+function LotjOnMessage(fn) {
+  mudforge.onMessage(function (message) { return fn(LotjNorm(message)); });
+}
   const $ = id => document.getElementById(id);
   const list = value => value && typeof value === "object" ? Object.values(value) : [];
   const tabs = ["map", "system", "galaxy"];
@@ -351,7 +357,7 @@ local HTML = [=[
     $("galaxy-chart").replaceChildren(fragment);
   }
 
-  mudforge.onMessage(message => {
+  LotjOnMessage(message => {
     if (message.event === "position") {
       position = message.position;
       const next = list(message.contacts);

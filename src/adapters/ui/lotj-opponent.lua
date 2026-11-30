@@ -42,22 +42,28 @@ local HEAD = [[
 local TAIL = [[
 </div>
 <script>
-// Lua sends an empty table as {} (not []): an empty object becomes [] before
-// this page sees the message, so list code never breaks.
-(function () {
-  var on = mudforge.onMessage;
-  function norm(value) {
-    if (Array.isArray(value)) return value.map(norm);
-    if (!value || typeof value !== "object") return value;
-    var keys = Object.keys(value), out = {};
-    if (!keys.length) return [];
-    keys.forEach(function (key) { out[key] = norm(value[key]); });
-    return out;
+// Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
+// or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;
+// LotjOnMessage hands every message to the page already normalised (the
+// client does not let a page replace mudforge.onMessage itself).
+function LotjNorm(value) {
+  if (Array.isArray(value)) return value.map(LotjNorm);
+  if (!value || typeof value !== "object") return value;
+  var keys = Object.keys(value);
+  if (!keys.length) return [];
+  var list = keys.every(function (key, i) { return /^[1-9][0-9]*$/.test(key); });
+  if (list) {
+    var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
+    list = numbers.every(function (n, i) { return n === i + 1; });
+    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
   }
-  mudforge.onMessage = function (fn) {
-    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
-  };
-})();
+  var out = {};
+  keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });
+  return out;
+}
+function LotjOnMessage(fn) {
+  mudforge.onMessage(function (message) { return fn(LotjNorm(message)); });
+}
   var nameEl = document.getElementById("opponent-name");
   var pctEl = document.getElementById("opponent-pct");
   var barEl = document.getElementById("opponent-bar");
@@ -77,7 +83,7 @@ local TAIL = [[
     fillEl.className = view.band;
     barEl.setAttribute("aria-valuenow", String(view.pct));
   }
-  mudforge.onMessage(function(data) {
+  LotjOnMessage(function(data) {
     if (data && data.event === "opponent" && data.view) show(data.view);
   });
   mudforge.send("ready", { widget: "lotj-opponent" });

@@ -123,7 +123,7 @@ local SCRIPT = [==[<script>
   $("help").addEventListener("click", function () { LotjUi.send("help", {}); });
   $("page").addEventListener("click", function () { LotjUi.send("page", {}); });
 
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "categories") renderCategories(message.list, message.current);
     else if (message.event === "category") renderTopics(message);

@@ -18,7 +18,7 @@ unchanged.
 
 1. Open **Plugin Manager → Editor** and start a new plugin draft. Copy the
    contents of [`src/lotj.lua`](src/lotj.lua) into the **main script**, keeping
-   its `plugin` metadata (`LOTJ Companion`, `1.0.1`). Do not add `lotj.lua` as
+   its `plugin` metadata (`LOTJ Companion`, `1.0.2`). Do not add `lotj.lua` as
    a module.[1]
 2. In the same draft's **Files** panel, add the following files. Copy the
    contents from the same checkout and make sure the saved paths match exactly,

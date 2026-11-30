@@ -41,7 +41,7 @@ local SCRIPT = [==[<script>
       slots.appendChild(key);
     });
   }
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message)) return;
     if (message && message.event === "windows") render(message.list);
   });

@@ -31,7 +31,7 @@ local SCRIPT = [==[<script>
   document.querySelectorAll("[data-open]").forEach(function (key) {
     key.addEventListener("click", function () { LotjUi.send("open", { id: key.getAttribute("data-open") }); });
   });
-  mudforge.onMessage(function (message) { LotjUi.handle(message); });
+  LotjOnMessage(function (message) { LotjUi.handle(message); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();

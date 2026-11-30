@@ -149,7 +149,7 @@ local SCRIPT = [==[<script>
   });
   slotInput.addEventListener("change", function () { LotjUi.send("select", { slot: slotInput.value }); });
 
-  mudforge.onMessage(function (message) {
+  LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "slot") {
       setSlot(message.slot); disarm();

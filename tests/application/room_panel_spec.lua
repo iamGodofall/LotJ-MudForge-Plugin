@@ -168,3 +168,49 @@ do -- ROOM-02: Room.Info after the text replays the listing too; the cap holds
   assert(#app.snapshot().entities == rules.MAX_LINES)
   print("PASS: a late Room.Info replays the listing; the entity cap holds")
 end
+
+do -- LotJ's "Obvious exits:" block: direction lines are exits with a destination, the rest entities
+  local rules = dofile("src/domain/room.lua")
+  local published
+  local app = dofile("src/application/room-panel.lua").new({
+    rules = rules, classify = function() return { kind = "other" } end,
+    publish = function(snapshot) published = snapshot end, gag = function() return true end,
+    send = function() return true end, prefill = function() end,
+  })
+  app.observeRoom({ vnum = 472, name = "Choose A Starting Planet" })
+  assert(app.readLine("Choose A Starting Planet [Hotel]") == false)
+  assert(app.readLine("This dazzling spaceport lobby is alive with energy.") == true, "description is gagged")
+  app.readLine("")
+  app.readLine("Obvious exits:")
+  app.readLine("East  - Enter The Game World")
+  app.readLine("Kafrene Graduate Shuttle: Destiny")
+  app.readLine("A holographic billboard for Arkania hangs in the air.")
+  assert(published.description[1]:find("dazzling"))
+  assert(#published.exits == 1 and published.exits[1].dir == "east" and published.exits[1].name == "Enter The Game World",
+    "a text exit with its destination when Room.Info has none")
+  assert(#published.entities == 2 and published.entities[1]:find("Shuttle"), "entities after the exit lines")
+  -- Room.Info exits keep their order and gain the destination name.
+  app.observeRoom({ vnum = 472, exits = { east = 900, west = 901 } })
+  assert(published.exits[1].dir == "east" and published.exits[1].name == "Enter The Game World")
+  assert(published.exits[2].dir == "west" and published.exits[2].name == nil)
+  -- A new room forgets the old destinations.
+  app.observeRoom({ vnum = 900, name = "The Game World", exits = { "south" } })
+  assert(published.exits[1].dir == "south" and published.exits[1].name == nil)
+  print("PASS: room panel reads LotJ's Obvious exits block")
+end
+
+do -- debug() reports the last Room.Info and the reading state
+  local rules = dofile("src/domain/room.lua")
+  local app = dofile("src/application/room-panel.lua").new({
+    rules = rules, classify = function() return { kind = "other" } end,
+    publish = function() end, gag = function() return false end, send = function() return true end,
+    prefill = function() end,
+  })
+  local lines = app.debug()
+  assert(lines[1]:find("Room.Info: nenhum"), lines[1])
+  app.observeRoom({ vnum = 5, name = "Hall", exits = { "north" } })
+  app.readLine("Hall")
+  lines = table.concat(app.debug(), "\n")
+  assert(lines:find("vnum=5") and lines:find("name=Hall") and lines:find("fase=description") and lines:find("north"), lines)
+  print("PASS: room panel debug lines")
+end

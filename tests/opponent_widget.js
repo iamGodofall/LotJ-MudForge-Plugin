@@ -36,3 +36,6 @@ onMessage({ event: "other" });
 onMessage({ event: "opponent" });
 assert.equal(get("opponent-name").textContent, "No opponent", "bad messages change nothing");
 console.log("PASS: opponent panel draws the name, the bar band and the empty state");
+
+// Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
+onMessage({ event: "unknown", list: { "1": 1, "2": { "1": "a" } }, map: { "1": 1, "3": 3 } });

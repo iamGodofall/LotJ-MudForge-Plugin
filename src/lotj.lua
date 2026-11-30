@@ -4,7 +4,7 @@
 plugin = {
   id          = "lotj",
   name        = "LOTJ Companion",
-  version     = "1.0.1",
+  version     = "1.0.2",
   author      = "Sympath",
   description = "Legends of the Jedi companion: ship HUD and radar, galaxy map, room panel and mapper, combat feed, Comms Hub, Datapad and Holocron.",
   settings    = { saveState = true },
@@ -33,11 +33,13 @@ local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
 local appendPluginFile = host.appendPluginFile or appendPluginFile
 local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
+local getWidgetSettings = host.getWidgetSettings or getWidgetSettings
 
 -- FND-03: root helpers are locals and modules talk through the event bus;
 -- only MudForge hooks (init, onConnect, onLine, ...) and `plugin` are global.
 local registerLOTJTheme, registerWidgetEvents, handleShipHUDClick, handleRadarClick, loadSavedState
 local lotjThemeCommand
+local consoleFrames -- src/adapters/ui/lotj-console-frames.lua, created in init
 local events -- src/application/event-bus.lua, created in init
 
 -- ── Widget IDs (created in init) ──────────────────────────────
@@ -111,6 +113,13 @@ function init()
   local uiKit = loadModule("src/adapters/ui/lotj-ui-kit.lua")
   local windowDock = loadModule("src/adapters/ui/lotj-window-dock.lua")
   local launcherWidget = loadModule("src/adapters/ui/lotj-launcher.lua")
+  local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
+  -- Plugin widgets (ours and other plugins') keep their own look; only the
+  -- client's built-in widgets get the console frame.
+  consoleFrames = frames.new({
+    setWidgetAppearance = setWidgetAppearance, getWidgetSettings = getWidgetSettings,
+    own = function(id) return id:find("^plugin%-widget") ~= nil or id:find("^lotj%-") ~= nil end,
+  })
   local datapadRules = loadModule("src/domain/datapad.lua")
   local datapadApplication = loadModule("src/application/datapad.lua")
   local datapadWidget = loadModule("src/adapters/ui/lotj-datapad.lua")
@@ -233,15 +242,17 @@ function init()
     visible  = false,
   })
 
-  -- Event feed (HUD-02): transparent overlay above the status bar.
+  -- Event feed (HUD-02): a frameless, see-through overlay near the top of the
+  -- terminal, away from the command line (it showed as a titled window over it).
   WIDGET_EVENT_FEED = createWidget({
     type        = "html",
     name        = "lotj-event-feed",
     title       = "LOTJ Event Feed",
-    position    = { x = statusBarX, y = math.max(0, statusBarY - 150) },
+    position    = { x = statusBarX + 20, y = 48 },
     size        = { width = 320, height = 140 },
     zIndex      = 21,
     transparent = true,
+    appearance  = { showTitleBar = false, autoHideSettingsCog = true },
   })
 
   -- Opponent panel (HUD-04): shown while Char.Enemy names an opponent.
@@ -503,7 +514,17 @@ function init()
     rules = logRules, setting = settings.get, date = os.date,
     append = pluginFile.appender(appendPluginFile),
   })
-  registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme off")
+  -- lotj-debug room: what the room panel saw (last Room.Info, phase, counts),
+  -- for a player to paste into a bug report.
+  registerCommand("lotj-debug", function(args)
+    local what = type(args) == "string" and args:match("^%s*(%S+)") or nil
+    if what == "room" and roomPanel then
+      for _, line in ipairs(roomPanel.app.debug()) do print("LOTJ debug · " .. line) end
+    else
+      print("LOTJ debug · uso: lotj-debug room")
+    end
+  end, "Diagnostics for bug reports: lotj-debug room")
+  registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off")
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end
   end, "Daily session log: show today's file (lotj-set session_log on|off)")
@@ -689,15 +710,28 @@ end
 -- lotj-theme: put the LotJ console look on now (theme + retro terminal font);
 -- lotj-theme off: back to MudForge's default Forge theme.
 lotjThemeCommand = function(args)
-  local word = type(args) == "string" and args:match("^%s*(%S+)") or nil
+  local word, rest = (type(args) == "string" and args or ""):match("^%s*(%S*)%s*(.-)%s*$")
   if word == "off" then
     setTheme("forge")
-    print("LOTJ tema · Forge (padrão do MudForge)")
+    local cleared = consoleFrames and consoleFrames.clear() or {}
+    print("LOTJ tema · Forge (padrão do MudForge); molduras devolvidas: " .. table.concat(cleared, ", "))
+    return
+  end
+  if word == "widget" then
+    if rest == "" then
+      print("LOTJ tema · uso: lotj-theme widget <id do widget>")
+      return
+    end
+    local done = consoleFrames and consoleFrames.apply({ rest }) or {}
+    print(#done > 0 and ("LOTJ tema · moldura de console em " .. rest) or ("LOTJ tema · widget não encontrado: " .. rest))
     return
   end
   local themeId = registerLOTJTheme()
   if setWidgetAppearance then setWidgetAppearance("terminal", { fontFamily = "fixedsys" }) end
+  local framed = consoleFrames and consoleFrames.apply() or {}
   print(themeId and "LOTJ tema · console LotJ aplicado" or "LOTJ tema · o MudForge recusou o tema")
+  print("LOTJ tema · moldura de console em: " .. (#framed > 0 and table.concat(framed, ", ") or "nenhum widget"))
+  print("LOTJ tema · outro widget: lotj-theme widget <id> · desfazer: lotj-theme off")
 end
 
 -- ── Widget Event Registration ──────────────────────────────────

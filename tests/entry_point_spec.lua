@@ -17,7 +17,9 @@ do -- init is passive and registers the GMCP packages the plugin reads
   host.commands["lotj-theme"]("off")
   assert(host.activeTheme == "forge")
   host.commands["lotj-theme"]()
-  assert(host.activeTheme == "lotj-holocron" and host.appearance.terminal.fontFamily == "fixedsys")
+  assert(host.activeTheme == "lotj-holocron")
+  assert(host.appearance.chat.titleGradient and host.appearance.terminal.borderColor == "#2b2a27",
+    "the built-in widgets get the console frame")
   print("PASS: init registers GMCP handlers and applies the theme without sending")
 end
 
@@ -105,3 +107,42 @@ do -- lifecycle hooks are safe for the wrong session and when disconnected
   print("PASS: lifecycle hooks are passive outside the active session")
 end
 
+do -- console mode frames the client's widgets, never plugin widgets; off clears them
+  local host = fake_host.new({
+    widgetSettings = { party = {}, ["plugin-widget-1a2b"] = {}, ["lotj-datapad"] = {} },
+    knownWidgets = { terminal = true, chat = true, party = true, status = true },
+  })
+  host.loadPlugin()
+  host.commands["lotj-theme"]()
+  assert(host.appearance.party and host.appearance.terminal and host.appearance.chat)
+  assert(not host.appearance["plugin-widget-1a2b"] and not host.appearance["lotj-datapad"], "plugin widgets keep their look")
+  host.commands["lotj-theme"]("widget status")
+  assert(host.appearance.status.borderColor, "a widget named by the player gets the frame")
+  host.commands["lotj-theme"]("widget nowhere")
+  host.commands["lotj-theme"]("widget")
+  host.commands["lotj-theme"]("off")
+  assert(host.activeTheme == "forge" and host.appearance.party.borderColor == nil, "off resets the frame fields")
+  assert(#host.sends == 0)
+  print("PASS: console mode frames built-in widgets and lotj-theme off restores them")
+end
+
+do -- without setWidgetAppearance or saved settings the command still answers
+  local host = fake_host.new({ widgetSettings = "not a table" })
+  host.loadPlugin()
+  host.env.LotjNoop = true
+  host.commands["lotj-theme"]()
+  print("PASS: console mode tolerates odd widget settings")
+end
+
+do -- lotj-debug room prints what the room panel saw
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.commands["lotj-debug"]("room")
+  host.commands["lotj-debug"]()
+  local printed = {}
+  for _, call in ipairs(host.calls) do
+    if call[1] == "print" and tostring(call[2]):find("^LOTJ debug") then printed[#printed + 1] = call[2] end
+  end
+  assert(printed[1]:find("Room.Info") and printed[#printed]:find("uso"), table.concat(printed, " | "))
+  print("PASS: lotj-debug room")
+end

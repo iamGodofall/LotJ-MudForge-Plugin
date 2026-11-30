@@ -62,7 +62,13 @@ local function new(options)
     return options.themeId ~= false and theme.id or nil
   end)
   define("setTheme", function(id) host.activeTheme = id end)
-  define("setWidgetAppearance", function(id, settings) host.appearance = host.appearance or {}; host.appearance[id] = settings; return true end)
+  define("setWidgetAppearance", function(id, settings)
+    if options.knownWidgets and not options.knownWidgets[id] then return false end
+    host.appearance = host.appearance or {}
+    host.appearance[id] = settings
+    return true
+  end)
+  define("getWidgetSettings", function() return options.widgetSettings end)
   define("onGMCPUpdate", function(package, callback) host.gmcpHandlers[package] = callback end)
   define("registerCommand", function(name, callback) host.commands[name] = callback end)
   define("addTrigger", function(pattern, callback, regex)

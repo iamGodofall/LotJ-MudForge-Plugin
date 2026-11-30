@@ -71,8 +71,22 @@ local function isNameLine(line, name)
   return tagged ~= nil and sameName(tagged, name)
 end
 
+-- "Exits: ...", "[Exits: ...]" or LotJ's own "Obvious exits:" block header.
 local function isExitsLine(line)
-  return line:match("^%[?[Ee]xits") ~= nil
+  return line:match("^%[?[Ee]xits") ~= nil or line:match("^Obvious exits") ~= nil
+end
+
+-- exitLine("East  - Enter The Game World") -> "east", "Enter The Game World":
+-- one line of LotJ's "Obvious exits:" block; nil for anything else.
+local function exitLine(line)
+  if type(line) ~= "string" then return nil end
+  local word, where = line:match("^%s*(%a+)%s+%-%s+(.-)%s*$")
+  if not word then return nil end
+  word = word:lower()
+  for _, entry in ipairs(DIRS) do
+    if entry.dir == word then return entry.dir, where end
+  end
+  return nil
 end
 
 -- A prompt like HELP A's example `<20hp 10bp 20mv>`.
@@ -111,7 +125,7 @@ end
 
 return {
   DIRS = DIRS, MAX_LINES = MAX_LINES, exits = exits, merge = merge, isNew = isNew,
-  isNameLine = isNameLine, endsDescription = endsDescription, isExitsLine = isExitsLine,
+  isNameLine = isNameLine, endsDescription = endsDescription, isExitsLine = isExitsLine, exitLine = exitLine,
   isPromptLine = isPromptLine, endsListing = endsListing,
   ENTITY_ACTIONS = ENTITY_ACTIONS, entityCommand = entityCommand,
 }
