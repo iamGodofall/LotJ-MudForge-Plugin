@@ -43,7 +43,7 @@ $("prev").click();
 assert.deepEqual(take(), [["act", { index: 2 }], ["prev", {}]]);
 console.log("PASS: step buttons and Previous");
 
-env.receive({ event: "step", step: { index: 3, total: 3, id: "farewell", title: "FIM", body: "c", first: false, last: true, actions: [] } });
+env.receive({ event: "step", step: { index: 3, total: 3, id: "farewell", title: "FIM", body: "c", first: false, last: true, actions: {} } });
 assert.equal($("next").hidden, true);
 assert.equal($("finish").hidden, false);
 assert.equal($("skip").hidden, true);

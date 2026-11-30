@@ -34,11 +34,14 @@ for _, step in ipairs(tutorial.STEPS) do
 end
 print("PASS: ONB-01 every tutorial command is a help syntax line")
 
--- First load in a world: the tutorial opens on the welcome step.
+-- First load in a world: the tutorial stays closed until the player opens it
+-- (launcher GUIA key or `lotj-tutorial`), then starts on the welcome step.
 local host = fake_host.new()
 host.loadPlugin()
 local window = assert(host.widgets[W], "the tutorial window exists")
-assert(window.visible == true, "first load shows the tutorial")
+assert(window.visible == false, "the tutorial never opens by itself")
+host.commands["lotj-tutorial"]()
+assert(window.visible == true, "lotj-tutorial opens it")
 host.post(W, "ready", {})
 local step = host.last(W, "step").step
 assert(step.index == 1 and step.first and step.total == #tutorial.STEPS)

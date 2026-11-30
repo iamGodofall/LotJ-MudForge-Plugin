@@ -33,7 +33,7 @@ exits[1].click();
 assert.deepEqual(take(), [["move", { dir: "up" }]]);
 console.log("PASS: name, meta, description and exits render; an exit posts move");
 
-env.receive({ event: "room", room: { vnum: 0 } });
+env.receive({ event: "room", room: { vnum: 0, description: {}, exits: {}, entities: {}, actions: {} } });
 assert.equal($("room-name").textContent, "NO ROOM DATA");
 assert.equal($("room-meta").textContent, "#0");
 assert.equal($("room-desc").children.length, 0);

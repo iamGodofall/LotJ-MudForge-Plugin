@@ -47,6 +47,22 @@ local PAGE = [[
 <div id="toasts" role="status" aria-live="polite"></div>
 <button id="terminal-toggle" type="button" aria-pressed="false">Hide terminal</button>
 <script>
+// Lua sends an empty table as {} (not []): an empty object becomes [] before
+// this page sees the message, so list code never breaks.
+(function () {
+  var on = mudforge.onMessage;
+  function norm(value) {
+    if (Array.isArray(value)) return value.map(norm);
+    if (!value || typeof value !== "object") return value;
+    var keys = Object.keys(value), out = {};
+    if (!keys.length) return [];
+    keys.forEach(function (key) { out[key] = norm(value[key]); });
+    return out;
+  }
+  mudforge.onMessage = function (fn) {
+    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
+  };
+})();
   var MAX_NUMBERS = 6, MAX_TOASTS = 4, NUMBER_MS = 1200, TOAST_MS = 5000, FLASH_GAP_MS = 350;
   var flash = document.getElementById("flash");
   var numbers = document.getElementById("numbers");

@@ -90,16 +90,55 @@ button,input{font:inherit;color:inherit}
 .key:active .cap{transform:translateY(2px);box-shadow:0 0 4px var(--c)}
 .key:focus-visible,.soft:focus-visible,.tab:focus-visible{outline:1px dashed var(--ph-hi);outline-offset:2px}
 .amber{--c:#ff9a1f}.green{--c:#4dff7a}.red{--c:#ff3b30}.blue{--c:#3d8bff}.white{--c:#e8edf2}
+.soft,.key .lbl{text-align:center;white-space:nowrap}
 .script .key .lbl,.script .soft{font-family:"LotjAurebesh","Share Tech Mono",monospace}
-.script .key:hover .lbl,.script .key:focus-visible .lbl,.script .soft:hover,.script .soft:focus-visible{
-  font-family:"Share Tech Mono",Consolas,"Courier New",monospace}
+/* The translation (hover, focus, or the .basic measuring pass) is drawn bold
+   so its weight matches the heavy Aurebesh strokes; the width stays fixed. */
+.script .key:hover .lbl,.script .key:focus-visible .lbl,.script .soft:hover,.script .soft:focus-visible,
+.script .basic,.script .key .lbl.basic{
+  font-family:"Share Tech Mono",Consolas,"Courier New",monospace;font-weight:700;
+  -webkit-text-stroke:.35px currentColor;letter-spacing:.3px}
 @keyframes lotj-blink{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.soft.armed{animation:none}}
 ]==]
 
 local SCRIPT = [==[<script>
+// Lua sends an empty table as {} (not []). Every message is normalised before
+// the widget sees it: an empty object becomes [], so list code never breaks.
+(function () {
+  var on = mudforge.onMessage;
+  function norm(value) {
+    if (Array.isArray(value)) return value.map(norm);
+    if (!value || typeof value !== "object") return value;
+    var keys = Object.keys(value), out = {};
+    if (!keys.length) return [];
+    keys.forEach(function (key) { out[key] = norm(value[key]); });
+    return out;
+  }
+  mudforge.onMessage = function (fn) {
+    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
+  };
+})();
 var LotjUi = (function () {
   var root = document.documentElement;
+  // Keys keep one width whether the label shows Aurebesh or the translation:
+  // the wider of the two renderings is fixed on the element (and redone when
+  // its text changes).
+  function lock(el) {
+    var text = el.textContent;
+    if (el.getAttribute("data-w") === text) return;
+    el.style.width = "";
+    var script = el.offsetWidth || 0;
+    el.classList.add("basic");
+    var basic = el.offsetWidth || 0;
+    el.classList.remove("basic");
+    if (!script && !basic) return;
+    el.style.width = Math.max(script, basic) + "px";
+    el.setAttribute("data-w", text);
+  }
+  function lockAll() {
+    document.querySelectorAll(".soft,.lbl").forEach(lock);
+  }
   function send(event, data) { mudforge.send(event, data || {}); }
   function applyTheme(vars) {
     for (var key in vars) root.style.setProperty("--" + key, vars[key]);
@@ -107,6 +146,8 @@ var LotjUi = (function () {
   function setScript(on) {
     if (on === false) document.body.classList.remove("script");
     else document.body.classList.add("script");
+    document.querySelectorAll("[data-w]").forEach(function (el) { el.setAttribute("data-w", ""); });
+    lockAll();
   }
   // Drag grip: screen coordinates stay put while the widget moves under the
   // pointer, so deltas are summed per animation frame and Lua calls moveWidget.
@@ -133,6 +174,16 @@ var LotjUi = (function () {
     el.addEventListener("pointercancel", end);
   }
   function bindWindow() {
+    lockAll();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(lockAll);
+    if (typeof MutationObserver === "function") {
+      var queued = false;
+      new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; lockAll(); });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
     document.querySelectorAll("[data-grip]").forEach(grip);
     document.querySelectorAll("[data-window]").forEach(function (el) {
       el.addEventListener("click", function () { send("window", { action: el.getAttribute("data-window") }); });
@@ -145,7 +196,8 @@ var LotjUi = (function () {
     if (message.event === "script") { setScript(message.on); return true; }
     return false;
   }
-  return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle };
+  return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
+    lockAll: lockAll };
 })();
 </script>]==]
 

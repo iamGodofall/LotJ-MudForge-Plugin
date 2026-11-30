@@ -6,6 +6,19 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+
+First fixes from the MudForge client test on the Mac.
+
+### Fixed
+- Widget pages broke when Lua sent an empty table, which arrives as `{}`, not `[]`. The tutorial's last step and the room panel with no room raised `forEach is not a function`. Every page now turns an empty object into an empty list before using it.
+- The tutorial's last step shows **CONCLUIR E FECHAR**, which finishes the tutorial and closes it.
+- Console keys keep the same size when the label switches from Aurebesh to the translation on hover. The translation is now drawn bold, so its weight matches the Aurebesh.
+
+### Changed
+- Nothing opens by itself on load. A new **launcher strip** has one key per interface: NAV, MAPA, SALA, COMMS, POSTO, PAD, HOLO and GUIA. The `lotj-*` commands still work.
+- The client theme is now the LotJ console instead of a blue palette: warm-grey hull on the Forge chassis, green-phosphor screens, amber accents and a phosphor terminal. `lotj-theme` reapplies it, together with the Fixedsys terminal font; `lotj-theme off` goes back to Forge.
+
 ## [1.0.0] - 2026-11-29
 
 First public release. Offline specs cover every feature on Lua 5.1 and 5.4;
