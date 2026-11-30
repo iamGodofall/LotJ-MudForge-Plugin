@@ -21,7 +21,7 @@ console.log("PASS: the page says ready once");
 env.receive({ event: "room", room: {
   name: "Docking Bay 7", planet: "Tatooine", vnum: 100,
   description: ["Sand drifts in.", "Ships wait."],
-  exits: { "1": { dir: "north", short: "n", name: "Main Street" }, "2": { dir: "up", short: "u" } },
+  exits: { "1": { dir: "north", short: "n", name: "Main Street | Mos Eisley" }, "2": { dir: "up", short: "u" } },
 } });
 assert.equal($("room-name").textContent, "Docking Bay 7");
 assert.equal($("room-meta").textContent, "TATOOINE · #100");

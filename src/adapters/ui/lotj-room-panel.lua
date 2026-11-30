@@ -134,7 +134,9 @@ local SCRIPT = [==[<script>
       button.setAttribute("type", "button");
       button.setAttribute("data-dir", exit.dir);
       button.setAttribute("title", exit.dir + (exit.name ? " · " + exit.name : ""));
-      button.textContent = String(exit.short).toUpperCase() + (exit.name ? " · " + exit.name : "");
+      // LotJ names a destination "Room | Area": the key shows the room, the tooltip all of it.
+      var place = exit.name ? String(exit.name).split("|")[0].trim() : "";
+      button.textContent = String(exit.short).toUpperCase() + (place ? " · " + place : "");
       button.addEventListener("click", function () { LotjUi.send("move", { dir: exit.dir }); });
       exitsEl.appendChild(button);
     });

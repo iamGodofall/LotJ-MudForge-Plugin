@@ -18,7 +18,7 @@ local comlinkRows = nil -- COMMS-02: last list for this character, sent once the
 -- through the table this file returns (no cross-module globals).
 local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, selectCommsTab, handleUnreadBadge
 
-function initCommsHub(id)
+function initCommsHub(id, skin)
   commsHub = id
   ready, pending = false, {}
   if not id or id == "" then return end
@@ -38,7 +38,7 @@ function initCommsHub(id)
   end)
 
   -- Set initial HTML content with tabbed layout
-  setWidgetProperty(commsHub, "content", [[
+  local html = [[
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><style>
   :root {
@@ -261,7 +261,8 @@ function LotjOnMessage(fn) {
   }
   mudforge.send("ready", { widget: "lotj-comms-hub" });
 </script>
-</body></html>]])
+</body></html>]]
+  setWidgetProperty(commsHub, "content", skin and skin.apply(html) or html)
 end
 
 function handleChatMessage(msg)

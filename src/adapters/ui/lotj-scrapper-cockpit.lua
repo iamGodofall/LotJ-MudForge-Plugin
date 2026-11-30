@@ -420,6 +420,7 @@ local function create(ports)
     position = { x = math.max(12, window.width - width - 16), y = 68 },
     size = { width = width, height = height },
     visible = false,
+    appearance = ports.skin and ports.skin.appearance or nil,
   })
   if not id then return nil end
 
@@ -532,7 +533,7 @@ local function create(ports)
         resizeWidget(id, width, height)
       end
     end)
-    setWidgetProperty(id, "content", HTML)
+    setWidgetProperty(id, "content", ports.skin and ports.skin.apply(HTML) or HTML)
 
     showNavigation = function()
       showWidget(id, true)
