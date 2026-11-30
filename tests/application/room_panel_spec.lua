@@ -214,3 +214,30 @@ do -- debug() reports the last Room.Info and the reading state
   assert(lines:find("vnum=5") and lines:find("name=Hall") and lines:find("fase=description") and lines:find("north"), lines)
   print("PASS: room panel debug lines")
 end
+
+do -- moving on while the old room's exits listing is open: the new room's text is still read
+  local rules = dofile("src/domain/room.lua")
+  local published
+  local app = dofile("src/application/room-panel.lua").new({
+    rules = rules, classify = function() return { kind = "other" } end,
+    publish = function(snapshot) published = snapshot end, gag = function() return true end,
+    send = function() return true end, prefill = function() end,
+  })
+  app.observeRoom({ vnum = 400, name = "Welcome to Legends of the Jedi!" })
+  app.readLine("Welcome to Legends of the Jedi! [Hotel]")
+  app.readLine("You made it - Welcome!")
+  app.readLine("")
+  app.readLine("Obvious exits:")
+  app.readLine("North - The Cockpit | Academy Transport Shuttle")
+  -- The player walks north: the text comes first, Room.Info after (real client, 2026-11-30).
+  app.readLine("The Cockpit | Academy Transport Shuttle  [Hotel]")
+  app.readLine("You stand in the cockpit of a small transport shuttle.")
+  app.readLine("Obvious exits:")
+  app.readLine("South - Passenger Bunks | Academy Transport Shuttle")
+  app.readLine("A Twi'lek pilot is steering the shuttle.")
+  app.observeRoom({ vnum = 561, name = "The Cockpit | Academy Transport Shuttle", exits = { south = 0 } })
+  assert(published.vnum == 561 and published.description[1]:find("cockpit"), "new room description read")
+  assert(published.exits[1].dir == "south" and published.exits[1].name == "Passenger Bunks | Academy Transport Shuttle")
+  assert(#published.entities == 1 and published.entities[1]:find("Twi'lek"), "old room lines are not entities here")
+  print("PASS: a new room's text is read even with the old listing open")
+end

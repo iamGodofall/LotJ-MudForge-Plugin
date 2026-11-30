@@ -157,4 +157,4 @@ assert.equal(comlinkTab.childElementCount, 1);
 console.log('PASS: the Comlinks tab lists comlinks as text and shows the empty state');
 
 // Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
-receive({ event: "unknown", list: { "1": 1, "2": { "1": "a" } }, map: { "1": 1, "3": 3 } });
+receive({ event: "unknown", list: { "1": 1, "2": { "1": "a" }, "3": null }, holes: [null, 1], map: { "1": 1, "3": 3 } });

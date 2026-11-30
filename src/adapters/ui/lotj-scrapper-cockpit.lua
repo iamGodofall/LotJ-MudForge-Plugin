@@ -140,7 +140,8 @@ local HTML = [=[
 // LotjOnMessage hands every message to the page already normalised (the
 // client does not let a page replace mudforge.onMessage itself).
 function LotjNorm(value) {
-  if (Array.isArray(value)) return value.map(LotjNorm);
+  // A hole in a Lua list arrives as null: lists keep only real entries.
+  if (Array.isArray(value)) return value.filter(function (item) { return item !== null; }).map(LotjNorm);
   if (!value || typeof value !== "object") return value;
   var keys = Object.keys(value);
   if (!keys.length) return [];
@@ -148,7 +149,7 @@ function LotjNorm(value) {
   if (list) {
     var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
     list = numbers.every(function (n, i) { return n === i + 1; });
-    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
+    if (list) return numbers.map(function (n) { return value[String(n)]; }).filter(function (item) { return item !== null; }).map(LotjNorm);
   }
   var out = {};
   keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });

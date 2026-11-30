@@ -141,13 +141,15 @@ local function new(ports)
       phase = "listing"
       return false
     end
+    -- Every line is kept: when Room.Info for a new room arrives after its text,
+    -- catchUp finds the new name line even if the old room's listing was open.
+    recent[#recent + 1] = line
+    if #recent > RECENT then table.remove(recent, 1) end
     if phase then
       local described = consume(line, found.kind)
       publish()
       return described and ports.gag() == true
     end
-    recent[#recent + 1] = line
-    if #recent > RECENT then table.remove(recent, 1) end
     return false
   end
 

@@ -3,11 +3,13 @@
 -- client reports): setWidgetAppearance paints their frame as the LotJ console
 -- (hull title strip, recessed bezel border, dark CRT body), so the whole
 -- screen reads as one console. `off` clears exactly these fields back to the
--- theme defaults. Only ids the guide names ("terminal", "chat") or that
+-- theme defaults. Only ids in CONFIRMED or that
 -- getWidgetSettings() returns are touched; others are added by the player.
 -- ports: setWidgetAppearance, getWidgetSettings, own(id) -> true for our widgets
 
-local CONFIRMED = { "terminal", "chat" }
+-- Ids the client has for its own widgets: "terminal" and "chat" (guide), and
+-- "status", "map" and "group" (Party), confirmed in MudForge 2.0.6762.
+local CONFIRMED = { "terminal", "chat", "status", "map", "group" }
 
 local FRAME = {
   titleGradient = "linear-gradient(180deg,#8d8778,#6f6a5e)",
