@@ -44,7 +44,8 @@ local function gates(station, keys, state)
   local needs, out = NEEDS[station] or {}, {}
   for index, key in ipairs(keys or {}) do
     local why = needs[key.label] and reason(needs[key.label], state) or nil
-    out[#out + 1] = why and { index = index, reason = why } or nil
+    -- Never append nil: MudForge's Lua can keep the hole, which reaches a widget as null.
+    if why then out[#out + 1] = { index = index, reason = why } end
   end
   return out
 end

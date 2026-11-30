@@ -4,7 +4,7 @@
 plugin = {
   id          = "lotj",
   name        = "LOTJ Companion",
-  version     = "1.0.2",
+  version     = "1.0.3",
   author      = "Sympath",
   description = "Legends of the Jedi companion: ship HUD and radar, galaxy map, room panel and mapper, combat feed, Comms Hub, Datapad and Holocron.",
   settings    = { saveState = true },
@@ -252,7 +252,7 @@ function init()
     size        = { width = 320, height = 140 },
     zIndex      = 21,
     transparent = true,
-    appearance  = { showTitleBar = false, autoHideSettingsCog = true },
+    appearance  = { showTitleBar = false, autoHideSettingsCog = true, borderWidth = 0, backgroundOpacity = 0 },
   })
 
   -- Opponent panel (HUD-04): shown while Char.Enemy names an opponent.

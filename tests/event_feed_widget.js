@@ -88,4 +88,4 @@ onMessage({ event: "toast" });
 console.log("PASS: the terminal toggle sends one message and shows the state");
 
 // Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
-onMessage({ event: "unknown", list: { "1": 1, "2": { "1": "a" } }, map: { "1": 1, "3": 3 } });
+onMessage({ event: "unknown", list: { "1": 1, "2": { "1": "a" }, "3": null }, holes: [null, 1], map: { "1": 1, "3": 3 } });

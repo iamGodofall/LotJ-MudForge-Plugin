@@ -31,3 +31,13 @@ assert(next(reasons("combat", gates.ship({}))) == nil and #gates.gates("pilot", 
 assert(gates.uses("pilot") and gates.uses("nav") and not gates.uses("trade"))
 assert(gates.ship({ piloting = "yes" }).piloting == false, "only a real true means the pilot seat")
 print("PASS: flight keys follow aboard, pilot seat and space from Ship.Info")
+
+do -- the gates list has no holes (a nil append reaches a widget as null in MudForge)
+  local gates = dofile("src/domain/flight-gates.lua")
+  local keys = { { label = "LAUNCH" }, { label = "OTHER" }, { label = "LAND" } }
+  local out = gates.gates("pilot", keys, { aboard = true, piloting = false, space = false })
+  local count = 0
+  for _ in pairs(out) do count = count + 1 end
+  assert(count == #out, "a contiguous list")
+  print("PASS: flight gates list has no holes")
+end

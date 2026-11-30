@@ -35,6 +35,9 @@ local PAGE = [[
            padding: 3px 6px; border-radius: 3px; }
   #terminal-toggle { position: absolute; left: 6px; bottom: 4px; min-height: 22px; padding: 2px 8px; cursor: pointer;
            font: inherit; color: var(--lotj-text); background: var(--lotj-card); border: 1px solid var(--lotj-border); border-radius: 3px; }
+  /* The toggle shows only while the pointer is over the feed (it sat on the terminal). */
+  #terminal-toggle { opacity: 0; transition: opacity .15s; }
+  body:hover #terminal-toggle, #terminal-toggle:focus-visible { opacity: 1; }
   #terminal-toggle:focus-visible { outline: 2px solid var(--lotj-accent); }
   @media (prefers-reduced-motion: reduce) {
     #flash.hit-a, #flash.hit-b { animation: none; opacity: 1; box-shadow: inset 0 0 0 2px var(--lotj-hurt); }
@@ -52,7 +55,8 @@ local PAGE = [[
 // LotjOnMessage hands every message to the page already normalised (the
 // client does not let a page replace mudforge.onMessage itself).
 function LotjNorm(value) {
-  if (Array.isArray(value)) return value.map(LotjNorm);
+  // A hole in a Lua list arrives as null: lists keep only real entries.
+  if (Array.isArray(value)) return value.filter(function (item) { return item !== null; }).map(LotjNorm);
   if (!value || typeof value !== "object") return value;
   var keys = Object.keys(value);
   if (!keys.length) return [];
@@ -60,7 +64,7 @@ function LotjNorm(value) {
   if (list) {
     var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
     list = numbers.every(function (n, i) { return n === i + 1; });
-    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
+    if (list) return numbers.map(function (n) { return value[String(n)]; }).filter(function (item) { return item !== null; }).map(LotjNorm);
   }
   var out = {};
   keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });

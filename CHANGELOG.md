@@ -6,6 +6,21 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-11-30
+
+Fixes from the first session on the real game (MudForge 2.0.6762, Windows).
+
+### Fixed
+- **Room panel and new rooms:** walking to a new room while the old room's exits listing was still open left the panel without a description. The new room's description also stayed in the terminal. Every line is now kept until `Room.Info` for the new room arrives.
+- **`Cannot read properties of null (reading 'index')`:** MudForge's Lua can keep a hole when `nil` is appended to a list, and the hole reaches the page as `null`. The flight gates and live readouts no longer append `nil`, and every page drops `null` entries from lists.
+- **Clipped windows:** our windows add 30 px for the native title bar, so the launcher keys, the room panel's exits and the tutorial buttons are no longer cut off.
+- **Event feed:** it no longer shows a frame or a permanent "Hide terminal" button over the terminal. The toggle appears only while the pointer is over the feed.
+- **`lotj-theme` frames:** the console frame now also reaches the Status, Map and Party widgets, whose ids (`status`, `map`, `group`) were confirmed in the client.
+
+### Added
+- `docs/mudforge-feedback.md`: MudForge limitations we hit, each with its impact, our workaround and the request, to send to the MudForge owner.
+- `docs/lotj-feedback.md`: GMCP suggestions for the LotJ staff, including what LotJ would send for MudForge's graphical RPG map. It is based on the `Room.Info` captured from the real game.
+
 ## [1.0.2] - 2026-11-30
 
 Second batch of fixes from the Mac client test.

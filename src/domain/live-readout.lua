@@ -116,7 +116,8 @@ local function panel(state, station)
   local out = {}
   for _, id in ipairs(STATIONS[station] or {}) do
     local spec = READOUTS[id]
-    out[#out + 1] = state[spec.part] and item(spec, state[spec.part]) or nil
+    -- Never append nil: MudForge's Lua can keep the hole, which reaches a widget as null.
+    if state[spec.part] then out[#out + 1] = item(spec, state[spec.part]) end
   end
   return out
 end

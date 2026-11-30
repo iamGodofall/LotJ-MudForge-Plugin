@@ -100,6 +100,10 @@ assert.equal(slots.children.length, 2, "a Lua list sent as {\"1\":..,\"2\":..} a
 assert.equal(slots.children[0].children[0].textContent, "A");
 env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { "1": 1, "3": 3, x0: 1 } }] });
 env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { "1": 1, "3": 3 } }] });
+env.receive({ event: "windows", list: [null, { id: "b", label: "B" }, null] });
+assert.equal(slots.children.length, 1, "holes in a Lua list (null) are dropped");
+env.receive({ event: "windows", list: { "1": null, "2": { id: "c", label: "C" } } });
+assert.equal(slots.children.length, 1);
 assert.equal(slots.children.length, 1);
 env.receive({ event: "windows" });
 env.receive({ event: "other" });

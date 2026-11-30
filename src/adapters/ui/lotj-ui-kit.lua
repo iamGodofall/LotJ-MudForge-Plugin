@@ -29,6 +29,8 @@ local THEMES = {
   },
 }
 
+local TITLE_BAR = 30
+
 local function themeVars(name)
   return THEMES[name] or THEMES.neutral
 end
@@ -108,7 +110,8 @@ local SCRIPT = [==[<script>
 // LotjOnMessage hands every message to the page already normalised (the
 // client does not let a page replace mudforge.onMessage itself).
 function LotjNorm(value) {
-  if (Array.isArray(value)) return value.map(LotjNorm);
+  // A hole in a Lua list arrives as null: lists keep only real entries.
+  if (Array.isArray(value)) return value.filter(function (item) { return item !== null; }).map(LotjNorm);
   if (!value || typeof value !== "object") return value;
   var keys = Object.keys(value);
   if (!keys.length) return [];
@@ -116,7 +119,7 @@ function LotjNorm(value) {
   if (list) {
     var numbers = keys.map(Number).sort(function (a, b) { return a - b; });
     list = numbers.every(function (n, i) { return n === i + 1; });
-    if (list) return numbers.map(function (n) { return LotjNorm(value[String(n)]); });
+    if (list) return numbers.map(function (n) { return value[String(n)]; }).filter(function (item) { return item !== null; }).map(LotjNorm);
   }
   var out = {};
   keys.forEach(function (key) { out[key] = LotjNorm(value[key]); });
@@ -226,7 +229,9 @@ local function window(config)
   local position = { x = config.position.x, y = config.position.y }
   local id = createWidget({
     type = "html", name = config.name, title = config.title,
-    position = config.position, size = config.size, zIndex = config.zIndex, visible = config.visible,
+    -- The native title bar takes TITLE_BAR px of the widget; the casing keeps its full height.
+    position = config.position, size = { width = config.size.width, height = config.size.height + TITLE_BAR },
+    zIndex = config.zIndex, visible = config.visible,
     transparent = true,
     -- The native title bar drags the window at the client's own speed (a
     -- drag through Lua lagged behind the mouse); it is painted as the hull.
