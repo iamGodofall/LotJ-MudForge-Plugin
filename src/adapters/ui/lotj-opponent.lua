@@ -42,6 +42,22 @@ local HEAD = [[
 local TAIL = [[
 </div>
 <script>
+// Lua sends an empty table as {} (not []): an empty object becomes [] before
+// this page sees the message, so list code never breaks.
+(function () {
+  var on = mudforge.onMessage;
+  function norm(value) {
+    if (Array.isArray(value)) return value.map(norm);
+    if (!value || typeof value !== "object") return value;
+    var keys = Object.keys(value), out = {};
+    if (!keys.length) return [];
+    keys.forEach(function (key) { out[key] = norm(value[key]); });
+    return out;
+  }
+  mudforge.onMessage = function (fn) {
+    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
+  };
+})();
   var nameEl = document.getElementById("opponent-name");
   var pctEl = document.getElementById("opponent-pct");
   var barEl = document.getElementById("opponent-bar");

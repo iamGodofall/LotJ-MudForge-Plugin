@@ -1,4 +1,4 @@
-# Roteiro de teste no cliente (Mac) — LOTJ Companion 1.0.0
+# Roteiro de teste no cliente (Mac) — LOTJ Companion 1.0.x
 
 Um roteiro só para conferir tudo no MudForge. Os testes offline já passaram;
 aqui o que importa é o cliente e o jogo de verdade. Em cada seção, mande um
@@ -6,10 +6,12 @@ print (ou mais) e anote o que estiver errado. As correções saem em um lote só
 
 ## 0. Instalação e DEV
 
-1. Baixe `LOTJ-Companion-1.0.0.zip` da release (ou gere com `python3 scripts/release.py build dist`).
+1. Baixe o ZIP da release mais nova (`LOTJ-Companion-1.0.1.zip`) da release (ou gere com `python3 scripts/release.py build dist`).
 2. **Plugin Manager → importar ZIP** por cima da versão antiga. As configurações (`lotj-set`) e os marcadores (`gmap list`) precisam continuar lá.
 3. Opcional: instale o plugin DEV (`python3 scripts/dev/install_dev_plugin.py`), rode `lotjdev` e mande a linha `LOTJDEV SUMMARY`.
-4. Print: Plugin Manager com a versão 1.0.0 e a tela inicial com os painéis.
+4. Print: Plugin Manager com a versão e a tela inicial. Nada deve abrir sozinho além da barra de status, Comms, painel da sala e a **barra LOTJ** (NAV, MAPA, SALA, COMMS, POSTO, PAD, HOLO, GUIA).
+5. Rode `lotj-theme`: o cliente inteiro deve ficar no estilo console (casco cinza, telas verde-fósforo, terminal verde) e não só mudar de cor. Print.
+6. Passe o mouse nas teclas: o tamanho não muda e a tradução aparece em negrito.
 
 ## 1. Barra de status (HUD-01, SHIP-01)
 

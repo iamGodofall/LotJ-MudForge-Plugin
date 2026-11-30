@@ -1,8 +1,7 @@
 -- lotj-tutorial.lua
 -- Guided tutorial (ONB-01): one step at a time with its buttons, Previous and
--- Next, SKIP (hide and remember) and FINISH. OFF only closes the window, so
--- the tutorial comes back where it was on the next load; `lotj-tutorial`
--- reopens it at any time.
+-- Next, SKIP (hide and remember) and FINISH (close). It never opens by
+-- itself: the GUIA launcher key or `lotj-tutorial` opens it where it stopped.
 
 -- Host port (QA-07): the DEV harness supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
@@ -24,7 +23,7 @@ local BODY = [==[
       <button class="soft danger" type="button" id="skip">PULAR TUTORIAL</button>
       <span class="grow"></span>
       <button class="soft" type="button" id="next">PRÓXIMO →</button>
-      <button class="soft" type="button" id="finish" hidden>CONCLUIR</button>
+      <button class="soft" type="button" id="finish" hidden>CONCLUIR E FECHAR</button>
     </div>
   </div></div></div>
   <div class="keys">
@@ -141,7 +140,7 @@ local function create(ports)
   if not window then return nil end
 
   registerCommand("lotj-tutorial", app.resume, "Open the LOTJ tutorial (lotj-tutorial restart starts over)")
-  return { id = window.id, start = app.start, script = window.script }
+  return { id = window.id, start = app.start, open = function() app.resume() end, script = window.script }
 end
 
 return { create = create }

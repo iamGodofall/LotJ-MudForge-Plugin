@@ -179,11 +179,12 @@ local function create(ports)
     app.menu(type(data) == "table" and data.id or nil)
   end)
 
-  registerCommand("lotj-room", function()
+  local function open()
     if ports.dock then ports.dock.remove(window.id) end
     window.show()
-  end, "Open the LOTJ room panel")
-  return { id = window.id, app = app, script = window.script,
+  end
+  registerCommand("lotj-room", open, "Open the LOTJ room panel")
+  return { id = window.id, app = app, script = window.script, show = open,
     observeRoom = app.observeRoom, readLine = app.readLine }
 end
 

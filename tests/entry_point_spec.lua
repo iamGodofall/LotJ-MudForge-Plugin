@@ -10,6 +10,14 @@ do -- init is passive and registers the GMCP packages the plugin reads
     assert(host.gmcpHandlers[package], "missing GMCP handler: " .. package)
   end
   assert(host.themes[1].id == "lotj-holocron" and host.activeTheme == "lotj-holocron")
+  local theme = host.themes[1]
+  assert(theme.skin == "forge" and theme.terminalBackground == "#070a05" and theme.terminalColors.green,
+    "the client wears the LotJ console: Forge chassis and a phosphor terminal")
+  assert(host.appearance == nil, "loading never changes the terminal font")
+  host.commands["lotj-theme"]("off")
+  assert(host.activeTheme == "forge")
+  host.commands["lotj-theme"]()
+  assert(host.activeTheme == "lotj-holocron" and host.appearance.terminal.fontFamily == "fixedsys")
   print("PASS: init registers GMCP handlers and applies the theme without sending")
 end
 

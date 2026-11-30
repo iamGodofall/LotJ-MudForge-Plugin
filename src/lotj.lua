@@ -4,7 +4,7 @@
 plugin = {
   id          = "lotj",
   name        = "LOTJ Companion",
-  version     = "1.0.0",
+  version     = "1.0.1",
   author      = "Sympath",
   description = "Legends of the Jedi companion: ship HUD and radar, galaxy map, room panel and mapper, combat feed, Comms Hub, Datapad and Holocron.",
   settings    = { saveState = true },
@@ -32,10 +32,12 @@ local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
 local appendPluginFile = host.appendPluginFile or appendPluginFile
+local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
 
 -- FND-03: root helpers are locals and modules talk through the event bus;
 -- only MudForge hooks (init, onConnect, onLine, ...) and `plugin` are global.
 local registerLOTJTheme, registerWidgetEvents, handleShipHUDClick, handleRadarClick, loadSavedState
+local lotjThemeCommand
 local events -- src/application/event-bus.lua, created in init
 
 -- ── Widget IDs (created in init) ──────────────────────────────
@@ -108,6 +110,7 @@ function init()
   local uiFont = loadModule("src/adapters/ui/lotj-ui-font.lua")
   local uiKit = loadModule("src/adapters/ui/lotj-ui-kit.lua")
   local windowDock = loadModule("src/adapters/ui/lotj-window-dock.lua")
+  local launcherWidget = loadModule("src/adapters/ui/lotj-launcher.lua")
   local datapadRules = loadModule("src/domain/datapad.lua")
   local datapadApplication = loadModule("src/application/datapad.lua")
   local datapadWidget = loadModule("src/adapters/ui/lotj-datapad.lua")
@@ -338,8 +341,7 @@ function init()
       return tutorialApplication.new(ports)
     end,
   })
-  -- Opens by itself only where a skip can be remembered (per-world tables).
-  if tutorial and loadTable and saveTable then tutorial.start() end
+  -- The tutorial never opens by itself: the GUIA launcher key and `lotj-tutorial` open it.
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
@@ -444,6 +446,32 @@ function init()
     navigation.publishSystems(galaxyMap.systems())
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus, galaxyMap)
   end
+  -- Launcher: one key per interface; windows open only from here or lotj-* commands.
+  local function undock(window)
+    return window and function()
+      dock.remove(window.id)
+      window.show()
+    end
+  end
+  local launcher = launcherWidget.create({
+    kit = uiKit, font = uiFont, aurebesh = aurebesh,
+    position = { x = statusBarX, y = math.max(0, statusBarY - 92) },
+    keys = {
+      { id = "nav", label = "NAV", color = "amber", title = "Navegação: radar, sistema e galáxia",
+        open = navigation and navigation.show },
+      { id = "map", label = "MAPA", color = "blue", title = "Mapa terrestre", open = groundMap.open },
+      { id = "room", label = "SALA", color = "green", title = "Painel da sala", open = roomPanel and roomPanel.show },
+      { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
+        open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },
+      { id = "console", label = "POSTO", color = "amber", title = "Console por posto", open = undock(console) },
+      { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
+      { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
+      { id = "guide", label = "GUIA", color = "white", title = "Guia do novato", open = tutorial and tutorial.open },
+    },
+  })
+  if launcher then
+    settings.onChange("aurebesh", function(on) launcher.script(on) end)
+  end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.
   local mapperRules = loadModule("src/domain/ground-mapper.lua")
   local mapperApplication = loadModule("src/application/ground-mapper.lua")
@@ -475,6 +503,7 @@ function init()
     rules = logRules, setting = settings.get, date = os.date,
     append = pluginFile.appender(appendPluginFile),
   })
+  registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme off")
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end
   end, "Daily session log: show today's file (lotj-set session_log on|off)")
@@ -609,36 +638,66 @@ function init()
 end
 
 -- ── Theme Registration ─────────────────────────────────────────
+-- The client wears the LotJ console (FIG/UI-02 neutral console): warm-grey
+-- hull chrome on the Forge chassis, green-phosphor CRT screens, amber accents,
+-- and a phosphor terminal. Same id as before, so a world that already selected
+-- it is restyled in place. From init/onConnect MudForge applies it only the
+-- first time; `lotj-theme` (user-driven) always applies it.
+local LOTJ_THEME = {
+  id     = "lotj-holocron",
+  name   = "LOTJ Console",
+  colors = {
+    background        = "80 12% 5%",
+    foreground        = "92 70% 72%",
+    card              = "45 6% 13%",
+    cardForeground    = "92 70% 72%",
+    popover           = "45 6% 13%",
+    popoverForeground = "92 70% 72%",
+    primary           = "92 72% 66%",
+    primaryForeground = "90 45% 5%",
+    secondary         = "45 7% 27%",
+    secondaryForeground = "45 25% 88%",
+    muted             = "45 6% 18%",
+    mutedForeground   = "45 10% 62%",
+    accent            = "33 100% 56%",
+    accentForeground  = "30 45% 6%",
+    destructive       = "4 100% 59%",
+    destructiveForeground = "0 0% 98%",
+    border            = "45 8% 30%",
+    input             = "80 20% 8%",
+    ring              = "92 72% 66%",
+  },
+  terminalBackground = "#070a05",
+  terminalColors = {
+    foreground = "#a8e86a", cursor = "#d8ffa8", selectionBackground = "#3f5a2a",
+    black = "#0d140a", red = "#ff5a45", green = "#8ff06a", yellow = "#ffb13b",
+    blue = "#5aa8ff", magenta = "#d58cff", cyan = "#5fe3d8", white = "#c8d8b8",
+    brightBlack = "#5c6b52", brightRed = "#ff8a78", brightGreen = "#c8ff8a", brightYellow = "#ffd27a",
+    brightBlue = "#8cc4ff", brightMagenta = "#e7b2ff", brightCyan = "#9ff3ea", brightWhite = "#f0ffe0",
+  },
+  skin = "forge",
+}
+
 registerLOTJTheme = function()
-  local themeId = registerTheme({
-    id     = "lotj-holocron",
-    name   = "LOTJ Holocron",
-    colors = {
-      background        = "220 35% 7%",
-      foreground        = "0 0% 92%",
-      card              = "222 41% 13%",
-      cardForeground    = "0 0% 92%",
-      primary           = "215 28% 9%",
-      primaryForeground = "0 0% 92%",
-      accent            = "197 72% 55%",
-      accentForeground  = "0 0% 92%",
-      destructive       = "0 76% 65%",
-      destructiveForeground = "0 0% 92%",
-      border            = "220 20% 18%",
-      input             = "222 41% 13%",
-      ring              = "197 72% 55%",
-      muted             = "220 20% 15%",
-      mutedForeground   = "215 15% 65%",
-      popover           = "222 41% 13%",
-      popoverForeground = "0 0% 92%",
-      secondary         = "220 20% 18%",
-      secondaryForeground = "0 0% 92%",
-    },
-    skin = "forge",
-  })
+  local themeId = registerTheme(LOTJ_THEME)
   if themeId then
     setTheme(themeId)
   end
+  return themeId
+end
+
+-- lotj-theme: put the LotJ console look on now (theme + retro terminal font);
+-- lotj-theme off: back to MudForge's default Forge theme.
+lotjThemeCommand = function(args)
+  local word = type(args) == "string" and args:match("^%s*(%S+)") or nil
+  if word == "off" then
+    setTheme("forge")
+    print("LOTJ tema · Forge (padrão do MudForge)")
+    return
+  end
+  local themeId = registerLOTJTheme()
+  if setWidgetAppearance then setWidgetAppearance("terminal", { fontFamily = "fixedsys" }) end
+  print(themeId and "LOTJ tema · console LotJ aplicado" or "LOTJ tema · o MudForge recusou o tema")
 end
 
 -- ── Widget Event Registration ──────────────────────────────────

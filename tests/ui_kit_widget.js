@@ -8,11 +8,25 @@ const { sandbox } = require("./support/mini_dom.js");
 const DOCK = "src/adapters/ui/lotj-window-dock.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DOCK, "utf8"))[1]
   + '<button data-window="off"></button><button data-window="dock"></button>';
-const env = sandbox(body);
+const env = sandbox(body + '<button class="soft" id="wide">OFF</button>');
+// Fonts and DOM changes re-lock key widths (fixed size when the label translates).
+let observer = null;
+env.document.fonts = { ready: { then: fn => fn() } };
+env.MutationObserver = class { constructor(fn) { observer = fn; } observe() {} };
+const wide = env.document.getElementById("wide");
+wide.textContent = "OFF";
+Object.defineProperty(wide, "offsetWidth", { get() { return wide.classList.contains("basic") ? 52 : 40; } });
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(DOCK, env);
 const { document, posted, frames } = env;
 const ui = env.LotjUi;
+assert.equal(wide.style.width, "52px", "the wider rendering (bold translation) fixes the width");
+assert.equal(wide.getAttribute("data-w"), "OFF");
+wide.textContent = "ON";
+observer(); observer();
+assert.equal(frames.length, 1, "DOM changes re-lock once per frame");
+frames.shift()();
+assert.equal(wide.getAttribute("data-w"), "ON", "new text is measured again");
 assert.deepEqual(posted.splice(0), [["ready", {}]]);
 
 // Kit messages.
@@ -24,6 +38,7 @@ assert.equal(document.documentElement.style.props["--hull-1"], "#000");
 assert.equal(ui.handle({ event: "script", on: false }), true);
 assert.ok(!document.body.classList.contains("script"), "Aurebesh labels can be turned off");
 env.receive({ event: "script", on: true });
+assert.equal(wide.getAttribute("data-w"), "ON", "switching scripts measures again");
 assert.ok(document.body.classList.contains("script"));
 console.log("PASS: theme tokens and Aurebesh labels follow kit messages");
 
@@ -73,6 +88,10 @@ assert.equal(key.children[0].textContent, "DATAPAD");
 assert.equal(key.title, "Restore DATAPAD");
 key.click();
 assert.deepEqual(posted.splice(0), [["restore", { id: "lotj-datapad" }]]);
+env.receive({ event: "windows", list: {} });
+assert.equal(slots.children.length, 0, "an empty Lua table ({}) arrives as an empty list");
+env.receive({ event: "windows", list: [{ id: "a", label: "A", extra: { deep: {} } }] });
+assert.equal(slots.children.length, 1);
 env.receive({ event: "windows" });
 env.receive({ event: "other" });
 env.receive(null);

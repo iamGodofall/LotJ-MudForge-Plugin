@@ -6,6 +6,8 @@ do -- frameless kit window, OFF keeps the tutorial for the next load, Aurebesh s
   host.loadPlugin()
   local widget = assert(host.widgets["lotj-tutorial"])
   assert(widget.config.transparent == true and widget.properties.content:find("var LotjUi", 1, true))
+  assert(widget.visible == false, "closed until the player opens it")
+  host.commands["lotj-tutorial"]()
   host.post("lotj-tutorial", "window", { action = "off" })
   assert(widget.visible == false and host.tables["lotj-tutorial"].status == "active")
   host.post("lotj-tutorial", "next", {})

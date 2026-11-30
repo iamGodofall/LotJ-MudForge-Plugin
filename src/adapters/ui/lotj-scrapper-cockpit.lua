@@ -135,6 +135,22 @@ local HTML = [=[
   <p id="sector-detail" class="detail" aria-live="polite">Select a system for its coordinates and planets.</p>
 </section>
 <script>
+// Lua sends an empty table as {} (not []): an empty object becomes [] before
+// this page sees the message, so list code never breaks.
+(function () {
+  var on = mudforge.onMessage;
+  function norm(value) {
+    if (Array.isArray(value)) return value.map(norm);
+    if (!value || typeof value !== "object") return value;
+    var keys = Object.keys(value), out = {};
+    if (!keys.length) return [];
+    keys.forEach(function (key) { out[key] = norm(value[key]); });
+    return out;
+  }
+  mudforge.onMessage = function (fn) {
+    return on.call(mudforge, typeof fn === "function" ? function (message) { return fn(norm(message)); } : fn);
+  };
+})();
   const $ = id => document.getElementById(id);
   const list = value => value && typeof value === "object" ? Object.values(value) : [];
   const tabs = ["map", "system", "galaxy"];
@@ -389,6 +405,7 @@ local function create(ports)
   local window = getWindowSize()
   local width = math.min(650, math.max(290, math.floor(window.width * 0.54)))
   local height = math.min(635, math.max(360, window.height - 140))
+  local showNavigation
   local id = createWidget({
     type = "html",
     name = "lotj-scrapper-cockpit",
@@ -510,7 +527,7 @@ local function create(ports)
     end)
     setWidgetProperty(id, "content", HTML)
 
-    local function showNavigation()
+    showNavigation = function()
       showWidget(id, true)
     end
     registerCommand("lotj-nav", showNavigation, "Open LOTJ Navigation")
@@ -518,6 +535,7 @@ local function create(ports)
   end
 
   return {
+    show = function() if showNavigation then showNavigation() end end,
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
     publishSystems = publishSystems, publishPlanet = publishPlanet,
     publishTarget = publishTarget, publishFlight = publishFlight, publishTab = publishTab,
