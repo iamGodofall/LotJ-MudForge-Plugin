@@ -15,13 +15,14 @@ local rules, shipState, vitalsState = nil, nil, nil
 -- through the table this file returns (no cross-module globals).
 local initStatusBar, onGMCPUpdateCharVitals, onGMCPUpdateShipInfo, resetStatusBarShip, onGMCPUpdateCharEnemy, onGMCPUpdateCharChat
 
-function initStatusBar(id, hudRules)
+-- skin (optional): src/adapters/ui/lotj-console-skin.lua, the console look.
+function initStatusBar(id, hudRules, skin)
   statusBar = id
   rules = hudRules
   shipState, vitalsState = nil, nil
 
   -- Set initial HTML content
-  setWidgetProperty(statusBar, "content", [[
+  local html = [[
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><style>
   :root {
@@ -174,7 +175,8 @@ function LotjOnMessage(fn) {
     else { el.textContent = "🔇 Muted"; el.className = "comlink"; }
   }
 </script>
-</body></html>]])
+</body></html>]]
+  setWidgetProperty(statusBar, "content", skin and skin.apply(html) or html)
 
   -- Register luamsg handler for bound value updates
   -- NOTE: Do NOT call setWidgetProperty("content", ...) in the "ready" handler.

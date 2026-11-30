@@ -146,3 +146,17 @@ do -- lotj-debug room prints what the room panel saw
   assert(printed[1]:find("Room.Info") and printed[#printed]:find("uso"), table.concat(printed, " | "))
   print("PASS: lotj-debug room")
 end
+
+do -- console look: Navigation, Comms Hub and status bar carry the console skin and a hull title bar
+  local host = fake_host.new()
+  host.loadPlugin()
+  for _, name in ipairs({ "lotj-status-bar", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
+    local widget = host.widgets[name]
+    assert(widget.properties.content:find("LotJ console skin", 1, true), name .. " has the console skin")
+    assert(widget.config.appearance and widget.config.appearance.titleGradient:find("#8d8778", 1, true),
+      name .. " paints its title bar as the hull")
+  end
+  local skin = dofile("tests/support/load_env.lua")("src/adapters/ui/lotj-console-skin.lua", setmetatable({}, { __index = _G }))()
+  assert(skin.apply("<p>no style</p>") == "<p>no style</p>", "a page without <style> is left alone")
+  print("PASS: console skin on the pre-kit widgets")
+end

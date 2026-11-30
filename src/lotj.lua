@@ -113,6 +113,7 @@ function init()
   local uiKit = loadModule("src/adapters/ui/lotj-ui-kit.lua")
   local windowDock = loadModule("src/adapters/ui/lotj-window-dock.lua")
   local launcherWidget = loadModule("src/adapters/ui/lotj-launcher.lua")
+  local consoleSkin = loadModule("src/adapters/ui/lotj-console-skin.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.
@@ -207,6 +208,7 @@ function init()
     position = { x = statusBarX, y = statusBarY },
     size     = { width = 320, height = 64 },
     zIndex   = 20,
+    appearance = consoleSkin.appearance,
   })
 
   -- Comms Hub (HTML) — tabbed chat panel
@@ -218,6 +220,7 @@ function init()
     size     = { width = 360, height = 420 },
     zIndex   = 15,
     visible  = false,
+    appearance = consoleSkin.appearance,
   })
 
   -- Ship HUD (HTML)
@@ -365,8 +368,8 @@ function init()
   setActiveWidget(WIDGET_SPACE_RADAR)
 
   -- Initialize sub-widgets with widget IDs
-  statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud })
-  commsWidget.init(WIDGET_COMMS_HUB)
+  statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin)
+  commsWidget.init(WIDGET_COMMS_HUB, consoleSkin)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({
@@ -406,6 +409,7 @@ function init()
     for _, line in ipairs(combatStats.command(args)) do print("LOTJ " .. line) end
   end, "Combat statistics: combatstats print | clear | help")
   local navigation = cockpitWidget.create({
+    skin = consoleSkin,
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
     openComms = function()
