@@ -14,6 +14,7 @@ plugin = {
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
 local send = host.send or send
+local executeCommand = host.executeCommand or executeCommand
 local getSession = host.getSession or getSession
 local addTimer = host.addTimer or addTimer
 local removeTimer = host.removeTimer or removeTimer
@@ -65,6 +66,7 @@ local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
+local ownTerminal -- own terminal component: game lines for the deck's centre panel
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -318,6 +320,25 @@ function init()
         end })
     end,
   })
+  -- Own terminal: the game lines with their colours, ids for retraction and
+  -- the command history; the deck mounts it as its centre panel and owns the
+  -- command slot and MudForge's terminal (src/adapters/ui/lotj-terminal.lua).
+  local terminalRules = loadModule("src/domain/terminal-buffer.lua")
+  local ownTerminalApplication = loadModule("src/application/terminal.lua")
+  local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  ownTerminal = terminalComponent.create({
+    newApp = function(publish)
+      return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
+        schedule = function(milliseconds, callback)
+          local timer = addTimer(milliseconds, callback)
+          return timer ~= nil and timer ~= ""
+        end,
+        -- As if typed: aliases, ";" stacking and the plugins' own commands.
+        run = function(command) (executeCommand or send)(command) end })
+    end,
+  })
+  -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
+  if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
   local roomRules = loadModule("src/domain/room.lua")
@@ -330,13 +351,15 @@ function init()
     kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = commsHubX, y = math.max(20, commsHubY - 320) },
     newApp = function(publish, shown)
-      local function gag() return settings.get("room_panel_gag") and shown() end
+      -- The description leaves the terminal while a room card shows it (panel or deck).
+      local function gag() return settings.get("room_panel_gag") and (deckApp ~= nil or shown()) end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
         publish = function(snapshot)
           publish(snapshot)
           if deckApp then deckApp.room(snapshot) end
         end,
-        send = sendGameCommand, gag = gag, prefill = focusPrompt })
+        send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        retract = ownTerminal.app.retract })
     end,
   })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
@@ -440,7 +463,7 @@ function init()
       publish = function(position, contacts, scanState, radarBusy)
         navigation.publish(position, contacts, scanState, radarBusy)
         targetCockpit.onRadar(position, contacts)
-        if deckApp then deckApp.radar({ contacts = type(contacts) == "table" and #contacts or 0 }) end
+        if deckApp then deckApp.radar(position, contacts) end
       end,
       publishSystem = navigation.publishSystem,
       scan = sendGameCommand,
@@ -496,7 +519,11 @@ function init()
     position = { x = datapadX + 60, y = datapadY },
     native = groundMap.open,
     newApp = function(map, publish)
-      local holomapPorts = { rules = holomapRules, starter = starterMap, map = map, publish = publish,
+      local holomapPorts = { rules = holomapRules, starter = starterMap, map = map,
+        publish = function(view)
+          publish(view)
+          if deckApp then deckApp.map(view) end
+        end,
         walk = function(vnum) return groundMapper ~= nil and groundMapper.click(vnum) end,
         report = function(text) print("LOTJ map · " .. text) end }
       return holomapApplication.new(holomapPorts)
@@ -534,20 +561,27 @@ function init()
       comms = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end,
       datapad = undock(datapad),
       systems = undock(console),
+      map = holomap and holomap.open or groundMap.open,
     }
     local deck = deckWidget.create({
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
+      -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
+      terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
         return deckApplication.new({ rules = deckRules, publish = publish, send = sendGameCommand,
-          open = function(station)
-            if not opens[station] then return false end
-            opens[station]()
+          open = function(name)
+            if not opens[name] then return false end
+            opens[name]()
             return true
-          end })
+          end,
+          walk = holomap and function(vnum) holomap.app.click(vnum) end,
+          floor = holomap and function(z) holomap.app.floor(z) end,
+          recenter = holomap and function() holomap.app.recenter() end })
       end,
     })
     if deck then
       deckApp = deck.app
+      settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       if hideWidget then
         for _, builtIn in ipairs(deck.BUILT_IN) do hideWidget(builtIn) end
@@ -734,7 +768,7 @@ function init()
   end)
 
   -- Game lines: a subscriber returning false keeps the line off the terminal.
-  events.subscribe("line", function(line)
+  events.subscribe("line", function(line, id)
     if scrapperCockpit then scrapperCockpit.readLine(line) end
     if flightStatus then flightStatus.readLine(line) end
     if eventFeed then eventFeed.readLine(line) end
@@ -749,12 +783,12 @@ function init()
       local message = chatLine.read(line)
       if message then
         commsHub.handleChatMessage(message)
-        if deckApp then deckApp.chat(message) end
+        if deckApp then deckApp.chat(message, id) end
       end
     end
     if groundMapper then groundMapper.readLine(line) end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
-    if roomPanel and roomPanel.readLine(line) then return false end
+    if roomPanel and roomPanel.readLine(line, id) then return false end
   end)
   -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
   events.subscribe("send", function(text)
@@ -878,9 +912,11 @@ end
 function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
   if not events or not session or not session.connected or session.id ~= sessionId then return end
-  local shown = events.publish("line", cleanLine)
-  if deckApp then deckApp.line(cleanLine, shown) end
-  if shown == false then return false end
+  -- Own terminal: the id is taken first so a subscriber can retract the line
+  -- later; a line a subscriber hides never reaches it.
+  local id = ownTerminal.app.reserve()
+  if events.publish("line", cleanLine, id) == false then return false end
+  ownTerminal.app.line(rawLine, id, cleanLine)
 end
 
 function onCommand(sessionId, command)

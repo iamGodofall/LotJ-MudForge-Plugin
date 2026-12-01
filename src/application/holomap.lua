@@ -109,7 +109,13 @@ local function new(ports)
     return false
   end
 
-  return { mapReady = mapReady, mapUpdated = mapUpdated, roomInfo = roomInfo, floor = pickFloor,
+  -- recenter(): back to the player's own area and floor.
+  local function recenter()
+    place()
+    refresh()
+  end
+
+  return { mapReady = mapReady, mapUpdated = mapUpdated, roomInfo = roomInfo, floor = pickFloor, recenter = recenter,
     click = click, refresh = refresh, snapshot = snapshot }
 end
 

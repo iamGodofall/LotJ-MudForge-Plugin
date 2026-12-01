@@ -2,12 +2,15 @@
 local rules = dofile("src/domain/deck.lua")
 local app = dofile("src/application/deck.lua")
 
-local published, sent, opened = {}, {}, {}
+local published, sent, opened, walked, floors, recentered = {}, {}, {}, {}, {}, 0
 local deck = app.new({
   rules = rules,
   publish = function(message) published[#published + 1] = message end,
   send = function(command) sent[#sent + 1] = command; return command ~= "offline" end,
-  open = function(station) opened[#opened + 1] = station; return true end,
+  open = function(name) opened[#opened + 1] = name; return true end,
+  walk = function(vnum) walked[#walked + 1] = vnum end,
+  floor = function(z) floors[#floors + 1] = z end,
+  recenter = function() recentered = recentered + 1 end,
 })
 local function last(event)
   for i = #published, 1, -1 do if published[i].event == event then return published[i] end end
@@ -15,55 +18,93 @@ end
 
 deck.ready()
 local view = last("view").view
-assert(view.place == "ground" and view.room == false and view.ship == false and #view.keys == 5)
+assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
+assert(#view.keys == 4 and #view.lookKeys == 4 and view.helmKeys[1].dark == true and view.weapon == "laser")
+assert(view.dock[2].label == "CM" and view.dock[3].id == "lift" and view.dock[3].dark and view.dock[4].id == "inventory")
+assert(view.stations[1].active and view.stations[3].dark and not view.stations[2].dark)
+assert(view.filters[1].active and view.filters[3].dark and view.channel == "all")
 
-deck.vitals({ hp = { text = "10/20" } })
-assert(last("view").view.vitals[1] == "HP 10/20")
-deck.ship({ aboard = true, piloting = true, space = true }, { gauges = { { label = "SH", text = "1/2", pct = 50 } }, speed = "Sp: 1/2" })
+deck.vitals({ hp = { text = "10/20", pct = 50 } })
+assert(last("view").view.top.items[1].label == "HP 10/20")
+deck.ship({ aboard = true, piloting = true, space = true }, { gauges = { { id = "shield", text = "1/2", pct = 50 } }, speed = "Sp: 1/2" })
 view = last("view").view
-assert(view.place == "ship" and view.ship.speed == "Sp: 1/2" and view.vitals[2]:find("SHIP"))
-assert(deck.key("land") == true and sent[#sent] == "land")
-assert(deck.key("launch") == false, "launch is dark in space")
-deck.ship(nil, nil)
-assert(last("view").view.ship == false)
+assert(view.place == "ship" and view.top.title == "AT HELM" and view.dock[3].id == "map" and #view.systems.rows == 2)
 deck.enemy({ name = "a droid", pct = 40 })
 assert(last("view").view.combat == true and last("view").view.enemy.name == "a droid")
-deck.flight({ hyperReady = true })
+
+-- Radar and target.
 deck.target({ status = "sent", name = "Junker 24" })
-deck.radar({ contacts = 2 })
+deck.radar({ x = 0, y = 0, z = 0 }, { { name = "Junker 24", x = 3, y = 4, z = 0 } })
 view = last("view").view
-assert(view.target.name == "Junker 24" and view.radar.contacts == 2)
+assert(view.contacts[1].dist == 5 and view.contacts[1].target == true and view.target.name == "Junker 24")
+deck.target({ status = "none" })
+assert(last("view").view.contacts[1].target == false)
 
--- Room: description lines already printed are taken back out of the terminal.
-local before = #published
-deck.room({ name = "Hall", description = { "A hall." } })
-assert(published[before + 1].event == "retract" and published[before + 1].lines[1] == "A hall.")
-deck.room({ name = "Dark", description = {} })
-assert(last("view").view.room.name == "Dark")
+-- Room, holomap and places.
+deck.room({ name = "Hall | Spaceport", exits = { { dir = "north" } } })
+deck.map({ area = "Spaceport", current = 1, nodes = { { num = 1, name = "Hall" } } })
+view = last("view").view
+assert(view.room.name == "Hall" and view.room.exits[1].label == "N" and view.places[1].here)
 
--- Chat: log, unread counts, channel filter.
-deck.chat({ channel = "ooc", sender = "Kyle", text = "hi" })
-deck.chat({ channel = "broadcast", text = "news" })
+-- Chat: the RP LOG tags the line; unread counts while another channel is open.
+deck.chat({ channel = "local", sender = "Ruhn", text = "Bay fee." }, 7)
+local tag = last("tag")
+assert(tag.id == 7 and tag.channel == "local" and tag.tag == "SAY" and tag.sender == "Ruhn")
+assert(last("view").view.filters[2].label == "SAY", "ALL shows everything: nothing unread")
+deck.selectChannel("tell")
+deck.chat({ channel = "clan", text = "crates" }, 8)
+assert(last("tag").sender == "" and last("view").view.filters[5].label == "CLAN·1")
+deck.chat({ channel = "broadcast" })
+assert(last("tag").id == 8, "no line id, no tag")
+assert(last("view").view.dock[2].label == "CM·1")
+deck.chat({ channel = "tell", text = "dawn" }, 9)
+assert(last("view").view.filters[4].label == "TELL", "the open channel stays read")
 deck.chat("junk")
+deck.selectChannel("clan")
 view = last("view").view
-assert(#view.log == 2 and view.log[2].channel == "all" and view.unread.ooc == 1)
-deck.selectChannel("ooc")
-view = last("view").view
-assert(view.channel == "ooc" and view.unread.ooc == nil)
-deck.chat({ channel = "ooc", text = "again" })
-assert(last("view").view.unread.ooc == nil, "reading the channel keeps it read")
-for i = 1, 45 do deck.chat({ channel = "local", text = "m" .. i }) end
-assert(#last("view").view.log == 40, "the log keeps the last 40")
+assert(view.channel == "clan" and view.filters[5].active and view.filters[5].label == "CLAN")
 
--- Terminal lines and the command slot.
-assert(deck.line("You see a hall.", true) == true and last("line").text == "You see a hall." and last("line").id == 1)
-assert(deck.line("hidden", false) == false and deck.line(nil, true) == false)
-assert(deck.submit("look") == true and sent[#sent] == "look")
-assert(deck.submit("   ") == false and deck.submit(nil) == false)
-assert(deck.submit("offline") == false)
-assert(deck.key("look") == true and sent[#sent] == "look")
-assert(deck.open("nav") == true and opened[1] == "nav")
-local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
-assert(bare.open("nav") == false, "no open port, nothing opens")
+-- Keys: send, prefill, dark.
+deck.ship({ aboard = true, piloting = true, space = false }, nil)
+assert(deck.key("autopilot") == true and sent[#sent] == "autopilot")
+assert(deck.key("launch") == true and last("prefill").text == "launch ")
+assert(deck.key("land") == false, "land is dark while docked")
+deck.ship(nil, nil)
+assert(deck.key("sayto", "Ruhn") == true and last("prefill").text == "sayto Ruhn ")
+
+-- Exits.
+assert(deck.exit("north") == true and sent[#sent] == "north")
+assert(deck.exit("north", true) == true and sent[#sent] == "scan north")
+assert(deck.exit("portal") == false)
+
+-- Stations and the window dock.
+assert(deck.station("nav") == true and opened[#opened] == "nav")
+assert(deck.station("eng") == true and opened[#opened] == "systems")
+assert(deck.station("arms") == false and deck.station("pilot") == false)
+assert(deck.dock("datapad") == true and opened[#opened] == "datapad")
+assert(deck.dock("map") == true and deck.dock("comms") == true)
+assert(deck.dock("inventory") == true and sent[#sent] == "inventory")
+assert(deck.dock("lift") == false)
+
+-- Target panel.
+assert(deck.lockTarget() == false and deck.face() == false, "no target yet")
+assert(deck.lockTarget("Junker 32") == true and sent[#sent] == "target Junker 32")
+deck.target({ status = "selected", name = "Junker 24" })
+assert(deck.lockTarget("  ") == true and sent[#sent] == "target Junker 24")
+assert(deck.face() == true and sent[#sent] == "face Junker 24")
+assert(deck.weapon("rock") == false and deck.weapon("missile") == true and last("view").view.weapon == "missile")
+assert(deck.fire() == true and sent[#sent] == "fire missile")
+assert(deck.hyperspace() == false)
+deck.flight({ hyperReady = true })
+assert(deck.hyperspace() == true and sent[#sent] == "hyperspace")
+
+-- Holomap.
+deck.walk(4); deck.floor(1); deck.recenter()
+assert(walked[1] == 4 and floors[1] == 1 and recentered == 1)
 assert(deck.view().place == "ground")
-print("PASS: deck gathers state, publishes the view and sends commands")
+
+-- Without the optional ports nothing opens or walks.
+local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
+assert(bare.station("nav") == false and bare.dock("datapad") == false)
+bare.walk(1); bare.floor(1); bare.recenter()
+print("PASS: deck gathers state, publishes the view, tags chat and turns keys into commands")

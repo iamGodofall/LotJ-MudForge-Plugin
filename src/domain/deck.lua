@@ -1,37 +1,96 @@
 -- The fixed deck (base UI): what the player's screen shows right now. Pure.
--- Follows the Figma "05 · Consoles por tema" console (neutral frame 15:687,
--- Empire 14:418): a room CRT, the game terminal in the middle under a strip
--- of station screens, flight instruments and the target lock on the right,
--- channel keys with the chat log, quick commands with the command slot,
--- and status lights with the vitals line along the bottom.
+-- Follows the accepted Figma screen "FIG-03 · Tela inteira 1440 (chão e no
+-- leme)" (node 19:1870), neutral theme:
+--   ground (19:1871): top status bar, left room card / exits / actions /
+--     looking at, centre RP LOG, right holo map + places, bottom command bar
+--     with the window dock;
+--   helm (19:2044): top ship bar, left station tabs / pilot keys / calculate /
+--     ship systems / crew / autopilot config, centre RP LOG (same place),
+--     right radar 3D + target and weapons, bottom command bar.
+-- Only data the game gives is drawn: a panel without a source shows its
+-- empty state, never invented values.
 --
--- Only what matters now is shown: the right column (instruments and target
--- lock) and the ship quick keys exist only aboard a ship; on the ground the
--- terminal takes that space and the quick keys are ground commands.
+-- Key colours follow the Figma key caps: amber (act), blue (toggle/info),
+-- green (clan/ok), red (weapons/danger), off (unlit, dark when unavailable).
+-- A key with `prefill` puts "<command> " in the command bar for its
+-- argument (the ▸ keys); a key with `command` sends it at once.
 
--- Quick command keys. Every command is a LotJ help topic
--- (docs/reference/lotj-commands.json); none takes an argument.
-local QUICK = {
-  ship = {
-    { id = "radar", label = "RADAR", command = "radar", color = "amber" },
-    { id = "proximity", label = "PROX", command = "proximity", color = "amber" },
-    { id = "chaff", label = "CHAFF", command = "chaff", color = "amber" },
-    { id = "launch", label = "LAUNCH", command = "launch", color = "green", needs = "pilotDocked" },
-    { id = "land", label = "LAND", command = "land", color = "green", needs = "space" },
-    { id = "autopilot", label = "AUTOPLT", command = "autopilot", color = "blue", needs = "piloting" },
-  },
-  ground = {
-    { id = "look", label = "LOOK", command = "look", color = "white" },
-    { id = "inventory", label = "INV", command = "inventory", color = "white" },
-    { id = "equipment", label = "EQUIP", command = "equipment", color = "white" },
-    { id = "score", label = "SCORE", command = "score", color = "amber" },
-    { id = "who", label = "WHO", command = "who", color = "blue" },
-  },
+-- Every command is a LotJ help topic (docs/reference/lotj-commands.json).
+local ACTIONS = {
+  { id = "search", label = "SEARCH", command = "search", color = "amber" },
+  { id = "scan", label = "SCAN ▸", prefill = "scan", color = "amber" },
+  { id = "rest", label = "SIT/REST", command = "rest", color = "blue" },
+  { id = "follow", label = "FOLLOW▸", prefill = "follow", color = "amber" },
 }
 
-local CHANNELS = { "all", "local", "commnet", "clan", "ooc", "tell" }
+local LOOK_KEYS = {
+  { id = "sayto", label = "SAYTO ▸", prefill = "sayto", color = "amber" },
+  { id = "tell", label = "TELL ▸", prefill = "tell", color = "blue" },
+  { id = "give", label = "GIVE ▸", prefill = "give", color = "amber" },
+  { id = "more", label = "MORE", color = "off" },
+}
 
--- context(state): "ship" aboard a ship, else "ground"; combat while an opponent is known.
+local STATIONS = {
+  { id = "pilot", label = "PILOT" },
+  { id = "nav", label = "NAV", open = "nav" },
+  { id = "arms", label = "ARMS" },
+  { id = "eng", label = "ENG", open = "systems" },
+  { id = "more", label = "MORE ▾" },
+}
+
+local PILOT = {
+  { id = "launch", label = "LAUNCH ▸", hint = "orbit·hover·abort", prefill = "launch", color = "amber", needs = "pilotDocked" },
+  { id = "land", label = "LAND ▸", hint = "pad · bay", prefill = "land", color = "amber", needs = "space" },
+  { id = "face", label = "FACE", hint = "<ship>", prefill = "face", color = "amber", needs = "piloting" },
+  { id = "course", label = "COURSE ▸", hint = "x y z · relative · AWAY", prefill = "course", color = "amber",
+    needs = "piloting", wide = true },
+  { id = "speed", label = "SPEED", prefill = "speed", color = "amber", needs = "piloting" },
+  { id = "autopilot", label = "AUTOPILOT", command = "autopilot", color = "blue", needs = "piloting" },
+  { id = "autotrack", label = "AUTOTRACK", command = "autotrack", color = "blue", needs = "piloting" },
+  { id = "aconfig", label = "ACONFIG ▸", hint = "11 options", command = "aconfig", color = "amber" },
+}
+
+-- Helm extras outside the pilot key grid: the CALCULATE box (20:2073).
+local HELM = {
+  { id = "calculate", label = "CALCULATE ▸", prefill = "calculate", color = "amber", needs = "piloting" },
+}
+
+-- Radar row keys under the contacts (20:2244).
+local RADAR = {
+  { id = "radar", label = "RADAR", command = "radar", color = "amber" },
+  { id = "proximity", label = "PROX", command = "proximity", color = "amber" },
+  { id = "chaff", label = "CHAFF", command = "chaff", color = "amber", needs = "space" },
+}
+
+local WEAPONS = { "laser", "missile", "torpedo" }
+local DIRECTIONS = { north = "N", northeast = "NE", northwest = "NW", east = "E", west = "W", south = "S",
+  southeast = "SE", southwest = "SW", up = "UP", down = "DOWN" }
+
+-- RP LOG filter keys (Figma 19:1931). `channel` is the chat-line channel a
+-- key shows; a key without one has no source yet and stays dark.
+local FILTERS = {
+  { id = "all", label = "ALL", color = "amber" },
+  { id = "local", label = "SAY", color = "amber" },
+  { id = "emote", label = "EMOTE", color = "amber", dark = true },
+  { id = "tell", label = "TELL", color = "blue" },
+  { id = "clan", label = "CLAN", color = "green" },
+  { id = "ship", label = "SHIP", color = "red", dark = true },
+  { id = "commnet", label = "CN0", color = "blue" },
+  { id = "ooc", label = "OOC", color = "blue" },
+}
+local CHANNELS = { "all", "local", "tell", "clan", "commnet", "ooc" }
+local TAGS = { ["local"] = "SAY", tell = "TELL", clan = "CLAN", commnet = "CN", ooc = "OOC" }
+
+-- Command bar modes (TAB cycles): the prefix each puts before the typed text.
+local MODES = {
+  { id = "cmd", label = "CMD", prefix = "" },
+  { id = "say", label = "SAY", prefix = "say " },
+  { id = "emote", label = "EMOTE", prefix = "emote " },
+  { id = "ooc", label = "OOC", prefix = "ooc " },
+}
+
+-- context(state): "ship" aboard a ship (the helm screen), else "ground";
+-- combat while an opponent is known.
 -- state: { ship = { aboard, piloting, space } | nil, enemy = view | nil }
 local function context(state)
   state = state or {}
@@ -51,63 +110,209 @@ local function available(key, now)
   return true
 end
 
--- quickKeys(now): the keys for this context, each { id, label, command, color, dark }.
--- A dark key stays visible (the console does not move) but sends nothing.
-local function quickKeys(now)
+local function keyList(list, now)
   local out = {}
-  for _, key in ipairs(QUICK[now.place] or QUICK.ground) do
-    out[#out + 1] = { id = key.id, label = key.label, command = key.command, color = key.color,
-      dark = not available(key, now) }
+  for _, key in ipairs(list) do
+    out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
+      dark = (not available(key, now)) or (key.command == nil and key.prefill == nil) }
   end
   return out
 end
 
--- command(now, id): the command a quick key sends, or nil when it is dark or unknown.
-local function command(now, id)
-  for _, key in ipairs(quickKeys(now)) do
-    if key.id == id then return (not key.dark) and key.command or nil end
+-- keys(now): the left panel keys for this context.
+local function keys(now)
+  if now.place == "ship" then return keyList(PILOT, now) end
+  return keyList(ACTIONS, now)
+end
+
+-- lookKeys(now): the LOOKING AT keys (a ▸ key puts its command in the bar).
+local function lookKeys(now)
+  return keyList(LOOK_KEYS, now)
+end
+
+-- radarKeys(now): RADAR · PROX · CHAFF under the contacts.
+local function radarKeys(now)
+  return keyList(RADAR, now)
+end
+
+-- helmKeys(now): the keys of the CALCULATE box.
+local function helmKeys(now)
+  return keyList(HELM, now)
+end
+
+local function find(id)
+  for _, list in ipairs({ ACTIONS, LOOK_KEYS, PILOT, HELM, RADAR }) do
+    for _, key in ipairs(list) do
+      if key.id == id then return key end
+    end
   end
   return nil
 end
 
--- lights(state): status lights, lit only from GMCP or confirmed game text.
--- state: { ship, shipHud, flight = { hyperReady, chaff }, target = { status } }
-local function lights(state)
+-- press(now, id, arg): what a key does now: { send = command } or
+-- { prefill = "command " }; nil when it is dark or unknown. `arg` (a name
+-- from the looking-at panel) completes a prefill.
+local function press(now, id, arg)
+  local key = find(id)
+  if not key or not available(key, now) then return nil end
+  if key.command then return { send = key.command } end
+  if not key.prefill then return nil end
+  local text = key.prefill .. " "
+  if type(arg) == "string" and arg:match("%S") then text = text .. arg .. " " end
+  return { prefill = text }
+end
+
+local function speedOf(hud)
+  local speed, max = tostring(hud and hud.speed or ""):match("^Sp: (%-?%d+)/(%d+)")
+  if not speed then return nil end
+  speed, max = tonumber(speed), tonumber(max)
+  return { value = speed, pct = max > 0 and math.floor(math.min(100, math.max(0, speed / max * 100)) + 0.5) or 0 }
+end
+
+local function gaugeById(hud, id)
+  for _, gauge in ipairs(hud and hud.gauges or {}) do
+    if gauge.id == id then return gauge end
+  end
+  return nil
+end
+
+-- top(now, state): the 32 px status bar. Ground: HP / MV / FORCE with bars;
+-- helm: HULL / SHLD / FUEL bars, SPD and the hyperspace light.
+-- state: { vitals = vitals-hud view, shipHud = ship-hud view, flight = { hyperReady } }
+local function top(now, state)
   state = state or {}
-  local hud, flight, target = state.shipHud, state.flight or {}, state.target or {}
-  local hull = hud and hud.gauges and hud.gauges[2]
-  local shield = hud and hud.gauges and hud.gauges[1]
-  return {
-    { id = "shields", label = "SHIELDS UP", color = "green", on = shield ~= nil and (shield.pct or 0) > 0 },
-    { id = "hull", label = "HULL <50%", color = "amber", on = hull ~= nil and hull.pct ~= nil and hull.pct < 50 },
-    { id = "hyper", label = "HYPER READY", color = "amber", on = flight.hyperReady == true },
-    { id = "chaff", label = "CHAFF", color = "amber", on = flight.chaff == true },
-    { id = "target", label = "TARGET SENT", color = "red", on = target.status == "sent" },
-  }
-end
-
--- vitals(view, shipHud): the vitals line(s) under the status lights.
-local function vitals(view, hud)
-  local lines = {}
-  if view then
-    local parts = {}
-    if view.hp and view.hp.text ~= "" then parts[#parts + 1] = "HP " .. view.hp.text end
-    if view.move and view.move.text ~= "" then parts[#parts + 1] = "MV " .. view.move.text end
-    if view.force and view.force.text ~= "" then parts[#parts + 1] = "FORCE " .. view.force.text end
-    if #parts > 0 then lines[#lines + 1] = table.concat(parts, "   ") end
-  end
-  if hud then
-    local parts = {}
-    for _, gauge in ipairs(hud.gauges or {}) do
-      if gauge.text ~= "N/A" then parts[#parts + 1] = gauge.label .. " " .. gauge.text end
+  local items = {}
+  if now.place == "ship" then
+    local hud = state.shipHud
+    for _, spec in ipairs({ { "hull", "HULL", "green" }, { "shield", "SHLD", "amber" }, { "energy", "FUEL", "amber" } }) do
+      local gauge = gaugeById(hud, spec[1])
+      if gauge and gauge.pct then
+        items[#items + 1] = { label = spec[2] .. " " .. gauge.pct .. "%", pct = gauge.pct, color = spec[3] }
+      end
     end
-    if hud.speed and hud.speed ~= "Sp: N/A" then parts[#parts + 1] = hud.speed end
-    if #parts > 0 then lines[#lines + 1] = "SHIP · " .. table.concat(parts, " · ") end
+    local speed = speedOf(hud)
+    if speed then items[#items + 1] = { label = "SPD " .. speed.value } end
+    if state.flight and state.flight.hyperReady then items[#items + 1] = { label = "● HYPER READY", color = "amber", light = true } end
+    return { title = "AT HELM", items = items }
   end
-  return lines
+  local vitals = state.vitals or {}
+  for _, spec in ipairs({ { "hp", "HP", "green" }, { "move", "MV", "amber" }, { "force", "FORCE", "blue" } }) do
+    local gauge = vitals[spec[1]]
+    if gauge and gauge.text and gauge.text ~= "" then
+      items[#items + 1] = { label = spec[2] .. " " .. gauge.text, pct = gauge.pct or 0, color = spec[3] }
+    end
+  end
+  return { items = items }
 end
 
--- channel(name): the bottom-deck channel a chat message belongs to ("all" when unknown).
+-- systems(state): SHIP SYSTEMS rows (20:2385) from GMCP Ship.Info and the flight state.
+local function systems(state)
+  state = state or {}
+  local hud, rows = state.shipHud, {}
+  for _, spec in ipairs({ { "hull", "HULL", "green" }, { "shield", "SHIELDS", "amber" }, { "energy", "FUEL", "amber" } }) do
+    local gauge = gaugeById(hud, spec[1])
+    if gauge and gauge.pct then
+      rows[#rows + 1] = { label = spec[2], pct = gauge.pct, text = gauge.pct .. "%", color = spec[3] }
+    end
+  end
+  local speed = speedOf(hud)
+  if speed then rows[#rows + 1] = { label = "SPEED", pct = speed.pct, text = tostring(speed.value), color = "blue" } end
+  local hyper = state.flight and state.flight.hyperReady
+  return { rows = rows, hyper = hyper == true }
+end
+
+-- radar(position, contacts, targetName): RADAR 3D contacts relative to us,
+-- nearest first: { name, category, dx, dy, dz, dist, target }.
+local function radar(position, contacts, targetName)
+  local out = {}
+  if type(position) ~= "table" or type(contacts) ~= "table" then return out end
+  local px, py, pz = tonumber(position.x) or 0, tonumber(position.y) or 0, tonumber(position.z) or 0
+  local wanted = type(targetName) == "string" and targetName:lower() or nil
+  for _, contact in ipairs(contacts) do
+    local x, y, z = tonumber(contact.x), tonumber(contact.y), tonumber(contact.z)
+    if x and y and z and type(contact.name) == "string" then
+      local dx, dy, dz = x - px, y - py, z - pz
+      out[#out + 1] = { name = contact.name, category = contact.category, dx = dx, dy = dy, dz = dz,
+        dist = math.floor(math.sqrt(dx * dx + dy * dy + dz * dz) + 0.5),
+        target = wanted ~= nil and contact.name:lower() == wanted }
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.dist ~= b.dist then return a.dist < b.dist end
+    return a.name < b.name
+  end)
+  return out
+end
+
+-- fire(weapon): the fire command for a weapon type ("fire <weapon type>").
+local function fire(weapon)
+  for _, known in ipairs(WEAPONS) do
+    if known == weapon then return "fire " .. weapon end
+  end
+  return nil
+end
+
+-- split("Room | Area"): the room or place name and its area.
+local function split(text)
+  if type(text) ~= "string" then return nil, nil end
+  local name, area = text:match("^(.-)%s*|%s*(.-)$")
+  if not name then return text, nil end
+  return name, area ~= "" and area or nil
+end
+
+-- room(snapshot): the room card (19:1887) and the exit rows (20:2721) from
+-- the room panel snapshot (src/application/room-panel.lua).
+local function room(snapshot)
+  if type(snapshot) ~= "table" or type(snapshot.name) ~= "string" or snapshot.name == "" then return false end
+  local name, area = split(snapshot.name)
+  local where = {}
+  if area then where[#where + 1] = area end
+  if type(snapshot.planet) == "string" and snapshot.planet ~= "" then where[#where + 1] = snapshot.planet end
+  local exits = {}
+  for _, exit in ipairs(snapshot.exits or {}) do
+    if DIRECTIONS[exit.dir] then
+      local to, toArea = split(exit.name)
+      exits[#exits + 1] = { dir = exit.dir, label = DIRECTIONS[exit.dir], name = to or "", note = toArea or "" }
+    end
+  end
+  return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
+    entities = snapshot.entities or {}, exits = exits }
+end
+
+-- exit(dir, peek): the command an exit row sends: the direction (go) or
+-- "scan <direction>" (PEEK); nil for anything that is not a direction.
+local function exit(dir, peek)
+  if not DIRECTIONS[dir] then return nil end
+  return peek and ("scan " .. dir) or dir
+end
+
+-- places(map): PLACES ON THIS DECK (20:2625) from the holomap view: one row
+-- per room name on this floor, the player's first, each with a room to walk to.
+local function places(map)
+  local out, byName = {}, {}
+  if type(map) ~= "table" then return out end
+  for _, node in ipairs(map.nodes or {}) do
+    local name = split(node.name)
+    if type(name) == "string" and name ~= "" then
+      local place = byName[name]
+      if not place then
+        place = { name = name, vnum = node.num, rooms = 0, here = false }
+        byName[name] = place
+        out[#out + 1] = place
+      end
+      place.rooms = place.rooms + 1
+      if node.num == map.current then place.here, place.vnum = true, node.num end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.here ~= b.here then return a.here end
+    if a.rooms ~= b.rooms then return a.rooms > b.rooms end
+    return a.name < b.name
+  end)
+  return out
+end
+
+-- channel(name): the RP LOG filter a chat message belongs to ("all" when unknown).
 local function channel(name)
   for _, known in ipairs(CHANNELS) do
     if known == name then return name end
@@ -115,8 +320,15 @@ local function channel(name)
   return "all"
 end
 
+-- tag(name): the short tag the RP LOG shows for a chat channel.
+local function tag(name)
+  return TAGS[name]
+end
+
 return {
-  QUICK = QUICK, CHANNELS = CHANNELS,
-  context = context, quickKeys = quickKeys, command = command, lights = lights, vitals = vitals,
-  channel = channel,
+  ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
+  FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
+  HELM = HELM, DIRECTIONS = DIRECTIONS,
+  context = context, keys = keys, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
+  channel = channel, tag = tag,
 }

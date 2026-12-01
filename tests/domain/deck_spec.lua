@@ -1,48 +1,98 @@
--- Fixed deck rules (src/domain/deck.lua).
+-- Fixed deck rules (src/domain/deck.lua), Figma 19:1870.
 local deck = dofile("src/domain/deck.lua")
 
--- Context: ground by default, ship when aboard, combat with an opponent.
-local now = deck.context()
-assert(now.place == "ground" and not now.space and not now.piloting and not now.combat)
-now = deck.context({ ship = { aboard = true, piloting = true, space = false }, enemy = { name = "x" } })
-assert(now.place == "ship" and now.piloting and not now.space and now.combat)
-
--- Quick keys follow the context; keys that cannot work now are dark, never removed.
-local keys = deck.quickKeys(deck.context())
-assert(#keys == 5 and keys[1].id == "look" and keys[1].dark == false)
-local docked = deck.context({ ship = { aboard = true, piloting = true, space = false } })
-keys = deck.quickKeys(docked)
-assert(#keys == 6 and keys[1].id == "radar")
-local byId = {}
-for _, key in ipairs(keys) do byId[key.id] = key end
-assert(byId.launch.dark == false and byId.land.dark == true and byId.autopilot.dark == false)
+-- Context: ground by default, the helm screen aboard a ship, combat with an opponent.
+local ground = deck.context()
+assert(ground.place == "ground" and not ground.space and not ground.piloting and not ground.combat)
+local docked = deck.context({ ship = { aboard = true, piloting = true, space = false }, enemy = { name = "x" } })
+assert(docked.place == "ship" and docked.piloting and not docked.space and docked.combat)
 local flying = deck.context({ ship = { aboard = true, piloting = true, space = true } })
-assert(deck.command(flying, "land") == "land" and deck.command(flying, "launch") == nil, "launch only while docked")
-assert(deck.command(flying, "radar") == "radar" and deck.command(flying, "nope") == nil)
 local passenger = deck.context({ ship = { aboard = true, piloting = false, space = true } })
-assert(deck.command(passenger, "autopilot") == nil and deck.command(passenger, "land") == "land")
-assert(deck.quickKeys({ place = "elsewhere" })[1].id == "look", "unknown place falls back to ground keys")
 
--- Status lights: lit only from data.
-local lights = deck.lights()
-for _, light in ipairs(lights) do assert(light.on == false, light.id) end
-lights = deck.lights({
-  shipHud = { gauges = { { pct = 40 }, { pct = 30 } } },
-  flight = { hyperReady = true, chaff = true }, target = { status = "sent" },
-})
-for _, light in ipairs(lights) do assert(light.on == true, light.id) end
-lights = deck.lights({ shipHud = { gauges = { { pct = 0 }, { text = "N/A" } } } })
-assert(lights[1].on == false and lights[2].on == false)
+-- Left panel keys: ground ACTIONS, helm pilot keys; unavailable keys stay, dark.
+local keys = deck.keys(ground)
+assert(#keys == 4 and keys[1].id == "search" and keys[1].dark == false and keys[2].label == "SCAN ▸")
+local byId = {}
+for _, key in ipairs(deck.keys(docked)) do byId[key.id] = key end
+assert(byId.launch.dark == false and byId.land.dark == true and byId.course.wide == true and byId.launch.hint)
+assert(deck.helmKeys(docked)[1].id == "calculate" and deck.helmKeys(passenger)[1].dark == true)
+local radarKeys = deck.radarKeys(docked)
+assert(#radarKeys == 3 and radarKeys[3].id == "chaff" and radarKeys[3].dark == true, "chaff only in space")
+assert(deck.press(flying, "chaff").send == "chaff" and deck.press(docked, "radar").send == "radar")
+local look = deck.lookKeys(ground)
+assert(look[1].id == "sayto" and look[4].id == "more" and look[4].dark == true, "MORE has no command yet")
 
--- Vitals line.
-assert(#deck.vitals() == 0)
-local lines = deck.vitals({ hp = { text = "1600/1600" }, move = { text = "979/1000" }, force = { text = "" } },
-  { gauges = { { label = "SH", text = "40/100" }, { label = "HL", text = "N/A" } }, speed = "Sp: 120/200" })
-assert(lines[1] == "HP 1600/1600   MV 979/1000", lines[1])
-assert(lines[2] == "SHIP · SH 40/100 · Sp: 120/200", lines[2])
-assert(#deck.vitals({ hp = { text = "" } }, { gauges = {}, speed = "Sp: N/A" }) == 0)
-assert(deck.vitals({ force = { text = "5/10" } })[1] == "FORCE 5/10")
+-- press: a command is sent, a ▸ key prefills the command bar.
+assert(deck.press(ground, "search").send == "search")
+assert(deck.press(ground, "scan").prefill == "scan ")
+assert(deck.press(ground, "sayto", "Ruhn").prefill == "sayto Ruhn ")
+assert(deck.press(ground, "tell", "  ").prefill == "tell ")
+assert(deck.press(flying, "land").prefill == "land " and deck.press(flying, "launch") == nil, "launch only while docked")
+assert(deck.press(docked, "launch").prefill == "launch ")
+assert(deck.press(flying, "autopilot").send == "autopilot" and deck.press(passenger, "autopilot") == nil)
+assert(deck.press(passenger, "aconfig").send == "aconfig")
+assert(deck.press(flying, "calculate").prefill == "calculate ")
+assert(deck.press(ground, "more") == nil and deck.press(ground, "nope") == nil)
 
--- Channels.
+-- Top bar: ground vitals with bars; helm ship gauges, speed and hyperspace.
+local top = deck.top(ground, { vitals = { hp = { text = "1600/1600", pct = 100 }, move = { text = "979/1000", pct = 98 },
+  force = { text = "" } } })
+assert(top.title == nil and #top.items == 2 and top.items[1].label == "HP 1600/1600" and top.items[2].color == "amber")
+assert(#deck.top(ground).items == 0)
+assert(deck.top(ground, { vitals = { force = { text = "5/10" } } }).items[1].pct == 0)
+local hud = { gauges = { { id = "shield", text = "40/100", pct = 40 }, { id = "hull", text = "N/A" },
+  { id = "energy", text = "61/100", pct = 61 } }, speed = "Sp: 120/200" }
+top = deck.top(flying, { shipHud = hud, flight = { hyperReady = true } })
+assert(top.title == "AT HELM")
+assert(top.items[1].label == "SHLD 40%" and top.items[2].label == "FUEL 61%", "no hull without data")
+assert(top.items[3].label == "SPD 120" and top.items[4].light == true)
+assert(#deck.top(flying, { shipHud = { gauges = {}, speed = "Sp: N/A" } }).items == 0)
+assert(#deck.top(flying).items == 0)
+
+-- SHIP SYSTEMS rows.
+local systems = deck.systems({ shipHud = hud, flight = { hyperReady = true } })
+assert(#systems.rows == 3 and systems.rows[1].label == "SHIELDS" and systems.rows[3].label == "SPEED"
+  and systems.rows[3].pct == 60 and systems.hyper == true)
+assert(#deck.systems().rows == 0 and deck.systems().hyper == false)
+assert(deck.systems({ shipHud = { gauges = {}, speed = "Sp: 5/0" } }).rows[1].pct == 0)
+
+-- Room card and exits from the room panel snapshot.
+assert(deck.room(nil) == false and deck.room({ name = "" }) == false)
+local room = deck.room({ name = "Docking Bay 94 | Mos Eisley", planet = "Tatooine", description = { "A hangar." },
+  entities = { "Ruhn" }, exits = { { dir = "north", name = "Corridor | Spaceport" }, { dir = "up" }, { dir = "portal" } } })
+assert(room.name == "Docking Bay 94" and room.area == "MOS EISLEY · TATOOINE" and room.entities[1] == "Ruhn")
+assert(#room.exits == 2 and room.exits[1].label == "N" and room.exits[1].name == "Corridor" and room.exits[1].note == "Spaceport")
+assert(room.exits[2].label == "UP" and room.exits[2].name == "" and room.exits[2].note == "")
+room = deck.room({ name = "Plain room |" })
+assert(room.name == "Plain room" and room.area == "" and #room.exits == 0 and #room.description == 0)
+assert(deck.exit("north") == "north" and deck.exit("north", true) == "scan north" and deck.exit("portal") == nil)
+
+-- Places on this deck: one row per room name, the player's first.
+assert(#deck.places(nil) == 0)
+local places = deck.places({ current = 3, nodes = {
+  { num = 1, name = "Cantina | Mos Eisley" }, { num = 2, name = "Cantina" }, { num = 3, name = "Docking Bay 94" },
+  { num = 4, name = "Customs" }, { num = 5, name = "Annex" }, { num = 6 },
+} })
+assert(#places == 4 and places[1].name == "Docking Bay 94" and places[1].here and places[1].vnum == 3)
+assert(places[2].name == "Cantina" and places[2].rooms == 2 and places[2].vnum == 1)
+assert(places[3].name == "Annex" and places[4].name == "Customs", "same size: by name")
+
+-- Radar contacts relative to us, nearest first, the target marked.
+assert(#deck.radar(nil, {}) == 0 and #deck.radar({}, nil) == 0)
+local contacts = deck.radar({ x = 0, y = 0, z = 0 }, {
+  { name = "Junker 32", category = "ship", x = 900, y = 300, z = 60 },
+  { name = "Junker 24", category = "ship", x = 300, y = 120, z = 120 },
+  { name = "Kuat Station", category = "station", x = 600, y = 0, z = -40 },
+  { name = "Alpha", x = 0, y = 600, z = -40 },
+  { name = "ghost", x = "?", y = 0, z = 0 },
+}, "junker 24")
+assert(#contacts == 4 and contacts[1].name == "Junker 24" and contacts[1].target and contacts[1].dz == 120)
+assert(contacts[2].name == "Alpha" and contacts[3].name == "Kuat Station" and not contacts[3].target)
+assert(deck.radar({ x = 0, y = 0, z = 0 }, { { name = "a", x = 1, y = 0, z = 0 } })[1].target == false)
+
+-- Weapons, channels, tags.
+assert(deck.fire("missile") == "fire missile" and deck.fire("rock") == nil)
 assert(deck.channel("ooc") == "ooc" and deck.channel("broadcast") == "all" and deck.channel(nil) == "all")
-print("PASS: deck context, quick keys, lights, vitals and channels")
+assert(deck.tag("local") == "SAY" and deck.tag("all") == nil)
+assert(#deck.FILTERS == 8 and #deck.MODES == 4 and deck.MODES[2].prefix == "say ")
+print("PASS: deck context, keys, top bar, systems, room, places, radar and channels")

@@ -7,15 +7,29 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ## [Unreleased]
 
 ### Added
-- **Fixed deck (base UI):** the player's whole screen follows the themed console from the Figma section "05 · Consoles por tema" (neutral). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`:
-  - the room CRT;
-  - the station strip (NAV, COMMS, DATAPAD, SYSTEMS; FULL opens each one's floating window) above the game terminal;
-  - flight instruments and the target lock, only while aboard a ship;
-  - channel keys with the chat log, context quick keys (ship or ground) with the command slot (history on ↑/↓), and status lights with the vitals line.
+- **Fixed deck (base UI):** the player's whole screen is the accepted Figma screen "FIG-03 · Tela inteira 1440" (node 19:1870, neutral theme). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`.
+  - **On the ground:**
+    - a status bar with HP, MV and FORCE bars;
+    - the room card (name, area, description, who and what is here);
+    - exit rows (click = go, PEEK = `scan <dir>`);
+    - ACTIONS (SEARCH, SCAN ▸, SIT/REST, FOLLOW ▸);
+    - LOOKING AT;
+    - the holo map with the places on this deck (click = walk).
+  - **At the helm:**
+    - a ship bar with HULL, SHLD, FUEL, SPD and HYPER READY;
+    - station tabs and pilot keys (LAUNCH, LAND, FACE, COURSE, SPEED, AUTOPILOT, AUTOTRACK, ACONFIG);
+    - CALCULATE and HYPERSPACE;
+    - SHIP SYSTEMS;
+    - the radar 3D with its contacts (click = target) and RADAR / PROX / CHAFF;
+    - the target panel (TARGET, FACE, weapon, FIRE).
+  - **In the centre, the RP LOG:** the own terminal with a time stamp per line; chat lines get their channel bar, tag and speaker. ALL / SAY / TELL / CLAN / CN / OOC filter it, with unread counts.
+  - **At the bottom:** a command bar (TAB cycles CMD / SAY / EMOTE / OOC; ↑/↓ history) and the window dock (datapad, comlink, inventory, map), whose windows float and never dock.
 
-  MudForge's own terminal, chat, party, status and map widgets are hidden while it is on. Room text printed before `Room.Info` arrived is removed from the terminal. `lotj-layout unlock | lock | reset` frees or relocks it; `lotj-set deck off` returns to MudForge's widgets.
+  A ▸ key puts its command in the bar for its argument. Panels without a game source (crew, autopilot config, looking at) show their empty state. MudForge's own terminal, chat, party, status and map widgets are hidden while it is on, and the room description leaves the log. `lotj-layout unlock | lock | reset` frees or relocks it; `lotj-set deck off` returns to MudForge's widgets.
 - **Holomap:** our own map window, a blue isometric hologram. It shows the rooms of your current area and floor from MudForge's map, with exits as lines, your room pulsing and a fading dotted trail of your last 3 steps. It also has floor keys, the room name on hover, the amenity symbols (Hotel H, Bank B, ...) and a translucent **LEGEND** button that shows the legend on hover. Click a room to walk there (`map_click_walk`). The **MAPA** key and `lotj-map` open it; `lotj-map native` opens MudForge's own map. It is a floating window that never docks: drag it by its head, resize it from its edges.
 - **Starter map:** on the map's first load, the rooms of the upstream LotJ Mudlet UI `starter-map.dat` (Ring of Kafrene, 173 rooms) are merged into MudForge's map when they are missing, as the upstream mapper does for an empty map. `scripts/map/build_starter_map.py` generates `src/domain/starter-map.lua` from MudForge's export of that file.
+- **Own terminal component:** the game's scrollback in colour (ANSI 16, 256 and truecolour) on the neutral console's amber CRT, for the deck's centre panel. The deck's command slot calls its `submit` and 100-command `history` hooks. Commands run as if typed, so aliases and `;` stacking still apply. The line after a `Password:` prompt is hidden and never echoed or kept.
+- **Room description leaves the terminal after a move:** LotJ sends `Room.Info` after the room text, so the description was already printed when the room panel recognised it. Each line in the terminal now has an id, and the room panel takes back the lines it claims.
 
 ### Changed
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).

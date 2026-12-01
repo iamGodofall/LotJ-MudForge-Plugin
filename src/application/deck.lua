@@ -1,31 +1,82 @@
 -- Fixed deck use case: gathers what the rest of the plugin already knows
--- (vitals, ship, opponent, flight state, target, room, chat, game lines) and
--- publishes the deck view; sends the player's commands and quick keys.
+-- (vitals, ship, opponent, flight state, target, radar, room, holomap, chat)
+-- and publishes the deck view (Figma 19:1870); turns the deck's keys into
+-- game commands, command-bar prefills and floating windows. Game lines are
+-- the own terminal's (src/application/terminal.lua): the deck only tags the
+-- chat lines it shows in the RP LOG.
 -- ports:
 --   rules    src/domain/deck.lua
---   publish(message)   { event = "view", view } | { event = "line", ... } | { event = "retract", ... }
+--   publish(message)   { event = "view", view } | { event = "tag", ... } | { event = "prefill", text }
 --   send(command) -> true when sent
---   open(station)      FULL on a station screen: "nav" | "comms" | "datapad" | "systems"
-local LOG_LIMIT = 40
-
+--   open(window) -> true when a window opened: "nav" | "systems" | "datapad" | "comms" | "map"
+--   walk(vnum)         a holomap room clicked: walk there
+--   floor(z)           a holomap floor chosen
+--   recenter()         the holomap back on the player's floor
 local function new(ports)
   local rules = ports.rules
-  local state = { channel = "all", unread = {}, log = {} }
-  local seq = 0
+  local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1] }
+
+  local function now() return rules.context({ ship = state.ship, enemy = state.enemy }) end
+
+  local function unreadTotal()
+    local total = 0
+    for _, count in pairs(state.unread) do total = total + count end
+    return total
+  end
+
+  local function dock(place)
+    local comlink = unreadTotal()
+    local list = {
+      { id = "datapad", label = "DP", hint = "datapad", color = "amber" },
+      { id = "comms", label = comlink > 0 and ("CM·" .. comlink) or "CM", hint = "comlink", color = "blue" },
+    }
+    if place == "ship" then
+      list[#list + 1] = { id = "map", label = "MAP", hint = "ground map", color = "off" }
+    else
+      list[#list + 1] = { id = "lift", label = "LIFT", hint = "deck", color = "off", dark = true }
+      list[#list + 1] = { id = "inventory", label = "INV", hint = "inventory", color = "off" }
+    end
+    return list
+  end
+
+  local function filters()
+    local out = {}
+    for _, filter in ipairs(rules.FILTERS) do
+      local count = state.unread[filter.id]
+      out[#out + 1] = { id = filter.id, label = count and (filter.label .. "·" .. count) or filter.label,
+        color = filter.color, dark = filter.dark == true, active = state.channel == filter.id }
+    end
+    return out
+  end
+
+  local function stations()
+    local out = {}
+    for _, station in ipairs(rules.STATIONS) do
+      out[#out + 1] = { id = station.id, label = station.label, active = station.id == "pilot",
+        dark = station.id ~= "pilot" and station.open == nil }
+    end
+    return out
+  end
 
   local function view()
-    local now = rules.context({ ship = state.ship, enemy = state.enemy })
+    local context = now()
+    local target = state.target
+    local targetName = target and (target.status == "selected" or target.status == "sent") and target.name or nil
     return {
-      place = now.place, combat = now.combat,
-      keys = rules.quickKeys(now),
-      lights = rules.lights({ shipHud = state.shipHud, flight = state.flight, target = state.target }),
-      vitals = rules.vitals(state.vitals, now.place == "ship" and state.shipHud or nil),
-      room = state.room or false,
-      ship = now.place == "ship" and (state.shipHud or false) or false,
+      place = context.place, combat = context.combat,
+      top = rules.top(context, state),
+      keys = rules.keys(context), helmKeys = rules.helmKeys(context), lookKeys = rules.lookKeys(context), radarKeys = rules.radarKeys(context),
+      stations = stations(),
+      room = rules.room(state.room),
+      map = state.map or false, places = rules.places(state.map),
+      systems = rules.systems(state),
+      contacts = rules.radar(state.position, state.contacts, targetName),
+      target = target or false,
       enemy = state.enemy or false,
-      target = state.target or false,
-      radar = state.radar or false,
-      channel = state.channel, unread = state.unread, log = state.log,
+      weapon = state.weapon, weapons = rules.WEAPONS,
+      filters = filters(), channel = state.channel,
+      modes = rules.MODES,
+      dock = dock(context.place),
     }
   end
   local function refresh() ports.publish({ event = "view", view = view() }) end
@@ -36,25 +87,22 @@ local function new(ports)
   function api.enemy(enemy) state.enemy = enemy; refresh() end
   function api.flight(flight) state.flight = flight; refresh() end
   function api.target(target) state.target = target; refresh() end
-  function api.radar(summary) state.radar = summary; refresh() end
+  function api.radar(position, contacts) state.position, state.contacts = position, contacts; refresh() end
+  function api.room(snapshot) state.room = snapshot; refresh() end
+  function api.map(mapView) state.map = mapView; refresh() end
 
-  -- room(snapshot): the room CRT; description lines already printed in the
-  -- terminal before Room.Info arrived are taken back out of it.
-  function api.room(snapshot)
-    state.room = snapshot
-    if snapshot and snapshot.description and #snapshot.description > 0 then
-      ports.publish({ event = "retract", lines = snapshot.description })
-    end
-    refresh()
-  end
-
-  -- chat(message): a classified chat message (src/domain/chat-line.lua).
-  function api.chat(message)
+  -- chat(message, id): a classified chat message (src/domain/chat-line.lua)
+  -- for game line `id`: the RP LOG tags that line with its channel.
+  function api.chat(message, id)
     if type(message) ~= "table" then return end
     local name = rules.channel(message.channel)
-    state.log[#state.log + 1] = { channel = name, sender = message.sender, text = message.text }
-    if #state.log > LOG_LIMIT then table.remove(state.log, 1) end
-    if name ~= "all" and state.channel ~= name then state.unread[name] = (state.unread[name] or 0) + 1 end
+    if name ~= "all" and state.channel ~= name and state.channel ~= "all" then
+      state.unread[name] = (state.unread[name] or 0) + 1
+    end
+    if id ~= nil then
+      ports.publish({ event = "tag", id = id, channel = name, tag = rules.tag(name) or "",
+        sender = message.sender or "", text = message.text or "" })
+    end
     refresh()
   end
 
@@ -65,31 +113,68 @@ local function new(ports)
     refresh()
   end
 
-  -- line(text, shown): one game line for the terminal; hidden lines (the
-  -- room panel took them) are not shown.
-  function api.line(text, shown)
-    if shown == false or type(text) ~= "string" then return false end
-    seq = seq + 1
-    ports.publish({ event = "line", id = seq, text = text })
+  -- key(id, arg): a left-panel or looking-at key.
+  function api.key(id, arg)
+    local action = rules.press(now(), id, arg)
+    if not action then return false end
+    if action.send then return ports.send(action.send) == true end
+    ports.publish({ event = "prefill", text = action.prefill })
     return true
   end
 
-  function api.submit(text)
-    if type(text) ~= "string" or text:match("^%s*$") then return false end
-    return ports.send(text) == true
-  end
-
-  function api.key(id)
-    local now = rules.context({ ship = state.ship, enemy = state.enemy })
-    local command = rules.command(now, id)
-    if not command then return false end
-    return ports.send(command) == true
-  end
-
-  function api.open(station)
-    if ports.open then return ports.open(station) == true end
+  local function open(name)
+    if ports.open then return ports.open(name) == true end
     return false
   end
+
+  function api.station(id)
+    for _, station in ipairs(rules.STATIONS) do
+      if station.id == id and station.open then return open(station.open) end
+    end
+    return false
+  end
+
+  function api.dock(id)
+    if id == "inventory" then return ports.send("inventory") == true end
+    if id == "datapad" or id == "comms" or id == "map" then return open(id) end
+    return false
+  end
+
+  -- Target panel: TARGET / FACE the locked ship, choose a weapon, FIRE it.
+  local function targetName()
+    local target = state.target
+    return target and type(target.name) == "string" and target.name ~= "" and target.name or nil
+  end
+  -- lockTarget(name?): TARGET on the locked ship, or a radar contact clicked.
+  function api.lockTarget(name)
+    if type(name) ~= "string" or not name:match("%S") then name = targetName() end
+    return name ~= nil and ports.send("target " .. name) == true
+  end
+  function api.face()
+    local name = targetName()
+    return name ~= nil and ports.send("face " .. name) == true
+  end
+  function api.weapon(name)
+    if not rules.fire(name) then return false end
+    state.weapon = name
+    refresh()
+    return true
+  end
+  function api.fire() return ports.send(rules.fire(state.weapon)) == true end
+  function api.hyperspace()
+    if not (state.flight and state.flight.hyperReady) then return false end
+    return ports.send("hyperspace") == true
+  end
+
+  -- exit(dir, peek): an exit row clicked (go) or its PEEK key (scan <dir>).
+  function api.exit(dir, peek)
+    local command = rules.exit(dir, peek)
+    return command ~= nil and ports.send(command) == true
+  end
+
+  function api.walk(vnum) if ports.walk then ports.walk(vnum) end end
+  function api.floor(z) if ports.floor then ports.floor(z) end end
+  function api.recenter() if ports.recenter then ports.recenter() end end
 
   api.ready = refresh
   api.view = view

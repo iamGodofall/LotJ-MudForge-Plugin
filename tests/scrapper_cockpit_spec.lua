@@ -66,6 +66,7 @@ local env = setmetatable({
   end,
   getCurrentRoom = function() return { name = "Main Thoroughfare", zone = "Ring of Kafrene" } end,
   addTimer = function(interval, callback)
+    if interval == 40 then return "" end -- the own terminal's line batch: flushed at once here
     timers[#timers + 1] = { interval = interval, callback = callback }
     return tostring(#timers)
   end,

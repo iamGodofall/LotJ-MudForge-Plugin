@@ -63,9 +63,16 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Impact:** the player asked for the whole client to look like one in-world console. We can frame the built-in widgets, but not restyle what is inside them.
 - **Request:** theme-level CSS hooks (a scoped stylesheet a theme can ship), or more skins beside `forge`.
 
-### 2.4 The terminal cannot be replaced (2026-11-30)
+### 2.4 The terminal cannot be replaced (2026-11-30, updated 2026-12-01)
 - **What happens:** the command input belongs to the terminal, and `hideWidget("terminal")` does nothing on phones.
-- **Request:** a standalone command-input widget, or an API to show the terminal's output inside a plugin widget, so a plugin can provide the whole screen.
+- **Workaround (unreleased):** our own terminal component, fed from `onLine`, inside the deck widget. The deck's own command slot runs `executeCommand`, and the deck hides MudForge's terminal on a computer.
+- **What a plugin terminal still cannot get:**
+  - **Client and plugin output.** `print`, `echo`, `hyperlink`, `[INFO]` notices and the text a `registerCommand` handler returns go only to MudForge's terminal. `lotj-set` typed in our terminal answers in the hidden one.
+  - **Blank lines.** `onLine` is not called for a blank line, so paragraph breaks in the game text are lost.
+  - **Trigger gags.** `onLine` runs before triggers, so a line a trigger later hides (or replaces with a `hyperlink`) still reaches us.
+  - **Password mode.** Telnet ECHO off is not exposed; we guess it from a `Password:` prompt.
+  - **Focus.** `focusPrompt` targets MudForge's hidden input, not the deck's command slot.
+- **Request:** a standalone command-input widget, or an API to show the terminal's output inside a plugin widget, so a plugin can provide the whole screen. Failing that: an output hook for client/plugin lines, blank lines in `onLine`, the telnet echo state, and a way to redirect `focusPrompt`.
 
 ### 2.5 Dropping a floating widget can dock it by accident (2026-11-30)
 - **What happens:** dragging a plugin widget near another widget's edge docks it into the tiled layout. A small launcher bar then became a full-height column.

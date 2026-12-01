@@ -41,6 +41,11 @@ class Element {
   focus() { this.document.activeElement = this; }
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
   removeChild(child) { this.children = this.children.filter(c => c !== child); child.parent = null; return child; }
+  remove() {
+    if (!this.parent) return;
+    this.parent.children = this.parent.children.filter(child => child !== this);
+    this.parent = null;
+  }
   matches(selector) { return matches(this, selector); }
   closest(selector) {
     for (let el = this; el; el = el.parent) if (el.matches(selector)) return el;

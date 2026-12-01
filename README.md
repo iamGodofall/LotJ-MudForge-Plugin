@@ -132,6 +132,30 @@ On each connection the plugin also asks the server for the `Ship` and
 community Mudlet UI does), so `Ship.Info`, `Ship.System` and
 `Galaxy.Systems` arrive without a manual step (FND-04).
 
+## Own terminal
+
+`src/adapters/ui/lotj-terminal.lua` is the deck's centre panel, not a window
+of its own. It shows the game's lines with their colours (ANSI 16, 256 and
+truecolour) on the neutral console's amber CRT. The deck puts its `css`,
+`markup` and `script` in the deck page, forwards the `term.*` page messages
+to `handle(event, data)` and passes its window post to `attach(post)`.
+
+The deck owns the command slot. Its page calls `LotjTerminal.submit(text)` on
+Enter and `LotjTerminal.history("up"|"down", current)` for the last 100
+commands. A command runs as if typed in MudForge (`executeCommand`), so
+aliases, `;` stacking and plugin commands such as `lotj-set` work. After a
+`Password:` prompt, `LotjTerminal.onSecret(true)` tells the deck to hide the
+input. That line is neither echoed nor kept in the history.
+
+Lines the plugin hides, such as the room description shown in the room panel,
+never appear. LotJ sends `Room.Info` after the room text, so the description
+is already on screen when the panel recognises it. The panel then takes those
+lines back out of the terminal by their ids.
+
+It shows only game lines. MudForge's notices, plugin messages and command
+output (`print`, `hyperlink`, a command's returned text) still go to
+MudForge's terminal, and the game's blank lines are not passed to plugins.
+
 ## Current limits
 
 - **Status bar:** The layout includes HP, movement, a conditional Force gauge,
