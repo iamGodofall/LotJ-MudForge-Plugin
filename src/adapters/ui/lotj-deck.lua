@@ -241,6 +241,7 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .look{padding:8px 10px}
 .look-name{font-size:11px;color:var(--cyan);margin-bottom:8px}.look-name:empty{display:none}
 .look-desc{font-size:9px;color:var(--muted);margin-bottom:14px}
+.look-desc.has{font-size:10px;line-height:13px;color:var(--paper);white-space:pre-wrap}
 #look-keys .dk{height:26px;flex:1 1 0;min-width:0;align-items:center}
 .tabs .dk{height:24px;flex:1 1 auto;min-width:0;align-items:center}
 .pilot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -460,6 +461,14 @@ local SCRIPT = [==[<script>
     });
     if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
   }
+  // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
+  function renderLook(look) {
+    var desc = $("look-desc");
+    $("look-name").textContent = look ? look.name : "";
+    $("look-meta").textContent = look ? "look " + look.name : "";
+    desc.className = look && look.lines.length ? "look-desc has" : "look-desc";
+    desc.textContent = look ? (look.lines.length ? look.lines.join(String.fromCharCode(10)) : "…") : "look at someone or something and it stays here";
+  }
   function renderPilot(v) {
     fill("stations", v.stations, function (s) {
       return key({ label: s.label, color: s.active ? "amber" : "off" }, function () { LotjUi.send("station", { id: s.id }); });
@@ -595,7 +604,11 @@ local SCRIPT = [==[<script>
     renderTop(v.top);
     renderRoom(v.room);
     fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
-    fill("look-keys", v.lookKeys, function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    renderLook(v.look);
+    var lookName = v.look ? v.look.name : null;
+    fill("look-keys", v.lookKeys, function (k) {
+      return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
+    });
     renderPilot(v);
     renderMap(v.map, v.places);
     renderRadar(v);

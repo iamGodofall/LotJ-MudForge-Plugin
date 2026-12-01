@@ -617,7 +617,13 @@ function init()
           walk = holomap and function(vnum) holomap.app.click(vnum) end,
           floor = holomap and function(z) holomap.app.floor(z) end,
           recenter = holomap and function() holomap.app.recenter() end,
-          allowed = allowed })
+          allowed = allowed,
+          isPrompt = roomRules.isPromptLine,
+          schedule = function(milliseconds, callback)
+            local timer = addTimer(milliseconds, callback)
+            if not timer or timer == "" then return nil end
+            return function() removeTimer(timer) end
+          end })
       end,
     })
     if deck then
@@ -854,6 +860,11 @@ function init()
       if deckApp then deckApp.refresh() end
     end)
   end
+  -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
+  events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
+  events.subscribe("line", function(line)
+    if deckApp and deckApp.lookLine(line) then return false end
+  end)
   events.subscribe("line", function(line)
     if not gameState.readLine(line) then return end
     if deckApp then deckApp.refresh() end

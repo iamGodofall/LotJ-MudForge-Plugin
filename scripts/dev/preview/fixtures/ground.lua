@@ -15,7 +15,10 @@ return {
       trail = { { age = 1, x1 = 20, y1 = 25, x2 = 40, y2 = 25 } },
       nodes = { { num = 1, name = "Spaceport cantina", sx = 20, sy = 25 }, { num = 2, name = "Docking Bay 94", sx = 40, sy = 25 },
         { num = 3, name = "Customs office", sx = 55, sy = 17, up = true }, { num = 4, name = "Spaceport cantina", sx = 20, sy = 35 } } } },
+    { "command", "look Ruhn" },
   },
+  look = { "A heavyset Rodian in a grease-stained jumpsuit, datapad clipped to his belt.",
+    "Dock master Ruhn is in excellent condition." },
   lines = {
     { text = "Ruhn says, 'Bay fee is fifty credits, pilot.'",
       chat = { channel = "local", sender = "Ruhn", text = '"Bay fee is fifty credits, pilot."' } },

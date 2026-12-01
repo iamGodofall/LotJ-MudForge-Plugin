@@ -41,7 +41,7 @@ function view(extra) {
     place: "ground", combat: false, top: { items: [] }, keys: [], helmKeys: [], lookKeys: [], radarKeys: [], stations: [],
     room: false, map: false, places: [], systems: { rows: [], hyper: false, speed: false }, throttle: false,
     contacts: [], target: false,
-    enemy: false, weapon: "laser", weapons: ["laser", "missile", "torpedo"], filters: [], channel: "all",
+    enemy: false, look: false, weapon: "laser", weapons: ["laser", "missile", "torpedo"], filters: [], channel: "all",
     modes, dock: [],
   }, extra);
 }
@@ -123,6 +123,19 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
+// LOOKING AT: the captured answer, and keys that carry the name.
+assert.equal($("look-desc").textContent, "look at someone or something and it stays here");
+env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: [] }, lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
+assert.equal($("look-desc").textContent, "…", "waiting for the answer");
+env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: ["A Rodian.", "Excellent condition."] },
+  lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
+assert.equal($("look-name").textContent, "Ruhn");
+assert.equal($("look-meta").textContent, "look Ruhn");
+assert.equal($("look-desc").className, "look-desc has");
+assert.equal($("look-desc").textContent, ["A Rodian.", "Excellent condition."].join(String.fromCharCode(10)));
+take();
+kids("look-keys")[0].click();
+assert.deepEqual(take(), [["key", { id: "tell", arg: "Ruhn" }]], "the key carries the name");
 // Helm screen: stations, pilot keys, calculate, systems, radar, target.
 env.receive({ event: "view", view: view({
   place: "ship", combat: true, channel: "tell",

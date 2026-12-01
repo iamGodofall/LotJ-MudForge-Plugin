@@ -62,6 +62,7 @@ for _, name in ipairs(arg) do
     open = function() return true end,
   })
   for _, call in ipairs(fixture.calls or {}) do app[call[1]](call[2], call[3]) end
+  for _, line in ipairs(fixture.look or {}) do app.lookLine(line) end
   local lines = {}
   for i, line in ipairs(fixture.lines or {}) do
     lines[i] = { id = i, text = line.text, kind = line.kind }
