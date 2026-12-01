@@ -221,7 +221,12 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .dk.off{--k1:#4A4D50;--k2:#393D40;--k3:#1D1E20;--k-glow:transparent;color:#B8B2A6}
 .dk.off .lbl{text-shadow:0 -1px 0 #000}.dk.off .hint{color:#8A8478}
 .script .dk .lbl{font-family:"LotjAurebesh",var(--mono)}
-.script .dk:hover .lbl,.script .dk:focus-visible .lbl{font-family:var(--mono);font-weight:700;-webkit-text-stroke:.35px currentColor}
+/* The Basic translation (hover, focus, and the kit's .basic width pass) is
+   drawn bigger and bolder so it matches the heavy Aurebesh glyphs; the line
+   box stays the same, so the key never moves. */
+.script .dk .lbl{line-height:11px}
+.script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
+  font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
 .look{padding:8px 10px}
 .look-name{font-size:11px;color:var(--cyan);margin-bottom:8px}.look-name:empty{display:none}
@@ -643,6 +648,10 @@ local SCRIPT = [==[<script>
     else if (message.event === "prefill") { $("cmd").value = message.text; $("cmd").focus(); }
     else if (message.event === "focus") $("cmd").focus();
   });
+  // Keys keep one width whether the label shows Aurebesh or the bolder
+  // translation on hover and press (the kit locks every .lbl, and relocks
+  // when the page changes).
+  LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
 </script>]==]
