@@ -140,13 +140,13 @@ local function helmKeys(now)
   return keyList(HELM, now)
 end
 
+local BY_ID = {}
+for _, list in ipairs({ ACTIONS, LOOK_KEYS, PILOT, HELM, RADAR }) do
+  for _, key in ipairs(list) do BY_ID[key.id] = key end
+end
+
 local function find(id)
-  for _, list in ipairs({ ACTIONS, LOOK_KEYS, PILOT, HELM, RADAR }) do
-    for _, key in ipairs(list) do
-      if key.id == id then return key end
-    end
-  end
-  return nil
+  return BY_ID[id]
 end
 
 -- press(now, id, arg): what a key does now: { send = command } or
@@ -186,9 +186,8 @@ local function top(now, state)
     local hud = state.shipHud
     for _, spec in ipairs({ { "hull", "HULL", "green" }, { "shield", "SHLD", "amber" }, { "energy", "FUEL", "amber" } }) do
       local gauge = gaugeById(hud, spec[1])
-      if gauge and gauge.pct then
-        items[#items + 1] = { label = spec[2] .. " " .. gauge.pct .. "%", pct = gauge.pct, color = spec[3] }
-      end
+      local level = gauge and gauge.pct
+      if level then items[#items + 1] = { label = spec[2] .. " " .. level .. "%", pct = level, color = spec[3] } end
     end
     local speed = speedOf(hud)
     if speed then items[#items + 1] = { label = "SPD " .. speed.value } end
@@ -198,9 +197,8 @@ local function top(now, state)
   local vitals = state.vitals or {}
   for _, spec in ipairs({ { "hp", "HP", "green" }, { "move", "MV", "amber" }, { "force", "FORCE", "blue" } }) do
     local gauge = vitals[spec[1]]
-    if gauge and gauge.text and gauge.text ~= "" then
-      items[#items + 1] = { label = spec[2] .. " " .. gauge.text, pct = gauge.pct or 0, color = spec[3] }
-    end
+    local text = gauge and gauge.text ~= "" and gauge.text
+    if text then items[#items + 1] = { label = spec[2] .. " " .. text, pct = gauge.pct or 0, color = spec[3] } end
   end
   return { items = items }
 end
@@ -211,9 +209,8 @@ local function systems(state)
   local hud, rows = state.shipHud, {}
   for _, spec in ipairs({ { "hull", "HULL", "green" }, { "shield", "SHIELDS", "amber" }, { "energy", "FUEL", "amber" } }) do
     local gauge = gaugeById(hud, spec[1])
-    if gauge and gauge.pct then
-      rows[#rows + 1] = { label = spec[2], pct = gauge.pct, text = gauge.pct .. "%", color = spec[3] }
-    end
+    local level = gauge and gauge.pct
+    if level then rows[#rows + 1] = { label = spec[2], pct = level, text = level .. "%", color = spec[3] } end
   end
   local speed = speedOf(hud)
   if speed then rows[#rows + 1] = { label = "SPEED", pct = speed.pct, text = tostring(speed.value), color = "blue" } end
@@ -228,14 +225,17 @@ local function radar(position, contacts, targetName)
   if type(position) ~= "table" or type(contacts) ~= "table" then return out end
   local px, py, pz = tonumber(position.x) or 0, tonumber(position.y) or 0, tonumber(position.z) or 0
   local wanted = type(targetName) == "string" and targetName:lower() or nil
-  for _, contact in ipairs(contacts) do
+  local function blip(contact)
     local x, y, z = tonumber(contact.x), tonumber(contact.y), tonumber(contact.z)
-    if x and y and z and type(contact.name) == "string" then
-      local dx, dy, dz = x - px, y - py, z - pz
-      out[#out + 1] = { name = contact.name, category = contact.category, dx = dx, dy = dy, dz = dz,
-        dist = math.floor(math.sqrt(dx * dx + dy * dy + dz * dz) + 0.5),
-        target = wanted ~= nil and contact.name:lower() == wanted }
-    end
+    if not (x and y and z and type(contact.name) == "string") then return nil end
+    local dx, dy, dz = x - px, y - py, z - pz
+    return { name = contact.name, category = contact.category, dx = dx, dy = dy, dz = dz,
+      dist = math.floor(math.sqrt(dx * dx + dy * dy + dz * dz) + 0.5),
+      target = wanted ~= nil and contact.name:lower() == wanted }
+  end
+  for _, contact in ipairs(contacts) do
+    local entry = blip(contact)
+    if entry then out[#out + 1] = entry end
   end
   table.sort(out, function(a, b)
     if a.dist ~= b.dist then return a.dist < b.dist end
@@ -269,11 +269,14 @@ local function room(snapshot)
   if area then where[#where + 1] = area end
   if type(snapshot.planet) == "string" and snapshot.planet ~= "" then where[#where + 1] = snapshot.planet end
   local exits = {}
+  local function row(exit)
+    if not DIRECTIONS[exit.dir] then return nil end
+    local to, toArea = split(exit.name)
+    return { dir = exit.dir, label = DIRECTIONS[exit.dir], name = to or "", note = toArea or "" }
+  end
   for _, exit in ipairs(snapshot.exits or {}) do
-    if DIRECTIONS[exit.dir] then
-      local to, toArea = split(exit.name)
-      exits[#exits + 1] = { dir = exit.dir, label = DIRECTIONS[exit.dir], name = to or "", note = toArea or "" }
-    end
+    local entry = row(exit)
+    if entry then exits[#exits + 1] = entry end
   end
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
     entities = snapshot.entities or {}, exits = exits }
@@ -291,19 +294,18 @@ end
 local function places(map)
   local out, byName = {}, {}
   if type(map) ~= "table" then return out end
-  for _, node in ipairs(map.nodes or {}) do
+  local function count(node)
     local name = split(node.name)
-    if type(name) == "string" and name ~= "" then
-      local place = byName[name]
-      if not place then
-        place = { name = name, vnum = node.num, rooms = 0, here = false }
-        byName[name] = place
-        out[#out + 1] = place
-      end
-      place.rooms = place.rooms + 1
-      if node.num == map.current then place.here, place.vnum = true, node.num end
+    if type(name) ~= "string" or name == "" then return end
+    local place = byName[name]
+    if not place then
+      place = { name = name, vnum = node.num, rooms = 0, here = false }
+      byName[name], out[#out + 1] = place, place
     end
+    place.rooms = place.rooms + 1
+    if node.num == map.current then place.here, place.vnum = true, node.num end
   end
+  for _, node in ipairs(map.nodes or {}) do count(node) end
   table.sort(out, function(a, b)
     if a.here ~= b.here then return a.here end
     if a.rooms ~= b.rooms then return a.rooms > b.rooms end
