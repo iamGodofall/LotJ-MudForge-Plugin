@@ -1,0 +1,6 @@
+You are using:
+<used as light>     a glowrod
+<worn on body>      a padded flight suit
+<wielded>           a DL-44 blaster pistol
+<held>              a hydrospanner
+<52hp 100mv>
