@@ -543,6 +543,7 @@ local function create(ports)
   end
 
   return {
+    id = id,
     show = function() if showNavigation then showNavigation() end end,
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
     publishSystems = publishSystems, publishPlanet = publishPlanet,

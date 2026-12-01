@@ -47,6 +47,11 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Workaround (2026-12-01):** item and place windows (the holomap first) are created with `appearance = { showTitleBar = false, movable = false, resizable = true }`, so the native drag that docks is off. The page's own head grip posts drag deltas and Lua moves the window with `moveWidget`. The cost: our drag runs through Lua and lags behind the mouse, which is why the other kit windows still use the native title bar.
 - **Request:** a `createWidget` option such as `dockable = false`, for bars, overlays and floating windows.
 
+### 2.6 How big is the area left for widgets? (2026-12-01)
+- **What happens:** `getWindowSize()` returns the whole client window, but MudForge's own top bar (world tabs) and bottom bar (quick commands, icons) cover part of it. A widget sized to `getWindowSize()` has its bottom row hidden under the bottom bar. Widget positions seem to start below the top bar.
+- **Workaround:** the deck stops a fixed number of pixels above the bottom edge. The player can adjust it with `lotj-layout inset <px>`.
+- **Question:** is there a call (or a `windowResize` field) for the workspace rect widgets live in, and a way to tell whether the bottom bar is shown? Alternatively, could a plugin ask for its widget to be maximised into the workspace?
+
 ## 3. Mapper
 
 ### 3.1 Plugins cannot import a Mudlet map (2026-11-30)

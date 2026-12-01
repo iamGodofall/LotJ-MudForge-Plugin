@@ -693,8 +693,8 @@ local function create(ports)
   local api = { id = id, app = app }
   -- fit(width, height): the deck always covers the window (windowResize).
   function api.fit(width, height)
-    moveWidget(id, 0, 0)
-    resizeWidget(id, width, height)
+    if moveWidget then moveWidget(id, 0, 0) end
+    if resizeWidget then resizeWidget(id, width, height) end
   end
   -- lock(on): the player can unlock the deck to move it, at their own risk.
   function api.lock(on)
