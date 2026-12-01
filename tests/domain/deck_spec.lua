@@ -9,18 +9,21 @@ assert(docked.place == "ship" and docked.piloting and not docked.space and docke
 local flying = deck.context({ ship = { aboard = true, piloting = true, space = true } })
 local passenger = deck.context({ ship = { aboard = true, piloting = false, space = true } })
 
--- Left panel keys: ground ACTIONS, helm pilot keys; unavailable keys stay, dark.
+-- Left panel keys: ground ACTIONS, helm pilot keys; only keys usable now are listed.
+local function ids(list)
+  local out = {}
+  for i, key in ipairs(list) do out[i] = key.id end
+  return table.concat(out, " ")
+end
 local keys = deck.keys(ground)
-assert(#keys == 4 and keys[1].id == "search" and keys[1].dark == false and keys[2].label == "SCAN ▸")
-local byId = {}
-for _, key in ipairs(deck.keys(docked)) do byId[key.id] = key end
-assert(byId.launch.dark == false and byId.land.dark == true and byId.course.wide == true and byId.launch.hint)
-assert(deck.helmKeys(docked)[1].id == "calculate" and deck.helmKeys(passenger)[1].dark == true)
-local radarKeys = deck.radarKeys(docked)
-assert(#radarKeys == 3 and radarKeys[3].id == "chaff" and radarKeys[3].dark == true, "chaff only in space")
-assert(deck.press(flying, "chaff").send == "chaff" and deck.press(docked, "radar").send == "radar")
-local look = deck.lookKeys(ground)
-assert(look[1].id == "sayto" and look[4].id == "more" and look[4].dark == true, "MORE has no command yet")
+assert(ids(keys) == "search scan rest follow" and keys[2].label == "SCAN ▸" and keys[1].dark == nil)
+assert(ids(deck.keys(docked)) == "launch face course autopilot autotrack aconfig", ids(deck.keys(docked)))
+assert(ids(deck.keys(flying)) == "land face course autopilot autotrack aconfig", "launch only while docked")
+assert(ids(deck.keys(passenger)) == "land aconfig", ids(deck.keys(passenger)))
+assert(deck.keys(docked)[3].wide == true and deck.keys(docked)[1].hint)
+assert(ids(deck.helmKeys(docked)) == "calculate" and ids(deck.helmKeys(passenger)) == "")
+assert(ids(deck.radarKeys(docked)) == "radar proximity" and ids(deck.radarKeys(flying)) == "radar proximity chaff")
+assert(ids(deck.lookKeys(ground)) == "sayto tell give")
 
 -- press: a command is sent, a ▸ key prefills the command bar.
 assert(deck.press(ground, "search").send == "search")
@@ -32,9 +35,10 @@ assert(deck.press(docked, "launch").prefill == "launch ")
 assert(deck.press(flying, "autopilot").send == "autopilot" and deck.press(passenger, "autopilot") == nil)
 assert(deck.press(passenger, "aconfig").send == "aconfig")
 assert(deck.press(flying, "calculate").prefill == "calculate ")
-assert(deck.press(ground, "more") == nil and deck.press(ground, "nope") == nil)
+assert(deck.press(flying, "chaff").send == "chaff" and deck.press(docked, "chaff") == nil)
+assert(deck.press(ground, "nope") == nil)
 
--- Top bar: ground vitals with bars; helm ship gauges, speed and hyperspace.
+-- Top bar: the character only (vitals); aboard it says AT HELM, never ship values.
 local top = deck.top(ground, { vitals = { hp = { text = "1600/1600", pct = 100 }, move = { text = "979/1000", pct = 98 },
   force = { text = "" } } })
 assert(top.title == nil and #top.items == 2 and top.items[1].label == "HP 1600/1600" and top.items[2].color == "amber")
@@ -42,19 +46,16 @@ assert(#deck.top(ground).items == 0)
 assert(deck.top(ground, { vitals = { force = { text = "5/10" } } }).items[1].pct == 0)
 local hud = { gauges = { { id = "shield", text = "40/100", pct = 40 }, { id = "hull", text = "N/A" },
   { id = "energy", text = "61/100", pct = 61 } }, speed = "Sp: 120/200" }
-top = deck.top(flying, { shipHud = hud, flight = { hyperReady = true } })
-assert(top.title == "AT HELM")
-assert(top.items[1].label == "SHLD 40%" and top.items[2].label == "FUEL 61%", "no hull without data")
-assert(top.items[3].label == "SPD 120" and top.items[4].light == true)
-assert(#deck.top(flying, { shipHud = { gauges = {}, speed = "Sp: N/A" } }).items == 0)
-assert(#deck.top(flying).items == 0)
+top = deck.top(flying, { vitals = { hp = { text = "1/2", pct = 50 } }, shipHud = hud, flight = { hyperReady = true } })
+assert(top.title == "AT HELM" and #top.items == 1 and top.items[1].label == "HP 1/2", "ship values stay in SHIP SYSTEMS")
 
--- SHIP SYSTEMS rows.
+-- SHIP SYSTEMS: segmented rows, the throttle's speed, the hyperdrive.
 local systems = deck.systems({ shipHud = hud, flight = { hyperReady = true } })
-assert(#systems.rows == 3 and systems.rows[1].label == "SHIELDS" and systems.rows[3].label == "SPEED"
-  and systems.rows[3].pct == 60 and systems.hyper == true)
-assert(#deck.systems().rows == 0 and deck.systems().hyper == false)
-assert(deck.systems({ shipHud = { gauges = {}, speed = "Sp: 5/0" } }).rows[1].pct == 0)
+assert(#systems.rows == 2 and systems.rows[1].label == "SHIELDS" and systems.rows[2].label == "FUEL" and systems.hyper == true)
+assert(systems.speed.value == 120 and systems.speed.max == 200)
+assert(#deck.systems().rows == 0 and deck.systems().hyper == false and deck.systems().speed == false)
+assert(deck.speed(300, 250) == "speed 250" and deck.speed(-5, 250) == "speed 0" and deck.speed("80.4") == "speed 80")
+assert(deck.speed("fast", 250) == nil)
 
 -- Room card and exits from the room panel snapshot.
 assert(deck.room(nil) == false and deck.room({ name = "" }) == false)
@@ -94,5 +95,5 @@ assert(deck.radar({ x = 0, y = 0, z = 0 }, { { name = "a", x = 1, y = 0, z = 0 }
 assert(deck.fire("missile") == "fire missile" and deck.fire("rock") == nil)
 assert(deck.channel("ooc") == "ooc" and deck.channel("broadcast") == "all" and deck.channel(nil) == "all")
 assert(deck.tag("local") == "SAY" and deck.tag("all") == nil)
-assert(#deck.FILTERS == 8 and #deck.MODES == 4 and deck.MODES[2].prefix == "say ")
+assert(#deck.FILTERS == 6 and #deck.MODES == 4 and deck.MODES[2].prefix == "say ")
 print("PASS: deck context, keys, top bar, systems, room, places, radar and channels")

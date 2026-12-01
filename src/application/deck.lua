@@ -33,7 +33,6 @@ local function new(ports)
     if place == "ship" then
       list[#list + 1] = { id = "map", label = "MAP", hint = "ground map", color = "off" }
     else
-      list[#list + 1] = { id = "lift", label = "LIFT", hint = "deck", color = "off", dark = true }
       list[#list + 1] = { id = "inventory", label = "INV", hint = "inventory", color = "off" }
     end
     return list
@@ -44,7 +43,7 @@ local function new(ports)
     for _, filter in ipairs(rules.FILTERS) do
       local count = state.unread[filter.id]
       out[#out + 1] = { id = filter.id, label = count and (filter.label .. "·" .. count) or filter.label,
-        color = filter.color, dark = filter.dark == true, active = state.channel == filter.id }
+        color = filter.color, active = state.channel == filter.id }
     end
     return out
   end
@@ -52,8 +51,7 @@ local function new(ports)
   local function stations()
     local out = {}
     for _, station in ipairs(rules.STATIONS) do
-      out[#out + 1] = { id = station.id, label = station.label, active = station.id == "pilot",
-        dark = station.id ~= "pilot" and station.open == nil }
+      out[#out + 1] = { id = station.id, label = station.label, active = station.id == "pilot" }
     end
     return out
   end
@@ -69,7 +67,7 @@ local function new(ports)
       stations = stations(),
       room = rules.room(state.room),
       map = state.map or false, places = rules.places(state.map),
-      systems = rules.systems(state),
+      systems = rules.systems(state), throttle = context.piloting,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
       enemy = state.enemy or false,
@@ -161,6 +159,15 @@ local function new(ports)
     return true
   end
   function api.fire() return ports.send(rules.fire(state.weapon)) == true end
+  -- speed(value): the throttle released at value (only at the controls).
+  function api.speed(value)
+    local context = now()
+    local current = rules.systems(state).speed
+    if not context.piloting or not current then return false end
+    local command = rules.speed(value, current.max)
+    return command ~= nil and ports.send(command) == true
+  end
+
   function api.hyperspace()
     if not (state.flight and state.flight.hyperReady) then return false end
     return ports.send("hyperspace") == true
