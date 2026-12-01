@@ -70,6 +70,7 @@ function createDocument(markup) {
     getElementById(id) { return this.all.find(el => el.id === id) || null; },
     querySelectorAll(selector) { return this.all.filter(el => el.parent !== null && el.matches(selector)); },
     createElement(tag) { return new Element(tag, {}, this); },
+    createElementNS(namespace, tag) { return new Element(tag, {}, this); }, // SVG pages
   };
   document.documentElement = new Element("html", {}, document);
   document.body = new Element("body", { class: "script" }, document);

@@ -77,6 +77,26 @@ function host.getPlayerRoom() return state.map.here end
 function host.setPlayerRoom(vnum) state.map.here = vnum return true end
 function host.setRoomSymbol(vnum, symbol) state.map.symbols[vnum] = symbol return true end
 function host.walkTo(vnum) state.map.walks[#state.map.walks + 1] = vnum end
+-- HOLOMAP: area lists and symbols read the recorded map; the starter map
+-- import is recorded and never merged into the player's real map.
+state.map.imports = {}
+function host.getAreaRooms(area)
+  local list = {}
+  for vnum, room in pairs(state.map.rooms) do
+    if room.area == area then list[#list + 1] = vnum end
+  end
+  table.sort(list)
+  return list
+end
+function host.getRoomSymbol(vnum)
+  local symbol = state.map.symbols[vnum]
+  return symbol and { symbol = symbol } or nil
+end
+function host.importMapJson(text, done, options)
+  state.map.imports[#state.map.imports + 1] = { json = text, options = options }
+  if done then done({ success = true, merged = true, roomsAdded = 0 }) end
+end
+function host.onMapUpdate() end
 -- The recorded map needs no loading: it is ready at once, before scenarios run.
 function host.onMapReady(callback) callback() end
 

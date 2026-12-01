@@ -166,6 +166,14 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   command per click). Commands that need a target name, such as `kill`, are not
   buttons, because `Char.Enemy` gives a display name and not the keyword the
   game expects. Not yet checked in MudForge.
+- **Holomap:** the **MAPA** key and `lotj-map` open our own map, a blue
+  isometric hologram of your current area and floor read from MudForge's map:
+  exits as lines, your room pulsing, a fading dotted trail of your last 3
+  steps, floor keys, the room name on hover, amenity symbols, and a translucent
+  **LEGEND** button that shows the legend on hover. Click a room to walk there
+  (`map_click_walk`). On the map's first load the upstream LotJ Mudlet UI
+  starter map (Ring of Kafrene) is merged in when its rooms are missing.
+  `lotj-map native` opens MudForge's own map. Not yet checked in MudForge.
 - **Ground Map:** MudForge tracks the player's room. Text captures and map
   refreshes leave the native cursor in place. Offline fixtures cover room
   changes, click targets, and the resize handler. Live tracking still needs a

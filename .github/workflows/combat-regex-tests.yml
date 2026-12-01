@@ -54,5 +54,8 @@ jobs:
       - name: Check the Holocron catalog matches the help metadata (ONB-03)
         run: python3 tests/test_build_holocron.py -v
 
+      - name: Check the starter map module matches the upstream export (HOLOMAP)
+        run: python3 tests/test_build_starter_map.py -v
+
       - name: Release version, changelog notes and reproducible ZIP (REL-01)
         run: python3 tests/test_release.py -v

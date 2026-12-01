@@ -468,13 +468,32 @@ function init()
       window.show()
     end
   end
+  -- HOLOMAP: our own map window; the starter map merges on the map's first
+  -- load. Room.Info reaches it through the ground map's listener (below) and
+  -- a click walks through the ground mapper.
+  local holomapRules = loadModule("src/domain/holomap.lua")
+  local starterMap = loadModule("src/domain/starter-map.lua")
+  local holomapApplication = loadModule("src/application/holomap.lua")
+  local holomapWidget = loadModule("src/adapters/ui/lotj-holomap.lua")
+  local holomap = holomapWidget.create({
+    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh, legend = holomapRules.LEGEND,
+    position = { x = datapadX + 60, y = datapadY },
+    native = groundMap.open,
+    newApp = function(map, publish)
+      local holomapPorts = { rules = holomapRules, starter = starterMap, map = map, publish = publish,
+        walk = function(vnum) return groundMapper ~= nil and groundMapper.click(vnum) end,
+        report = function(text) print("LOTJ map · " .. text) end }
+      return holomapApplication.new(holomapPorts)
+    end,
+  })
   local launcher = launcherWidget.create({
     kit = uiKit, font = uiFont, aurebesh = aurebesh,
     position = { x = statusBarX, y = math.max(0, statusBarY - 92) },
     keys = {
       { id = "nav", label = "NAV", color = "amber", title = "Navegação: radar, sistema e galáxia",
         open = navigation and navigation.show },
-      { id = "map", label = "MAPA", color = "blue", title = "Mapa terrestre", open = groundMap.open },
+      { id = "map", label = "MAPA", color = "blue", title = "Holomapa (lotj-map native: mapa do MudForge)",
+        open = holomap and holomap.show or groundMap.open },
       { id = "room", label = "SALA", color = "green", title = "Painel da sala", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
         open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },
@@ -484,6 +503,9 @@ function init()
       { id = "guide", label = "GUIA", color = "white", title = "Guia do novato", open = tutorial and tutorial.open },
     },
   })
+  if holomap then
+    settings.onChange("aurebesh", function(on) holomap.script(on) end)
+  end
   if launcher then
     settings.onChange("aurebesh", function(on) launcher.script(on) end)
   end
@@ -497,6 +519,7 @@ function init()
   groundMap.init(navigation and navigation.publishRoom, function(data)
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
+    if holomap then holomap.roomInfo(groundMapper.current()) end
   end, groundMapper)
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.

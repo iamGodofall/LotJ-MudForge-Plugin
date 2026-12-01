@@ -79,6 +79,22 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **What happens:** the Map menu imports Mudlet `.dat` maps, also from a web address, but plugins only have `importMapJson`.
 - **Impact:** the upstream LotJ Mudlet UI loads its `starter-map.dat` into an empty map. We can't do the same, so the player must import it by hand. We imported it from `https://raw.githubusercontent.com/LotJ/lotj-mudlet-ui/main/src/resources/starter-map.dat`.
 - **Request:** an `importMap(urlOrText, callback, { merge = true })` that accepts the same formats the Map menu does.
+- **Update (2026-12-01):** we now ship the starter map as Lua data (generated from MudForge's own JSON export of `starter-map.dat`) and merge it with `importMapJson`. See 3.2.
+
+### 3.2 `importMapJson` with `merge` ignores the rooms' coordinates (2026-12-01)
+- **What happens:** the guide says rooms added by a merge are placed next to the existing rooms they connect to, and their own `x`/`y`/`z` are ignored. A merge is the only safe import for a plugin (without it, the import replaces the player's whole map).
+- **Impact:** the starter map keeps its hand-made Mudlet layout only if MudForge's automatic layout happens to match it. Rooms the player already mapped in the area may push the starter rooms out of shape. Not yet seen in the client.
+- **Request:** a merge option that keeps the JSON's coordinates for new rooms (for example `{ merge = true, keepPositions = true }`), at least when the area is new or empty.
+
+### 3.3 `walkTo` needs MudForge's map widget to be open (2026-12-01)
+- **What happens:** the guide says `walkTo` fails with "Map widget is not open" when no map widget is mounted. Our holomap is an HTML widget that draws the map itself, so a click on it walks only while MudForge's map widget exists.
+- **Workaround:** the plugin keeps its hidden ground map widget created. We don't know yet whether a hidden widget counts as mounted.
+- **Request:** let `walkTo` and `findPath`-based walking run without a map widget, as the data functions already do.
+
+### 3.4 No call reads a whole area's rooms at once (2026-12-01)
+- **What happens:** to draw our own map we read every room of the area with `getMapRoom` after each move and each `onMapUpdate` ("rooms-saved" fires for every automapped room).
+- **Impact:** about 170 reads per redraw in the Ring of Kafrene. Fine today; it grows with big areas.
+- **Request:** `getAreaRoomsDetailed(area, z?)` returning the room tables of one area (and floor) in one call.
 
 ---
 
