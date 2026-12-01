@@ -173,8 +173,8 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .top-item .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
 .top-item.light{color:var(--amber)}
 .grow{flex:1}.theme{color:var(--muted)}
-.main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;
-  grid-template-columns:clamp(260px,23.6vw,340px) minmax(0,1fr) clamp(280px,25.3vw,364px);
+.main{--col-l:clamp(260px,23.6vw,340px);--col-r:clamp(280px,25.3vw,364px);flex:1;min-height:0;display:grid;gap:4px;padding:4px;
+  grid-template-columns:var(--col-l) minmax(0,1fr) var(--col-r);
   grid-template-rows:minmax(0,1fr) 56px;grid-template-areas:"left center right" "bottom bottom bottom"}
 .panel{background:var(--panel);border:1px solid var(--stroke);box-shadow:var(--inset)}
 .screen{background:radial-gradient(ellipse at 50% 45%,#1A1208 0%,#060403 90%);border:1px solid var(--edge);box-shadow:var(--inset)}
@@ -354,13 +354,17 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .weapon{border:0;background:none;padding:0;color:var(--muted);font:inherit;cursor:pointer}
 .weapon.on{color:var(--red)}.weapon.on::before{content:"▸ "}
 .dk.fire{width:100%;height:38px;align-items:center}
-.bottom{grid-area:bottom;display:flex;align-items:center;gap:10px;padding:0 6px;background:#1F1D1A;border-color:var(--stroke-lo)}
-.cmdbar{flex:0 1 860px;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
+/* The bottom row uses the same three columns as the panels above, so the
+   command bar lines up exactly under the RP LOG and the dock under the
+   right column. */
+.bottom{grid-area:bottom;display:grid;grid-template-columns:var(--col-l) minmax(0,1fr) var(--col-r);gap:4px;
+  align-items:center;padding:0;border:0;background:#1F1D1A}
+.cmdbar{grid-column:2;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
   background:#0B0805;border:1px solid var(--stroke);box-shadow:var(--inset)}
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
-.dock{display:flex;gap:6px}
+.dock{grid-column:3;display:flex;gap:6px;justify-content:center}
 .dock .dk{width:58px;height:40px;min-width:0;align-items:center}
 ]==]
 
