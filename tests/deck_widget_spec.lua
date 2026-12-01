@@ -114,6 +114,33 @@ host.commands["lotj-set"]("aurebesh off")
 assert(host.last(D, "script").on == false)
 print("PASS: the deck covers the window, mounts the terminal and is fed by the game")
 
+-- lotj-layout parts: every part is its own widget; the full deck hides.
+local P = "lotj-part-"
+for _, name in ipairs({ "top", "left", "log", "right", "command" }) do
+  assert(host.widgets[P .. name] and host.widgets[P .. name].visible == false, name .. " part starts hidden")
+end
+host.commands["lotj-layout"]("parts")
+assert(host.widgets[D].visible == false and host.widgets[P .. "log"].visible == true, "the parts replace the deck")
+assert(host.widgets.terminal == nil or host.widgets.terminal.visible ~= false)
+assert(host.tables["lotj-layout"].layout == "parts", "saved")
+assert(host.widgets[P .. "log"].properties.content:find('id="lotj-term-out"', 1, true), "the log part holds the terminal")
+assert(not host.widgets[P .. "command"].properties.content:find('id="lotj-term-out"', 1, true))
+assert(host.last(P .. "left", "view").view.place, "every part gets the view")
+host.line("Ruhn waves again.")
+host.fireTimers()
+assert(host.last(P .. "log", "term.lines"), "game lines go to the log part")
+host.post(P .. "command", "command", { text = "look" })
+assert(host.executed[#host.executed] == "look", "the command part runs the command as if typed")
+host.post(P .. "command", "command", "junk")
+host.commands["lotj-set"]("aurebesh on")
+assert(host.last(P .. "top", "script").on == true)
+host.commands["lotj-layout"]("full")
+assert(host.widgets[D].visible == true and host.widgets[P .. "log"].visible == false)
+local partsStart = fake_host.new({ tables = { ["lotj-layout"] = { layout = "parts" } } })
+partsStart.loadPlugin()
+assert(partsStart.widgets[D].visible == false and partsStart.widgets[P .. "left"].visible == true, "starts as saved")
+print("PASS: lotj-layout parts shows each part as its own widget, full brings the deck back")
+
 -- Switched off: no deck, the old widgets stay.
 local off = fake_host.new({ tables = { ["lotj-settings"] = { deck = false } } })
 off.loadPlugin()

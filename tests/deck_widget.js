@@ -14,8 +14,11 @@ const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(TERM
 const time = { h: 9, m: 5 };
 function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m }; }
 
-function page(withTerminal) {
-  const env = sandbox(body.replace("@TERMINAL@", withTerminal ? markup : ""));
+function page(withTerminal, only) {
+  // only: one marked part, as lotj-layout parts shows it.
+  const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
+  const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main></div>" : body;
+  const env = sandbox(html.replace("@TERMINAL@", withTerminal ? markup : ""));
   env.Date = FakeDate;
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
@@ -44,7 +47,8 @@ function view(extra) {
 
 // Empty ground screen.
 env.receive({ event: "view", view: view() });
-assert.equal($("deck").className, "deck ground");
+assert.equal($("deck").getAttribute("data-place"), "ground");
+assert.equal($("deck").classList.contains("combat"), false);
 assert.equal($("room-name").textContent, "NO ROOM DATA");
 assert.equal(kids("exits")[0].textContent, "—");
 assert.equal($("here-label").hidden, true);
@@ -136,7 +140,8 @@ env.receive({ event: "view", view: view({
   target: { status: "sent", name: "Junker 24" }, weapon: "missile",
   radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", color: "amber" }],
 }) });
-assert.equal($("deck").className, "deck ship combat");
+assert.equal($("deck").getAttribute("data-place"), "ship");
+assert.equal($("deck").classList.contains("combat"), true);
 assert.equal($("helm-title").textContent, "AT HELM");
 assert.equal(kids("top-items")[0].className, "top-item light");
 assert.equal(kids("stations")[0].className, "dk amber");
@@ -279,8 +284,36 @@ bare.receive({ event: "tag", id: 1, channel: "local", tag: "SAY", sender: "a", t
 b("cmd").value = "look";
 b("slot").dispatch("submit");
 b("cmd").dispatch("keydown", { key: "ArrowUp" });
-assert.equal(b("cmd").value, "", "no terminal: no history");
+assert.equal(b("cmd").value, "look", "no terminal: the bar's own history");
 bare.receive({ event: "view", view: view({ map: { floors: [0, 1], floor: 1 } }) });
 b("map-deck").click();
-assert.deepEqual(bare.posted.splice(0), [["floor", { z: 0 }]]);
+assert.deepEqual(bare.posted.splice(0), [["command", { text: "look" }], ["floor", { z: 0 }]]);
 console.log("PASS: the page works without the terminal component");
+
+// A part on its own: the command bar without the terminal sends the command
+// to Lua and keeps its own history; the left part renders with nothing else.
+const command = page(false, "command");
+const c = id => command.document.getElementById(id);
+command.posted.splice(0);
+command.receive({ event: "view", view: view({ modes }) });
+c("cmd").value = "look";
+c("slot").dispatch("submit");
+c("cmd").dispatch("keydown", { key: "Tab" });
+c("cmd").value = "hello";
+c("slot").dispatch("submit");
+c("cmd").value = " ";
+c("slot").dispatch("submit");
+assert.deepEqual(command.posted.splice(0), [["command", { text: "look" }], ["command", { text: "say hello" }], ["command", { text: " " }]]);
+c("cmd").dispatch("keydown", { key: "ArrowUp" });
+assert.equal(c("cmd").value, "say hello");
+c("cmd").dispatch("keydown", { key: "ArrowUp" });
+c("cmd").dispatch("keydown", { key: "ArrowUp" });
+assert.equal(c("cmd").value, "look", "stops at the oldest");
+c("cmd").dispatch("keydown", { key: "ArrowDown" });
+c("cmd").dispatch("keydown", { key: "ArrowDown" });
+assert.equal(c("cmd").value, "", "past the newest: empty");
+const left = page(false, "left");
+left.receive({ event: "view", view: view({ place: "ship", combat: true }) });
+assert.equal(left.document.getElementById("deck").getAttribute("data-place"), "ship");
+assert.equal(left.document.getElementById("map-title"), null, "the map is another part");
+console.log("PASS: a part works on its own page (command bar without the terminal, left panel)");
