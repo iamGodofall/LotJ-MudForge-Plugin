@@ -599,10 +599,12 @@ function init()
       for key, value in pairs(changes) do layoutSaved[key] = value end
       if saveTable then saveTable("lotj-layout", layoutSaved) end
     end
+    local applyLayout -- set once the deck exists (the parts' FULL DECK key calls it)
     local deck = deckWidget.create({
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       layout = function() return layoutSaved.layout end,
       inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
+      onLayout = function(mode) if applyLayout then applyLayout(mode) end end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
@@ -650,6 +652,14 @@ function init()
       local start = getWindowSize()
       fitDeck(start.width, start.height)
       if on then on("windowResize", function(event) fitDeck(event.width, event.height) end) end
+      -- applyLayout(mode): full deck or parts, saved; MudForge's widgets follow.
+      applyLayout = function(word)
+        if not deck.use(word) then return end
+        saveLayout({ layout = word })
+        if hideWidget then builtIns(word == "full") end
+        print(word == "full" and "LOTJ layout · deck inteiro na tela"
+          or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe; FULL DECK volta")
+      end
       registerCommand("lotj-layout", function(args)
         local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
         if word == "unlock" then
@@ -667,11 +677,7 @@ function init()
           fitDeck(size.width, size.height)
           print("LOTJ layout · o deck para " .. inset .. " px acima da borda de baixo")
         elseif word == "full" or word == "parts" then
-          deck.use(word)
-          saveLayout({ layout = word })
-          if hideWidget then builtIns(word == "full") end
-          print(word == "full" and "LOTJ layout · deck inteiro na tela"
-            or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe como quiser")
+          applyLayout(word)
         else
           print("LOTJ layout · uso: lotj-layout full | parts | unlock | lock | reset | inset <px> (agora "
             .. inset .. ", " .. deck.layout() .. ")")

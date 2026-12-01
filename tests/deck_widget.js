@@ -17,7 +17,8 @@ function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m 
 function page(withTerminal, only) {
   // only: one marked part, as lotj-layout parts shows it.
   const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
-  const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main></div>" : body;
+  const back = /local BACK = '([^']*)'/.exec(fs.readFileSync(DECK, "utf8"))[1];
+  const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main>" + back + "</div>" : body;
   const env = sandbox(html.replace("@TERMINAL@", withTerminal ? markup : ""));
   env.Date = FakeDate;
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
@@ -316,4 +317,8 @@ const left = page(false, "left");
 left.receive({ event: "view", view: view({ place: "ship", combat: true }) });
 assert.equal(left.document.getElementById("deck").getAttribute("data-place"), "ship");
 assert.equal(left.document.getElementById("map-title"), null, "the map is another part");
+const top = page(false, "top");
+top.posted.splice(0);
+top.document.getElementById("back-full").click();
+assert.deepEqual(top.posted.splice(0), [["layout", { mode: "full" }]], "FULL DECK asks for the full deck");
 console.log("PASS: a part works on its own page (command bar without the terminal, left panel)");
