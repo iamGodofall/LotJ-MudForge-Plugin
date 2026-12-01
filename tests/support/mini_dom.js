@@ -40,6 +40,7 @@ class Element {
   click() { return this.dispatch("click"); }
   focus() { this.document.activeElement = this; }
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
+  removeChild(child) { this.children = this.children.filter(c => c !== child); child.parent = null; return child; }
   matches(selector) { return matches(this, selector); }
   closest(selector) {
     for (let el = this; el; el = el.parent) if (el.matches(selector)) return el;
@@ -70,6 +71,7 @@ function createDocument(markup) {
     getElementById(id) { return this.all.find(el => el.id === id) || null; },
     querySelectorAll(selector) { return this.all.filter(el => el.parent !== null && el.matches(selector)); },
     createElement(tag) { return new Element(tag, {}, this); },
+    createTextNode(text) { const node = new Element("#text", {}, this); node.text = String(text); return node; },
   };
   document.documentElement = new Element("html", {}, document);
   document.body = new Element("body", { class: "script" }, document);

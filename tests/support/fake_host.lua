@@ -103,7 +103,8 @@ local function new(options)
   define("hyperlink", function(text, action, linkOptions)
     host.links[#host.links + 1] = { text = text, action = action, options = linkOptions }
   end)
-  define("on", function() end)
+  host.handlers = {}
+  define("on", function(name, fn) host.handlers[name] = fn end)
   define("emit", function() end)
   define("addTimer", function(interval, callback)
     if options.timersFail then return "" end

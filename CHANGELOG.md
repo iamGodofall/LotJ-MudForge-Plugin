@@ -6,6 +6,15 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+### Added
+- **Fixed deck (base UI):** the player's whole screen follows the themed console from the Figma section "05 · Consoles por tema" (neutral). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`:
+  - the room CRT;
+  - the station strip (NAV, COMMS, DATAPAD, SYSTEMS; FULL opens each one's floating window) above the game terminal;
+  - flight instruments and the target lock, only while aboard a ship;
+  - channel keys with the chat log, context quick keys (ship or ground) with the command slot (history on ↑/↓), and status lights with the vitals line.
+
+  MudForge's own terminal, chat, party, status and map widgets are hidden while it is on. Room text printed before `Room.Info` arrived is removed from the terminal. `lotj-layout unlock | lock | reset` frees or relocks it; `lotj-set deck off` returns to MudForge's widgets.
+
 ### Changed
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
