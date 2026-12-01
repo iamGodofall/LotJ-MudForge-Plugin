@@ -6,6 +6,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+### Added
+- **Holomap:** our own map window, a blue isometric hologram. It shows the rooms of your current area and floor from MudForge's map, with exits as lines, your room pulsing and a fading dotted trail of your last 3 steps. It also has floor keys, the room name on hover, the amenity symbols (Hotel H, Bank B, ...) and a translucent **LEGEND** button that shows the legend on hover. Click a room to walk there (`map_click_walk`). The **MAPA** key and `lotj-map` open it; `lotj-map native` opens MudForge's own map. It is a floating window that never docks: drag it by its head, resize it from its edges.
+- **Starter map:** on the map's first load, the rooms of the upstream LotJ Mudlet UI `starter-map.dat` (Ring of Kafrene, 173 rooms) are merged into MudForge's map when they are missing, as the upstream mapper does for an empty map. `scripts/map/build_starter_map.py` generates `src/domain/starter-map.lua` from MudForge's export of that file.
+
 ### Changed
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
