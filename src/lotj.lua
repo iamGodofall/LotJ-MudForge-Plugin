@@ -64,14 +64,7 @@ local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
-local ownTerminal -- own terminal: game lines and the command input (setting own_terminal)
-
--- The command input that takes the keyboard: ours while the own terminal is
--- on, otherwise MudForge's (focusPrompt). text prefills it.
-local function focusInput(text)
-  if ownTerminal and settings.get("own_terminal") then return ownTerminal.focus(text) end
-  if type(text) == "string" then focusPrompt(text) else focusPrompt() end
-end
+local ownTerminal -- own terminal component: game lines for the deck's centre panel
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -86,7 +79,7 @@ local function sendGameCommand(command)
   local session = getSession()
   if not session or not session.connected then return false end
   send(command)
-  focusInput()
+  focusPrompt()
   return true
 end
 
@@ -322,16 +315,13 @@ function init()
         end })
     end,
   })
-  -- Own terminal: the game lines with their colours and a command input, in
-  -- place of MudForge's terminal while own_terminal is on (TERM key swaps them).
+  -- Own terminal: the game lines with their colours, ids for retraction and
+  -- the command history; the deck mounts it as its centre panel and owns the
+  -- command slot and MudForge's terminal (src/adapters/ui/lotj-terminal.lua).
   local terminalRules = loadModule("src/domain/terminal-buffer.lua")
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
-  local terminalWidget = loadModule("src/adapters/ui/lotj-terminal.lua")
-  ownTerminal = terminalWidget.create({
-    kit = uiKit, font = uiFont,
-    position = { x = 20, y = 20 },
-    size = { width = math.max(360, commsHubX - 60), height = math.max(240, statusBarY - 92 - 70) },
-    visible = settings.get("own_terminal"),
+  local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  ownTerminal = terminalComponent.create({
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
         schedule = function(milliseconds, callback)
@@ -342,18 +332,8 @@ function init()
         run = function(command) (executeCommand or send)(command) end })
     end,
   })
-  local function applyTerminal(on)
-    if not ownTerminal then return end
-    if on then
-      ownTerminal.show()
-      hideWidget("terminal") -- does nothing on a phone (MudForge keeps it there)
-    else
-      ownTerminal.hide()
-      showWidget("terminal")
-    end
-  end
-  applyTerminal(settings.get("own_terminal"))
-  settings.onChange("own_terminal", applyTerminal)
+  -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
+  if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
   local roomRules = loadModule("src/domain/room.lua")
@@ -368,8 +348,8 @@ function init()
     newApp = function(publish, shown)
       local function gag() return settings.get("room_panel_gag") and shown() end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
-        publish = publish, send = sendGameCommand, gag = gag, prefill = focusInput,
-        retract = function(ids) if ownTerminal then ownTerminal.app.retract(ids) end end })
+        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        retract = ownTerminal.app.retract })
     end,
   })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
@@ -390,7 +370,7 @@ function init()
         load = function() return loadTable and loadTable("lotj-tutorial") end,
         save = function(progress) return saveTable and saveTable("lotj-tutorial", progress) end,
         send = sendGameCommand,
-        prefill = focusInput,
+        prefill = function(text) focusPrompt(text) end,
         holocron = function(topic) if holocron then holocron.open(topic) end end,
         open = function(target) if windows[target] then windows[target]() end end,
       }
@@ -543,8 +523,6 @@ function init()
       { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
       { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
       { id = "guide", label = "GUIA", color = "white", title = "Guia do novato", open = tutorial and tutorial.open },
-      { id = "term", label = "TERM", color = "green", title = "Terminal LOTJ ou terminal do MudForge",
-        open = ownTerminal and function() settings.set("own_terminal", not settings.get("own_terminal")) end },
     },
   })
   if holomap then
@@ -843,9 +821,9 @@ function onLine(sessionId, rawLine, cleanLine)
   if not events or not session or not session.connected or session.id ~= sessionId then return end
   -- Own terminal: the id is taken first so a subscriber can retract the line
   -- later; a line a subscriber hides never reaches it.
-  local id = ownTerminal and ownTerminal.app.reserve()
+  local id = ownTerminal.app.reserve()
   if events.publish("line", cleanLine, id) == false then return false end
-  if ownTerminal then ownTerminal.app.line(rawLine, id, cleanLine) end
+  ownTerminal.app.line(rawLine, id, cleanLine)
 end
 
 function onCommand(sessionId, command)

@@ -1,40 +1,41 @@
 -- lotj-terminal.lua
--- Own terminal: a console window with the game's scrollback (ANSI colours
--- parsed in the page: 16, 256 and truecolour), its own command input and
--- history on up/down. It replaces MudForge's terminal while the own_terminal
--- setting is on. Lines come from the use case (src/application/terminal.lua)
--- in batches; each has an id so the room panel can take back a description
--- it recognises only after Room.Info. Lines a "line" subscriber hides never
--- reach it.
+-- Own terminal component: the game's scrollback (ANSI colours parsed in the
+-- page: 16, 256 and truecolour) for the deck's centre panel. It is not a
+-- window: the deck (src/adapters/ui/lotj-deck.lua) puts `css`, `markup` and
+-- `script` in its own page, forwards the "term.*" page messages to
+-- `handle(event, data)`, and gives `attach(post)` its window's post.
+-- The deck owns the command slot; its page calls
+--   LotjTerminal.submit(text)            Enter: posts term.command, keeps history
+--   LotjTerminal.history("up"|"down", current) -> text for the input
+--   LotjTerminal.receive(message) -> true for a "term.*" message it took
+--   LotjTerminal.onSecret = function(on)  password prompt: hide the input
+-- Lines come from the use case (src/application/terminal.lua) in batches;
+-- each has an id so the room panel can take back a description it
+-- recognises only after Room.Info. Lines a "line" subscriber hides never
+-- reach it. Theme: the neutral console (Figma 15:687): amber on #0a0804.
 
-local BODY = [==[
-<div class="case term">
-  <div class="head"><span>TERMINAL</span><span class="grip-lines"></span></div>
-  <div class="bezel"><div class="crt">
-    <div id="term-out" class="term-out" role="log" aria-live="off"></div>
-    <div class="term-in"><span class="term-caret">&gt;</span><input id="term-input" class="field grow" type="text" autocomplete="off" spellcheck="false" aria-label="Command"></div>
-  </div></div>
-</div>
+local MARKUP = [==[
+<div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" role="log" aria-live="off"></div></div>
 ]==]
 
 local CSS = [==[
-.term{padding:6px 10px 8px;gap:6px}
-.term-out{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 9px;
-  font:13px/1.25 "Fixedsys","Share Tech Mono",Consolas,"Courier New",monospace;user-select:text}
-.term-out .line{white-space:pre-wrap;word-break:break-all;min-height:1.25em}
-.term-out .echo{color:var(--ph-dim)}
-.term-in{display:flex;align-items:center;gap:6px;padding:4px 8px 6px;border-top:1px solid var(--ph-edge)}
-.term-caret{color:var(--ph-hi)}
-.term-in .field{font-size:13px;padding:3px 6px}
+.lotj-term{--term-bg:#0a0804;--term-fg:#f0b13a;--term-hi:#ffe7b0;--term-edge:#5c574f;
+  display:flex;flex-direction:column;min-height:0;height:100%;background:var(--term-bg);color:var(--term-fg)}
+.lotj-term-out{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 8px;
+  font:10px/13px "Share Tech Mono",Consolas,"Courier New",monospace;user-select:text;
+  scrollbar-color:var(--term-edge) transparent}
+.lotj-term-out .line{white-space:pre-wrap;word-break:break-all;min-height:13px}
+.lotj-term-out .echo{color:var(--term-hi)}
 ]==]
 
 local SCRIPT = [==[<script>
-var LotjTerm = (function () {
-  var LIMIT = 2000;
-  // The LOTJ console terminal palette (src/lotj.lua LOTJ_THEME.terminalColors).
+var LotjTerminal = (function () {
+  var LIMIT = 2000, HISTORY = 100;
+  // The terminal palette of the LOTJ theme (src/lotj.lua LOTJ_THEME.terminalColors);
+  // default text and screen follow the neutral console.
   var PALETTE = ["#0d140a", "#ff5a45", "#8ff06a", "#ffb13b", "#5aa8ff", "#d58cff", "#5fe3d8", "#c8d8b8",
     "#5c6b52", "#ff8a78", "#c8ff8a", "#ffd27a", "#8cc4ff", "#e7b2ff", "#9ff3ea", "#f0ffe0"];
-  var FOREGROUND = "#a8e86a", BACKGROUND = "#070a05";
+  var FOREGROUND = "#f0b13a", BACKGROUND = "#0a0804";
   var STEPS = [0, 95, 135, 175, 215, 255];
   // CSI (any final letter), OSC (ended by BEL or ST) and two-character escapes.
   var ESCAPES = /\x1b\[([0-9;]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-Z\\-_=>]/g;
@@ -114,22 +115,26 @@ var LotjTerm = (function () {
     push(text.length);
     return { segments: segments, state: state };
   }
-  return { parse: parse, initial: initial, LIMIT: LIMIT };
-})();
 
-(function () {
-  var out = document.getElementById("term-out");
-  var input = document.getElementById("term-input");
-  var byId = {}, ansi = LotjTerm.initial();
+  var out = document.getElementById("lotj-term-out");
+  var byId = {}, ansi = initial();
   var history = [], cursor = 0, draft = "", secret = false;
+  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null };
 
+  // A Lua list may arrive as {"1":..}, {} or with null holes (MudForge 2.0.6762).
+  function list(value) {
+    if (!value || typeof value !== "object") return [];
+    var items = Array.isArray(value) ? value
+      : Object.keys(value).map(Number).sort(function (a, b) { return a - b; }).map(function (key) { return value[key]; });
+    return items.filter(function (item) { return item !== null && item !== undefined; });
+  }
   function atBottom() { return out.scrollTop + out.clientHeight >= out.scrollHeight - 4; }
   function append(line) {
     var row = document.createElement("div");
     row.className = line.kind === "echo" ? "line echo" : "line";
     row.setAttribute("data-id", line.id);
-    var parsed = LotjTerm.parse(String(line.text), ansi);
-    ansi = parsed.state;
+    var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), ansi);
+    if (line.kind !== "echo") ansi = parsed.state;
     parsed.segments.forEach(function (segment) {
       var span = document.createElement("span");
       span.textContent = segment.text;
@@ -138,7 +143,7 @@ var LotjTerm = (function () {
     });
     out.appendChild(row);
     byId[line.id] = row;
-    while (out.children.length > LotjTerm.LIMIT) {
+    while (out.children.length > LIMIT) {
       var oldest = out.children[0];
       delete byId[oldest.getAttribute("data-id")];
       oldest.remove();
@@ -159,91 +164,76 @@ var LotjTerm = (function () {
   }
   function setSecret(on) {
     secret = on === true;
-    input.setAttribute("type", secret ? "password" : "text");
+    if (typeof api.onSecret === "function") api.onSecret(secret);
   }
-  function submit() {
-    var text = input.value;
+
+  // submit(text): the deck's command slot pressed Enter. A password typed
+  // after a password prompt is never kept.
+  api.submit = function (text) {
+    text = typeof text === "string" ? text : "";
     if (!secret && text !== "" && text !== history[history.length - 1]) {
       history.push(text);
-      if (history.length > 100) history.shift();
+      if (history.length > HISTORY) history.shift();
     }
     cursor = history.length;
     draft = "";
-    input.value = "";
-    LotjUi.send("command", { text: text });
-  }
-  input.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") submit();
-    else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (cursor === 0) return;
-      if (cursor === history.length) draft = input.value;
+    mudforge.send("term.command", { text: text });
+  };
+  // history("up"|"down", current): the text the command slot should show.
+  api.history = function (direction, current) {
+    if (direction === "up") {
+      if (cursor === 0) return current;
+      if (cursor === history.length) draft = current;
       cursor -= 1;
-      input.value = history[cursor];
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (cursor >= history.length) return;
-      cursor += 1;
-      input.value = cursor === history.length ? draft : history[cursor];
-    } else if (event.key === "Escape") input.value = "";
-  });
-  // A click on the scrollback types into the input, unless text is being selected to copy.
-  out.addEventListener("click", function () {
-    var picked = typeof getSelection === "function" ? String(getSelection()) : "";
-    if (picked === "") input.focus();
-  });
-
-  LotjOnMessage(function (message) {
-    if (LotjUi.handle(message) || !message) return;
-    if (message.event === "lines") show(message.lines || [], false);
-    else if (message.event === "retract") retract(message.ids || []);
-    else if (message.event === "reset") {
+      return history[cursor];
+    }
+    if (cursor >= history.length) return current;
+    cursor += 1;
+    return cursor === history.length ? draft : history[cursor];
+  };
+  api.isSecret = function () { return secret; };
+  // receive(message): a page message the deck forwards; true when it was ours.
+  api.receive = function (message) {
+    if (!message) return false;
+    if (message.event === "term.lines") show(list(message.lines), false);
+    else if (message.event === "term.retract") retract(list(message.ids));
+    else if (message.event === "term.reset") {
       out.textContent = "";
       byId = {};
-      ansi = LotjTerm.initial();
+      ansi = initial();
       setSecret(message.secret);
-      show(message.lines || [], true);
-    } else if (message.event === "secret") setSecret(message.on);
-    else if (message.event === "focus") {
-      if (typeof message.text === "string") input.value = message.text;
-      input.focus();
-    }
-  });
-  LotjUi.bindWindow();
-  LotjUi.send("ready", {});
+      show(list(message.lines), true);
+    } else if (message.event === "term.secret") setSecret(message.on);
+    else return false;
+    return true;
+  };
+  mudforge.send("term.ready", {});
+  return api;
 })();
 </script>]==]
 
--- ports: kit, font, theme, position, size, visible, newApp(publish) → the
--- terminal use case. Returns { id, app, show, hide, focus(text?) } or nil.
+-- create(ports): ports.newApp(publish) → the terminal use case.
+-- Returns { css, markup, script, app, attach(post), handle(event, data) }.
 local function create(ports)
-  local window
+  local post
   local app = ports.newApp(function(message)
-    if window then window.post(message) end
+    message.event = "term." .. message.event
+    if post then post(message) end
   end)
-  window = ports.kit.window({
-    name = "lotj-terminal", title = "LOTJ Terminal", label = "TERM",
-    position = ports.position or { x = 20, y = 20 }, size = ports.size or { width = 640, height = 480 },
-    zIndex = 5, visible = ports.visible ~= false,
-    font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT,
-    onMessage = function(event, data)
-      if event == "ready" then
-        app.ready()
-      elseif event == "command" then
-        app.submit(data.text)
-      end
-    end,
-  })
-  if not window then return nil end
-
   return {
-    id = window.id, app = app, show = window.show,
-    hide = function() hideWidget(window.id) end,
-    -- focus(text?): our input takes the keyboard (and the prefill), like focusPrompt.
-    focus = function(text)
-      local message = { event = "focus" }
-      if type(text) == "string" then message.text = text end
-      window.post(message)
+    css = CSS, markup = MARKUP, script = SCRIPT, app = app,
+    -- attach(post): the deck's window post; a later "term.ready" sends the scrollback.
+    attach = function(fn) post = fn end,
+    -- handle(event, data): a page message; true when it was the terminal's.
+    handle = function(event, data)
+      if event == "term.ready" then
+        app.ready()
+      elseif event == "term.command" then
+        app.submit(type(data) == "table" and data.text or nil)
+      else
+        return false
+      end
+      return true
     end,
   }
 end

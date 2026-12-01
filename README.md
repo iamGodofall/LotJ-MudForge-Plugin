@@ -126,7 +126,6 @@ own. Unknown or old values fall back to the defaults.
 | `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
 | `clickable_links` | on | Datanet, changes, mail and note lines become links (ONB-04) |
 | `session_log` | off | Writes every game line to a log file of the day (UTIL-08) |
-| `own_terminal` | on | Our console terminal replaces MudForge's terminal (the TERM key swaps them) |
 
 On each connection the plugin also asks the server for the `Ship` and
 `Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
@@ -135,21 +134,25 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
 
 ## Own terminal
 
-The **TERMINAL** console window shows the game's lines with their colours
-(ANSI 16, 256 and truecolour) and has its own command line. Up and down walk
-the last 100 commands; Escape clears the line. A command runs as if typed in
-MudForge (`executeCommand`): aliases, `;` stacking and plugin commands such as
-`lotj-set` work. After a `Password:` prompt the next line is typed hidden and is
-neither echoed nor kept in the history.
+`src/adapters/ui/lotj-terminal.lua` is the deck's centre panel, not a window
+of its own. It shows the game's lines with their colours (ANSI 16, 256 and
+truecolour) on the neutral console's amber CRT. The deck puts its `css`,
+`markup` and `script` in the deck page, forwards the `term.*` page messages
+to `handle(event, data)` and passes its window post to `attach(post)`.
 
-While it is on, MudForge's own terminal is hidden (`hideWidget("terminal")`;
-phones keep theirs). Lines the plugin hides (the room description shown in the
-room panel) never appear in it. LotJ sends `Room.Info` after the room text, so
-the description is already on screen when the panel recognises it; the panel
-then takes those lines back out of our terminal. The **TERM** key on the
-launcher, or `lotj-set own_terminal off`, brings MudForge's terminal back.
+The deck owns the command slot. Its page calls `LotjTerminal.submit(text)` on
+Enter and `LotjTerminal.history("up"|"down", current)` for the last 100
+commands. A command runs as if typed in MudForge (`executeCommand`), so
+aliases, `;` stacking and plugin commands such as `lotj-set` work. After a
+`Password:` prompt, `LotjTerminal.onSecret(true)` tells the deck to hide the
+input. That line is neither echoed nor kept in the history.
 
-It shows only game lines: MudForge's notices, plugin messages and command
+Lines the plugin hides, such as the room description shown in the room panel,
+never appear. LotJ sends `Room.Info` after the room text, so the description
+is already on screen when the panel recognises it. The panel then takes those
+lines back out of the terminal by their ids.
+
+It shows only game lines. MudForge's notices, plugin messages and command
 output (`print`, `hyperlink`, a command's returned text) still go to
 MudForge's terminal, and the game's blank lines are not passed to plugins.
 

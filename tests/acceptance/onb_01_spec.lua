@@ -55,8 +55,11 @@ assert(host.sends[#host.sends] == "look", "LOOK sends look")
 assert(host.last(W, "step").step.actions[1].tried == true, "a tried action is ticked")
 host.post(W, "next", {})
 host.post(W, "act", { index = 1 })
--- The own terminal (on by default) owns the command input.
-assert(host.last("lotj-terminal", "focus").text == "north", "DIREÇÃO prefills the command line")
+local prefilled
+for _, call in ipairs(host.calls) do
+  if call[1] == "focusPrompt" and call[2] == "north" then prefilled = true end
+end
+assert(prefilled, "DIREÇÃO prefills the command line")
 host.post(W, "act", { index = 2 })
 assert(host.widgets["lotj-holocron"].visible == true, "the help button opens the Holocron")
 assert(host.last("lotj-holocron", "topic").detail.topic:find("^NORTH"), "on the movement topic")

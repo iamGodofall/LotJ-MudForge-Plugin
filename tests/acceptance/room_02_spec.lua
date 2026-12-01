@@ -19,9 +19,13 @@ for _, action in ipairs(room.actions) do
 end
 
 local menuselect = assert(host.events["lotj-room-panel"].menuselect, "menuselect handler")
+local before = #host.calls
 menuselect({ id = "consider:2" })
--- The own terminal (on by default) owns the command input.
-assert(host.last("lotj-terminal", "focus").text == "consider ", "the command is prefilled for the player to finish")
+local prefilled
+for i = before + 1, #host.calls do
+  if host.calls[i][1] == "focusPrompt" then prefilled = host.calls[i][2] end
+end
+assert(prefilled == "consider ", "the command is prefilled for the player to finish")
 assert(#host.sends == 0, "nothing is sent from the menu")
 menuselect({ id = "quit:1" })
 menuselect(nil)
