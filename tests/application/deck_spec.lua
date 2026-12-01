@@ -112,6 +112,14 @@ deck.walk(4); deck.floor(1); deck.recenter()
 assert(walked[1] == 4 and floors[1] == 1 and recentered == 1)
 assert(deck.view().place == "ground")
 
+-- The requirements check hides keys and blocks their commands.
+local denied = { search = true }
+local checked = app.new({ rules = rules, publish = function(message) published[#published + 1] = message end,
+  send = function(command) sent[#sent + 1] = command; return true end,
+  allowed = function(id) return not denied[id] end })
+checked.refresh()
+assert(last("view").view.keys[1].id == "scan", "search is not usable: not shown")
+assert(checked.key("search") == false)
 -- Without the optional ports nothing opens or walks.
 local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
 assert(bare.station("nav") == false and bare.dock("datapad") == false)

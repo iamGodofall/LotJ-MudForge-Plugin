@@ -83,6 +83,17 @@ host.post(D, "unknown", {})
 host.post(D, "ready", "junk")
 host.events[D].luamsg("junk")
 
+-- Game state: lotj-refresh probes the status commands; their answers stay off the RP LOG.
+local before = #host.sends
+host.commands["lotj-refresh"]()
+assert(host.sends[before + 1] == "score", "the first status probe")
+assert(host.line("Score for Testchar.") == false, "the probe's answer is hidden")
+assert(host.line("You are resting.") == false)
+host.line("")
+host.fireTimers()
+assert(host.line("Ruhn waves.") ~= false, "other lines still show")
+host.gmcp("Room.Info", { vnum = 95, name = "Hall", exits = { south = 94 } })
+
 -- Window resize, the layout lock and the Aurebesh setting.
 host.handlers.windowResize({ width = 1600, height = 1000 })
 host.commands["lotj-layout"]("unlock")

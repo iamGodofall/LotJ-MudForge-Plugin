@@ -24,6 +24,14 @@ assert(deck.keys(docked)[3].wide == true and deck.keys(docked)[1].hint)
 assert(ids(deck.helmKeys(docked)) == "calculate" and ids(deck.helmKeys(passenger)) == "")
 assert(ids(deck.radarKeys(docked)) == "radar proximity" and ids(deck.radarKeys(flying)) == "radar proximity chaff")
 assert(ids(deck.lookKeys(ground)) == "sayto tell give")
+-- The action requirements check: false hides a key; true and "unknown" keep it.
+local function deny(set) return function(id) if set[id] then return false end; return id == "follow" and "unknown" or true end end
+assert(ids(deck.keys(ground, deny({ scan = true }))) == "search rest follow")
+assert(ids(deck.lookKeys(ground, deny({ give = true }))) == "sayto tell")
+assert(ids(deck.radarKeys(flying, deny({ chaff = true }))) == "radar proximity")
+assert(ids(deck.helmKeys(flying, deny({ calculate = true }))) == "")
+assert(deck.press(ground, "scan", nil, deny({ scan = true })) == nil)
+assert(deck.press(ground, "follow", nil, deny({})).prefill == "follow ")
 
 -- press: a command is sent, a ▸ key prefills the command bar.
 assert(deck.press(ground, "search").send == "search")

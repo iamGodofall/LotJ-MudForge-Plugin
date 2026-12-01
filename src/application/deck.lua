@@ -12,6 +12,8 @@
 --   walk(vnum)         a holomap room clicked: walk there
 --   floor(z)           a holomap floor chosen
 --   recenter()         the holomap back on the player's floor
+--   allowed(id) -> true | false | "unknown"   the action requirements check
+--                      (optional; a key it answers false for is not shown)
 local function new(ports)
   local rules = ports.rules
   local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1] }
@@ -63,7 +65,8 @@ local function new(ports)
     return {
       place = context.place, combat = context.combat,
       top = rules.top(context, state),
-      keys = rules.keys(context), helmKeys = rules.helmKeys(context), lookKeys = rules.lookKeys(context), radarKeys = rules.radarKeys(context),
+      keys = rules.keys(context, ports.allowed), helmKeys = rules.helmKeys(context, ports.allowed),
+      lookKeys = rules.lookKeys(context, ports.allowed), radarKeys = rules.radarKeys(context, ports.allowed),
       stations = stations(),
       room = rules.room(state.room),
       map = state.map or false, places = rules.places(state.map),
@@ -113,7 +116,7 @@ local function new(ports)
 
   -- key(id, arg): a left-panel or looking-at key.
   function api.key(id, arg)
-    local action = rules.press(now(), id, arg)
+    local action = rules.press(now(), id, arg, ports.allowed)
     if not action then return false end
     if action.send then return ports.send(action.send) == true end
     ports.publish({ event = "prefill", text = action.prefill })
@@ -184,6 +187,8 @@ local function new(ports)
   function api.recenter() if ports.recenter then ports.recenter() end end
 
   api.ready = refresh
+  -- refresh(): the known game state changed (a probe answered): redraw the keys.
+  api.refresh = refresh
   api.view = view
   return api
 end
