@@ -120,6 +120,33 @@ local checked = app.new({ rules = rules, publish = function(message) published[#
 checked.refresh()
 assert(last("view").view.keys[1].id == "scan", "search is not usable: not shown")
 assert(checked.key("search") == false)
+-- LOOKING AT: a look's answer goes to the panel, not the RP LOG.
+local timers = {}
+local looking = app.new({ rules = rules, publish = function(message) published[#published + 1] = message end,
+  send = function() return true end, isPrompt = function(line) return line:match("^<") ~= nil end,
+  schedule = function(ms, fn) timers[#timers + 1] = fn; return function() timers[#timers] = nil end end })
+assert(looking.lookLine("unrelated") == false, "no look: nothing captured")
+assert(looking.command("look") == false and looking.command("look Ruhn") == true)
+assert(last("view").view.look.name == "Ruhn" and #last("view").view.look.lines == 0)
+assert(looking.lookLine("") == false, "a blank line before the answer is not ours")
+assert(looking.lookLine("A heavyset Rodian.") == true and looking.lookLine("He is in excellent condition.") == true)
+assert(looking.lookLine(nil) == false)
+assert(looking.lookLine("<52hp 100mv>") == false, "the prompt ends it and shows")
+assert(looking.lookLine("Ruhn waves.") == false, "after the answer, lines stay in the log")
+assert(#last("view").view.look.lines == 2)
+looking.command("look Kessa")
+assert(looking.lookLine("A tall Twi'lek.") == true and looking.lookLine("  ") == true, "a blank line ends it")
+assert(looking.lookLine("next") == false)
+looking.command("examine crate")
+timers[#timers]()
+assert(looking.lookLine("late") == false, "the timer closes it")
+looking.command("look droid")
+for i = 1, 14 do assert(looking.lookLine("line " .. i) == true) end
+assert(looking.lookLine("line 15") == false, "at most 14 lines")
+local untimed = app.new({ rules = rules, publish = function() end, send = function() return true end })
+untimed.command("look a")
+assert(untimed.lookLine("x") == true)
+
 -- Without the optional ports nothing opens or walks.
 local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
 assert(bare.station("nav") == false and bare.dock("datapad") == false)

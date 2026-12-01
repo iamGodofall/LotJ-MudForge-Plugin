@@ -285,6 +285,21 @@ local function room(snapshot)
     entities = snapshot.entities or {}, exits = exits }
 end
 
+-- lookTarget(command): who or what "look <name>" (also l, examine, exa,
+-- "look at <name>") looks at; nil for a plain look, a direction or
+-- "look in <container>" (those answers stay in the RP LOG).
+local LOOK_VERBS = { look = true, l = true, examine = true, exa = true }
+local SHORT = { n = true, e = true, s = true, w = true, u = true, d = true, ne = true, nw = true, se = true, sw = true }
+local function lookTarget(command)
+  if type(command) ~= "string" then return nil end
+  local verb, rest = command:match("^%s*(%a+)%s+(.-)%s*$")
+  if not verb or not LOOK_VERBS[verb:lower()] then return nil end
+  rest = rest:gsub("^[Aa][Tt]%s+", "")
+  local word = rest:lower()
+  if rest == "" or word == "at" or word:match("^in%s") or DIRECTIONS[word] or SHORT[word] then return nil end
+  return rest
+end
+
 -- exit(dir, peek): the command an exit row sends: the direction (go) or
 -- "scan <direction>" (PEEK); nil for anything that is not a direction.
 local function exit(dir, peek)
@@ -334,6 +349,6 @@ return {
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS,
-  context = context, keys = keys, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
+  context = context, keys = keys, lookTarget = lookTarget, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
 }

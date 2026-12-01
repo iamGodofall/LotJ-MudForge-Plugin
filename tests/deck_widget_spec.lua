@@ -84,6 +84,13 @@ host.post(D, "unknown", {})
 host.post(D, "ready", "junk")
 host.events[D].luamsg("junk")
 
+-- LOOKING AT through the host: a sent look's answer leaves the RP LOG.
+host.env.onSend(host.session.id, "look Ruhn")
+assert(host.line("A heavyset Rodian in a grease-stained jumpsuit.") == false, "the answer is kept off the log")
+assert(host.last(D, "view").view.look.lines[1]:find("Rodian"))
+host.line("<52hp 100mv>")
+assert(host.line("Ruhn waves.") ~= false)
+
 -- Game state: lotj-refresh probes the status commands; their answers stay off the RP LOG.
 local before = #host.sends
 host.commands["lotj-refresh"]()

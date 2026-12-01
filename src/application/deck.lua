@@ -12,8 +12,13 @@
 --   walk(vnum)         a holomap room clicked: walk there
 --   floor(z)           a holomap floor chosen
 --   recenter()         the holomap back on the player's floor
+--   schedule(ms, fn) -> cancel | nil   timers (LOOKING AT closes its capture)
+--   isPrompt(line) -> true for a game prompt (ends a LOOKING AT capture)
 --   allowed(id) -> true | false | "unknown"   the action requirements check
 --                      (optional; a key it answers false for is not shown)
+-- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
+local LOOK_LINES, LOOK_MS = 14, 1500
+
 local function new(ports)
   local rules = ports.rules
   local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1] }
@@ -73,6 +78,7 @@ local function new(ports)
       systems = rules.systems(state), throttle = context.piloting,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
+      look = state.look or false,
       enemy = state.enemy or false,
       weapon = state.weapon, weapons = rules.WEAPONS,
       filters = filters(), channel = state.channel,
@@ -185,6 +191,39 @@ local function new(ports)
   function api.walk(vnum) if ports.walk then ports.walk(vnum) end end
   function api.floor(z) if ports.floor then ports.floor(z) end end
   function api.recenter() if ports.recenter then ports.recenter() end end
+
+  -- LOOKING AT: a sent "look <name>" opens a capture; the answer's lines
+  -- leave the RP LOG and stay in the panel until the next look.
+  local capture
+  local function endCapture()
+    if not capture then return end
+    if capture.cancel then capture.cancel() end
+    capture = nil
+    refresh()
+  end
+  function api.command(text)
+    local name = rules.lookTarget(text)
+    if not name then return false end
+    endCapture()
+    state.look = { name = name, lines = {} }
+    capture = {}
+    capture.cancel = ports.schedule and ports.schedule(LOOK_MS, function() capture.cancel = nil; endCapture() end) or nil
+    refresh()
+    return true
+  end
+  -- lookLine(line) -> true when the line belongs to LOOKING AT (keep it off the RP LOG).
+  function api.lookLine(line)
+    if not capture or type(line) ~= "string" then return false end
+    if ports.isPrompt and ports.isPrompt(line) then endCapture(); return false end
+    -- A blank line ends the answer (and is kept with it); one before any answer is not ours.
+    local blank = line:match("^%s*$") ~= nil
+    if blank and #state.look.lines == 0 then return false end
+    if blank then endCapture(); return true end
+    local lines = state.look.lines
+    lines[#lines + 1] = line
+    if #lines >= LOOK_LINES then endCapture() else refresh() end
+    return true
+  end
 
   api.ready = refresh
   -- refresh(): the known game state changed (a probe answered): redraw the keys.

@@ -99,6 +99,13 @@ assert(#contacts == 4 and contacts[1].name == "Junker 24" and contacts[1].target
 assert(contacts[2].name == "Alpha" and contacts[3].name == "Kuat Station" and not contacts[3].target)
 assert(deck.radar({ x = 0, y = 0, z = 0 }, { { name = "a", x = 1, y = 0, z = 0 } })[1].target == false)
 
+-- LOOKING AT: which looks go to the panel.
+assert(deck.lookTarget("look Ruhn") == "Ruhn" and deck.lookTarget("l kessa vorr ") == "kessa vorr")
+assert(deck.lookTarget("examine fuel canister") == "fuel canister" and deck.lookTarget("LOOK AT Ruhn") == "Ruhn")
+assert(deck.lookTarget("look") == nil and deck.lookTarget("look north") == nil and deck.lookTarget("l n") == nil)
+assert(deck.lookTarget("look in bag") == nil and deck.lookTarget("say look") == nil and deck.lookTarget(nil) == nil)
+assert(deck.lookTarget("look at") == nil)
+
 -- Weapons, channels, tags.
 assert(deck.fire("missile") == "fire missile" and deck.fire("rock") == nil)
 assert(deck.channel("ooc") == "ooc" and deck.channel("broadcast") == "all" and deck.channel(nil) == "all")
