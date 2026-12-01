@@ -593,8 +593,15 @@ function init()
       systems = undock(console),
       map = holomap and holomap.open or groundMap.open,
     }
+    -- lotj-layout: the inset above MudForge's bottom bar and full | parts, saved per world.
+    local layoutSaved = loadTable and loadTable("lotj-layout") or {}
+    local function saveLayout(changes)
+      for key, value in pairs(changes) do layoutSaved[key] = value end
+      if saveTable then saveTable("lotj-layout", layoutSaved) end
+    end
     local deck = deckWidget.create({
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
+      layout = function() return layoutSaved.layout end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
@@ -618,8 +625,15 @@ function init()
       -- navigation, holomap) start closed: MudForge restores the last
       -- session's open windows, and they then covered the deck. The dock
       -- keys and their commands open them again.
+      -- MudForge's own widgets give way to the full deck; with the parts the
+      -- player arranges everything, theirs included.
+      local function builtIns(full)
+        for _, builtIn in ipairs(deck.BUILT_IN) do
+          if full then hideWidget(builtIn) elseif showWidget then showWidget(builtIn, true) end
+        end
+      end
       if hideWidget then
-        for _, builtIn in ipairs(deck.BUILT_IN) do hideWidget(builtIn) end
+        if deck.layout() == "full" then builtIns(true) end
         local own = { WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_COMMS_HUB }
         for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, navigation, holomap }) do
           own[#own + 1] = window.id
@@ -630,7 +644,6 @@ function init()
       -- reports the area left for widgets (docs/mudforge-questions.md 2.6):
       -- the deck stops `inset` px above the window's bottom edge
       -- (lotj-layout inset <px>, saved per world).
-      local layoutSaved = loadTable and loadTable("lotj-layout") or {}
       local inset = tonumber(layoutSaved.inset) or DECK_INSET
       local function fitDeck(width, height) deck.fit(width, math.max(200, height - inset)) end
       local start = getWindowSize()
@@ -648,14 +661,21 @@ function init()
           print("LOTJ layout · travado no lugar")
         elseif word == "inset" and tonumber(args:match("^%s*%S+%s+(%-?%d+)")) then
           inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
-          if saveTable then saveTable("lotj-layout", { inset = inset }) end
+          saveLayout({ inset = inset })
           local size = getWindowSize()
           fitDeck(size.width, size.height)
           print("LOTJ layout · o deck para " .. inset .. " px acima da borda de baixo")
+        elseif word == "full" or word == "parts" then
+          deck.use(word)
+          saveLayout({ layout = word })
+          if hideWidget then builtIns(word == "full") end
+          print(word == "full" and "LOTJ layout · deck inteiro na tela"
+            or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe como quiser")
         else
-          print("LOTJ layout · uso: lotj-layout unlock | lock | reset | inset <px> (agora " .. inset .. ")")
+          print("LOTJ layout · uso: lotj-layout full | parts | unlock | lock | reset | inset <px> (agora "
+            .. inset .. ", " .. deck.layout() .. ")")
         end
-      end, "Fixed deck layout: lotj-layout unlock | lock | reset | inset <px>")
+      end, "Deck layout: lotj-layout full | parts | unlock | lock | reset | inset <px>")
     end
   end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.

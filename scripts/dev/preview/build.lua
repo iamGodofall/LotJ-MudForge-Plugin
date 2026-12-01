@@ -33,10 +33,10 @@ end
 -- The page: the real widgets with MudForge's widget calls recorded.
 local content
 LotjHost = {
-  createWidget = function() return "deck" end,
+  createWidget = function(config) return config.name end,
   registerWidgetEvent = function() end,
   sendWidgetMessage = function() end,
-  setWidgetProperty = function(_, _, value) content = value end,
+  setWidgetProperty = function(id, _, value) if id == "lotj-deck" then content = value end end,
   moveWidget = function() end, resizeWidget = function() end, setWidgetAppearance = function() end,
 }
 local kit = dofile("src/adapters/ui/lotj-ui-kit.lua")

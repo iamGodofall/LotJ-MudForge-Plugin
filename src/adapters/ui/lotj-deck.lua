@@ -22,18 +22,20 @@ local setWidgetProperty = host.setWidgetProperty or setWidgetProperty
 local moveWidget = host.moveWidget or moveWidget
 local resizeWidget = host.resizeWidget or resizeWidget
 local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
+local showWidget = host.showWidget or showWidget
+local hideWidget = host.hideWidget or hideWidget
 
 local BODY = [==[
-<div id="deck" class="deck ground">
-  <header class="top">
+<div id="deck" class="deck" data-place="ground">
+<!--part:top--><header class="top">
     <i class="led"></i><span class="conn" id="conn">CONNECTED · LOTJ</span>
     <span class="helm-title" id="helm-title"></span>
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
     <span class="theme">THEME NEUTRAL · ⚙</span>
-  </header>
+  </header><!--/part-->
   <main class="main">
-    <section class="left panel">
+<!--part:left-->    <section class="left panel">
       <div class="col ground-only">
         <div class="screen room-card">
           <div class="room-name" id="room-name">NO ROOM DATA</div>
@@ -79,12 +81,12 @@ local BODY = [==[
           <div class="dim">ACONFIG ▸ reads the 11 options</div>
         </div>
       </div>
-    </section>
-    <section class="center screen rp">
+    </section><!--/part-->
+<!--part:log-->    <section class="center screen rp">
       <div class="rp-head"><span class="title">RP LOG</span><span class="keyrow filters" id="filters"></span></div>
       <div class="rp-body" id="rp" data-filter="all">@TERMINAL@</div>
-    </section>
-    <section class="right">
+    </section><!--/part-->
+<!--part:right-->    <section class="right">
       <div class="col ground-only holo">
         <div class="holo-head"><div><div class="holo-title" id="map-title">NO MAP DATA</div>
           <div class="holo-sub" id="map-sub"></div></div>
@@ -137,15 +139,15 @@ local BODY = [==[
           <button class="dk red fire" type="button" id="t-fire"><span class="lbl" id="fire-label">FIRE LASER</span></button>
         </div>
       </div>
-    </section>
-    <footer class="bottom panel">
+    </section><!--/part-->
+<!--part:command-->    <footer class="bottom panel">
       <form class="cmdbar" id="slot">
         <button class="mode" id="mode" type="button">CMD ▾</button>
         <input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command">
         <span class="hint">TAB · ENTER</span>
       </form>
       <div class="dock" id="dock"></div>
-    </footer>
+    </footer><!--/part-->
   </main>
 </div>
 ]==]
@@ -182,8 +184,13 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .inset{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--inset);padding:8px}
 .left{grid-area:left;padding:6px;overflow:hidden;display:flex;flex-direction:column}
 .col{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
-.deck.ground .ship-only,.deck.ship .ground-only{display:none}
+[data-place="ground"] .ship-only,[data-place="ship"] .ground-only{display:none}
 .grow-box{flex:1;min-height:0;overflow:auto}
+/* A part on its own (lotj-layout parts): one section fills its widget. */
+.deck.part .main{display:flex;flex-direction:column;padding:4px}
+.deck.part .main>*{flex:1;min-height:0}
+.deck.part .bottom{display:flex;gap:4px;padding:0 4px;align-items:center}
+.deck.part .cmdbar{flex:1}.deck.part .dock{flex:0 0 auto}
 .sub{font-size:9px;line-height:10px;margin:2px 2px -4px}
 .box-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .meta{font-size:8px;color:var(--note)}
@@ -342,9 +349,9 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .rk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:9px var(--mono);cursor:pointer}
 .rk i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFDB80,#FF9E1F 60%,#B25905);
   box-shadow:0 0 8px #FF9E1F8C,0 2px 1px #000000CC}
-.deck.ship .filters{gap:10px}
-.deck.ship .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
-.deck.ship .filters .dk.active{color:var(--amber);outline:0}
+[data-place="ship"] .filters{gap:10px}
+[data-place="ship"] .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
+[data-place="ship"] .filters .dk.active{color:var(--amber);outline:0}
 .tbox{border-color:var(--red);display:flex;flex-direction:column;gap:6px;padding:8px 10px}
 .target-status{font-size:9px;color:var(--red)}
 .target-name{font:13px/16px var(--title);color:var(--amber)}
@@ -370,10 +377,18 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 
 local SCRIPT = [==[<script>
 (function () {
-  var $ = function (id) { return document.getElementById(id); };
+  // A part page holds one section: an element that is not on this page is a
+  // detached stand-in, so every renderer can run on every page.
+  var absent = {};
+  var $ = function (id) {
+    return document.getElementById(id) || absent[id] || (absent[id] = document.createElement("div"));
+  };
   var SVG = "http://www.w3.org/2000/svg";
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
   var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
+  // Without the terminal on this page (the command bar as its own part), the
+  // command goes to Lua and the bar keeps its own history.
+  var history = [], back = 0;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -572,7 +587,8 @@ local SCRIPT = [==[<script>
   }
   function render(v) {
     view = v;
-    $("deck").className = "deck " + v.place + (v.combat ? " combat" : "");
+    $("deck").setAttribute("data-place", v.place);
+    if (v.combat) $("deck").classList.add("combat"); else $("deck").classList.remove("combat");
     renderTop(v.top);
     renderRoom(v.room);
     fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
@@ -614,12 +630,21 @@ local SCRIPT = [==[<script>
     event.preventDefault();
     var input = $("cmd"), text = input.value, prefix = text.trim() ? modes[mode].prefix : "";
     if (term) term.submit(prefix + text);
+    else {
+      if (text.trim()) history.push(prefix + text);
+      back = 0;
+      LotjUi.send("command", { text: prefix + text });
+    }
     input.value = "";
   });
   $("cmd").addEventListener("keydown", function (event) {
     if (event.key === "Tab") { cycle(); event.preventDefault(); return; }
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     if (term) $("cmd").value = term.history(event.key === "ArrowUp" ? "up" : "down", $("cmd").value);
+    else {
+      back = event.key === "ArrowUp" ? Math.min(history.length, back + 1) : Math.max(0, back - 1);
+      $("cmd").value = back ? history[history.length - back] : "";
+    }
     event.preventDefault();
   });
   $("mode").addEventListener("click", cycle);
@@ -663,25 +688,72 @@ local SCRIPT = [==[<script>
 -- Built-in MudForge widgets the deck replaces (ids confirmed in the client).
 local BUILT_IN = { "terminal", "chat", "group", "status", "map" }
 
+-- The deck's parts (lotj-layout parts): each is one marked section of BODY
+-- shown as its own MudForge widget the player moves, resizes and docks.
+-- Default places follow the full deck's columns, as fractions of the window.
+local PARTS = {
+  { name = "top", title = "LOTJ Status", x = 0, y = 0, w = 1, h = 0.04 },
+  { name = "left", title = "LOTJ Room · Station", x = 0, y = 0.04, w = 0.236, h = 0.88 },
+  { name = "log", title = "LOTJ RP Log", x = 0.236, y = 0.04, w = 0.511, h = 0.88 },
+  { name = "right", title = "LOTJ Map · Radar", x = 0.747, y = 0.04, w = 0.253, h = 0.88 },
+  { name = "command", title = "LOTJ Command", x = 0.236, y = 0.92, w = 0.764, h = 0.08 },
+}
+
+-- partBody(name, terminal): one part's markup inside the deck's frame.
+local function partBody(name, terminalMarkup)
+  local section = BODY:match("<!%-%-part:" .. name .. "%-%->(.-)<!%-%-/part%-%->")
+  section = section:gsub("@TERMINAL@", function() return terminalMarkup end)
+  if name == "top" then return '<div id="deck" class="deck part" data-place="ground">' .. section .. "</div>" end
+  return '<div id="deck" class="deck part" data-place="ground"><main class="main">' .. section .. "</main></div>"
+end
+
+-- create(ports): the full deck and the parts, one set visible (ports.layout()).
 local function create(ports)
   local size = ports.size()
   local terminal = ports.terminal
+  local layout = ports.layout and ports.layout() == "parts" and "parts" or "full"
   local id = createWidget({
     type = "html", name = "lotj-deck", title = "LOTJ Deck",
     position = { x = 0, y = 0 }, size = { width = size.width, height = size.height },
-    zIndex = 5, transparent = false,
+    zIndex = 5, transparent = false, visible = layout == "full",
     appearance = { showTitleBar = false, autoHideSettingsCog = true, movable = false, resizable = false },
   })
   if not id then return nil end
-  local function post(message) sendWidgetMessage(id, message) end
+  local parts = {}
+  for _, part in ipairs(PARTS) do
+    local partId = createWidget({
+      type = "html", name = "lotj-part-" .. part.name, title = part.title,
+      position = { x = math.floor(part.x * size.width), y = math.floor(part.y * size.height) },
+      size = { width = math.max(160, math.floor(part.w * size.width)), height = math.max(40, math.floor(part.h * size.height)) },
+      zIndex = 6, transparent = false, visible = layout == "parts",
+    })
+    if partId then parts[#parts + 1] = { name = part.name, id = partId } end
+  end
+
+  local function each(fn)
+    if layout == "full" then return fn(id) end
+    for _, part in ipairs(parts) do fn(part.id) end
+  end
+  local function post(message) each(function(target) sendWidgetMessage(target, message) end) end
+  -- Game lines go to the RP LOG on screen: the deck, or the log part.
+  local function logTarget()
+    if layout == "full" then return id end
+    for _, part in ipairs(parts) do if part.name == "log" then return part.id end end
+  end
   local app = ports.newApp(post)
-  if terminal then terminal.attach(post) end
-  registerWidgetEvent(id, "luamsg", function(message)
+  if terminal then terminal.attach(function(message)
+    local target = logTarget()
+    if target then sendWidgetMessage(target, message) end
+  end) end
+
+  local function onMessage(message)
     if type(message) ~= "table" then return end
     local data = type(message.data) == "table" and message.data or {}
     if terminal and terminal.handle(message.event, data) then return end
     local event = message.event
     if event == "ready" then app.ready()
+    elseif event == "command" then
+      if terminal then terminal.handle("term.command", { text = data.text }) end
     elseif event == "key" then app.key(data.id, data.arg)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "channel" then app.selectChannel(data.name)
@@ -697,13 +769,22 @@ local function create(ports)
     elseif event == "floor" then app.floor(data.z)
     elseif event == "recenter" then app.recenter()
     end
-  end)
-  local body = BODY:gsub("@TERMINAL@", function() return terminal and terminal.markup or "" end)
-  setWidgetProperty(id, "content", ports.kit.page({ font = ports.font,
-    css = (terminal and terminal.css or "") .. CSS, body = body,
-    script = (terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh }))
+  end
 
-  local api = { id = id, app = app }
+  local function page(body, withTerminal)
+    return ports.kit.page({ font = ports.font,
+      css = (terminal and terminal.css or "") .. CSS, body = body,
+      script = (withTerminal and terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh })
+  end
+  local markup = terminal and terminal.markup or ""
+  registerWidgetEvent(id, "luamsg", onMessage)
+  setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true))
+  for _, part in ipairs(parts) do
+    registerWidgetEvent(part.id, "luamsg", onMessage)
+    setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log"))
+  end
+
+  local api = { id = id, app = app, parts = parts }
   -- fit(width, height): the deck always covers the window (windowResize).
   function api.fit(width, height)
     if moveWidget then moveWidget(id, 0, 0) end
@@ -714,9 +795,26 @@ local function create(ports)
     if setWidgetAppearance then setWidgetAppearance(id, { movable = not on, resizable = not on }) end
   end
   -- script(on): Aurebesh key labels on or off (setting aurebesh).
-  function api.script(on) post({ event = "script", on = on ~= false }) end
+  function api.script(on)
+    sendWidgetMessage(id, { event = "script", on = on ~= false })
+    for _, part in ipairs(parts) do sendWidgetMessage(part.id, { event = "script", on = on ~= false }) end
+  end
+  -- layout() -> "full" | "parts"; use(mode): show that set, hide the other,
+  -- and redraw it (the view, and the RP LOG's scrollback).
+  function api.layout() return layout end
+  function api.use(mode)
+    if mode ~= "full" and mode ~= "parts" then return false end
+    layout = mode
+    -- The player's own command: a forced show reopens a part they closed.
+    local function set(target, on) if on then showWidget(target, true) else hideWidget(target) end end
+    set(id, mode == "full")
+    for _, part in ipairs(parts) do set(part.id, mode == "parts") end
+    app.ready()
+    if terminal then terminal.handle("term.ready", {}) end
+    return true
+  end
   api.BUILT_IN = BUILT_IN
   return api
 end
 
-return { create = create, BUILT_IN = BUILT_IN }
+return { create = create, BUILT_IN = BUILT_IN, PARTS = PARTS }
