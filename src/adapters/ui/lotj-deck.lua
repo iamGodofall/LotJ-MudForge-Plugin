@@ -191,6 +191,9 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .deck.part .main>*{flex:1;min-height:0}
 .deck.part .bottom{display:flex;gap:4px;padding:0 4px;align-items:center}
 .deck.part .cmdbar{flex:1}.deck.part .dock{flex:0 0 auto}
+.deck .dk.back-full{position:absolute;top:3px;right:6px;z-index:5;height:20px;width:auto;min-width:0;margin:0;padding:0 8px;
+  align-items:center;opacity:.85}
+.deck .dk.back-full:hover{opacity:1}
 .sub{font-size:9px;line-height:10px;margin:2px 2px -4px}
 .box-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .meta{font-size:8px;color:var(--note)}
@@ -668,6 +671,7 @@ local SCRIPT = [==[<script>
     if (floors.length > 1) LotjUi.send("floor", { z: floors[(floors.indexOf(view.map.floor) + 1) % floors.length] });
   });
   $("map-recenter").addEventListener("click", function () { LotjUi.send("recenter", {}); });
+  $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
 
   LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
@@ -717,11 +721,14 @@ local function placement(width, height)
 end
 
 -- partBody(name, terminal): one part's markup inside the deck's frame.
+-- Every part carries a FULL DECK key, so the way back never depends on
+-- which tiles MudForge shows.
+local BACK = '<button class="dk off back-full" id="back-full" type="button" title="lotj-layout full"><span class="lbl">FULL DECK</span></button>'
 local function partBody(name, terminalMarkup)
   local section = BODY:match("<!%-%-part:" .. name .. "%-%->(.-)<!%-%-/part%-%->")
   section = section:gsub("@TERMINAL@", function() return terminalMarkup end)
-  if name == "top" then return '<div id="deck" class="deck part" data-place="ground">' .. section .. "</div>" end
-  return '<div id="deck" class="deck part" data-place="ground"><main class="main">' .. section .. "</main></div>"
+  if name == "top" then return '<div id="deck" class="deck part" data-place="ground">' .. section .. BACK .. "</div>" end
+  return '<div id="deck" class="deck part" data-place="ground"><main class="main">' .. section .. "</main>" .. BACK .. "</div>"
 end
 
 -- create(ports): the full deck and the parts, one set visible (ports.layout()).
@@ -786,6 +793,7 @@ local function create(ports)
     elseif event == "walk" then app.walk(data.vnum)
     elseif event == "floor" then app.floor(data.z)
     elseif event == "recenter" then app.recenter()
+    elseif event == "layout" then if ports.onLayout then ports.onLayout(data.mode) end
     end
   end
 
