@@ -69,7 +69,8 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 
 ### 2.5 Dropping a floating widget can dock it by accident (2026-11-30)
 - **What happens:** dragging a plugin widget near another widget's edge docks it into the tiled layout. A small launcher bar then became a full-height column.
-- **Request:** a `createWidget` option such as `dockable = false`, for bars and overlays.
+- **Workaround (2026-12-01):** item and place windows (the holomap first) are created with `appearance = { showTitleBar = false, movable = false, resizable = true }`, so the native drag that docks is off. The page's own head grip posts drag deltas and Lua moves the window with `moveWidget`. The cost: our drag runs through Lua and lags behind the mouse, which is why the other kit windows still use the native title bar.
+- **Request:** a `createWidget` option such as `dockable = false`, for bars, overlays and floating windows.
 
 ---
 

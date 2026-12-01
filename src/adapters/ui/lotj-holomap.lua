@@ -5,6 +5,8 @@
 -- upstream starter map into MudForge's map on the map's first load
 -- (importMapJson with merge), and walks on click through the ground mapper.
 -- It adds no Room.Info listener: the ground map's listener feeds roomInfo.
+-- A floating window (kit `floating`): no native title bar or drag, so it
+-- never docks into MudForge's tiled layout; the casing head drags it.
 
 -- Host port (QA-07): a plugin cannot reassign MudForge API names, so the DEV
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
@@ -21,7 +23,7 @@ local importMapJson = host.importMapJson or importMapJson
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>HOLOMAP</span><span class="grip-lines"></span>
+  <div id="holo-head" class="head" data-grip><span>HOLOMAP</span><span class="grip-lines"></span>
     <span id="holo-meta" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt holo"><div class="holo-stage">
     <svg id="holo-svg" class="holo-svg" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Area map">
@@ -48,6 +50,7 @@ local BODY = [==[
 -- not a phosphor screen.
 local CSS = [==[
 .dim-ink{color:var(--hull-ink);font-size:10px;text-transform:uppercase}
+#holo-head{cursor:grab;touch-action:none}
 .gap{flex:1}
 .holo{--ph:#6fd8ff;--ph-hi:#d4f6ff;--ph-dim:#3f8fb8;--ph-edge:#1d5378;--ph-glow:rgba(95,212,255,.55);
   --scr-1:#072640;--scr-2:#03121f;--scr-3:#01060c}
@@ -188,6 +191,7 @@ local SCRIPT = [==[<script>
     if (message.event === "view") render(message.view || {});
     else if (message.event === "legend") renderLegend(message.legend || []);
   });
+  LotjUi.grip(document.getElementById("holo-head"));
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -227,7 +231,7 @@ local function create(ports)
   window = ports.kit.window({
     name = "lotj-holomap", title = "LOTJ Holomap", label = "MAP",
     position = ports.position or { x = 20, y = 60 }, size = { width = 440, height = 360 },
-    zIndex = 17, visible = false,
+    zIndex = 17, visible = false, floating = true,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
     aurebesh = ports.aurebesh,
     onMessage = function(event, data)
@@ -260,7 +264,7 @@ local function create(ports)
       open()
     end
   end, "Open the LOTJ holomap (lotj-map) or MudForge's own map (lotj-map native)")
-  return { id = window.id, app = app, script = window.script, show = open, roomInfo = app.roomInfo }
+  return { id = window.id, app = app, script = window.script, open = open, show = open, roomInfo = app.roomInfo }
 end
 
 return { create = create, port = port }

@@ -493,7 +493,7 @@ function init()
       { id = "nav", label = "NAV", color = "amber", title = "Navegação: radar, sistema e galáxia",
         open = navigation and navigation.show },
       { id = "map", label = "MAPA", color = "blue", title = "Holomapa (lotj-map native: mapa do MudForge)",
-        open = holomap and holomap.show or groundMap.open },
+        open = holomap and holomap.open or groundMap.open },
       { id = "room", label = "SALA", color = "green", title = "Painel da sala", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
         open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },

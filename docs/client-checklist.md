@@ -156,6 +156,7 @@ escreve o comando na linha de digitação, sem enviar.
 ✅ As teclas de andar (+1, 0, -1) trocam o andar mostrado.
 ✅ Passe o mouse no botão **LEGEND**: a legenda dos símbolos aparece; tire o mouse e ela some.
 ✅ Clique numa sala: o personagem anda até ela, **com o holomapa aberto e o mapa do MudForge fechado**.
+✅ Arraste o holomapa pela faixa de cima (HOLOMAP) e solte perto da borda de outra janela: ele **não encaixa** no layout. A borda redimensiona a janela.
 
 📸 **Mande:** um print do holomapa e diga se o clique andou (ou a mensagem que apareceu).
 

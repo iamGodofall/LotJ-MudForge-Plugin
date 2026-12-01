@@ -173,7 +173,9 @@ community Mudlet UI does), so `Ship.Info`, `Ship.System` and
   **LEGEND** button that shows the legend on hover. Click a room to walk there
   (`map_click_walk`). On the map's first load the upstream LotJ Mudlet UI
   starter map (Ring of Kafrene) is merged in when its rooms are missing.
-  `lotj-map native` opens MudForge's own map. Not yet checked in MudForge.
+  `lotj-map native` opens MudForge's own map. It is a floating window: drag it
+  by its head and resize it from its edges; it never docks into the tiled
+  layout. Not yet checked in MudForge.
 - **Ground Map:** MudForge tracks the player's room. Text captures and map
   refreshes leave the native cursor in place. Offline fixtures cover room
   changes, click targets, and the resize handler. Live tracking still needs a

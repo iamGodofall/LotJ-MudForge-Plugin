@@ -224,23 +224,35 @@ end
 
 -- A frameless console window. config: name, title, position, size, zIndex,
 -- visible, label (dock icon text), font, theme, css, body, script,
--- aurebesh (false: Basic labels, FND-06), dock ({ add(id, label) }), onMessage(event, data).
+-- aurebesh (false: Basic labels, FND-06), dock ({ add(id, label) }), onMessage(event, data),
+-- floating (true: an item or place window that must never dock, see below).
+local function appearance(config)
+  -- Floating windows: MudForge has no "don't dock" option and its native drag
+  -- docks a window dropped near an edge, so the native drag is off
+  -- (movable = false) and the page's head grip moves it with moveWidget.
+  if config.floating then
+    return { showTitleBar = false, movable = false, resizable = true, autoHideSettingsCog = true }
+  end
+  -- The native title bar drags the window at the client's own speed (a
+  -- drag through Lua lagged behind the mouse); it is painted as the hull.
+  return {
+    showTitleBar = true, autoHideSettingsCog = true,
+    titleGradient = "linear-gradient(180deg," .. themeVars(config.theme)["hull-1"] .. ","
+      .. themeVars(config.theme)["hull-2"] .. ")",
+    titleTextColor = themeVars(config.theme)["hull-ink"],
+  }
+end
+
 local function window(config)
   local position = { x = config.position.x, y = config.position.y }
   local id = createWidget({
     type = "html", name = config.name, title = config.title,
     -- The native title bar takes TITLE_BAR px of the widget; the casing keeps its full height.
-    position = config.position, size = { width = config.size.width, height = config.size.height + TITLE_BAR },
+    position = config.position,
+    size = { width = config.size.width, height = config.size.height + (config.floating and 0 or TITLE_BAR) },
     zIndex = config.zIndex, visible = config.visible,
     transparent = true,
-    -- The native title bar drags the window at the client's own speed (a
-    -- drag through Lua lagged behind the mouse); it is painted as the hull.
-    appearance = {
-      showTitleBar = true, autoHideSettingsCog = true,
-      titleGradient = "linear-gradient(180deg," .. themeVars(config.theme)["hull-1"] .. ","
-        .. themeVars(config.theme)["hull-2"] .. ")",
-      titleTextColor = themeVars(config.theme)["hull-ink"],
-    },
+    appearance = appearance(config),
   })
   if not id then return nil end
 

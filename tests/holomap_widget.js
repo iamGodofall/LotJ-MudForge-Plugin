@@ -18,6 +18,15 @@ const take = () => posted.splice(0);
 assert.deepEqual(take(), [["ready", {}]]);
 console.log("PASS: the page says ready once");
 
+// A floating window has no native title bar: the casing head drags it.
+const head = $("holo-head");
+head.dispatch("pointerdown", { screenX: 100, screenY: 100, pointerId: 1 });
+head.dispatch("pointermove", { screenX: 112, screenY: 95 });
+env.frames.splice(0).forEach(fn => fn());
+assert.deepEqual(take(), [["grip", { dx: 12, dy: -5 }]]);
+head.dispatch("pointerup");
+console.log("PASS: the head grip drags the window");
+
 // Lua lists arrive as numbered objects; optional fields are simply absent.
 env.receive({ event: "view", view: {
   area: "Ring of Kafrene", floor: 0, current: 404, width: 120, height: 80,
