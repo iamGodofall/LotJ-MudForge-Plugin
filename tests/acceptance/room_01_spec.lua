@@ -2,7 +2,8 @@
 -- buttons plus the description lines, which leave the terminal while it is open.
 local fake_host = dofile("tests/support/fake_host.lua")
 
-local host = fake_host.new()
+-- The old base widgets, with the fixed deck switched off (lotj-set deck off).
+local host = fake_host.new({ tables = { ["lotj-settings"] = { deck = false } } })
 host.loadPlugin()
 local panel = assert(host.widgets["lotj-room-panel"], "room panel widget")
 assert(panel.visible == true, "the room panel is fixed: open from the start")

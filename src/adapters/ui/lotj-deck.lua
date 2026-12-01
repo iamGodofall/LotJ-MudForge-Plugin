@@ -1,0 +1,671 @@
+-- lotj-deck.lua
+-- The fixed deck: the player's whole screen as the accepted Figma screen
+-- "FIG-03 · Tela inteira 1440 (chão e no leme)" (node 19:1870), neutral
+-- theme. Ground (19:1871): status bar, room / exits / actions / looking at,
+-- RP LOG, holo map and places, command bar and window dock. Helm (19:2044):
+-- ship bar, station keys / calculate / ship systems / crew / autopilot
+-- config, the same RP LOG, radar 3D and target, command bar.
+-- One locked HTML widget over the window, re-laid out on windowResize;
+-- MudForge's own terminal, chat, party, status and map widgets are hidden
+-- while it is on. The RP LOG is the own terminal component
+-- (src/adapters/ui/lotj-terminal.lua). Item windows (datapad, comlink,
+-- navigation, systems, holomap) float above it and never dock.
+-- The player cannot move it unless they run `lotj-layout unlock`.
+-- ports: kit, font, aurebesh, newApp(publish) -> src/application/deck.lua,
+--        size() -> { width, height }, terminal (own terminal component, optional)
+
+local host = LotjHost or {}
+local createWidget = host.createWidget or createWidget
+local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
+local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
+local setWidgetProperty = host.setWidgetProperty or setWidgetProperty
+local moveWidget = host.moveWidget or moveWidget
+local resizeWidget = host.resizeWidget or resizeWidget
+local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
+
+local BODY = [==[
+<div id="deck" class="deck ground">
+  <header class="top">
+    <i class="led"></i><span class="conn" id="conn">CONNECTED · LOTJ</span>
+    <span class="helm-title" id="helm-title"></span>
+    <span class="top-items" id="top-items"></span>
+    <span class="grow"></span>
+    <span class="theme">THEME NEUTRAL · ⚙</span>
+  </header>
+  <main class="main">
+    <section class="left panel">
+      <div class="col ground-only">
+        <div class="screen room-card">
+          <div class="room-name" id="room-name">NO ROOM DATA</div>
+          <div class="room-area" id="room-area"></div>
+          <div class="room-desc" id="room-desc"></div>
+          <div class="sub amber" id="here-label">HERE</div>
+          <div class="here" id="room-here"></div>
+        </div>
+        <div class="sub amber">EXITS</div>
+        <div class="casing exits" id="exits"></div>
+        <div class="sub amber">ACTIONS</div>
+        <div class="keyrow" id="actions"></div>
+        <div class="casing look grow-box">
+          <div class="box-head"><span class="amber">LOOKING AT</span><span class="meta" id="look-meta"></span></div>
+          <div class="look-name" id="look-name"></div>
+          <div class="look-desc" id="look-desc">look at someone or something and it stays here</div>
+          <div class="keyrow" id="look-keys"></div>
+        </div>
+      </div>
+      <div class="col ship-only">
+        <div class="keyrow tabs" id="stations"></div>
+        <div class="pilot" id="pilot"></div>
+        <div class="inset calc">
+          <button class="link amber" id="calc" type="button">CALCULATE ▸</button>
+          <div class="calc-state" id="calc-state">no jump calculated</div>
+          <button class="dk amber hyper" id="hyper" type="button"><span class="lbl">HYPERSPACE</span></button>
+        </div>
+        <div class="inset systems">
+          <div class="box-head"><span class="amber">SHIP SYSTEMS</span><span class="meta">GMCP Ship.* · live</span></div>
+          <div id="systems"></div>
+          <div class="sys-row"><span class="sys-l">HYPER</span><span id="sys-hyper" class="dim">○ not ready</span></div>
+        </div>
+        <div class="inset crew">
+          <div class="box-head"><span class="amber">CREW ABOARD</span><span class="meta">from the ship's own lists</span></div>
+          <div class="dim">no crew list from the game yet</div>
+        </div>
+        <div class="inset aconf grow-box">
+          <div class="box-head"><span class="amber">AUTOPILOT CONFIG</span></div>
+          <div class="dim">ACONFIG ▸ reads the 11 options</div>
+        </div>
+      </div>
+    </section>
+    <section class="center screen rp">
+      <div class="rp-head"><span class="title">RP LOG</span><span class="keyrow filters" id="filters"></span></div>
+      <div class="rp-body" id="rp" data-filter="all">@TERMINAL@</div>
+    </section>
+    <section class="right">
+      <div class="col ground-only holo">
+        <div class="holo-head"><div><div class="holo-title" id="map-title">NO MAP DATA</div>
+          <div class="holo-sub" id="map-sub"></div></div>
+          <span class="legend-wrap"><button class="legend-btn" type="button"><i>?</i>LEGEND</button>
+            <span class="legend-tip"><b>MAP · LEGEND</b>
+              <span>◆ you are here (pulse)</span><span>◇ a mapped room · click = walk</span>
+              <span>▲ ▼ stairs up / down</span><span>··· your last 3 steps, oldest fades</span></span></span>
+        </div>
+        <div class="holo-stage">
+          <svg id="map-svg" class="holo-svg" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Area map">
+            <g id="map-links" class="links"></g><g id="map-trail"></g><g id="map-rooms"></g></svg>
+          <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div>
+          <div id="map-floors" class="holo-floors"></div>
+        </div>
+        <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl">DECK ▴▾</span></button>
+          <button class="dk blue mapkey" type="button" id="map-recenter"><span class="lbl">RECENTER</span></button></div>
+        <div class="places">
+          <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">from the mapper</span></div>
+          <div id="places"></div>
+        </div>
+      </div>
+      <div class="col ship-only">
+        <div class="screen radar">
+          <div class="box-head"><span class="title">RADAR</span><span class="meta" id="radar-meta"></span>
+            <span class="legend-wrap"><button class="legend-btn amber-btn" type="button"><i>?</i>LEGEND</button>
+              <span class="legend-tip"><b>RADAR · LEGEND</b>
+                <span>stem = altitude relative to us (Δz)</span><span>arrow = our ship</span>
+                <span>red ring = current target</span><span>green = planet / station</span>
+                <span>click = target · TARGET / FACE / FIRE below</span></span></span></div>
+          <svg id="radar-svg" class="radar-svg" viewBox="0 0 336 230" role="img" aria-label="Radar">
+            <ellipse cx="168" cy="122" rx="160" ry="62" class="ring"/><ellipse cx="168" cy="122" rx="100" ry="38" class="ring dim-ring"/>
+            <text x="318" y="126" class="rng" id="radar-rng">1000</text>
+            <path d="M160 128 L168 116 L176 128 Z" class="us"/><g id="radar-blips"></g></svg>
+          <div class="inset contacts">
+            <div class="box-head"><span id="contacts-title" class="ink">CONTACTS · 0</span><span class="meta">dist Δz</span></div>
+            <div id="contacts"></div>
+          </div>
+          <div class="radar-keys" id="radar-keys"></div>
+        </div>
+        <div class="inset tbox grow-box" id="target-box">
+          <div class="target-status" id="target-status">TARGET</div>
+          <div class="target-name" id="target-name">NO TARGET</div>
+          <div class="target-info" id="target-info">click a contact to lock it</div>
+          <div class="keyrow">
+            <button class="dk red" type="button" id="t-lock"><span class="lbl">TARGET</span></button>
+            <button class="dk amber" type="button" id="t-face"><span class="lbl">FACE</span></button>
+            <button class="dk red" type="button" id="t-next"><span class="lbl">FIRE ▾</span></button></div>
+          <div class="sub dim">WEAPON</div>
+          <div class="weapons" id="weapons"></div>
+          <button class="dk red fire" type="button" id="t-fire"><span class="lbl" id="fire-label">FIRE LASER</span></button>
+        </div>
+      </div>
+    </section>
+    <footer class="bottom panel">
+      <form class="cmdbar" id="slot">
+        <button class="mode" id="mode" type="button">CMD ▾</button>
+        <input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command">
+        <span class="hint">TAB · ENTER</span>
+      </form>
+      <div class="dock" id="dock"></div>
+    </footer>
+  </main>
+</div>
+]==]
+
+local CSS = [==[
+@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&display=swap");
+:root{--case:#26231F;--bar:#1A1815;--panel:#2F2C27;--stroke:#5C574E;--stroke-lo:#4A463F;--edge:#6B665C;
+  --well:#14120F;--row:#2A2723;--ink:#D9D3C6;--muted:#8A8478;--note:#8A7A50;--paper:#E8D9B5;--cream:#FFE7B0;
+  --amber:#F0B13A;--green:#7FD36B;--blue:#6FB2E6;--red:#E5674E;--cyan:#7FD6E6;--emote:#CFA45A;
+  --inset:inset 0 3px 8px #000000D9,0 1px 0 #FFFFFF14;
+  --casing:0 10px 20px #0000008C,0 2px 3px #00000080,inset 0 1px 0 #FFFFFF24,inset 0 -3px 6px #00000080;
+  --mono:"Share Tech Mono",Consolas,"Courier New",monospace;--jet:"JetBrains Mono",Consolas,monospace;
+  --title:"Bruno Ace SC","Share Tech Mono",sans-serif}
+html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
+.deck{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--ink);font:10px/13px var(--mono)}
+.amber{color:var(--amber)}.dim{color:var(--muted)}.ink{color:var(--ink)}
+.top{flex:0 0 32px;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--bar);box-shadow:var(--inset);
+  font:10px/13px var(--jet);white-space:nowrap;overflow:hidden}
+.led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
+.conn{color:var(--green)}
+.helm-title{color:var(--amber)}.helm-title:empty{display:none}
+.top-items{display:flex;gap:14px;align-items:center}
+.top-item{display:inline-flex;gap:14px;align-items:center}
+.top-item .bar{display:inline-block;width:60px;height:6px;background:var(--stroke-lo);position:relative}
+.top-item .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
+.top-item.light{color:var(--amber)}
+.grow{flex:1}.theme{color:var(--muted)}
+.main{flex:1;min-height:0;display:grid;gap:8px;padding:8px;
+  grid-template-columns:clamp(260px,23.6vw,340px) minmax(0,1fr) clamp(280px,25.3vw,364px);
+  grid-template-rows:minmax(0,1fr) 60px;grid-template-areas:"left center right" "bottom bottom bottom"}
+.panel{background:var(--panel);border:1px solid var(--stroke);box-shadow:var(--inset)}
+.screen{background:radial-gradient(ellipse at 50% 45%,#1A1208 0%,#060403 90%);border:1px solid var(--edge);box-shadow:var(--inset)}
+.casing{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--casing)}
+.inset{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--inset);padding:10px}
+.left{grid-area:left;padding:8px;overflow:hidden;display:flex;flex-direction:column}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+.deck.ground .ship-only,.deck.ship .ground-only{display:none}
+.grow-box{flex:1;min-height:0;overflow:auto}
+.sub{font-size:9px;line-height:10px;margin:2px 4px -6px}
+.box-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.meta{font-size:8px;color:var(--note)}
+.room-card{flex:0 0 38%;min-height:120px;padding:10px 12px;overflow:auto}
+.room-name{font:12px/14px var(--title);color:var(--amber);text-transform:uppercase}
+.room-area{font-size:9px;color:var(--note);margin-top:5px}
+.room-desc{color:var(--paper);margin-top:12px}
+.room-desc div{line-height:14px}
+#here-label{margin:14px 0 6px}
+.here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exits{padding:6px;display:flex;flex-direction:column;gap:4px}
+.exit{display:grid;grid-template-columns:22px minmax(0,1fr) auto 62px;gap:6px;align-items:center;height:24px;padding:0 6px;
+  background:var(--row);box-shadow:var(--inset);cursor:pointer;border:0;color:var(--paper);font:inherit;text-align:left}
+.exit:hover{outline:1px solid var(--amber)}
+.exit .d{color:var(--amber)}.exit .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exit .o{font-size:8px;color:var(--note);white-space:nowrap}
+.exits .none{color:var(--muted);padding:4px}
+.exit .dk{height:16px;width:62px;min-width:0;padding:0;align-items:center}
+.keyrow{display:flex;gap:6px;flex-wrap:wrap}
+.dk{position:relative;border:1px solid var(--k-edge);padding:0 8px;height:28px;min-width:58px;cursor:pointer;color:#14120D;
+  background:linear-gradient(180deg,var(--k1) 0%,var(--k2) 45%,var(--k3) 100%);
+  box-shadow:0 0 10px var(--k-glow),0 3px 2px #000000CC,inset 0 1px 0 #FFFFFF80,inset 0 -2px 1px #00000066;
+  display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;font:inherit}
+.dk .lbl{font-size:9px;line-height:9px;white-space:nowrap;letter-spacing:.3px}
+.dk .hint{font-size:8px;line-height:9px;color:#14120DB8;white-space:nowrap}
+.dk:active{transform:translateY(1px)}
+.dk.amber{--k1:#FFDB80;--k2:#FF9E1F;--k3:#B25905;--k-glow:#FF9E1F8C;--k-edge:#F0B13A}
+.dk.blue{--k1:#A6E0FF;--k2:#3399FF;--k3:#0D4099;--k-glow:#3399FF8C;--k-edge:#6FB2E6}
+.dk.green{--k1:#B2FFBF;--k2:#33D966;--k3:#0D732E;--k-glow:#33D9668C;--k-edge:#7FD36B}
+.dk.red{--k1:#FF9980;--k2:#EB2E24;--k3:#800D0A;--k-glow:#EB2E248C;--k-edge:#E5674E}
+.dk.off,.dk.dark{--k1:#37393B;--k2:#393D40;--k3:#1D1E20;--k-glow:transparent;--k-edge:#5C574E;color:#807A6E;
+  box-shadow:0 3px 2px #000000CC,inset 0 1px 0 #FFFFFF24,inset 0 -2px 1px #00000080}
+.dk.off .hint,.dk.dark .hint{color:#807A6E}
+.dk.dark{cursor:default}
+.script .dk .lbl{font-family:"LotjAurebesh",var(--mono)}
+.script .dk:hover .lbl,.script .dk:focus-visible .lbl{font-family:var(--mono);font-weight:700;-webkit-text-stroke:.35px currentColor}
+#actions .dk{flex:1 1 0;min-width:0;align-items:center}
+.look{padding:12px}
+.look-name{font-size:11px;color:var(--cyan);margin-bottom:8px}.look-name:empty{display:none}
+.look-desc{font-size:9px;color:var(--muted);margin-bottom:14px}
+#look-keys .dk{height:26px;flex:1 1 0;min-width:0;align-items:center}
+.tabs .dk{height:24px;flex:1 1 auto;min-width:0;align-items:center}
+.pilot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pilot .dk{height:34px;min-width:0;width:100%}
+.pilot .dk.wide{grid-column:span 2}
+.calc{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.link{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.calc-state{color:var(--ink)}
+.dk.hyper{height:30px;width:140px;align-items:center}
+.sys-row{display:grid;grid-template-columns:60px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:9px;line-height:20px}
+.sys-l{color:var(--ink)}
+.sys-bar{height:8px;background:var(--row);position:relative}.sys-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
+.sys-v{text-align:right}
+#sys-hyper.on{color:var(--green)}
+.center{grid-area:center;display:flex;flex-direction:column;min-width:0;min-height:0}
+.rp-head{display:flex;align-items:center;gap:15px;padding:12px 16px 10px}
+.title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
+.filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
+.filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
+.rp-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.rp-body .lotj-term{background:transparent}
+.rp-body .lotj-term-out{padding:0 8px 8px;font:11px/15px var(--jet)}
+.rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
+.rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
+.rp-body .line::after{content:"·";position:absolute;left:90px;top:5px;color:var(--edge)}
+.rp-body .line.echo{color:var(--cream)}
+.rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:2px;background:var(--green)}
+.rp-body .line.tag{display:grid;grid-template-columns:48px 8px 36px 106px minmax(0,1fr);align-items:baseline;padding:5px 0 6px}
+.rp-body .line.tag::before{position:static;padding-left:6px}
+.rp-body .line.tag::after{content:none}
+.rp-body .line .bar{align-self:stretch;width:3px;background:var(--c)}
+.rp-body .line .tg{font:9px/12px var(--jet);color:var(--c)}
+.rp-body .line .who{color:var(--cyan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+.rp-body .line .txt{color:var(--paper)}
+.rp-body .line.ch-local{--c:var(--amber)}.rp-body .line.ch-tell{--c:var(--blue);background:#6FB2E612;box-shadow:var(--inset)}
+.rp-body .line.ch-clan{--c:var(--green);background:#7FD36B12;box-shadow:var(--inset)}
+.rp-body .line.ch-commnet,.rp-body .line.ch-ooc{--c:var(--blue)}
+.rp-body .line.ch-tell .who,.rp-body .line.ch-clan .who{color:#FFFFFF}
+.rp-body .line.ch-tell .txt,.rp-body .line.ch-clan .txt{color:var(--ink)}
+.rp-body[data-filter="local"] .line:not(.ch-local),.rp-body[data-filter="tell"] .line:not(.ch-tell),
+.rp-body[data-filter="clan"] .line:not(.ch-clan),.rp-body[data-filter="commnet"] .line:not(.ch-commnet),
+.rp-body[data-filter="ooc"] .line:not(.ch-ooc){display:none}
+.right{grid-area:right;display:flex;flex-direction:column;min-height:0;gap:8px}
+.holo{flex:1;gap:10px;padding:14px 8px 10px;background:radial-gradient(ellipse at 50% 40%,#0D2238 0%,#03070C 80%);
+  border:1px solid #3B6F92;box-shadow:var(--inset)}
+.holo-head{display:flex;justify-content:space-between;align-items:flex-start;padding:0 8px}
+.holo-title{font:12px/14px var(--title);color:#E6F6FF}
+.holo-sub{font-size:9px;color:#6FA8C8;margin-top:5px}
+.holo-hi{color:#E6F6FF}.holo-dim{color:#6FA8C8}
+.legend-wrap{position:relative}
+.legend-btn{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;cursor:help;font:9px var(--mono);
+  color:#BDF0FFCC;background:#BDF0FF14;border:1px solid #BDF0FF59;box-shadow:var(--inset)}
+.legend-btn i{font:8px/9px var(--mono);font-style:normal;width:10px;height:10px;border:1px solid #BDF0FFB2;text-align:center}
+.legend-btn.amber-btn{color:#F0B13ACC;background:#F0B13A14;border-color:#F0B13A59}
+.legend-btn.amber-btn i{border-color:#F0B13AB2}
+.legend-tip{display:none;position:absolute;right:0;top:26px;z-index:3;width:260px;padding:10px 12px;flex-direction:column;gap:6px;
+  background:var(--well);border:1px solid var(--stroke);box-shadow:var(--casing);color:var(--ink);font-size:9px}
+.legend-tip b{color:var(--amber);font-weight:normal;font-size:10px}
+.legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip{display:flex}
+.holo-stage{position:relative;flex:1 1 auto;min-height:160px}
+.holo-svg{position:absolute;inset:0;width:100%;height:100%}
+.links line{stroke:#4fb8e8;stroke-width:1.1;opacity:.75}
+.trail{stroke:#d4f6ff;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
+.trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
+.room{cursor:pointer}.room polygon{fill:rgba(111,216,255,.22);stroke:#6fd8ff;stroke-width:.9}
+.room:hover polygon{fill:rgba(212,246,255,.5);stroke:#fff}.room.here polygon{fill:#FFB22E;stroke:#fff}
+.room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
+.holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6FA8C8;letter-spacing:1px}
+.holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
+.holo-floors button{min-width:24px;border:1px solid #3B6F92;background:#061624D9;color:#6FA8C8;cursor:pointer;font:9px var(--mono)}
+.holo-floors button[aria-pressed="true"]{background:#6FD8FF;color:#03070C}
+.holo .keyrow{padding:0 8px}.dk.mapkey{width:96px;height:26px;align-items:center}
+.places{background:#061624D9;border:1px solid #3B6F92;box-shadow:var(--casing);padding:12px;max-height:40%;overflow:auto}
+.place{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:0;margin-bottom:11px;
+  color:#CFE9F7;font:inherit;cursor:pointer;text-align:left}
+.place:hover{color:#FFFFFF}.place .c{color:#6FA8C8}.place.here .c{color:#FFB22E}
+.radar{flex:0 0 auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.radar-svg{width:100%;height:auto;max-height:240px}
+.ring{fill:none;stroke:var(--amber);stroke-width:1}.dim-ring{stroke:#F0B13A80}
+.rng{font:8px var(--mono);fill:var(--muted)}
+.us{fill:var(--cream);stroke:var(--cream)}
+.blip{cursor:pointer}.blip line{stroke:var(--c);stroke-width:1}.blip rect,.blip circle{fill:none;stroke:var(--c)}
+.blip text{font:9px var(--mono);fill:var(--c)}.blip.target .mark{fill:var(--c)}
+.blip{--c:var(--amber)}.blip.target{--c:var(--red)}.blip.world{--c:var(--green)}
+.contacts{padding:8px 10px}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) 70px;width:100%;border:0;background:none;padding:0;margin-bottom:7px;
+  color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.contact.target{color:var(--red)}
+.radar-keys{display:flex;gap:14px}
+.rk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:9px var(--mono);cursor:pointer}
+.rk i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFDB80,#FF9E1F 60%,#B25905);
+  box-shadow:0 0 8px #FF9E1F8C,0 2px 1px #000000CC}
+.rk.dark{cursor:default;color:var(--muted)}.rk.dark i{background:#393D40;box-shadow:inset 0 1px 1px #000}
+.deck.ship .filters{gap:10px}
+.deck.ship .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
+.deck.ship .filters .dk.active{color:var(--amber);outline:0}
+.tbox{border-color:var(--red);display:flex;flex-direction:column;gap:8px;padding:12px 16px}
+.target-status{font-size:9px;color:var(--red)}
+.target-name{font:13px/16px var(--title);color:var(--amber)}
+.target-info{color:var(--ink)}
+.tbox .keyrow .dk{flex:1 1 0;height:32px;align-items:center}
+.weapons{display:flex;gap:8px}
+.weapon{border:0;background:none;padding:0;color:var(--muted);font:inherit;cursor:pointer}
+.weapon.on{color:var(--red)}.weapon.on::before{content:"▸ "}
+.dk.fire{width:100%;height:38px;align-items:center}
+.bottom{grid-area:bottom;display:flex;align-items:center;gap:20px;padding:0 10px;background:#1F1D1A;border-color:var(--stroke-lo)}
+.cmdbar{flex:0 1 860px;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
+  background:#0B0805;border:1px solid var(--stroke);box-shadow:var(--inset)}
+.mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
+#cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
+.cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
+.dock{display:flex;gap:6px}
+.dock .dk{width:58px;height:40px;min-width:0;align-items:center}
+]==]
+
+local SCRIPT = [==[<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SVG = "http://www.w3.org/2000/svg";
+  var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
+  var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {};
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  function svg(tag, attrs, text) {
+    var node = document.createElementNS(SVG, tag);
+    for (var key in attrs) node.setAttribute(key, attrs[key]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function key(item, onPress) {
+    var b = el("button", "dk " + (item.dark ? "dark" : (item.color || "off")) + (item.active ? " active" : "") + (item.wide ? " wide" : ""));
+    b.type = "button";
+    b.appendChild(el("span", "lbl", item.label));
+    if (item.hint) b.appendChild(el("span", "hint", item.hint));
+    b.addEventListener("click", function () { if (!item.dark) onPress(); });
+    return b;
+  }
+  function fill(id, items, make) {
+    var box = $(id);
+    box.textContent = "";
+    items.forEach(function (item) { box.appendChild(make(item)); });
+  }
+  function clock() {
+    var now = new Date(), h = now.getHours(), m = now.getMinutes();
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+
+  function renderTop(top) {
+    $("helm-title").textContent = top.title || "";
+    fill("top-items", top.items, function (item) {
+      var span = el("span", "top-item" + (item.light ? " light" : ""));
+      span.appendChild(el("span", "", item.label));
+      if (item.pct !== undefined && item.pct !== null) {
+        var bar = el("span", "bar"), level = el("i");
+        level.style.width = item.pct + "%";
+        level.style.setProperty("--c", "var(--" + (item.color || "amber") + ")");
+        bar.appendChild(level);
+        span.appendChild(bar);
+      }
+      return span;
+    });
+  }
+  function renderRoom(room) {
+    $("room-name").textContent = room ? room.name : "NO ROOM DATA";
+    $("room-area").textContent = room ? room.area : "";
+    fill("room-desc", room ? room.description : [], function (line) { return el("div", "", line); });
+    fill("room-here", room ? room.entities : [], function (line) { return el("div", "", "☰ " + line); });
+    $("here-label").hidden = !room || !room.entities.length;
+    var exits = room ? room.exits : [];
+    fill("exits", exits, function (exit) {
+      var row = el("div", "exit");
+      row.setAttribute("role", "button");
+      row.appendChild(el("span", "d", exit.label));
+      row.appendChild(el("span", "n", exit.name || exit.dir));
+      row.appendChild(el("span", "o", exit.note));
+      var peek = key({ label: "PEEK", color: "amber" }, function () { LotjUi.send("exit", { dir: exit.dir, peek: true }); });
+      peek.addEventListener("click", function (event) { event.stopPropagation(); });
+      row.appendChild(peek);
+      row.addEventListener("click", function () { LotjUi.send("exit", { dir: exit.dir }); });
+      return row;
+    });
+    if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
+  }
+  function renderPilot(v) {
+    fill("stations", v.stations, function (s) {
+      return key({ label: s.label, color: s.active ? "amber" : "off", dark: s.dark }, function () { LotjUi.send("station", { id: s.id }); });
+    });
+    fill("pilot", v.keys, function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    var calc = v.helmKeys[0];
+    $("calc").disabled = !!(calc && calc.dark);
+    var ready = v.systems.hyper;
+    $("calc-state").textContent = ready ? "calculations complete" : "no jump calculated";
+    $("hyper").className = "dk hyper " + (ready ? "amber" : "dark");
+    fill("systems", v.systems.rows, function (row) {
+      var line = el("div", "sys-row"), bar = el("span", "sys-bar"), level = el("i");
+      level.style.width = row.pct + "%";
+      level.style.setProperty("--c", "var(--" + row.color + ")");
+      bar.appendChild(level);
+      line.appendChild(el("span", "sys-l", row.label));
+      line.appendChild(bar);
+      line.appendChild(el("span", "sys-v", row.text));
+      return line;
+    });
+    $("sys-hyper").textContent = ready ? "● ready" : "○ not ready";
+    $("sys-hyper").className = ready ? "on" : "dim";
+  }
+  function renderMap(map, places) {
+    var title = map && map.area ? String(map.area).split("|")[0].trim() : "";
+    $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
+    $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
+    var nodes = map && map.nodes ? map.nodes : [];
+    $("map-svg").setAttribute("viewBox", "0 0 " + ((map && map.width) || 48) + " " + ((map && map.height) || 48));
+    var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
+    links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
+    ((map && map.links) || []).forEach(function (l) { links.appendChild(svg("line", { x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 })); });
+    ((map && map.trail) || []).forEach(function (s) {
+      trail.appendChild(svg("line", { "class": "trail age-" + s.age, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }));
+    });
+    nodes.forEach(function (node) {
+      var x = node.sx, y = node.sy, here = node.num === map.current;
+      var g = svg("g", { "class": here ? "room here" : "room", "data-vnum": node.num });
+      g.appendChild(svg("polygon", { points: (x - 7) + "," + y + " " + x + "," + (y - 4) + " " + (x + 7) + "," + y + " " + x + "," + (y + 4) }));
+      if (node.up) g.appendChild(svg("text", { x: x + 8, y: y - 2, fill: "#9fe6ff" }, "▲"));
+      if (node.down) g.appendChild(svg("text", { x: x + 8, y: y + 5, fill: "#9fe6ff" }, "▼"));
+      g.appendChild(svg("title", {}, node.name + " · #" + node.num));
+      g.addEventListener("click", function () { LotjUi.send("walk", { vnum: node.num }); });
+      rooms.appendChild(g);
+    });
+    $("map-empty").hidden = nodes.length > 0;
+    fill("map-floors", (map && map.floors) || [], function (z) {
+      var b = el("button", "", z > 0 ? "+" + z : String(z));
+      b.type = "button";
+      b.setAttribute("aria-pressed", z === map.floor ? "true" : "false");
+      b.addEventListener("click", function () { LotjUi.send("floor", { z: z }); });
+      return b;
+    });
+    fill("places", places, function (p) {
+      var b = el("button", "place" + (p.here ? " here" : ""));
+      b.type = "button";
+      b.appendChild(el("span", "", (p.here ? "▸ " : "") + p.name));
+      b.appendChild(el("span", "c", p.here ? "you" : p.rooms + (p.rooms === 1 ? " room" : " rooms")));
+      b.addEventListener("click", function () { LotjUi.send("walk", { vnum: p.vnum }); });
+      return b;
+    });
+  }
+  function renderRadar(v) {
+    var contacts = v.contacts, range = 1000;
+    contacts.forEach(function (c) { if (c.dist > range) range = c.dist; });
+    $("radar-rng").textContent = String(range);
+    $("radar-meta").textContent = contacts.length ? "RNG " + range : "no scan yet";
+    $("contacts-title").textContent = "CONTACTS · " + contacts.length;
+    var blips = $("radar-blips");
+    blips.textContent = "";
+    contacts.forEach(function (c) {
+      var x = 168 + c.dx / range * 160, y = 122 - c.dy / range * 62;
+      var top = y - Math.max(-80, Math.min(80, c.dz / range * 80));
+      var world = c.category === "planet" || c.category === "star" || /station/i.test(c.name);
+      var g = svg("g", { "class": "blip" + (c.target ? " target" : world ? " world" : "") });
+      g.appendChild(svg("line", { x1: x, y1: y, x2: x, y2: top }));
+      g.appendChild(c.target ? svg("rect", { "class": "mark", x: x - 6, y: top - 5, width: 12, height: 10 })
+        : svg("circle", { cx: x, cy: top, r: 5 }));
+      if (c.target) g.appendChild(svg("circle", { cx: x, cy: top, r: 14 }));
+      g.appendChild(svg("text", { x: x + 10, y: top - 6 }, c.name.toUpperCase() + " " + signed(c.dz)));
+      g.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
+      blips.appendChild(g);
+    });
+    fill("contacts", contacts, function (c) {
+      var b = el("button", "contact" + (c.target ? " target" : ""));
+      b.type = "button";
+      b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " TARGET" : "")));
+      b.appendChild(el("span", "", c.dist + " " + signed(c.dz)));
+      b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
+      return b;
+    });
+    fill("radar-keys", v.radarKeys, function (k) {
+      var b = el("button", "rk" + (k.dark ? " dark" : ""));
+      b.type = "button";
+      b.appendChild(el("i"));
+      b.appendChild(el("span", "", k.label));
+      b.addEventListener("click", function () { if (!k.dark) LotjUi.send("key", { id: k.id }); });
+      return b;
+    });
+    var target = v.target, locked = null;
+    contacts.forEach(function (c) { if (c.target) locked = c; });
+    var named = target && target.name;
+    $("target-status").textContent = "TARGET" + (target && target.status && target.status !== "none" ? " · " + String(target.status).toUpperCase() : "");
+    $("target-name").textContent = named ? String(target.name).toUpperCase() : "NO TARGET";
+    $("target-info").textContent = locked ? locked.dist + " u · Δz " + signed(locked.dz) : named ? "not on the last scan" : "click a contact to lock it";
+    fill("weapons", v.weapons, function (w) {
+      var b = el("button", "weapon" + (w === v.weapon ? " on" : ""), w);
+      b.type = "button";
+      b.addEventListener("click", function () { LotjUi.send("weapon", { name: w }); });
+      return b;
+    });
+    $("fire-label").textContent = "FIRE " + String(v.weapon).toUpperCase();
+  }
+  function renderBottom(v) {
+    fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
+    $("rp").setAttribute("data-filter", v.channel);
+    fill("dock", v.dock, function (d) { return key(d, function () { LotjUi.send("dock", { id: d.id }); }); });
+    modes = v.modes;
+    if (mode >= modes.length) mode = 0;
+    $("mode").textContent = modes[mode].label + " ▾";
+  }
+  function render(v) {
+    view = v;
+    $("deck").className = "deck " + v.place + (v.combat ? " combat" : "");
+    renderTop(v.top);
+    renderRoom(v.room);
+    fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("look-keys", v.lookKeys, function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    renderPilot(v);
+    renderMap(v.map, v.places);
+    renderRadar(v);
+    renderBottom(v);
+  }
+
+  // RP LOG rows: the own terminal's lines with the time; a chat line gets
+  // its channel bar, tag and speaker (the tag may arrive before the line).
+  function decorate(row, t) {
+    row.className = "line tag ch-" + t.channel;
+    row.textContent = "";
+    row.appendChild(el("span", "bar"));
+    row.appendChild(el("span", "tg", t.tag));
+    row.appendChild(el("span", "who", t.sender || "·"));
+    row.appendChild(el("span", "txt", t.text));
+  }
+  if (term) {
+    term.onAppend = function (row, line) {
+      row.setAttribute("data-time", clock());
+      if (pending[line.id]) { decorate(row, pending[line.id]); delete pending[line.id]; }
+    };
+    term.onSecret = function (on) { $("cmd").type = on ? "password" : "text"; };
+  }
+  function tag(message) {
+    var row = term && term.row(message.id);
+    if (row) decorate(row, message);
+    else pending[message.id] = message;
+  }
+
+  function cycle() {
+    mode = (mode + 1) % modes.length;
+    $("mode").textContent = modes[mode].label + " ▾";
+  }
+  $("slot").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var input = $("cmd"), text = input.value, prefix = text.trim() ? modes[mode].prefix : "";
+    if (term) term.submit(prefix + text);
+    input.value = "";
+  });
+  $("cmd").addEventListener("keydown", function (event) {
+    if (event.key === "Tab") { cycle(); event.preventDefault(); return; }
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    if (term) $("cmd").value = term.history(event.key === "ArrowUp" ? "up" : "down", $("cmd").value);
+    event.preventDefault();
+  });
+  $("mode").addEventListener("click", cycle);
+  $("calc").addEventListener("click", function () { LotjUi.send("key", { id: "calculate" }); });
+  $("hyper").addEventListener("click", function () { LotjUi.send("hyperspace", {}); });
+  $("t-lock").addEventListener("click", function () { LotjUi.send("lock", {}); });
+  $("t-face").addEventListener("click", function () { LotjUi.send("face", {}); });
+  $("t-next").addEventListener("click", function () {
+    var list = view ? view.weapons : [], next = list[(list.indexOf(view && view.weapon) + 1) % list.length];
+    if (next) LotjUi.send("weapon", { name: next });
+  });
+  $("t-fire").addEventListener("click", function () { LotjUi.send("fire", {}); });
+  $("map-deck").addEventListener("click", function () {
+    var floors = view && view.map ? view.map.floors || [] : [];
+    if (floors.length > 1) LotjUi.send("floor", { z: floors[(floors.indexOf(view.map.floor) + 1) % floors.length] });
+  });
+  $("map-recenter").addEventListener("click", function () { LotjUi.send("recenter", {}); });
+
+  LotjOnMessage(function (message) {
+    if (LotjUi.handle(message) || !message) return;
+    if (term && term.receive(message)) return;
+    if (message.event === "view") render(message.view);
+    else if (message.event === "tag") tag(message);
+    else if (message.event === "prefill") { $("cmd").value = message.text; $("cmd").focus(); }
+    else if (message.event === "focus") $("cmd").focus();
+  });
+  LotjUi.send("ready", {});
+})();
+</script>]==]
+
+-- Built-in MudForge widgets the deck replaces (ids confirmed in the client).
+local BUILT_IN = { "terminal", "chat", "group", "status", "map" }
+
+local function create(ports)
+  local size = ports.size()
+  local terminal = ports.terminal
+  local id = createWidget({
+    type = "html", name = "lotj-deck", title = "LOTJ Deck",
+    position = { x = 0, y = 0 }, size = { width = size.width, height = size.height },
+    zIndex = 5, transparent = false,
+    appearance = { showTitleBar = false, autoHideSettingsCog = true, movable = false, resizable = false },
+  })
+  if not id then return nil end
+  local function post(message) sendWidgetMessage(id, message) end
+  local app = ports.newApp(post)
+  if terminal then terminal.attach(post) end
+  registerWidgetEvent(id, "luamsg", function(message)
+    if type(message) ~= "table" then return end
+    local data = type(message.data) == "table" and message.data or {}
+    if terminal and terminal.handle(message.event, data) then return end
+    local event = message.event
+    if event == "ready" then app.ready()
+    elseif event == "key" then app.key(data.id, data.arg)
+    elseif event == "exit" then app.exit(data.dir, data.peek == true)
+    elseif event == "channel" then app.selectChannel(data.name)
+    elseif event == "station" then app.station(data.id)
+    elseif event == "dock" then app.dock(data.id)
+    elseif event == "lock" then app.lockTarget(data.name)
+    elseif event == "face" then app.face()
+    elseif event == "weapon" then app.weapon(data.name)
+    elseif event == "fire" then app.fire()
+    elseif event == "hyperspace" then app.hyperspace()
+    elseif event == "walk" then app.walk(data.vnum)
+    elseif event == "floor" then app.floor(data.z)
+    elseif event == "recenter" then app.recenter()
+    end
+  end)
+  local body = BODY:gsub("@TERMINAL@", function() return terminal and terminal.markup or "" end)
+  setWidgetProperty(id, "content", ports.kit.page({ font = ports.font,
+    css = (terminal and terminal.css or "") .. CSS, body = body,
+    script = (terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh }))
+
+  local api = { id = id, app = app }
+  -- fit(width, height): the deck always covers the window (windowResize).
+  function api.fit(width, height)
+    moveWidget(id, 0, 0)
+    resizeWidget(id, width, height)
+  end
+  -- lock(on): the player can unlock the deck to move it, at their own risk.
+  function api.lock(on)
+    if setWidgetAppearance then setWidgetAppearance(id, { movable = not on, resizable = not on }) end
+  end
+  -- script(on): Aurebesh key labels on or off (setting aurebesh).
+  function api.script(on) post({ event = "script", on = on ~= false }) end
+  api.BUILT_IN = BUILT_IN
+  return api
+end
+
+return { create = create, BUILT_IN = BUILT_IN }

@@ -1,0 +1,262 @@
+// Fixed deck page (Figma 19:1870): ground and helm screens from the view,
+// the own terminal as the RP LOG (time stamps, chat tags that may arrive
+// before their line), the command bar modes and history, and every key post.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const widgetScript = require("./support/widget_script.js");
+const { sandbox } = require("./support/mini_dom.js");
+
+const DECK = "src/adapters/ui/lotj-deck.lua";
+const TERM = "src/adapters/ui/lotj-terminal.lua";
+const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DECK, "utf8"))[1];
+const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(TERM, "utf8"))[1];
+
+const time = { h: 9, m: 5 };
+function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m }; }
+
+function page(withTerminal) {
+  const env = sandbox(body.replace("@TERMINAL@", withTerminal ? markup : ""));
+  env.Date = FakeDate;
+  widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
+  if (withTerminal) widgetScript.run(TERM, env);
+  widgetScript.run(DECK, env);
+  return env;
+}
+
+const env = page(true);
+const { document, posted } = env;
+const $ = id => document.getElementById(id);
+const take = () => posted.splice(0);
+assert.deepEqual(take(), [["term.ready", {}], ["ready", {}]]);
+const kids = id => $(id).children;
+const texts = node => node.children.map(c => c.textContent);
+
+const modes = [{ id: "cmd", label: "CMD", prefix: "" }, { id: "say", label: "SAY", prefix: "say " }];
+function view(extra) {
+  return Object.assign({
+    place: "ground", combat: false, top: { items: [] }, keys: [], helmKeys: [], lookKeys: [], radarKeys: [], stations: [],
+    room: false, map: false, places: [], systems: { rows: [], hyper: false }, contacts: [], target: false,
+    enemy: false, weapon: "laser", weapons: ["laser", "missile", "torpedo"], filters: [], channel: "all",
+    modes, dock: [],
+  }, extra);
+}
+
+// Empty ground screen.
+env.receive({ event: "view", view: view() });
+assert.equal($("deck").className, "deck ground");
+assert.equal($("room-name").textContent, "NO ROOM DATA");
+assert.equal(kids("exits")[0].textContent, "—");
+assert.equal($("here-label").hidden, true);
+assert.equal($("map-title").textContent, "NO MAP DATA");
+assert.equal($("map-empty").hidden, false);
+assert.equal($("radar-meta").textContent, "no scan yet");
+assert.equal($("target-name").textContent, "NO TARGET");
+assert.equal($("target-info").textContent, "click a contact to lock it");
+assert.equal($("target-status").textContent, "TARGET");
+assert.equal($("calc").disabled, false);
+assert.equal($("calc-state").textContent, "no jump calculated");
+assert.equal($("sys-hyper").textContent, "○ not ready");
+
+// Full ground screen.
+env.receive({ event: "view", view: view({
+  top: { items: [{ label: "HP 1/2", pct: 50, color: "green" }, { label: "MV 1/2", pct: 50 }, { label: "SPD 1" }] },
+  keys: [{ id: "search", label: "SEARCH", color: "amber" }, { id: "x", label: "X", dark: true }],
+  lookKeys: [{ id: "sayto", label: "SAYTO ▸", color: "amber" }],
+  room: { name: "Docking Bay 94", area: "MOS EISLEY", description: ["A hangar."], entities: ["Ruhn"],
+    exits: [{ dir: "north", label: "N", name: "Corridor", note: "2 people" }, { dir: "up", label: "UP", name: "", note: "" }] },
+  map: { area: "Mos Eisley | Tatooine", floor: 0, floors: [0, 1, -1], current: 1, width: 60, height: 40,
+    links: [{ x1: 1, y1: 2, x2: 3, y2: 4 }], trail: [{ age: 1, x1: 1, y1: 1, x2: 2, y2: 2 }],
+    nodes: [{ num: 1, name: "Bay", sx: 10, sy: 10, up: true }, { num: 2, name: "Hall", sx: 20, sy: 10, down: true }] },
+  places: [{ name: "Bay", vnum: 1, rooms: 1, here: true }, { name: "Hall", vnum: 2, rooms: 1 }, { name: "Cantina", vnum: 3, rooms: 4 }],
+  filters: [{ id: "all", label: "ALL", color: "amber", active: true }, { id: "tell", label: "TELL·1", color: "blue" }],
+  dock: [{ id: "datapad", label: "DP", hint: "datapad", color: "amber" }, { id: "lift", label: "LIFT", dark: true }],
+}) });
+assert.equal($("helm-title").textContent, "");
+assert.equal(kids("top-items").length, 3);
+assert.equal(kids("top-items")[0].children[1].children[0].style.width, "50%");
+assert.equal(kids("top-items")[2].children.length, 1, "no bar without a level");
+assert.equal($("room-name").textContent, "Docking Bay 94");
+assert.equal($("room-area").textContent, "MOS EISLEY");
+assert.equal(kids("room-here")[0].textContent, "☰ Ruhn");
+assert.equal($("here-label").hidden, false);
+assert.deepEqual(texts(kids("exits")[0]).slice(0, 3), ["N", "Corridor", "2 people"]);
+assert.equal(kids("exits")[1].children[1].textContent, "up", "no name: the direction");
+assert.equal(kids("actions")[1].className, "dk dark");
+assert.equal(kids("actions")[0].className, "dk amber");
+assert.equal($("map-title").textContent, "MOS EISLEY");
+assert.equal($("map-sub").textContent, "DECK 0");
+assert.equal($("map-svg").getAttribute("viewBox"), "0 0 60 40");
+assert.equal(kids("map-rooms")[0].className, "room here");
+assert.equal(kids("map-rooms").length, 2);
+assert.equal($("map-empty").hidden, true);
+assert.deepEqual(texts($("map-floors")), ["0", "+1", "-1"]);
+assert.equal(kids("map-floors")[0].getAttribute("aria-pressed"), "true");
+assert.deepEqual(texts(kids("places")[0]), ["▸ Bay", "you"]);
+assert.deepEqual(texts(kids("places")[1]), ["Hall", "1 room"]);
+assert.deepEqual(texts(kids("places")[2]), ["Cantina", "4 rooms"]);
+assert.equal(kids("dock")[1].className, "dk dark");
+console.log("PASS: the ground screen draws the top bar, room, exits, map, places and dock");
+
+// Ground posts.
+take();
+kids("exits")[0].click();
+kids("exits")[0].children[3].dispatch("click", { stopPropagation() { this.stopped = true; } });
+kids("actions")[0].click();
+kids("actions")[1].click();
+kids("look-keys")[0].click();
+kids("map-rooms")[1].dispatch("click");
+kids("map-floors")[1].click();
+kids("places")[2].click();
+kids("filters")[1].click();
+kids("dock")[0].click();
+$("map-deck").click();
+$("map-recenter").click();
+assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", peek: true }], ["key", { id: "search" }],
+  ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
+  ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
+
+// Helm screen: stations, pilot keys, calculate, systems, radar, target.
+env.receive({ event: "view", view: view({
+  place: "ship", combat: true, channel: "tell",
+  top: { title: "AT HELM", items: [{ label: "● HYPER READY", color: "amber", light: true }] },
+  stations: [{ id: "pilot", label: "PILOT", active: true }, { id: "arms", label: "ARMS", dark: true }, { id: "nav", label: "NAV" }],
+  keys: [{ id: "course", label: "COURSE ▸", hint: "x y z", color: "amber", wide: true }],
+  helmKeys: [{ id: "calculate", dark: true }],
+  systems: { rows: [{ label: "HULL", pct: 82, text: "82%", color: "green" }], hyper: true },
+  contacts: [
+    { name: "Junker 24", category: "ship", dx: 300, dy: 120, dz: 120, dist: 354, target: true },
+    { name: "Kuat Station", category: "station", dx: 600, dy: 0, dz: -40, dist: 612 },
+    { name: "Tatooine", category: "planet", dx: -1500, dy: 0, dz: 0, dist: 1500 },
+    { name: "Suns", category: "star", dx: 0, dy: 900, dz: 5000, dist: 5000 },
+  ],
+  target: { status: "sent", name: "Junker 24" }, weapon: "missile",
+  radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", dark: true }],
+}) });
+assert.equal($("deck").className, "deck ship combat");
+assert.equal($("helm-title").textContent, "AT HELM");
+assert.equal(kids("top-items")[0].className, "top-item light");
+assert.equal(kids("stations")[0].className, "dk amber");
+assert.equal(kids("stations")[1].className, "dk dark");
+assert.equal(kids("stations")[2].className, "dk off");
+assert.equal(kids("pilot")[0].className, "dk amber wide");
+assert.equal(kids("pilot")[0].children[1].textContent, "x y z");
+assert.equal($("calc").disabled, true);
+assert.equal($("calc-state").textContent, "calculations complete");
+assert.equal($("hyper").className, "dk hyper amber");
+assert.deepEqual(texts(kids("systems")[0]).filter(Boolean), ["HULL", "82%"]);
+assert.equal($("sys-hyper").className, "on");
+assert.equal($("radar-rng").textContent, "5000");
+assert.equal($("radar-meta").textContent, "RNG 5000");
+assert.equal($("contacts-title").textContent, "CONTACTS · 4");
+assert.deepEqual(kids("radar-blips").map(g => g.className), ["blip target", "blip world", "blip world", "blip world"]);
+assert.equal(kids("radar-blips")[0].children[3].textContent, "JUNKER 24 +120");
+assert.equal(kids("radar-blips")[1].children[2].textContent, "KUAT STATION −40");
+assert.equal(kids("radar-blips")[2].children[2].textContent, "TATOOINE 0");
+assert.deepEqual(texts(kids("contacts")[0]), ["▸ JUNKER 24 TARGET", "354 +120"]);
+assert.equal($("target-status").textContent, "TARGET · SENT");
+assert.equal($("target-name").textContent, "JUNKER 24");
+assert.equal($("target-info").textContent, "354 u · Δz +120");
+assert.equal(kids("weapons")[1].className, "weapon on");
+assert.equal($("fire-label").textContent, "FIRE MISSILE");
+assert.equal($("rp").getAttribute("data-filter"), "tell");
+assert.equal(kids("radar-keys")[1].className, "rk dark");
+console.log("PASS: the helm screen draws stations, systems, radar, contacts and the target");
+
+take();
+kids("stations")[2].click();
+kids("pilot")[0].click();
+$("calc").click();
+$("hyper").click();
+kids("radar-blips")[1].dispatch("click");
+kids("contacts")[0].click();
+kids("radar-keys")[0].click();
+kids("radar-keys")[1].click();
+$("t-lock").click();
+$("t-face").click();
+$("t-next").click();
+kids("weapons")[2].click();
+$("t-fire").click();
+assert.deepEqual(take(), [["station", { id: "nav" }], ["key", { id: "course" }], ["key", { id: "calculate" }],
+  ["hyperspace", {}], ["lock", { name: "Kuat Station" }], ["lock", { name: "Junker 24" }], ["key", { id: "radar" }], ["lock", {}], ["face", {}],
+  ["weapon", { name: "torpedo" }], ["weapon", { name: "torpedo" }], ["fire", {}]]);
+
+// A target off the last scan, and no status.
+env.receive({ event: "view", view: view({ target: { status: "none", name: "Ghost" }, map: { floors: [0] } }) });
+assert.equal($("target-info").textContent, "not on the last scan");
+assert.equal($("target-status").textContent, "TARGET");
+assert.equal($("map-sub").textContent, "", "no floor: no deck line");
+$("map-deck").click();
+assert.deepEqual(take(), [], "one floor: DECK does nothing");
+env.receive({ event: "view", view: view({ room: { name: "Void", area: "", description: [], entities: [], exits: [] } }) });
+assert.equal(kids("exits")[0].textContent, "no obvious exits");
+
+// RP LOG: time stamps, chat tags before and after their line, filters.
+time.h = 21; time.m = 2;
+env.receive({ event: "term.lines", lines: [{ id: 1, text: "Two troopers march in." }] });
+const out = $("lotj-term-out");
+assert.equal(out.children[0].getAttribute("data-time"), "21:02");
+env.receive({ event: "tag", id: 1, channel: "local", tag: "SAY", sender: "Ruhn", text: "Papers." });
+assert.equal(out.children[0].className, "line tag ch-local");
+assert.deepEqual(texts(out.children[0]), ["", "SAY", "Ruhn", "Papers."]);
+env.receive({ event: "tag", id: 2, channel: "clan", tag: "CLAN", sender: "", text: "crates" });
+time.h = 9; time.m = 5;
+env.receive({ event: "term.lines", lines: [{ id: 2, text: "[clan] crates" }, { id: 3, text: "plain" }] });
+assert.equal(out.children[1].className, "line tag ch-clan");
+assert.equal(out.children[1].children[2].textContent, "·", "no sender: a dot");
+assert.equal(out.children[2].getAttribute("data-time"), "09:05");
+assert.equal(out.children[2].className, "line");
+console.log("PASS: the RP LOG stamps lines and tags chat, before or after the line arrives");
+
+// Command bar: modes, history, prefill, secret.
+env.receive({ event: "view", view: view() });
+const input = $("cmd");
+input.value = "hello";
+$("slot").dispatch("submit");
+assert.deepEqual(take().pop(), ["term.command", { text: "hello" }]);
+input.dispatch("keydown", { key: "Tab" });
+assert.equal($("mode").textContent, "SAY ▾");
+input.value = "Then I'll fly her out.";
+$("slot").dispatch("submit");
+assert.deepEqual(take().pop(), ["term.command", { text: "say Then I'll fly her out." }]);
+input.value = "  ";
+$("slot").dispatch("submit");
+assert.deepEqual(take().pop(), ["term.command", { text: "  " }], "blank: no prefix");
+$("mode").click();
+assert.equal($("mode").textContent, "CMD ▾");
+input.dispatch("keydown", { key: "ArrowUp" });
+input.dispatch("keydown", { key: "ArrowUp" });
+assert.equal(input.value, "say Then I'll fly her out.");
+input.dispatch("keydown", { key: "ArrowDown" });
+input.dispatch("keydown", { key: "Enter" });
+$("mode").click();
+env.receive({ event: "view", view: view({ modes: [modes[0]] }) });
+assert.equal($("mode").textContent, "CMD ▾", "a shorter mode list resets the mode");
+env.receive({ event: "prefill", text: "scan " });
+assert.equal(input.value, "scan ");
+assert.equal(document.activeElement, input);
+env.receive({ event: "term.secret", on: true });
+assert.equal(input.type, "password");
+env.receive({ event: "term.secret", on: false });
+assert.equal(input.type, "text");
+env.receive({ event: "focus" });
+env.receive({ event: "theme", vars: {} });
+env.receive({ event: "other" });
+env.receive(null);
+console.log("PASS: command bar modes, history, prefill and the password prompt");
+
+// Without the terminal component (a host that mounts it elsewhere).
+const bare = page(false);
+const b = id => bare.document.getElementById(id);
+assert.deepEqual(bare.posted.splice(0), [["ready", {}]]);
+b("t-next").click();
+b("map-deck").click();
+assert.deepEqual(bare.posted.splice(0), [], "no view yet: nothing to cycle");
+bare.receive({ event: "tag", id: 1, channel: "local", tag: "SAY", sender: "a", text: "b" });
+b("cmd").value = "look";
+b("slot").dispatch("submit");
+b("cmd").dispatch("keydown", { key: "ArrowUp" });
+assert.equal(b("cmd").value, "", "no terminal: no history");
+bare.receive({ event: "view", view: view({ map: { floors: [0, 1], floor: 1 } }) });
+b("map-deck").click();
+assert.deepEqual(bare.posted.splice(0), [["floor", { z: 0 }]]);
+console.log("PASS: the page works without the terminal component");

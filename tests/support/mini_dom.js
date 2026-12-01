@@ -40,6 +40,7 @@ class Element {
   click() { return this.dispatch("click"); }
   focus() { this.document.activeElement = this; }
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
+  removeChild(child) { this.children = this.children.filter(c => c !== child); child.parent = null; return child; }
   remove() {
     if (!this.parent) return;
     this.parent.children = this.parent.children.filter(child => child !== this);
@@ -75,6 +76,7 @@ function createDocument(markup) {
     getElementById(id) { return this.all.find(el => el.id === id) || null; },
     querySelectorAll(selector) { return this.all.filter(el => el.parent !== null && el.matches(selector)); },
     createElement(tag) { return new Element(tag, {}, this); },
+    createTextNode(text) { const node = new Element("#text", {}, this); node.text = String(text); return node; },
     createElementNS(namespace, tag) { return new Element(tag, {}, this); }, // SVG pages
   };
   document.documentElement = new Element("html", {}, document);

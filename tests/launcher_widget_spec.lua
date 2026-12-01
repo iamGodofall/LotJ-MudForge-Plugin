@@ -2,7 +2,8 @@
 -- and each key opens its window (nothing else opens by itself).
 local fake_host = dofile("tests/support/fake_host.lua")
 
-local host = fake_host.new()
+-- The old base widgets, with the fixed deck switched off (lotj-set deck off).
+local host = fake_host.new({ tables = { ["lotj-settings"] = { deck = false } } })
 host.loadPlugin()
 local L = "lotj-launcher"
 local launcher = assert(host.widgets[L], "launcher exists")

@@ -35,12 +35,14 @@ local disableTrigger = host.disableTrigger or disableTrigger
 local appendPluginFile = host.appendPluginFile or appendPluginFile
 local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
 local getWidgetSettings = host.getWidgetSettings or getWidgetSettings
+local on = host.on or on
 
 -- FND-03: root helpers are locals and modules talk through the event bus;
 -- only MudForge hooks (init, onConnect, onLine, ...) and `plugin` are global.
 local registerLOTJTheme, registerWidgetEvents, handleShipHUDClick, handleRadarClick, loadSavedState
 local lotjThemeCommand
 local consoleFrames -- src/adapters/ui/lotj-console-frames.lua, created in init
+local deckApp -- src/application/deck.lua through the deck widget, created in init when the deck is on
 local events -- src/application/event-bus.lua, created in init
 
 -- ── Widget IDs (created in init) ──────────────────────────────
@@ -116,6 +118,9 @@ function init()
   local windowDock = loadModule("src/adapters/ui/lotj-window-dock.lua")
   local launcherWidget = loadModule("src/adapters/ui/lotj-launcher.lua")
   local consoleSkin = loadModule("src/adapters/ui/lotj-console-skin.lua")
+  local deckRules = loadModule("src/domain/deck.lua")
+  local deckApplication = loadModule("src/application/deck.lua")
+  local deckWidget = loadModule("src/adapters/ui/lotj-deck.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.
@@ -346,9 +351,14 @@ function init()
     kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = commsHubX, y = math.max(20, commsHubY - 320) },
     newApp = function(publish, shown)
-      local function gag() return settings.get("room_panel_gag") and shown() end
+      -- The description leaves the terminal while a room card shows it (panel or deck).
+      local function gag() return settings.get("room_panel_gag") and (deckApp ~= nil or shown()) end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
-        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        publish = function(snapshot)
+          publish(snapshot)
+          if deckApp then deckApp.room(snapshot) end
+        end,
+        send = sendGameCommand, gag = gag, prefill = focusPrompt,
         retract = ownTerminal.app.retract })
     end,
   })
@@ -442,7 +452,10 @@ function init()
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
       send = sendGameCommand,
-      publish = navigation.publishTarget,
+      publish = function(state)
+        navigation.publishTarget(state)
+        if deckApp then deckApp.target(state) end
+      end,
     })
     scrapperCockpit = cockpitApplication.new({
       shipPosition = shipPosition,
@@ -450,6 +463,7 @@ function init()
       publish = function(position, contacts, scanState, radarBusy)
         navigation.publish(position, contacts, scanState, radarBusy)
         targetCockpit.onRadar(position, contacts)
+        if deckApp then deckApp.radar(position, contacts) end
       end,
       publishSystem = navigation.publishSystem,
       scan = sendGameCommand,
@@ -465,7 +479,10 @@ function init()
         if not timer or timer == "" then return nil end
         return function() removeTimer(timer) end
       end,
-      publish = navigation.publishFlight,
+      publish = function(state)
+        navigation.publishFlight(state)
+        if deckApp then deckApp.flight(state) end
+      end,
       tab = navigation.publishTab,
     })
     -- GAL-02/03: Galaxy.Systems map with calculate/showplanet menus.
@@ -502,7 +519,11 @@ function init()
     position = { x = datapadX + 60, y = datapadY },
     native = groundMap.open,
     newApp = function(map, publish)
-      local holomapPorts = { rules = holomapRules, starter = starterMap, map = map, publish = publish,
+      local holomapPorts = { rules = holomapRules, starter = starterMap, map = map,
+        publish = function(view)
+          publish(view)
+          if deckApp then deckApp.map(view) end
+        end,
         walk = function(vnum) return groundMapper ~= nil and groundMapper.click(vnum) end,
         report = function(text) print("LOTJ map · " .. text) end }
       return holomapApplication.new(holomapPorts)
@@ -530,6 +551,60 @@ function init()
   end
   if launcher then
     settings.onChange("aurebesh", function(on) launcher.script(on) end)
+  end
+  -- The fixed deck (base UI, Figma "05 · Consoles por tema"): one locked widget
+  -- over the window. Items and places (navigation, comms, datapad, systems)
+  -- open their own floating windows from its station screens.
+  if settings.get("deck") then
+    local opens = {
+      nav = navigation and navigation.show,
+      comms = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end,
+      datapad = undock(datapad),
+      systems = undock(console),
+      map = holomap and holomap.open or groundMap.open,
+    }
+    local deck = deckWidget.create({
+      kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
+      -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
+      terminal = not host.mountTerminal and ownTerminal or nil,
+      newApp = function(publish)
+        return deckApplication.new({ rules = deckRules, publish = publish, send = sendGameCommand,
+          open = function(name)
+            if not opens[name] then return false end
+            opens[name]()
+            return true
+          end,
+          walk = holomap and function(vnum) holomap.app.click(vnum) end,
+          floor = holomap and function(z) holomap.app.floor(z) end,
+          recenter = holomap and function() holomap.app.recenter() end })
+      end,
+    })
+    if deck then
+      deckApp = deck.app
+      settings.onChange("aurebesh", function(on) deck.script(on) end)
+      -- What the deck replaces: MudForge's own widgets and our earlier base ones.
+      if hideWidget then
+        for _, builtIn in ipairs(deck.BUILT_IN) do hideWidget(builtIn) end
+        for _, own in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, roomPanel and roomPanel.id, launcher and launcher.id }) do
+          hideWidget(own)
+        end
+      end
+      if on then on("windowResize", function(event) deck.fit(event.width, event.height) end) end
+      registerCommand("lotj-layout", function(args)
+        local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
+        if word == "unlock" then
+          deck.lock(false)
+          print("LOTJ layout · destravado: arraste por sua conta; lotj-layout lock trava de novo")
+        elseif word == "lock" or word == "reset" then
+          deck.lock(true)
+          local size = getWindowSize()
+          deck.fit(size.width, size.height)
+          print("LOTJ layout · travado no lugar")
+        else
+          print("LOTJ layout · uso: lotj-layout unlock | lock | reset")
+        end
+      end, "Fixed deck layout: lotj-layout unlock | lock | reset")
+    end
   end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.
   local mapperRules = loadModule("src/domain/ground-mapper.lua")
@@ -651,6 +726,21 @@ function init()
     comlinks.observeInfo(data)
   end)
   events.subscribe("gmcp:Char.Chat", function(data) statusBar.onGMCPUpdateCharChat(data) end)
+  -- The deck keeps its own merged views (partial packets, as the status bar does).
+  local deckVitals, deckShip
+  events.subscribe("gmcp:Char.Vitals", function(data)
+    if not deckApp then return end
+    deckVitals = vitalsHud.merge(deckVitals, type(data) == "table" and data or nil)
+    if deckVitals then deckApp.vitals(vitalsHud.view(deckVitals)) end
+  end)
+  events.subscribe("gmcp:Ship.Info", function(data)
+    if not deckApp then return end
+    deckShip = shipHud.merge(deckShip, type(data) == "table" and data or nil)
+    deckApp.ship(shipState, shipHud.view(deckShip))
+  end)
+  events.subscribe("gmcp:Char.Enemy", function(data)
+    if deckApp then deckApp.enemy(vitalsHud.enemy(data)) end
+  end)
   gmcpBridge.install(onGMCPUpdate, events)
 
   -- Session hooks: onConnect/onDisconnect publish only for this session.
@@ -691,7 +781,10 @@ function init()
     if combatStats then combatStats.readLine(line) end
     if commsHub and chatLine then
       local message = chatLine.read(line)
-      if message then commsHub.handleChatMessage(message) end
+      if message then
+        commsHub.handleChatMessage(message)
+        if deckApp then deckApp.chat(message, id) end
+      end
     end
     if groundMapper then groundMapper.readLine(line) end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.

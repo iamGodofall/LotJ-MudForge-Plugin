@@ -1,0 +1,100 @@
+-- The fixed deck through the fake host: one locked widget over the window,
+-- MudForge's own widgets hidden, the own terminal mounted as its RP LOG, fed
+-- by GMCP, chat, the room panel, radar and the holomap; its keys, exits,
+-- target panel, stations and window dock wired.
+local fake_host = dofile("tests/support/fake_host.lua")
+local D = "lotj-deck"
+
+local host = fake_host.new()
+host.loadPlugin()
+local deck = assert(host.widgets[D], "the deck exists")
+local look = deck.config.appearance
+assert(look.showTitleBar == false and look.movable == false and look.resizable == false, "locked, no title bar")
+assert(deck.config.position.x == 0 and deck.config.size.width == host.window.width, "covers the window")
+local hidden = {}
+for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call[2]] = true end end
+for _, id in ipairs({ "terminal", "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher" }) do
+  assert(hidden[id], id .. " is hidden behind the deck")
+end
+local content = deck.properties.content
+assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
+assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
+
+host.post(D, "ready", {})
+assert(host.last(D, "view").view.place == "ground")
+host.post(D, "term.ready", {})
+assert(host.last(D, "term.reset"), "the terminal answers through the deck")
+
+-- GMCP feeds (partial packets merge).
+host.gmcp("Char.Vitals", { hp = 10, maxHp = 20, move = 5, maxMove = 9 })
+host.gmcp("Char.Vitals", { hp = 12 })
+assert(host.last(D, "view").view.top.items[1].label == "HP 12/20")
+host.gmcp("Ship.Info", { hull = 5, maxHull = 10, posX = 1, posY = 2, posZ = 3, piloting = true })
+local view = host.last(D, "view").view
+assert(view.place == "ship" and view.top.items[1].label == "HULL 50%", "aboard: the helm screen")
+host.gmcp("Ship.Info", {})
+assert(host.last(D, "view").view.place == "ground", "off the ship")
+host.gmcp("Char.Enemy", { name = "&Ra droid", percent = 30 })
+assert(host.last(D, "view").view.enemy.name == "a droid")
+
+-- Chat lines are tagged in the RP LOG.
+host.line("You say 'Ready.'")
+assert(host.last(D, "tag").text == "Ready.")
+
+-- The room card; the description leaves the terminal.
+host.line("Docking Bay 94")
+host.line("A wide hangar under a rusted dome.")
+host.line("")
+host.gmcp("Room.Info", { vnum = 94, name = "Docking Bay 94", exits = { north = 95 } })
+assert(host.last(D, "view").view.room.name == "Docking Bay 94")
+
+-- Keys, exits, channels, stations, dock, target panel, map.
+host.post(D, "key", { id = "search" })
+assert(host.sends[#host.sends] == "search")
+host.post(D, "key", { id = "scan" })
+assert(host.last(D, "prefill").text == "scan ")
+host.post(D, "exit", { dir = "north" })
+assert(host.sends[#host.sends] == "north")
+host.post(D, "exit", { dir = "north", peek = true })
+assert(host.sends[#host.sends] == "scan north")
+host.post(D, "channel", { name = "ooc" })
+assert(host.last(D, "view").view.channel == "ooc")
+host.post(D, "dock", { id = "datapad" })
+assert(host.widgets["lotj-datapad"].visible == true, "DP opens the datapad window")
+host.post(D, "dock", { id = "inventory" })
+assert(host.sends[#host.sends] == "inventory")
+host.post(D, "dock", { id = "map" })
+assert(host.widgets["lotj-holomap"].visible == true, "MAP opens the holomap window")
+host.post(D, "dock", { id = "comms" })
+host.post(D, "station", { id = "nav" })
+host.post(D, "station", { id = "eng" })
+host.post(D, "lock", { name = "Junker 24" })
+assert(host.sends[#host.sends] == "target Junker 24")
+host.post(D, "face", {})
+host.post(D, "weapon", { name = "torpedo" })
+host.post(D, "fire", {})
+assert(host.sends[#host.sends] == "fire torpedo")
+host.post(D, "hyperspace", {})
+host.post(D, "walk", { vnum = 95 })
+host.post(D, "floor", { z = 0 })
+host.post(D, "recenter", {})
+host.post(D, "unknown", {})
+host.post(D, "ready", "junk")
+host.events[D].luamsg("junk")
+
+-- Window resize, the layout lock and the Aurebesh setting.
+host.handlers.windowResize({ width = 1600, height = 1000 })
+host.commands["lotj-layout"]("unlock")
+assert(host.appearance[D].movable == true)
+host.commands["lotj-layout"]("lock")
+assert(host.appearance[D].movable == false)
+host.commands["lotj-layout"]()
+host.commands["lotj-set"]("aurebesh off")
+assert(host.last(D, "script").on == false)
+print("PASS: the deck covers the window, mounts the terminal and is fed by the game")
+
+-- Switched off: no deck, the old widgets stay.
+local off = fake_host.new({ tables = { ["lotj-settings"] = { deck = false } } })
+off.loadPlugin()
+assert(off.widgets[D] == nil and off.commands["lotj-layout"] == nil)
+print("PASS: lotj-set deck off keeps MudForge's widgets")

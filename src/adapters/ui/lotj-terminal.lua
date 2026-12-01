@@ -119,7 +119,8 @@ var LotjTerminal = (function () {
   var out = document.getElementById("lotj-term-out");
   var byId = {}, ansi = initial();
   var history = [], cursor = 0, draft = "", secret = false;
-  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null };
+  // onAppend(row, line): the deck decorates each new row (RP LOG time, chat tag).
+  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null, onAppend: null };
 
   // A Lua list may arrive as {"1":..}, {} or with null holes (MudForge 2.0.6762).
   function list(value) {
@@ -143,6 +144,7 @@ var LotjTerminal = (function () {
     });
     out.appendChild(row);
     byId[line.id] = row;
+    if (typeof api.onAppend === "function") api.onAppend(row, line);
     while (out.children.length > LIMIT) {
       var oldest = out.children[0];
       delete byId[oldest.getAttribute("data-id")];
@@ -192,6 +194,8 @@ var LotjTerminal = (function () {
     return cursor === history.length ? draft : history[cursor];
   };
   api.isSecret = function () { return secret; };
+  // row(id): the row of game line id, or null when it is gone or not shown yet.
+  api.row = function (id) { return byId[id] || null; };
   // receive(message): a page message the deck forwards; true when it was ours.
   api.receive = function (message) {
     if (!message) return false;
