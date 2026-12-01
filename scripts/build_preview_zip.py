@@ -15,15 +15,21 @@ MODULE = re.compile(
 )
 
 
-def build(output: Path) -> None:
-    entry = (ROOT / "src/lotj.lua").read_bytes()
+def plugin_files(root: Path = ROOT) -> dict:
+    """The plugin's files as MudForge lays them out: {relative path: bytes}."""
+    entry = (root / "src/lotj.lua").read_bytes()
     modules = sorted(set(MODULE.findall(entry)))
     if not modules or len(modules) != len(re.findall(rb'\bloadModule\s*\(', entry)):
         raise ValueError("expected unique literal loadModule calls for src/adapters/*, src/application, or src/domain")
     files = {f"{NAME}.lua": entry}
     for path in modules:
         relative = PurePosixPath(path.decode("ascii"))
-        files[f"{NAME}/{relative}"] = (ROOT / relative).read_bytes()
+        files[f"{NAME}/{relative}"] = (root / relative).read_bytes()
+    return files
+
+
+def build(output: Path) -> None:
+    files = plugin_files()
     with ZipFile(output, "x", compression=ZIP_DEFLATED) as archive:
         for name, data in files.items():
             entry_info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))

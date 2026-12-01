@@ -77,6 +77,18 @@ Two client rules shape the DEV plugin (seen in MudForge 2.0.6762):
   the production modules from `release/` instead, and renames the entry
   point's table in that copy only.
 
+## Live reload in the desktop app
+
+The MudForge desktop app watches `~/MudForge/plugins/`. Saving `LOTJ Companion.lua`, or a module under `LOTJ Companion/`, restarts the plugin about half a second later (MudForge guide §19.6). Keep the app's copy in step with `src/`:
+
+```
+python scripts/dev/sync_plugin.py --watch
+```
+
+It copies only the changed files, modules first, then always re-saves the main file so the plugin reloads. A toast and the bell show "Reloaded LOTJ Companion", or the load error with its file and line.
+
+MudForge only copies a module into its plugin list when it sees the file saved while the app is running. After a sync done with the app closed, run `--force` once with the app open. Stale files are reported, never deleted. The browser version cannot see these files, so use the desktop app. The ZIP is only for releases.
+
 ## Verification and review
 
 1. Review the diff for scope and run `git diff --check` (use `git diff --cached --check` for staged changes). Run focused tests or lint checks for the affected paths. In the PR, state what ran, what passed, and what could not be run or did not apply.
