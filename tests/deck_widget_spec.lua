@@ -13,7 +13,8 @@ assert(look.showTitleBar == false and look.movable == false and look.resizable =
 assert(deck.config.position.x == 0 and deck.config.size.width == host.window.width, "covers the window")
 local hidden = {}
 for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call[2]] = true end end
-for _, id in ipairs({ "terminal", "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher" }) do
+for _, id in ipairs({ "terminal", "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
+  "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
 end
 local content = deck.properties.content
@@ -83,6 +84,17 @@ host.post(D, "unknown", {})
 host.post(D, "ready", "junk")
 host.events[D].luamsg("junk")
 
+-- Game state: lotj-refresh probes the status commands; their answers stay off the RP LOG.
+local before = #host.sends
+host.commands["lotj-refresh"]()
+assert(host.sends[before + 1] == "score", "the first status probe")
+assert(host.line("Score for Testchar.") == false, "the probe's answer is hidden")
+assert(host.line("You are resting.") == false)
+host.line("")
+host.fireTimers()
+assert(host.line("Ruhn waves.") ~= false, "other lines still show")
+host.gmcp("Room.Info", { vnum = 95, name = "Hall", exits = { south = 94 } })
+
 -- Window resize, the layout lock and the Aurebesh setting.
 host.handlers.windowResize({ width = 1600, height = 1000 })
 host.commands["lotj-layout"]("unlock")
@@ -90,6 +102,14 @@ assert(host.appearance[D].movable == true)
 host.commands["lotj-layout"]("lock")
 assert(host.appearance[D].movable == false)
 host.commands["lotj-layout"]()
+host.commands["lotj-layout"]("inset 60")
+assert(host.tables["lotj-layout"].inset == 60, "the inset is saved")
+host.commands["lotj-layout"]("inset -5")
+assert(host.tables["lotj-layout"].inset == 0)
+host.commands["lotj-layout"]("inset x")
+local saved = fake_host.new({ tables = { ["lotj-layout"] = { inset = 90 } } })
+saved.loadPlugin()
+print("PASS: the deck stops above MudForge's bottom bar (lotj-layout inset)")
 host.commands["lotj-set"]("aurebesh off")
 assert(host.last(D, "script").on == false)
 print("PASS: the deck covers the window, mounts the terminal and is fed by the game")

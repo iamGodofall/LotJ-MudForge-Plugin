@@ -61,7 +61,8 @@ local env = setmetatable({
     end
   end,
   resizeWidget = function(id, width, height)
-    assert(id == cockpit_id and width == 650 and height == 635)
+    if id ~= cockpit_id then return end -- the deck fits itself to the window too
+    assert(width == 650 and height == 635)
     fitted_panel = true
   end,
   getCurrentRoom = function() return { name = "Main Thoroughfare", zone = "Ring of Kafrene" } end,

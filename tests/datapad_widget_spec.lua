@@ -59,16 +59,21 @@ do -- grip drags with moveWidget; player moves are tracked
   host.loadPlugin()
   local luamsg = host.events["lotj-datapad"].luamsg
   luamsg({ event = "grip", data = { dx = 15, dy = -5 } })
-  local move = calls(host, "moveWidget")[1]
+  local function moves()
+    local out = {}
+    for _, call in ipairs(calls(host, "moveWidget")) do if call[2] == "lotj-datapad" then out[#out + 1] = call end end
+    return out
+  end
+  local move = moves()[1]
   assert(move[2] == "lotj-datapad" and move[3] == 35 and move[4] == 55, "grip moves from the created position")
   host.events["lotj-datapad"].move({ x = 400, y = 3, source = "player" })
   luamsg({ event = "grip", data = { dx = -10, dy = -50 } })
-  move = calls(host, "moveWidget")[2]
+  move = moves()[2]
   assert(move[3] == 390 and move[4] == 0, "grip starts from where the player left it and stays on screen")
   luamsg({ event = "grip", data = { dx = "x" } })
   host.events["lotj-datapad"].move("bad")
   luamsg("bad")
-  assert(#calls(host, "moveWidget") == 2, "bad grip data moves nothing")
+  assert(#moves() == 2, "bad grip data moves nothing")
   print("PASS: the casing grip drags the window")
 end
 

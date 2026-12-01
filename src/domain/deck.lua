@@ -111,34 +111,38 @@ local function usable(key, now)
   return available(key, now) and (key.command ~= nil or key.prefill ~= nil)
 end
 
--- keyList(list, now): the keys of a list usable now, in order.
-local function keyList(list, now)
+-- keyList(list, now, allowed): the keys of a list usable now, in order.
+-- allowed(id) is the action requirements check (src/domain/requirements.lua
+-- over the known game state): a key it answers false for is left out; true
+-- and "unknown" keep it.
+local function keyList(list, now, allowed)
   local out = {}
   for _, key in ipairs(list) do
-    if usable(key, now) then out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true } end
+    local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
+    if ok then out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true } end
   end
   return out
 end
 
 -- keys(now): the left panel keys for this context.
-local function keys(now)
-  if now.place == "ship" then return keyList(PILOT, now) end
-  return keyList(ACTIONS, now)
+local function keys(now, allowed)
+  if now.place == "ship" then return keyList(PILOT, now, allowed) end
+  return keyList(ACTIONS, now, allowed)
 end
 
 -- lookKeys(now): the LOOKING AT keys (a ▸ key puts its command in the bar).
-local function lookKeys(now)
-  return keyList(LOOK_KEYS, now)
+local function lookKeys(now, allowed)
+  return keyList(LOOK_KEYS, now, allowed)
 end
 
 -- radarKeys(now): RADAR · PROX · CHAFF under the contacts.
-local function radarKeys(now)
-  return keyList(RADAR, now)
+local function radarKeys(now, allowed)
+  return keyList(RADAR, now, allowed)
 end
 
 -- helmKeys(now): the keys of the CALCULATE box.
-local function helmKeys(now)
-  return keyList(HELM, now)
+local function helmKeys(now, allowed)
+  return keyList(HELM, now, allowed)
 end
 
 local BY_ID = {}
@@ -153,9 +157,10 @@ end
 -- press(now, id, arg): what a key does now: { send = command } or
 -- { prefill = "command " }; nil when it is unusable now or unknown. `arg` (a name
 -- from the looking-at panel) completes a prefill.
-local function press(now, id, arg)
+local function press(now, id, arg, allowed)
   local key = find(id)
   if not key or not available(key, now) then return nil end
+  if allowed and allowed(id) == false then return nil end
   if key.command then return { send = key.command } end
   if not key.prefill then return nil end
   local text = key.prefill .. " "

@@ -43,6 +43,9 @@ local registerLOTJTheme, registerWidgetEvents, handleShipHUDClick, handleRadarCl
 local lotjThemeCommand
 local consoleFrames -- src/adapters/ui/lotj-console-frames.lua, created in init
 local deckApp -- src/application/deck.lua through the deck widget, created in init when the deck is on
+local gameState -- src/application/game-state.lua: the facts the action requirements read
+-- Pixels of getWindowSize() the deck leaves to MudForge's bottom bar (tuned live; lotj-layout inset).
+local DECK_INSET = 92
 local events -- src/application/event-bus.lua, created in init
 
 -- ── Widget IDs (created in init) ──────────────────────────────
@@ -552,9 +555,36 @@ function init()
   if launcher then
     settings.onChange("aurebesh", function(on) launcher.script(on) end)
   end
-  -- The fixed deck (base UI, Figma "05 · Consoles por tema"): one locked widget
-  -- over the window. Items and places (navigation, comms, datapad, systems)
-  -- open their own floating windows from its station screens.
+  -- DECK-2: the action requirements over the known game state. Facts come
+  -- from GMCP and from read-only status commands sent only at login and on
+  -- lotj-refresh (docs/lotj-questions.md #1); the answers stay off the RP LOG.
+  local requirementRules = loadModule("src/domain/requirements.lua")
+  local requirementData = loadModule("src/domain/action-requirements.lua")
+  local gameStateApplication = loadModule("src/application/game-state.lua")
+  local statusOutput = loadModule("src/adapters/text/status-output.lua")
+  local requirements = requirementRules.new(requirementData)
+  gameState = gameStateApplication.new({
+    ship = flightGates.ship,
+    parsers = statusOutput,
+    needed = requirements.needed,
+    load = function() return loadTable and loadTable("lotj-game-state") end,
+    save = function(data) return saveTable ~= nil and saveTable("lotj-game-state", data) == true end,
+    send = sendGameCommand,
+    schedule = function(milliseconds, callback)
+      local timer = addTimer(milliseconds, callback)
+      if not timer or timer == "" then return nil end
+      return function() removeTimer(timer) end
+    end,
+  })
+  local function allowed(id) return (requirements.allowed(id, gameState.facts())) end
+  registerCommand("lotj-refresh", function()
+    gameState.refresh()
+    print("LOTJ · lendo score, inventory e equipment para saber o que mostrar")
+  end, "Re-read score, inventory and equipment so the deck shows only usable actions")
+
+  -- The fixed deck (base UI, Figma 19:1870): one locked widget over the
+  -- window. Items and places (navigation, comms, datapad, systems) open
+  -- their own floating windows from it.
   if settings.get("deck") then
     local opens = {
       nav = navigation and navigation.show,
@@ -576,20 +606,36 @@ function init()
           end,
           walk = holomap and function(vnum) holomap.app.click(vnum) end,
           floor = holomap and function(z) holomap.app.floor(z) end,
-          recenter = holomap and function() holomap.app.recenter() end })
+          recenter = holomap and function() holomap.app.recenter() end,
+          allowed = allowed })
       end,
     })
     if deck then
       deckApp = deck.app
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
+      -- Item and place windows (datapad, console, Holocron, tutorial, comms,
+      -- navigation, holomap) start closed: MudForge restores the last
+      -- session's open windows, and they then covered the deck. The dock
+      -- keys and their commands open them again.
       if hideWidget then
         for _, builtIn in ipairs(deck.BUILT_IN) do hideWidget(builtIn) end
-        for _, own in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, roomPanel and roomPanel.id, launcher and launcher.id }) do
-          hideWidget(own)
+        local own = { WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_COMMS_HUB }
+        for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, navigation, holomap }) do
+          own[#own + 1] = window.id
         end
+        for _, id in pairs(own) do hideWidget(id) end
       end
-      if on then on("windowResize", function(event) deck.fit(event.width, event.height) end) end
+      -- MudForge's top and bottom bars take part of getWindowSize() and no call
+      -- reports the area left for widgets (docs/mudforge-questions.md 2.6):
+      -- the deck stops `inset` px above the window's bottom edge
+      -- (lotj-layout inset <px>, saved per world).
+      local layoutSaved = loadTable and loadTable("lotj-layout") or {}
+      local inset = tonumber(layoutSaved.inset) or DECK_INSET
+      local function fitDeck(width, height) deck.fit(width, math.max(200, height - inset)) end
+      local start = getWindowSize()
+      fitDeck(start.width, start.height)
+      if on then on("windowResize", function(event) fitDeck(event.width, event.height) end) end
       registerCommand("lotj-layout", function(args)
         local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
         if word == "unlock" then
@@ -598,12 +644,18 @@ function init()
         elseif word == "lock" or word == "reset" then
           deck.lock(true)
           local size = getWindowSize()
-          deck.fit(size.width, size.height)
+          fitDeck(size.width, size.height)
           print("LOTJ layout · travado no lugar")
+        elseif word == "inset" and tonumber(args:match("^%s*%S+%s+(%-?%d+)")) then
+          inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
+          if saveTable then saveTable("lotj-layout", { inset = inset }) end
+          local size = getWindowSize()
+          fitDeck(size.width, size.height)
+          print("LOTJ layout · o deck para " .. inset .. " px acima da borda de baixo")
         else
-          print("LOTJ layout · uso: lotj-layout unlock | lock | reset")
+          print("LOTJ layout · uso: lotj-layout unlock | lock | reset | inset <px> (agora " .. inset .. ")")
         end
-      end, "Fixed deck layout: lotj-layout unlock | lock | reset")
+      end, "Fixed deck layout: lotj-layout unlock | lock | reset | inset <px>")
     end
   end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.
@@ -768,6 +820,18 @@ function init()
   end)
 
   -- Game lines: a subscriber returning false keeps the line off the terminal.
+  -- Game state: GMCP facts, and the answers to its status probes (kept off the RP LOG).
+  for _, package in ipairs({ "Ship.Info", "Char.Enemy", "Room.Info", "Char.Info" }) do
+    events.subscribe("gmcp:" .. package, function(data)
+      gameState.observe(package, data)
+      if deckApp then deckApp.refresh() end
+    end)
+  end
+  events.subscribe("line", function(line)
+    if not gameState.readLine(line) then return end
+    if deckApp then deckApp.refresh() end
+    return false
+  end)
   events.subscribe("line", function(line, id)
     if scrapperCockpit then scrapperCockpit.readLine(line) end
     if flightStatus then flightStatus.readLine(line) end
