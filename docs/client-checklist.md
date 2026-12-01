@@ -84,7 +84,7 @@ OFF ou com o X) antes de passar para a próxima.
 | Tecla | O que deve abrir |
 |---|---|
 | **NAV** (laranja) | Navegação: radar, sistema e galáxia |
-| **MAPA** (azul) | Mapa terrestre |
+| **MAPA** (azul) | Holomapa azul (o mapa do MudForge abre com `lotj-map native`) |
 | **SALA** (verde) | Painel ROOM (se estava fechado, ele volta) |
 | **COMMS** (azul) | Comms Hub, com as abas de canais |
 | **POSTO** (laranja) | Console por posto, com as teclas de comandos |
@@ -138,6 +138,27 @@ escreve o comando na linha de digitação, sem enviar.
 
 ✅ As salas aparecem ligadas, na posição certa. Clicar numa sala visitada leva você até ela.
 📸 **Mande:** um print do mapa.
+
+**D6. Holomapa e mapa inicial**
+1. Num mundo novo (mapa vazio), carregue o plugin.
+
+✅ O terminal mostra um aviso do MudForge de importação e `LOTJ map · starter map: N rooms added`.
+
+2. Digite `lotj-map native` e escolha a área **Ring of Kafrene**.
+
+✅ As salas do mapa inicial aparecem **no mesmo desenho do Mudlet** (não empilhadas nem reorganizadas).
+
+3. Vá até o Ring of Kafrene (porto de chegada dos novatos) e clique na tecla **MAPA**.
+
+✅ Abre o holomapa azul, com as salas do andar atual ligadas por linhas e a sua sala pulsando.
+✅ Ande 3 salas: um rastro pontilhado, mais apagado nas mais antigas, segue você.
+✅ Passe o mouse numa sala: aparece o nome e o número.
+✅ As teclas de andar (+1, 0, -1) trocam o andar mostrado.
+✅ Passe o mouse no botão **LEGEND**: a legenda dos símbolos aparece; tire o mouse e ela some.
+✅ Clique numa sala: o personagem anda até ela, **com o holomapa aberto e o mapa do MudForge fechado**.
+✅ Arraste o holomapa pela faixa de cima (HOLOMAP) e solte perto da borda de outra janela: ele **não encaixa** no layout. A borda redimensiona a janela.
+
+📸 **Mande:** um print do holomapa e diga se o clique andou (ou a mensagem que apareceu).
 
 ---
 

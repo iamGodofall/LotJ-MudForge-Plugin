@@ -72,6 +72,7 @@ function createDocument(markup) {
     querySelectorAll(selector) { return this.all.filter(el => el.parent !== null && el.matches(selector)); },
     createElement(tag) { return new Element(tag, {}, this); },
     createTextNode(text) { const node = new Element("#text", {}, this); node.text = String(text); return node; },
+    createElementNS(namespace, tag) { return new Element(tag, {}, this); }, // SVG pages
   };
   document.documentElement = new Element("html", {}, document);
   document.body = new Element("body", { class: "script" }, document);

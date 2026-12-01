@@ -179,7 +179,40 @@ local function new(options)
   define("walkTo", function(vnum, done) host.map.walks[#host.map.walks + 1] = { vnum = vnum, done = done } end)
   define("setRoomColor", function() end)
   define("setRoomSymbol", function() end)
-  define("onMapReady", function(callback) host.mapReady = callback end)
+  -- HOLOMAP: area lists, symbols and the starter map import.
+  host.map.symbols, host.map.imports = {}, {}
+  define("getAreaRooms", function(area)
+    local list = {}
+    for vnum, room in pairs(host.map.rooms) do
+      if room.area == area then list[#list + 1] = vnum end
+    end
+    table.sort(list)
+    return list
+  end)
+  define("getRoomSymbol", function(vnum)
+    local symbol = host.map.symbols[vnum]
+    return symbol and { symbol = symbol } or nil
+  end)
+  define("importMapJson", function(text, done, importOptions)
+    host.map.imports[#host.map.imports + 1] = { json = text, done = done, options = importOptions }
+  end)
+  define("onMapUpdate", function(callback) host.mapUpdate = callback end)
+  -- The client keeps every onMapReady callback: host.mapReady is the latest
+  -- one, host.mapReadyAll() runs them all in order.
+  local readyCallbacks = {}
+  define("onMapReady", function(callback)
+    readyCallbacks[#readyCallbacks + 1] = callback
+    host.mapReady = callback
+  end)
+  function host.mapReadyAll()
+    for _, fn in ipairs(readyCallbacks) do fn() end
+  end
+  -- json.encode keeps the table it was given (host.encoded) and returns a tag.
+  host.encoded = {}
+  api.json = { encode = function(value)
+    host.encoded[#host.encoded + 1] = value
+    return "json#" .. #host.encoded
+  end }
   define("onRoomChange", function(callback) host.roomChange = callback end)
   define("onMapRoomClick", function(callback) host.mapRoomClick = callback end)
 

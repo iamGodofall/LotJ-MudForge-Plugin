@@ -21,6 +21,7 @@ local env = setmetatable({
   onMapReady = function(callback) map_ready = callback end,
   onRoomChange = function(callback) room_changed = callback end,
   onMapRoomClick = noop,
+  onMapUpdate = noop,
   addTrigger = noop,
   on = noop,
   print = noop,

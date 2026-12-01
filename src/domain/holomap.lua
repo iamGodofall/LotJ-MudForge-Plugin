@@ -1,0 +1,152 @@
+-- Holomap rules (HOLOMAP): the starter map import decision, the isometric
+-- projection of one floor of an area, and the fading trail of the last steps.
+-- Pure: plain tables in, plain tables out. Coordinates are MudForge's map
+-- coordinates (y grows southward, guide §11.5).
+
+local TILE_X, TILE_Y = 14, 8 -- half a room tile on screen, in view units
+local PAD = 24               -- room around the drawing inside the view box
+local TRAIL = 3              -- steps drawn behind the current room
+
+-- Amenity symbols the mapper writes (game-line AMENITIES, upstream
+-- amenityEnvCodes), with the ground map's colours.
+local LEGEND = {
+  { symbol = "H", label = "Hotel", color = "#D55E00" },
+  { symbol = "B", label = "Bacta / Bank / Broadcast", color = "#CC79A7" },
+  { symbol = "L", label = "Library / Locker / Lift landing", color = "#94A3B8" },
+  { symbol = "T", label = "Turbolift", color = "#E69F00" },
+  { symbol = "W", label = "Workshop", color = "#009E73" },
+  { symbol = "P", label = "Package", color = "#56B4E9" },
+}
+
+-- Compass exits drawn as lines; up and down mark the room instead.
+-- Short and long names: the map keeps whichever the writer used.
+local COLORS = {}
+for _, entry in ipairs(LEGEND) do COLORS[entry.symbol] = entry.color end
+
+local FLAT = { n = true, ne = true, nw = true, e = true, w = true, s = true, se = true, sw = true,
+  north = true, northeast = true, northwest = true, east = true, west = true, south = true,
+  southeast = true, southwest = true }
+
+local function copy(value)
+  if type(value) ~= "table" then return value end
+  local out = {}
+  for key, item in pairs(value) do out[key] = copy(item) end
+  return out
+end
+
+-- importData(rooms, exists): the map JSON table to merge, or nil when the
+-- map already has every starter room (upstream mapper.lua loads
+-- starter-map.dat only when the map has no areas).
+local function importData(rooms, exists)
+  if type(rooms) ~= "table" then return nil end
+  for _, room in ipairs(rooms) do
+    if not exists(room.num) then return { rooms = copy(rooms) } end
+  end
+  return nil
+end
+
+-- project(x, y): isometric screen position of a map cell.
+local function project(x, y)
+  return (x - y) * TILE_X, (x + y) * TILE_Y
+end
+
+local function placed(room)
+  return type(room) == "table" and type(room.num) == "number" and type(room.x) == "number"
+    and type(room.y) == "number" and type(room.z) == "number"
+end
+
+-- floors(rooms): the distinct z levels, top floor first.
+local function floors(rooms)
+  local seen, list = {}, {}
+  for _, room in ipairs(rooms) do
+    if not seen[room.z] then
+      seen[room.z] = true
+      list[#list + 1] = room.z
+    end
+  end
+  table.sort(list, function(a, b) return a > b end)
+  return list
+end
+
+-- pushTrail(trail, vnum): the current room appended, keeping it and the
+-- TRAIL rooms before it.
+local function pushTrail(trail, vnum)
+  local out = {}
+  for _, item in ipairs(trail or {}) do out[#out + 1] = item end
+  if vnum == nil or out[#out] == vnum then return out end
+  out[#out + 1] = vnum
+  while #out > TRAIL + 1 do table.remove(out, 1) end
+  return out
+end
+
+-- view(rooms, options): what the holomap draws for one floor.
+-- rooms: { num, name, x, y, z, exits = { dir = vnum }, symbol? } (getMapRoom shape).
+-- options: area, floor, current (vnum), trail (vnums, oldest first).
+-- Optional fields are set by assignment only: a nil inside a table
+-- constructor reaches the page as null.
+local function view(rooms, options)
+  local all = {}
+  for _, room in ipairs(rooms or {}) do
+    if placed(room) then all[#all + 1] = room end
+  end
+  local out = { area = options.area, floor = options.floor, current = options.current,
+    floors = floors(all), nodes = {}, links = {}, trail = {} }
+  local byNum, minX, minY, maxX, maxY = {}, math.huge, math.huge, -math.huge, -math.huge
+  for _, room in ipairs(all) do
+    if room.z == options.floor then
+      local sx, sy = project(room.x, room.y)
+      local node = { num = room.num, name = room.name or "", sx = sx, sy = sy }
+      if room.symbol and room.symbol ~= "" then
+        node.symbol = room.symbol
+        node.color = COLORS[room.symbol]
+      end
+      local exits = type(room.exits) == "table" and room.exits or {}
+      if exits.u or exits.up then node.up = true end
+      if exits.d or exits.down then node.down = true end
+      node.exits = exits
+      out.nodes[#out.nodes + 1] = node
+      byNum[room.num] = node
+      minX, minY = math.min(minX, sx), math.min(minY, sy)
+      maxX, maxY = math.max(maxX, sx), math.max(maxY, sy)
+    end
+  end
+  if #out.nodes == 0 then minX, minY, maxX, maxY = 0, 0, 0, 0 end
+  for _, node in ipairs(out.nodes) do
+    node.sx, node.sy = node.sx - minX + PAD, node.sy - minY + PAD
+  end
+  out.width, out.height = maxX - minX + PAD * 2, maxY - minY + PAD * 2
+
+  local linked = {}
+  for _, node in ipairs(out.nodes) do
+    for dir, target in pairs(node.exits) do
+      local other = FLAT[dir] and byNum[target]
+      if other then
+        local key = math.min(node.num, other.num) .. ":" .. math.max(node.num, other.num)
+        if not linked[key] then
+          linked[key] = true
+          out.links[#out.links + 1] = { from = node.num, to = other.num,
+            x1 = node.sx, y1 = node.sy, x2 = other.sx, y2 = other.sy }
+        end
+      end
+    end
+    node.exits = nil
+  end
+  table.sort(out.links, function(a, b)
+    if a.from ~= b.from then return a.from < b.from end
+    return a.to < b.to
+  end)
+
+  local trail = options.trail or {}
+  for i = 1, #trail - 1 do
+    local a, b = byNum[trail[i]], byNum[trail[i + 1]]
+    if a and b then
+      out.trail[#out.trail + 1] = { age = #trail - i, x1 = a.sx, y1 = a.sy, x2 = b.sx, y2 = b.sy }
+    end
+  end
+  return out
+end
+
+return {
+  LEGEND = LEGEND, PAD = PAD, TRAIL = TRAIL,
+  importData = importData, project = project, pushTrail = pushTrail, view = view,
+}

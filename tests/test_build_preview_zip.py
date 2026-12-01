@@ -93,6 +93,10 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/room-status.lua": "src/domain/room-status.lua",
             "LOTJ Companion/src/application/room-panel.lua": "src/application/room-panel.lua",
             "LOTJ Companion/src/adapters/ui/lotj-room-panel.lua": "src/adapters/ui/lotj-room-panel.lua",
+            "LOTJ Companion/src/domain/holomap.lua": "src/domain/holomap.lua",
+            "LOTJ Companion/src/domain/starter-map.lua": "src/domain/starter-map.lua",
+            "LOTJ Companion/src/application/holomap.lua": "src/application/holomap.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-holomap.lua": "src/adapters/ui/lotj-holomap.lua",
         }
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "preview.zip"
