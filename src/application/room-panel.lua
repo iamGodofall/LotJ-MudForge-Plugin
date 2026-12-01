@@ -18,6 +18,9 @@
 --             (panel visible and the room_panel_gag setting on)
 --   send      send(command) → true when sent; used by move(dir)
 --   prefill   prefill(text) → puts text in the command line (ROOM-02)
+--   retract   retract(ids) (optional) → takes description lines back from our
+--             own terminal when Room.Info names the room after its text
+--             (readLine's second argument is the line's terminal id)
 local RECENT = 30
 
 local function new(ports)
@@ -88,16 +91,23 @@ local function new(ports)
   end
 
   -- The text came before Room.Info: replay the lines after the name line.
+  -- The description lines it claims were already shown, so our terminal is
+  -- asked to take them back (only while the gag is on).
   local function catchUp()
     phase = nil
+    local claimed = {}
     for index = #recent, 1, -1 do
-      if rules.isNameLine(recent[index], room.name) then
+      if rules.isNameLine(recent[index].text, room.name) then
         startRoomText()
-        for after = index + 1, #recent do consume(recent[after], classify(recent[after]).kind) end
+        for after = index + 1, #recent do
+          local entry = recent[after]
+          if consume(entry.text, classify(entry.text).kind) and entry.id then claimed[#claimed + 1] = entry.id end
+        end
         break
       end
     end
     recent = {}
+    if #claimed > 0 and ports.retract and ports.gag() == true then ports.retract(claimed) end
   end
 
   -- observeRoom(packet): one Room.Info packet, possibly partial.
@@ -124,8 +134,9 @@ local function new(ports)
     publish()
   end
 
-  -- readLine(line): true when the line is a description line to gag.
-  local function readLine(line)
+  -- readLine(line, id): true when the line is a description line to gag.
+  -- id is the line's own-terminal id (nil when it has none).
+  local function readLine(line, id)
     if type(line) ~= "string" then return false end
     local found = classify(line)
     if found.kind == "room" and statusRules then observeStatus(found) end
@@ -143,7 +154,7 @@ local function new(ports)
     end
     -- Every line is kept: when Room.Info for a new room arrives after its text,
     -- catchUp finds the new name line even if the old room's listing was open.
-    recent[#recent + 1] = line
+    recent[#recent + 1] = { text = line, id = id }
     if #recent > RECENT then table.remove(recent, 1) end
     if phase then
       local described = consume(line, found.kind)

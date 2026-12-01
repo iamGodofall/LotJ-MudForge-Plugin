@@ -14,6 +14,7 @@ plugin = {
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
 local send = host.send or send
+local executeCommand = host.executeCommand or executeCommand
 local getSession = host.getSession or getSession
 local addTimer = host.addTimer or addTimer
 local removeTimer = host.removeTimer or removeTimer
@@ -63,6 +64,7 @@ local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
+local ownTerminal -- own terminal component: game lines for the deck's centre panel
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -313,6 +315,25 @@ function init()
         end })
     end,
   })
+  -- Own terminal: the game lines with their colours, ids for retraction and
+  -- the command history; the deck mounts it as its centre panel and owns the
+  -- command slot and MudForge's terminal (src/adapters/ui/lotj-terminal.lua).
+  local terminalRules = loadModule("src/domain/terminal-buffer.lua")
+  local ownTerminalApplication = loadModule("src/application/terminal.lua")
+  local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  ownTerminal = terminalComponent.create({
+    newApp = function(publish)
+      return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
+        schedule = function(milliseconds, callback)
+          local timer = addTimer(milliseconds, callback)
+          return timer ~= nil and timer ~= ""
+        end,
+        -- As if typed: aliases, ";" stacking and the plugins' own commands.
+        run = function(command) (executeCommand or send)(command) end })
+    end,
+  })
+  -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
+  if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
   local roomRules = loadModule("src/domain/room.lua")
@@ -327,7 +348,8 @@ function init()
     newApp = function(publish, shown)
       local function gag() return settings.get("room_panel_gag") and shown() end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
-        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt })
+        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        retract = ownTerminal.app.retract })
     end,
   })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
@@ -656,7 +678,7 @@ function init()
   end)
 
   -- Game lines: a subscriber returning false keeps the line off the terminal.
-  events.subscribe("line", function(line)
+  events.subscribe("line", function(line, id)
     if scrapperCockpit then scrapperCockpit.readLine(line) end
     if flightStatus then flightStatus.readLine(line) end
     if eventFeed then eventFeed.readLine(line) end
@@ -673,7 +695,7 @@ function init()
     end
     if groundMapper then groundMapper.readLine(line) end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
-    if roomPanel and roomPanel.readLine(line) then return false end
+    if roomPanel and roomPanel.readLine(line, id) then return false end
   end)
   -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
   events.subscribe("send", function(text)
@@ -797,7 +819,11 @@ end
 function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
   if not events or not session or not session.connected or session.id ~= sessionId then return end
-  if events.publish("line", cleanLine) == false then return false end
+  -- Own terminal: the id is taken first so a subscriber can retract the line
+  -- later; a line a subscriber hides never reaches it.
+  local id = ownTerminal.app.reserve()
+  if events.publish("line", cleanLine, id) == false then return false end
+  ownTerminal.app.line(rawLine, id, cleanLine)
 end
 
 function onCommand(sessionId, command)

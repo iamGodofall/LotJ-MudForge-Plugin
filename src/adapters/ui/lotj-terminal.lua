@@ -1,0 +1,241 @@
+-- lotj-terminal.lua
+-- Own terminal component: the game's scrollback (ANSI colours parsed in the
+-- page: 16, 256 and truecolour) for the deck's centre panel. It is not a
+-- window: the deck (src/adapters/ui/lotj-deck.lua) puts `css`, `markup` and
+-- `script` in its own page, forwards the "term.*" page messages to
+-- `handle(event, data)`, and gives `attach(post)` its window's post.
+-- The deck owns the command slot; its page calls
+--   LotjTerminal.submit(text)            Enter: posts term.command, keeps history
+--   LotjTerminal.history("up"|"down", current) -> text for the input
+--   LotjTerminal.receive(message) -> true for a "term.*" message it took
+--   LotjTerminal.onSecret = function(on)  password prompt: hide the input
+-- Lines come from the use case (src/application/terminal.lua) in batches;
+-- each has an id so the room panel can take back a description it
+-- recognises only after Room.Info. Lines a "line" subscriber hides never
+-- reach it. Theme: the neutral console (Figma 15:687): amber on #0a0804.
+
+local MARKUP = [==[
+<div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" role="log" aria-live="off"></div></div>
+]==]
+
+local CSS = [==[
+.lotj-term{--term-bg:#0a0804;--term-fg:#f0b13a;--term-hi:#ffe7b0;--term-edge:#5c574f;
+  display:flex;flex-direction:column;min-height:0;height:100%;background:var(--term-bg);color:var(--term-fg)}
+.lotj-term-out{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 8px;
+  font:10px/13px "Share Tech Mono",Consolas,"Courier New",monospace;user-select:text;
+  scrollbar-color:var(--term-edge) transparent}
+.lotj-term-out .line{white-space:pre-wrap;word-break:break-all;min-height:13px}
+.lotj-term-out .echo{color:var(--term-hi)}
+]==]
+
+local SCRIPT = [==[<script>
+var LotjTerminal = (function () {
+  var LIMIT = 2000, HISTORY = 100;
+  // The terminal palette of the LOTJ theme (src/lotj.lua LOTJ_THEME.terminalColors);
+  // default text and screen follow the neutral console.
+  var PALETTE = ["#0d140a", "#ff5a45", "#8ff06a", "#ffb13b", "#5aa8ff", "#d58cff", "#5fe3d8", "#c8d8b8",
+    "#5c6b52", "#ff8a78", "#c8ff8a", "#ffd27a", "#8cc4ff", "#e7b2ff", "#9ff3ea", "#f0ffe0"];
+  var FOREGROUND = "#f0b13a", BACKGROUND = "#0a0804";
+  var STEPS = [0, 95, 135, 175, 215, 255];
+  // CSI (any final letter), OSC (ended by BEL or ST) and two-character escapes.
+  var ESCAPES = /\x1b\[([0-9;]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-Z\\-_=>]/g;
+
+  function initial() { return { fg: null, bg: null, bold: false, dim: false, italic: false, underline: false, inverse: false }; }
+  function copy(state) { var out = {}; for (var key in state) out[key] = state[key]; return out; }
+  function rgb(r, g, b) { return "rgb(" + (r || 0) + "," + (g || 0) + "," + (b || 0) + ")"; }
+  function color256(n) {
+    if (n < 16) return PALETTE[n];
+    if (n < 232) { n -= 16; return rgb(STEPS[Math.floor(n / 36)], STEPS[Math.floor(n / 6) % 6], STEPS[n % 6]); }
+    var v = 8 + (n - 232) * 10;
+    return rgb(v, v, v);
+  }
+  // 38/48 extended colours: ;5;n (256) or ;2;r;g;b (truecolour). Returns
+  // [css colour or null, codes used].
+  function extended(codes, i) {
+    if (codes[i + 1] === 5 && codes[i + 2] >= 0 && codes[i + 2] < 256) return [color256(codes[i + 2]), 2];
+    if (codes[i + 1] === 2) return [rgb(codes[i + 2], codes[i + 3], codes[i + 4]), 4];
+    return [null, 1];
+  }
+  function sgr(state, text) {
+    var codes = text === "" ? [0] : text.split(";").map(function (part) { return part === "" ? 0 : Number(part); });
+    for (var i = 0; i < codes.length; i++) {
+      var c = codes[i];
+      if (c === 0) state = initial();
+      else if (c === 1) state.bold = true;
+      else if (c === 2) state.dim = true;
+      else if (c === 3) state.italic = true;
+      else if (c === 4) state.underline = true;
+      else if (c === 7) state.inverse = true;
+      else if (c === 22) { state.bold = false; state.dim = false; }
+      else if (c === 23) state.italic = false;
+      else if (c === 24) state.underline = false;
+      else if (c === 27) state.inverse = false;
+      else if (c >= 30 && c <= 37) state.fg = c - 30;
+      else if (c === 39) state.fg = null;
+      else if (c >= 40 && c <= 47) state.bg = c - 40;
+      else if (c === 49) state.bg = null;
+      else if (c >= 90 && c <= 97) state.fg = c - 90 + 8;
+      else if (c >= 100 && c <= 107) state.bg = c - 100 + 8;
+      else if (c === 38 || c === 48) {
+        var found = extended(codes, i);
+        if (found[0]) state[c === 38 ? "fg" : "bg"] = found[0];
+        i += found[1];
+      }
+    }
+    return state;
+  }
+  function paint(value, bright) {
+    if (typeof value === "number") return PALETTE[bright && value < 8 ? value + 8 : value];
+    return value;
+  }
+  function style(state) {
+    var out = {};
+    var fg = paint(state.fg, state.bold), bg = paint(state.bg, false);
+    if (state.inverse) { var swap = fg || FOREGROUND; fg = bg || BACKGROUND; bg = swap; }
+    if (fg) out.color = fg;
+    if (bg) out.backgroundColor = bg;
+    if (state.bold) out.fontWeight = "bold";
+    if (state.dim) out.opacity = "0.7";
+    if (state.italic) out.fontStyle = "italic";
+    if (state.underline) out.textDecoration = "underline";
+    return out;
+  }
+  // parse(text, state) -> { segments: [{ text, style }], state }. The state
+  // carries over to the next line, as in a terminal.
+  function parse(text, state) {
+    state = copy(state);
+    var segments = [], last = 0, match;
+    function push(end) { if (end > last) segments.push({ text: text.slice(last, end), style: style(state) }); }
+    ESCAPES.lastIndex = 0;
+    while ((match = ESCAPES.exec(text))) {
+      push(match.index);
+      last = ESCAPES.lastIndex;
+      if (match[2] === "m") state = sgr(state, match[1]);
+    }
+    push(text.length);
+    return { segments: segments, state: state };
+  }
+
+  var out = document.getElementById("lotj-term-out");
+  var byId = {}, ansi = initial();
+  var history = [], cursor = 0, draft = "", secret = false;
+  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null };
+
+  // A Lua list may arrive as {"1":..}, {} or with null holes (MudForge 2.0.6762).
+  function list(value) {
+    if (!value || typeof value !== "object") return [];
+    var items = Array.isArray(value) ? value
+      : Object.keys(value).map(Number).sort(function (a, b) { return a - b; }).map(function (key) { return value[key]; });
+    return items.filter(function (item) { return item !== null && item !== undefined; });
+  }
+  function atBottom() { return out.scrollTop + out.clientHeight >= out.scrollHeight - 4; }
+  function append(line) {
+    var row = document.createElement("div");
+    row.className = line.kind === "echo" ? "line echo" : "line";
+    row.setAttribute("data-id", line.id);
+    var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), ansi);
+    if (line.kind !== "echo") ansi = parsed.state;
+    parsed.segments.forEach(function (segment) {
+      var span = document.createElement("span");
+      span.textContent = segment.text;
+      for (var key in segment.style) span.style[key] = segment.style[key];
+      row.appendChild(span);
+    });
+    out.appendChild(row);
+    byId[line.id] = row;
+    while (out.children.length > LIMIT) {
+      var oldest = out.children[0];
+      delete byId[oldest.getAttribute("data-id")];
+      oldest.remove();
+    }
+  }
+  function show(lines, pin) {
+    var stick = pin || atBottom();
+    lines.forEach(append);
+    if (stick) out.scrollTop = out.scrollHeight;
+  }
+  function retract(ids) {
+    ids.forEach(function (id) {
+      var row = byId[id];
+      if (!row) return;
+      delete byId[id];
+      row.remove();
+    });
+  }
+  function setSecret(on) {
+    secret = on === true;
+    if (typeof api.onSecret === "function") api.onSecret(secret);
+  }
+
+  // submit(text): the deck's command slot pressed Enter. A password typed
+  // after a password prompt is never kept.
+  api.submit = function (text) {
+    text = typeof text === "string" ? text : "";
+    if (!secret && text !== "" && text !== history[history.length - 1]) {
+      history.push(text);
+      if (history.length > HISTORY) history.shift();
+    }
+    cursor = history.length;
+    draft = "";
+    mudforge.send("term.command", { text: text });
+  };
+  // history("up"|"down", current): the text the command slot should show.
+  api.history = function (direction, current) {
+    if (direction === "up") {
+      if (cursor === 0) return current;
+      if (cursor === history.length) draft = current;
+      cursor -= 1;
+      return history[cursor];
+    }
+    if (cursor >= history.length) return current;
+    cursor += 1;
+    return cursor === history.length ? draft : history[cursor];
+  };
+  api.isSecret = function () { return secret; };
+  // receive(message): a page message the deck forwards; true when it was ours.
+  api.receive = function (message) {
+    if (!message) return false;
+    if (message.event === "term.lines") show(list(message.lines), false);
+    else if (message.event === "term.retract") retract(list(message.ids));
+    else if (message.event === "term.reset") {
+      out.textContent = "";
+      byId = {};
+      ansi = initial();
+      setSecret(message.secret);
+      show(list(message.lines), true);
+    } else if (message.event === "term.secret") setSecret(message.on);
+    else return false;
+    return true;
+  };
+  mudforge.send("term.ready", {});
+  return api;
+})();
+</script>]==]
+
+-- create(ports): ports.newApp(publish) → the terminal use case.
+-- Returns { css, markup, script, app, attach(post), handle(event, data) }.
+local function create(ports)
+  local post
+  local app = ports.newApp(function(message)
+    message.event = "term." .. message.event
+    if post then post(message) end
+  end)
+  return {
+    css = CSS, markup = MARKUP, script = SCRIPT, app = app,
+    -- attach(post): the deck's window post; a later "term.ready" sends the scrollback.
+    attach = function(fn) post = fn end,
+    -- handle(event, data): a page message; true when it was the terminal's.
+    handle = function(event, data)
+      if event == "term.ready" then
+        app.ready()
+      elseif event == "term.command" then
+        app.submit(type(data) == "table" and data.text or nil)
+      else
+        return false
+      end
+      return true
+    end,
+  }
+end
+
+return { create = create }
