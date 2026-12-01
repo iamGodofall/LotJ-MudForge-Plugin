@@ -61,3 +61,10 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Impact:** a plugin updated by copying files (a sync script, git pull, unzip) breaks on the next reload until every new module is re-saved while the app runs.
 - **Workaround:** `scripts/dev/sync_plugin.py --force` re-saves every file with the app open.
 - **Request:** on a hot reload, read the module files from the plugin folder on disk (or rescan the folder) instead of only the plugin list's stored copy.
+
+## 7. Plugin Studio
+
+### 7.1 The live preview shows widgets created hidden (2026-12-01)
+- **What happens:** in Plugin Studio's live preview, a widget created with `visible = false` is drawn like a visible one. Our deck's part bundle creates the full deck hidden and one part visible, and the preview showed both, overlapping.
+- **Impact:** what Studio shows differs from the desktop client, which keeps that widget hidden, so a Studio check can mislead.
+- **Request:** honour `visible = false` (and `hideWidget`) in the preview, as the client does.
