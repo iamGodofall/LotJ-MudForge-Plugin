@@ -1,0 +1,53 @@
+{
+  "note": "What each deck action needs before it can be used. `requires` uses the vocabulary below; `source` is the LotJ help topic the conditions come from (docs/reference/lotj-commands.json) or \"observed\". A condition is only listed when the help states it or flight-gates (NAV-10) already enforces it. Generated into src/domain/action-requirements.lua by scripts/ui/build_requirements.py.",
+  "vocabulary": {
+    "aboard": "On a ship (GMCP Ship.Info has fields).",
+    "piloting": "At the ship's controls (Ship.Info.piloting).",
+    "space": "The ship is in space (Ship.Info.posX seen).",
+    "docked": "The ship is docked to another ship. No source yet: always unknown.",
+    "combat": "Fighting: Char.Enemy names an opponent.",
+    "noCombat": "Not fighting: Char.Enemy is empty.",
+    "position": {
+      "values": ["standing", "resting", "sitting", "sleeping"],
+      "about": "The character's position, from `score`."
+    },
+    "holds": {
+      "values": "any",
+      "about": "Carries or wears an item whose name has this word, from `inventory` and `equipment`."
+    },
+    "wields": "Wields a weapon, from `equipment`.",
+    "roomFlag": {
+      "values": "any",
+      "about": "The room has this flag. No source yet: always unknown."
+    },
+    "exit": "The room has at least one exit (Room.Info.exits).",
+    "target": "The ship's weapons are locked on a target. No source yet: always unknown."
+  },
+  "actions": {
+    "search": { "command": "search", "requires": [], "source": "SEARCH" },
+    "scan": { "command": "scan", "requires": ["exit"], "source": "SCAN" },
+    "rest": { "command": "rest", "requires": [], "source": "REST SLEEP STAND WAKE" },
+    "follow": { "command": "follow", "requires": [], "source": "FOLLOW GROUP" },
+    "sayto": { "command": "sayto", "requires": [], "source": "SAYTO" },
+    "tell": { "command": "tell", "requires": [], "source": "TELL REPLY" },
+    "give": { "command": "give", "requires": [], "source": "DROP GET GIVE PUT TAKE" },
+    "exits": { "command": "exits", "requires": [], "source": "EXITS" },
+    "launch": { "command": "launch", "requires": ["aboard", "piloting"], "source": "LAUNCH" },
+    "land": { "command": "land", "requires": ["aboard", "piloting", "space"], "source": "LAND" },
+    "face": { "command": "face", "requires": ["aboard", "piloting", "space"], "source": "FACE" },
+    "course": { "command": "course", "requires": ["aboard", "piloting", "space"], "source": "VECTOR COURSE TRAJECTORY" },
+    "speed": { "command": "speed", "requires": ["aboard", "piloting", "space"], "source": "SPEED VELOCITY ACCELERATE" },
+    "matchvector": { "command": "matchvector", "requires": ["aboard", "piloting", "space"], "source": "MATCHVECTOR" },
+    "autopilot": { "command": "autopilot", "requires": ["aboard", "piloting"], "source": "AUTOPILOT" },
+    "autotrack": { "command": "autotrack", "requires": ["aboard", "piloting", "space"], "source": "AUTOTRACK" },
+    "aconfig": { "command": "aconfig", "requires": ["aboard"], "source": "ACONFIG" },
+    "calculate": { "command": "calculate", "requires": ["aboard", "piloting", "space"], "source": "COORDINATES CALC CALCULATE NAVCOMPUTER" },
+    "hyperspace": { "command": "hyperspace", "requires": ["aboard", "piloting", "space"], "source": "HYPERSPACE HYPER LIGHTSPEED" },
+    "dock": { "command": "dock", "requires": ["aboard", "piloting", "space"], "source": "DOCK" },
+    "radar": { "command": "radar", "requires": ["aboard"], "source": "RADAR" },
+    "proximity": { "command": "proximity", "requires": ["aboard"], "source": "PROXIMITY PROX" },
+    "chaff": { "command": "chaff", "requires": ["aboard", "space"], "source": "CHAFF" },
+    "target": { "command": "target", "requires": ["aboard", "space"], "source": "TARGET" },
+    "fire": { "command": "fire", "requires": ["aboard", "space", "target"], "source": "FIRE" }
+  }
+}

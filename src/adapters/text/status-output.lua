@@ -1,0 +1,64 @@
+-- Status command output (deck requirements): turns the answer of a
+-- read-only status command into facts for src/application/game-state.lua.
+-- Each parser: starts(line) -> the line opens the answer; part(line) -> the
+-- line still belongs to it; facts(lines) -> what the answer says.
+--   inventory  "You are carrying:" then indented item lines   -> { carried = { names } }
+--   equipment  "You are using:" then "<slot>  item" lines      -> { worn = { names }, wields }
+--   score      "Score for ..." then lines up to a blank line   -> { position }
+-- The layouts follow SMAUG, which LotJ derives from; none was recorded from
+-- LotJ yet (tests/fixtures/status-output is synthetic), so a mismatch only
+-- leaves the fact unknown and the lines shown.
+
+local POSITIONS = { standing = true, resting = true, sitting = true, sleeping = true }
+
+local function clean(text)
+  return (text:gsub("&.", ""):gsub("^%(%d+%)%s*", ""):gsub("%s+$", ""))
+end
+
+local function nothing(line) return line:match("^%s+Nothing%.?%s*$") ~= nil end
+
+local inventory = {
+  starts = function(line) return line:match("^You are carrying:") ~= nil end,
+  part = function(line) return line:match("^%s+%S") ~= nil end,
+  facts = function(lines)
+    local carried = {}
+    for i = 2, #lines do
+      if not nothing(lines[i]) then carried[#carried + 1] = clean(lines[i]:gsub("^%s+", "")) end
+    end
+    return { carried = carried }
+  end,
+}
+
+local equipment = {
+  starts = function(line) return line:match("^You are using:") ~= nil end,
+  part = function(line) return line:match("^<[^>]+>%s+%S") ~= nil or nothing(line) end,
+  facts = function(lines)
+    local worn, wields = {}, false
+    for i = 2, #lines do
+      local slot, name = lines[i]:match("^<([^>]+)>%s*(.-)%s*$")
+      if slot then worn[#worn + 1], wields = clean(name), wields or slot:find("wield") ~= nil end
+    end
+    return { worn = worn, wields = wields }
+  end,
+}
+
+local score = {
+  starts = function(line) return line:match("^%s*Score for ") ~= nil end,
+  part = function(line) return line:match("%S") ~= nil end,
+  facts = function(lines)
+    for _, line in ipairs(lines) do
+      local word = (line:match("^%s*You are (%a+)%.") or line:match("Position:%s*(%a+)") or ""):lower()
+      if POSITIONS[word] then return { position = word } end
+    end
+    return {}
+  end,
+}
+
+local PARSERS = { inventory = inventory, equipment = equipment, score = score }
+
+return {
+  COMMANDS = { "score", "inventory", "equipment" },
+  -- The facts each command answers (see src/domain/requirements.lua).
+  FACTS = { score = { "position" }, inventory = { "holds" }, equipment = { "holds", "wields" } },
+  parser = function(command) return PARSERS[command] end,
+}

@@ -1,0 +1,7 @@
+Ana says, 'see you at the cantina.'
+You are carrying:
+     (2) a ration pack
+     A Wrist-mounted &RComlink&w
+     a datapad
+
+<52hp 100mv>
