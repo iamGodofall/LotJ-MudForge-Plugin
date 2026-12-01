@@ -19,16 +19,24 @@ end
 deck.ready()
 local view = last("view").view
 assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
-assert(#view.keys == 4 and #view.lookKeys == 4 and view.helmKeys[1].dark == true and view.weapon == "laser")
-assert(view.dock[2].label == "CM" and view.dock[3].id == "lift" and view.dock[3].dark and view.dock[4].id == "inventory")
-assert(view.stations[1].active and view.stations[3].dark and not view.stations[2].dark)
-assert(view.filters[1].active and view.filters[3].dark and view.channel == "all")
+assert(#view.keys == 4 and #view.lookKeys == 3 and #view.helmKeys == 0 and view.weapon == "laser")
+assert(#view.dock == 3 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
+assert(#view.stations == 3 and view.stations[1].active and not view.stations[2].active)
+assert(#view.filters == 6 and view.filters[1].active and view.channel == "all" and view.throttle == false)
 
 deck.vitals({ hp = { text = "10/20", pct = 50 } })
 assert(last("view").view.top.items[1].label == "HP 10/20")
 deck.ship({ aboard = true, piloting = true, space = true }, { gauges = { { id = "shield", text = "1/2", pct = 50 } }, speed = "Sp: 1/2" })
 view = last("view").view
-assert(view.place == "ship" and view.top.title == "AT HELM" and view.dock[3].id == "map" and #view.systems.rows == 2)
+assert(view.place == "ship" and view.top.title == "AT HELM" and view.dock[3].id == "map" and #view.systems.rows == 1)
+assert(view.systems.speed.max == 2 and view.throttle == true)
+-- One place per value: no top bar label is repeated in SHIP SYSTEMS.
+for _, item in ipairs(view.top.items) do
+  for _, row in ipairs(view.systems.rows) do assert(not item.label:find(row.label, 1, true), item.label) end
+end
+assert(deck.speed(1) == true and sent[#sent] == "speed 1")
+assert(deck.speed(9) == true and sent[#sent] == "speed 2", "clamped to the ship's max")
+assert(deck.speed("x") == false)
 deck.enemy({ name = "a droid", pct = 40 })
 assert(last("view").view.combat == true and last("view").view.enemy.name == "a droid")
 
@@ -53,23 +61,24 @@ assert(tag.id == 7 and tag.channel == "local" and tag.tag == "SAY" and tag.sende
 assert(last("view").view.filters[2].label == "SAY", "ALL shows everything: nothing unread")
 deck.selectChannel("tell")
 deck.chat({ channel = "clan", text = "crates" }, 8)
-assert(last("tag").sender == "" and last("view").view.filters[5].label == "CLAN·1")
+assert(last("tag").sender == "" and last("view").view.filters[4].label == "CLAN·1")
 deck.chat({ channel = "broadcast" })
 assert(last("tag").id == 8, "no line id, no tag")
 assert(last("view").view.dock[2].label == "CM·1")
 deck.chat({ channel = "tell", text = "dawn" }, 9)
-assert(last("view").view.filters[4].label == "TELL", "the open channel stays read")
+assert(last("view").view.filters[3].label == "TELL", "the open channel stays read")
 deck.chat("junk")
 deck.selectChannel("clan")
 view = last("view").view
-assert(view.channel == "clan" and view.filters[5].active and view.filters[5].label == "CLAN")
+assert(view.channel == "clan" and view.filters[4].active and view.filters[4].label == "CLAN")
 
--- Keys: send, prefill, dark.
+-- Keys: send, prefill; unusable keys do nothing.
 deck.ship({ aboard = true, piloting = true, space = false }, nil)
 assert(deck.key("autopilot") == true and sent[#sent] == "autopilot")
 assert(deck.key("launch") == true and last("prefill").text == "launch ")
-assert(deck.key("land") == false, "land is dark while docked")
+assert(deck.key("land") == false, "no land while docked")
 deck.ship(nil, nil)
+assert(deck.speed(1) == false, "no throttle off the controls")
 assert(deck.key("sayto", "Ruhn") == true and last("prefill").text == "sayto Ruhn ")
 
 -- Exits.

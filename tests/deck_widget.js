@@ -35,7 +35,8 @@ const modes = [{ id: "cmd", label: "CMD", prefix: "" }, { id: "say", label: "SAY
 function view(extra) {
   return Object.assign({
     place: "ground", combat: false, top: { items: [] }, keys: [], helmKeys: [], lookKeys: [], radarKeys: [], stations: [],
-    room: false, map: false, places: [], systems: { rows: [], hyper: false }, contacts: [], target: false,
+    room: false, map: false, places: [], systems: { rows: [], hyper: false, speed: false }, throttle: false,
+    contacts: [], target: false,
     enemy: false, weapon: "laser", weapons: ["laser", "missile", "torpedo"], filters: [], channel: "all",
     modes, dock: [],
   }, extra);
@@ -53,14 +54,16 @@ assert.equal($("radar-meta").textContent, "no scan yet");
 assert.equal($("target-name").textContent, "NO TARGET");
 assert.equal($("target-info").textContent, "click a contact to lock it");
 assert.equal($("target-status").textContent, "TARGET");
-assert.equal($("calc").disabled, false);
+assert.equal($("calc").hidden, true, "no CALCULATE key when it can't be used");
+assert.equal($("hyper").hidden, true);
+assert.equal($("throttle").hidden, true, "no speed: no throttle");
 assert.equal($("calc-state").textContent, "no jump calculated");
 assert.equal($("sys-hyper").textContent, "○ not ready");
 
 // Full ground screen.
 env.receive({ event: "view", view: view({
   top: { items: [{ label: "HP 1/2", pct: 50, color: "green" }, { label: "MV 1/2", pct: 50 }, { label: "SPD 1" }] },
-  keys: [{ id: "search", label: "SEARCH", color: "amber" }, { id: "x", label: "X", dark: true }],
+  keys: [{ id: "search", label: "SEARCH", color: "amber" }, { id: "x", label: "X" }],
   lookKeys: [{ id: "sayto", label: "SAYTO ▸", color: "amber" }],
   room: { name: "Docking Bay 94", area: "MOS EISLEY", description: ["A hangar."], entities: ["Ruhn"],
     exits: [{ dir: "north", label: "N", name: "Corridor", note: "2 people" }, { dir: "up", label: "UP", name: "", note: "" }] },
@@ -69,7 +72,7 @@ env.receive({ event: "view", view: view({
     nodes: [{ num: 1, name: "Bay", sx: 10, sy: 10, up: true }, { num: 2, name: "Hall", sx: 20, sy: 10, down: true }] },
   places: [{ name: "Bay", vnum: 1, rooms: 1, here: true }, { name: "Hall", vnum: 2, rooms: 1 }, { name: "Cantina", vnum: 3, rooms: 4 }],
   filters: [{ id: "all", label: "ALL", color: "amber", active: true }, { id: "tell", label: "TELL·1", color: "blue" }],
-  dock: [{ id: "datapad", label: "DP", hint: "datapad", color: "amber" }, { id: "lift", label: "LIFT", dark: true }],
+  dock: [{ id: "datapad", label: "DP", hint: "datapad", color: "amber" }, { id: "inventory", label: "INV", color: "off" }],
 }) });
 assert.equal($("helm-title").textContent, "");
 assert.equal(kids("top-items").length, 3);
@@ -81,7 +84,7 @@ assert.equal(kids("room-here")[0].textContent, "☰ Ruhn");
 assert.equal($("here-label").hidden, false);
 assert.deepEqual(texts(kids("exits")[0]).slice(0, 3), ["N", "Corridor", "2 people"]);
 assert.equal(kids("exits")[1].children[1].textContent, "up", "no name: the direction");
-assert.equal(kids("actions")[1].className, "dk dark");
+assert.equal(kids("actions")[1].className, "dk off", "no colour: an unlit cap");
 assert.equal(kids("actions")[0].className, "dk amber");
 assert.equal($("map-title").textContent, "MOS EISLEY");
 assert.equal($("map-sub").textContent, "DECK 0");
@@ -94,7 +97,7 @@ assert.equal(kids("map-floors")[0].getAttribute("aria-pressed"), "true");
 assert.deepEqual(texts(kids("places")[0]), ["▸ Bay", "you"]);
 assert.deepEqual(texts(kids("places")[1]), ["Hall", "1 room"]);
 assert.deepEqual(texts(kids("places")[2]), ["Cantina", "4 rooms"]);
-assert.equal(kids("dock")[1].className, "dk dark");
+assert.equal(kids("dock")[1].className, "dk off");
 console.log("PASS: the ground screen draws the top bar, room, exits, map, places and dock");
 
 // Ground posts.
@@ -111,7 +114,7 @@ kids("filters")[1].click();
 kids("dock")[0].click();
 $("map-deck").click();
 $("map-recenter").click();
-assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", peek: true }], ["key", { id: "search" }],
+assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", peek: true }], ["key", { id: "search" }], ["key", { id: "x" }],
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
@@ -119,10 +122,11 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
 env.receive({ event: "view", view: view({
   place: "ship", combat: true, channel: "tell",
   top: { title: "AT HELM", items: [{ label: "● HYPER READY", color: "amber", light: true }] },
-  stations: [{ id: "pilot", label: "PILOT", active: true }, { id: "arms", label: "ARMS", dark: true }, { id: "nav", label: "NAV" }],
+  stations: [{ id: "pilot", label: "PILOT", active: true }, { id: "eng", label: "ENG" }, { id: "nav", label: "NAV" }],
   keys: [{ id: "course", label: "COURSE ▸", hint: "x y z", color: "amber", wide: true }],
-  helmKeys: [{ id: "calculate", dark: true }],
-  systems: { rows: [{ label: "HULL", pct: 82, text: "82%", color: "green" }], hyper: true },
+  helmKeys: [{ id: "calculate" }], throttle: true,
+  systems: { rows: [{ label: "HULL", pct: 82, text: "82%", color: "green" }, { label: "SHIELDS", pct: 10, text: "10%", color: "amber" }],
+    hyper: true, speed: { value: 120, max: 250 } },
   contacts: [
     { name: "Junker 24", category: "ship", dx: 300, dy: 120, dz: 120, dist: 354, target: true },
     { name: "Kuat Station", category: "station", dx: 600, dy: 0, dz: -40, dist: 612 },
@@ -130,20 +134,31 @@ env.receive({ event: "view", view: view({
     { name: "Suns", category: "star", dx: 0, dy: 900, dz: 5000, dist: 5000 },
   ],
   target: { status: "sent", name: "Junker 24" }, weapon: "missile",
-  radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", dark: true }],
+  radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", color: "amber" }],
 }) });
 assert.equal($("deck").className, "deck ship combat");
 assert.equal($("helm-title").textContent, "AT HELM");
 assert.equal(kids("top-items")[0].className, "top-item light");
 assert.equal(kids("stations")[0].className, "dk amber");
-assert.equal(kids("stations")[1].className, "dk dark");
+assert.equal(kids("stations")[1].className, "dk off");
 assert.equal(kids("stations")[2].className, "dk off");
 assert.equal(kids("pilot")[0].className, "dk amber wide");
 assert.equal(kids("pilot")[0].children[1].textContent, "x y z");
-assert.equal($("calc").disabled, true);
+assert.equal($("calc").hidden, false);
 assert.equal($("calc-state").textContent, "calculations complete");
-assert.equal($("hyper").className, "dk hyper amber");
-assert.deepEqual(texts(kids("systems")[0]).filter(Boolean), ["HULL", "82%"]);
+assert.equal($("hyper").hidden, false);
+const hull = kids("systems")[0], segs = hull.children[1].children;
+assert.equal(hull.className, "sys-row");
+assert.equal(hull.style.props["--c"], "var(--green)");
+assert.equal(segs.length, 20);
+assert.equal(segs.filter(seg => seg.className === "on").length, 16, "82% lights 16 of 20 segments");
+assert.equal(hull.children[2].textContent, "82%");
+assert.equal(kids("systems")[1].className, "sys-row low", "under 25%: the warning band");
+assert.equal($("throttle").hidden, false);
+assert.equal($("speed").max, "250");
+assert.equal($("speed").value, "120");
+assert.equal($("speed-v").textContent, "120");
+assert.equal($("speed").disabled, false);
 assert.equal($("sys-hyper").className, "on");
 assert.equal($("radar-rng").textContent, "5000");
 assert.equal($("radar-meta").textContent, "RNG 5000");
@@ -159,7 +174,7 @@ assert.equal($("target-info").textContent, "354 u · Δz +120");
 assert.equal(kids("weapons")[1].className, "weapon on");
 assert.equal($("fire-label").textContent, "FIRE MISSILE");
 assert.equal($("rp").getAttribute("data-filter"), "tell");
-assert.equal(kids("radar-keys")[1].className, "rk dark");
+assert.equal(kids("radar-keys")[1].className, "rk");
 console.log("PASS: the helm screen draws stations, systems, radar, contacts and the target");
 
 take();
@@ -176,9 +191,18 @@ $("t-face").click();
 $("t-next").click();
 kids("weapons")[2].click();
 $("t-fire").click();
+$("speed").value = "200";
+$("speed").dispatch("input");
+assert.equal($("speed-v").textContent, "200", "the readout follows the lever");
+env.receive({ event: "view", view: view({ place: "ship", throttle: true, systems: { rows: [], hyper: false, speed: { value: 120, max: 250 } } }) });
+assert.equal($("speed").value, "200", "a view while dragging does not move the lever");
+$("speed").dispatch("change");
 assert.deepEqual(take(), [["station", { id: "nav" }], ["key", { id: "course" }], ["key", { id: "calculate" }],
-  ["hyperspace", {}], ["lock", { name: "Kuat Station" }], ["lock", { name: "Junker 24" }], ["key", { id: "radar" }], ["lock", {}], ["face", {}],
-  ["weapon", { name: "torpedo" }], ["weapon", { name: "torpedo" }], ["fire", {}]]);
+  ["hyperspace", {}], ["lock", { name: "Kuat Station" }], ["lock", { name: "Junker 24" }], ["key", { id: "radar" }], ["key", { id: "chaff" }], ["lock", {}], ["face", {}],
+  ["weapon", { name: "torpedo" }], ["weapon", { name: "torpedo" }], ["fire", {}], ["speed", { value: 200 }]]);
+env.receive({ event: "view", view: view({ place: "ship", throttle: false, systems: { rows: [], hyper: false, speed: { value: 0, max: 250 } } }) });
+assert.equal($("speed").disabled, true, "passenger: the throttle is a readout");
+assert.equal($("speed").value, "0");
 
 // A target off the last scan, and no status.
 env.receive({ event: "view", view: view({ target: { status: "none", name: "Ghost" }, map: { floors: [0] } }) });
