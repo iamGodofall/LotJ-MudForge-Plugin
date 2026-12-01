@@ -52,6 +52,11 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Workaround:** the deck stops a fixed number of pixels above the bottom edge. The player can adjust it with `lotj-layout inset <px>`.
 - **Question:** is there a call (or a `windowResize` field) for the workspace rect widgets live in, and a way to tell whether the bottom bar is shown? Alternatively, could a plugin ask for its widget to be maximised into the workspace?
 
+### 2.7 Can a plugin choose where its widgets go in the tiled layout? (2026-12-01)
+- **What happens:** with the dynamic widget layout, the five widgets of `lotj-layout parts` were placed in tiles by MudForge as soon as they were shown. The `position` and `size` we gave them were ignored, the status bar got a tile only as tall as its title, and the command bar's tile was not visible at all. MudForge's own Terminal and Map tiles joined the same row.
+- **Impact:** a player who turns on the parts layout has to rebuild the arrangement by hand, and may not find the command bar to type `lotj-layout full` again.
+- **Question:** is there a way for a plugin to offer a default tile arrangement, ask for a minimum tile height, or create a widget that floats instead of tiling? Is there an API to read and set the layout tree?
+
 ## 3. Mapper
 
 ### 3.1 Plugins cannot import a Mudlet map (2026-11-30)

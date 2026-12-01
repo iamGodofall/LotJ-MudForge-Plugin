@@ -139,6 +139,12 @@ assert(host.widgets[D].visible == true and host.widgets[P .. "log"].visible == f
 local partsStart = fake_host.new({ tables = { ["lotj-layout"] = { layout = "parts" } } })
 partsStart.loadPlugin()
 assert(partsStart.widgets[D].visible == false and partsStart.widgets[P .. "left"].visible == true, "starts as saved")
+-- Default places: the full deck's columns above the bottom inset, title bars counted.
+local win = partsStart.window
+local cmd, top = partsStart.widgets[P .. "command"].config, partsStart.widgets[P .. "top"].config
+assert(top.size.height == 62 and top.size.width == win.width, "the status bar plus its title bar")
+assert(cmd.position.y + cmd.size.height == win.height - 92, "the command bar ends at the inset")
+assert(partsStart.widgets[P .. "log"].config.position.x == partsStart.widgets[P .. "left"].config.size.width)
 print("PASS: lotj-layout parts shows each part as its own widget, full brings the deck back")
 
 -- Switched off: no deck, the old widgets stay.

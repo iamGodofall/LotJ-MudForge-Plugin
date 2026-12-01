@@ -602,6 +602,7 @@ function init()
     local deck = deckWidget.create({
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       layout = function() return layoutSaved.layout end,
+      inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
