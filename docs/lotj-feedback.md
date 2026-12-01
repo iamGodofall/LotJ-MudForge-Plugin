@@ -4,7 +4,8 @@ A growing list of changes on the LotJ server that would let clients
 (MudForge, Mudlet and others) show more and parse less. Each item says what
 the game sends today (captured from a real session), why it matters, and what
 to send. The list is meant to be shared with the LotJ staff from time to time.
-New items go at the end of their section, with the date.
+New items go at the end of their section, with the date. Questions about
+rules and game behaviour are in [lotj-questions.md](lotj-questions.md).
 
 All examples are GMCP (telnet option 201). Field names follow the conventions
 MudForge and Mudlet already read, so one change helps every client.
