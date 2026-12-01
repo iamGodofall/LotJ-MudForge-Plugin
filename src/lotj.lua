@@ -14,6 +14,7 @@ plugin = {
 -- harness (dev/harness.lua) supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
 local send = host.send or send
+local executeCommand = host.executeCommand or executeCommand
 local getSession = host.getSession or getSession
 local addTimer = host.addTimer or addTimer
 local removeTimer = host.removeTimer or removeTimer
@@ -63,6 +64,14 @@ local stationConsole
 local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
+local ownTerminal -- own terminal: game lines and the command input (setting own_terminal)
+
+-- The command input that takes the keyboard: ours while the own terminal is
+-- on, otherwise MudForge's (focusPrompt). text prefills it.
+local function focusInput(text)
+  if ownTerminal and settings.get("own_terminal") then return ownTerminal.focus(text) end
+  if type(text) == "string" then focusPrompt(text) else focusPrompt() end
+end
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -77,7 +86,7 @@ local function sendGameCommand(command)
   local session = getSession()
   if not session or not session.connected then return false end
   send(command)
-  focusPrompt()
+  focusInput()
   return true
 end
 
@@ -313,6 +322,38 @@ function init()
         end })
     end,
   })
+  -- Own terminal: the game lines with their colours and a command input, in
+  -- place of MudForge's terminal while own_terminal is on (TERM key swaps them).
+  local terminalRules = loadModule("src/domain/terminal-buffer.lua")
+  local ownTerminalApplication = loadModule("src/application/terminal.lua")
+  local terminalWidget = loadModule("src/adapters/ui/lotj-terminal.lua")
+  ownTerminal = terminalWidget.create({
+    kit = uiKit, font = uiFont,
+    position = { x = 20, y = 20 },
+    size = { width = math.max(360, commsHubX - 60), height = math.max(240, statusBarY - 92 - 70) },
+    visible = settings.get("own_terminal"),
+    newApp = function(publish)
+      return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
+        schedule = function(milliseconds, callback)
+          local timer = addTimer(milliseconds, callback)
+          return timer ~= nil and timer ~= ""
+        end,
+        -- As if typed: aliases, ";" stacking and the plugins' own commands.
+        run = function(command) (executeCommand or send)(command) end })
+    end,
+  })
+  local function applyTerminal(on)
+    if not ownTerminal then return end
+    if on then
+      ownTerminal.show()
+      hideWidget("terminal") -- does nothing on a phone (MudForge keeps it there)
+    else
+      ownTerminal.hide()
+      showWidget("terminal")
+    end
+  end
+  applyTerminal(settings.get("own_terminal"))
+  settings.onChange("own_terminal", applyTerminal)
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
   local roomRules = loadModule("src/domain/room.lua")
@@ -327,7 +368,8 @@ function init()
     newApp = function(publish, shown)
       local function gag() return settings.get("room_panel_gag") and shown() end
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
-        publish = publish, send = sendGameCommand, gag = gag, prefill = focusPrompt })
+        publish = publish, send = sendGameCommand, gag = gag, prefill = focusInput,
+        retract = function(ids) if ownTerminal then ownTerminal.app.retract(ids) end end })
     end,
   })
   -- ONB-01: guided tutorial; progress per world in the lotj-tutorial table.
@@ -348,7 +390,7 @@ function init()
         load = function() return loadTable and loadTable("lotj-tutorial") end,
         save = function(progress) return saveTable and saveTable("lotj-tutorial", progress) end,
         send = sendGameCommand,
-        prefill = function(text) focusPrompt(text) end,
+        prefill = focusInput,
         holocron = function(topic) if holocron then holocron.open(topic) end end,
         open = function(target) if windows[target] then windows[target]() end end,
       }
@@ -501,6 +543,8 @@ function init()
       { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
       { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
       { id = "guide", label = "GUIA", color = "white", title = "Guia do novato", open = tutorial and tutorial.open },
+      { id = "term", label = "TERM", color = "green", title = "Terminal LOTJ ou terminal do MudForge",
+        open = ownTerminal and function() settings.set("own_terminal", not settings.get("own_terminal")) end },
     },
   })
   if holomap then
@@ -656,7 +700,7 @@ function init()
   end)
 
   -- Game lines: a subscriber returning false keeps the line off the terminal.
-  events.subscribe("line", function(line)
+  events.subscribe("line", function(line, id)
     if scrapperCockpit then scrapperCockpit.readLine(line) end
     if flightStatus then flightStatus.readLine(line) end
     if eventFeed then eventFeed.readLine(line) end
@@ -673,7 +717,7 @@ function init()
     end
     if groundMapper then groundMapper.readLine(line) end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
-    if roomPanel and roomPanel.readLine(line) then return false end
+    if roomPanel and roomPanel.readLine(line, id) then return false end
   end)
   -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
   events.subscribe("send", function(text)
@@ -797,7 +841,11 @@ end
 function onLine(sessionId, rawLine, cleanLine)
   local session = getSession()
   if not events or not session or not session.connected or session.id ~= sessionId then return end
-  if events.publish("line", cleanLine) == false then return false end
+  -- Own terminal: the id is taken first so a subscriber can retract the line
+  -- later; a line a subscriber hides never reaches it.
+  local id = ownTerminal and ownTerminal.app.reserve()
+  if events.publish("line", cleanLine, id) == false then return false end
+  if ownTerminal then ownTerminal.app.line(rawLine, id, cleanLine) end
 end
 
 function onCommand(sessionId, command)

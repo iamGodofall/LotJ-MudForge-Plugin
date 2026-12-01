@@ -126,11 +126,32 @@ own. Unknown or old values fall back to the defaults.
 | `aurebesh` | on | Console key labels in Aurebesh (Basic on hover); off shows Basic at once |
 | `clickable_links` | on | Datanet, changes, mail and note lines become links (ONB-04) |
 | `session_log` | off | Writes every game line to a log file of the day (UTIL-08) |
+| `own_terminal` | on | Our console terminal replaces MudForge's terminal (the TERM key swaps them) |
 
 On each connection the plugin also asks the server for the `Ship` and
 `Galaxy` GMCP packages once (`Core.Supports.Set ["Ship 1", "Galaxy 1"]`, as the
 community Mudlet UI does), so `Ship.Info`, `Ship.System` and
 `Galaxy.Systems` arrive without a manual step (FND-04).
+
+## Own terminal
+
+The **TERMINAL** console window shows the game's lines with their colours
+(ANSI 16, 256 and truecolour) and has its own command line. Up and down walk
+the last 100 commands; Escape clears the line. A command runs as if typed in
+MudForge (`executeCommand`): aliases, `;` stacking and plugin commands such as
+`lotj-set` work. After a `Password:` prompt the next line is typed hidden and is
+neither echoed nor kept in the history.
+
+While it is on, MudForge's own terminal is hidden (`hideWidget("terminal")`;
+phones keep theirs). Lines the plugin hides (the room description shown in the
+room panel) never appear in it. LotJ sends `Room.Info` after the room text, so
+the description is already on screen when the panel recognises it; the panel
+then takes those lines back out of our terminal. The **TERM** key on the
+launcher, or `lotj-set own_terminal off`, brings MudForge's terminal back.
+
+It shows only game lines: MudForge's notices, plugin messages and command
+output (`print`, `hyperlink`, a command's returned text) still go to
+MudForge's terminal, and the game's blank lines are not passed to plugins.
 
 ## Current limits
 

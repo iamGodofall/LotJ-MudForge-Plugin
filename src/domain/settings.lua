@@ -15,6 +15,7 @@ local LIST = {
   { key = "room_panel_gag", default = true, label = "descrição da sala só no painel de sala (ROOM-01)" },
   { key = "automap", default = true, label = "mapear salas novas pelo Room.Info (ROOM-03)" },
   { key = "map_click_walk", default = true, label = "clicar numa sala do mapa anda até ela (ROOM-03)" },
+  { key = "own_terminal", default = true, label = "terminal LOTJ no lugar do terminal do MudForge (tecla TERM)" },
 }
 
 local BY_KEY = {}

@@ -42,10 +42,11 @@ local env = setmetatable({
     assert(not commands[command], "duplicate cockpit command")
     commands[command] = callback
   end,
+  hideWidget = function() end,
   showWidget = function(id, force)
     assert(force == true, "an explicit open must reopen a closed widget")
     if id == cockpit_id then opens = opens + 1
-    else local_widgets[#local_widgets + 1] = id end
+    elseif id ~= "lotj-terminal" then local_widgets[#local_widgets + 1] = id end -- the own terminal opens on load
   end,
   setWidgetProperty = function(id, property, value)
     if id ~= cockpit_id then return end
@@ -55,6 +56,8 @@ local env = setmetatable({
   end,
   sendWidgetMessage = function(id, value)
     if id == cockpit_id then messages[#messages + 1] = value end
+    -- The own terminal (on by default) takes the focus focusPrompt used to get.
+    if id == "lotj-terminal" and value.event == "focus" then focus_calls = focus_calls + 1 end
     if id == "lotj-comms-hub" then chat_messages[#chat_messages + 1] = value end
     if id == "lotj-status-bar" and value.event == "shipVisible" then
       status_ship_visible = value.visible
@@ -66,6 +69,7 @@ local env = setmetatable({
   end,
   getCurrentRoom = function() return { name = "Main Thoroughfare", zone = "Ring of Kafrene" } end,
   addTimer = function(interval, callback)
+    if interval == 40 then return "" end -- the own terminal's line batch: flushed at once here
     timers[#timers + 1] = { interval = interval, callback = callback }
     return tostring(#timers)
   end,

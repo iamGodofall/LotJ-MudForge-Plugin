@@ -115,6 +115,10 @@ local function new(options)
     if timer then timer.cancelled = true end
   end)
   define("send", function(command) host.sends[#host.sends + 1] = command end)
+  host.executed = {}
+  if not options.noExecute then
+    define("executeCommand", function(command) host.executed[#host.executed + 1] = command end)
+  end
   host.files = {}
   define("appendPluginFile", function(name, text)
     if options.appendFails then return false end

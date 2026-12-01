@@ -1,0 +1,93 @@
+-- Own terminal use case: the game lines our console terminal shows instead of
+-- MudForge's terminal (setting own_terminal).
+--   reserve() -> id           an id for the next game line, taken before the
+--                             "line" event so subscribers can name the line
+--   line(raw, id?, clean?)    a shown game line (raw keeps its ANSI codes)
+--   retract(ids) -> count     takes lines back (room description claimed
+--                             after Room.Info); lines still in the batch never
+--                             reach the page
+--   ready()                   a page opened: the whole scrollback
+--   submit(text)              a typed command: echoed (unless secret) and run
+-- ports:
+--   rules     src/domain/terminal-buffer.lua
+--   limit     scrollback cap (default rules.LIMIT)
+--   publish   publish(message) to the page: { event = "lines", lines },
+--             { event = "retract", ids }, { event = "reset", lines, secret },
+--             { event = "secret", on }
+--   schedule  schedule(ms, fn) -> true when fn will run later (batching)
+--   run       run(command): the command as if typed (aliases, ";" stacking)
+local BATCH_MS = 40
+
+local function new(ports)
+  local rules = ports.rules
+  local buffer = rules.new(ports.limit)
+  local nextId, pending, pendingIds, scheduled, secret = 0, {}, {}, false, false
+
+  local function reserve()
+    nextId = nextId + 1
+    return nextId
+  end
+
+  local function flush()
+    scheduled = false
+    if #pending == 0 then return end
+    local lines = pending
+    pending, pendingIds = {}, {}
+    ports.publish({ event = "lines", lines = lines })
+  end
+
+  local function queue(entry)
+    buffer.add(entry)
+    pending[#pending + 1] = entry
+    pendingIds[entry.id] = true
+    if scheduled then return end
+    scheduled = true
+    if not ports.schedule(BATCH_MS, flush) then flush() end
+  end
+
+  local function setSecret(on)
+    secret = on
+    ports.publish({ event = "secret", on = on })
+  end
+
+  local function line(raw, id, clean)
+    queue({ id = id or reserve(), text = raw })
+    if rules.secretPrompt(clean) then setSecret(true) end
+  end
+
+  local function retract(ids)
+    local removed = buffer.remove(ids)
+    local shown, kept = {}, {}
+    for _, id in ipairs(removed) do
+      if not pendingIds[id] then shown[#shown + 1] = id end
+      pendingIds[id] = nil
+    end
+    for _, entry in ipairs(pending) do
+      if pendingIds[entry.id] then kept[#kept + 1] = entry end
+    end
+    pending = kept
+    if #shown > 0 then ports.publish({ event = "retract", ids = shown }) end
+    return #removed
+  end
+
+  local function ready()
+    pending, pendingIds = {}, {}
+    ports.publish({ event = "reset", lines = buffer.list(), secret = secret })
+  end
+
+  local function submit(text)
+    text = type(text) == "string" and text or ""
+    if secret then
+      setSecret(false)
+    elseif text ~= "" then
+      local entry = { id = reserve(), text = text }
+      entry.kind = "echo"
+      queue(entry)
+    end
+    ports.run(text)
+  end
+
+  return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit }
+end
+
+return { new = new }

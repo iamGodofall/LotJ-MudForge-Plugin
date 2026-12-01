@@ -91,8 +91,9 @@ OFF ou com o X) antes de passar para a próxima.
 | **PAD** (verde) | Datapad |
 | **HOLO** (azul) | Holocron, com os tópicos de ajuda |
 | **GUIA** (branca) | Guia do Novato |
+| **TERM** (verde) | Troca o terminal LOTJ pelo terminal do MudForge (aperte de novo para voltar) |
 
-📸 **Mande:** um print de cada janela aberta (8 prints) e diga se alguma não abriu.
+📸 **Mande:** um print de cada janela aberta (9 prints) e diga se alguma não abriu.
 
 ---
 
@@ -118,6 +119,19 @@ OFF ou com o X) antes de passar para a próxima.
 
 📸 **Mande:** um print do painel ROOM e um print do terminal com o `look` e as 4 linhas
 `LOTJ debug · ...` (copie o texto, se puder).
+
+**D2b. Terminal LOTJ**
+1. Olhe a janela **TERMINAL** (abre sozinha; o terminal do MudForge fica escondido).
+2. Digite `look` na linha de comando dela e aperte Enter. Depois aperte ↑.
+3. Ande para outra sala (ex.: `north`).
+
+✅ As linhas do jogo aparecem **com as cores** do jogo.
+✅ O `look` aparece em cinza-verde (eco) e o ↑ traz o `look` de volta.
+✅ Ao andar, a descrição da nova sala **some do TERMINAL** (pode piscar um instante) e fica só no painel ROOM. O nome da sala continua no terminal.
+✅ Clicar num botão de saída do painel ROOM devolve o cursor para a linha de comando do TERMINAL.
+✅ Digite `lotj-set` no TERMINAL: a lista de ajustes aparece no terminal do MudForge (escondido) — aperte **TERM** para ver, e **TERM** de novo para voltar.
+
+📸 **Mande:** um print do TERMINAL depois de andar duas salas, e diga se apareceu algum código estranho (`[0m`, `←[`) no texto.
 
 **D3. Andar pelo painel**
 1. Clique num botão de saída do painel ROOM.

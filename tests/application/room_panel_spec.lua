@@ -241,3 +241,41 @@ do -- moving on while the old room's exits listing is open: the new room's text 
   assert(#published.entities == 1 and published.entities[1]:find("Twi'lek"), "old room lines are not entities here")
   print("PASS: a new room's text is read even with the old listing open")
 end
+
+do -- own terminal: Room.Info after the text retracts the description lines already shown
+  local function retracting(gagOn)
+    local retracted = {}
+    local app = application.new({
+      rules = rules, classify = gameLine.classify, publish = function() end,
+      send = function() return true end, gag = function() return gagOn end,
+      retract = function(ids) retracted[#retracted + 1] = ids end,
+    })
+    app.observeRoom({ vnum = 1, name = "Street" })
+    app.readLine("Market [Bank]", 10)
+    app.readLine("Stalls line the square.", 11)
+    app.readLine("A fountain splashes.") -- a line without an id is never retracted
+    app.readLine("Vendors shout.", 13)
+    app.observeRoom({ vnum = 2, name = "Market" })
+    return retracted
+  end
+  local retracted = retracting(true)
+  assert(#retracted == 1 and #retracted[1] == 2 and retracted[1][1] == 11 and retracted[1][2] == 13,
+    "the description lines' ids, not the name line's")
+  assert(#retracting(false) == 0, "gag off: the lines stay")
+  -- no retract port, or nothing claimed: no call
+  local app = application.new({ rules = rules, classify = gameLine.classify, publish = function() end,
+    send = function() return true end, gag = function() return true end })
+  app.observeRoom({ vnum = 1, name = "Street" })
+  app.readLine("Market", 1)
+  app.readLine("Stalls.", 2)
+  app.observeRoom({ vnum = 2, name = "Market" })
+  local calls = {}
+  app = application.new({ rules = rules, classify = gameLine.classify, publish = function() end,
+    send = function() return true end, gag = function() return true end,
+    retract = function(ids) calls[#calls + 1] = ids end })
+  app.observeRoom({ vnum = 1, name = "Street" })
+  app.readLine("Market", 1)
+  app.observeRoom({ vnum = 2, name = "Market" })
+  assert(#calls == 0, "nothing claimed, nothing retracted")
+  print("PASS: lines claimed after the fact are retracted from our terminal")
+end
