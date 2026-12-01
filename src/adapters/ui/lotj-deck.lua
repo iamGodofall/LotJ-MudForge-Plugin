@@ -735,7 +735,10 @@ end
 local function create(ports)
   local size = ports.size()
   local terminal = ports.terminal
-  local layout = ports.layout and ports.layout() == "parts" and "parts" or "full"
+  -- ports.only = a part name: just that part, as its own widget (a Plugin
+  -- Studio check runs one part at a time).
+  local only = ports.only
+  local layout = (only or (ports.layout and ports.layout() == "parts")) and "parts" or "full"
   local id = createWidget({
     type = "html", name = "lotj-deck", title = "LOTJ Deck",
     position = { x = 0, y = 0 }, size = { width = size.width, height = size.height },
@@ -745,7 +748,7 @@ local function create(ports)
   if not id then return nil end
   local parts = {}
   local places = placement(size.width, size.height - (ports.inset and ports.inset() or 0))
-  for _, part in ipairs(PARTS) do
+  local function makePart(part)
     local place = places[part.name]
     local partId = createWidget({
       type = "html", name = "lotj-part-" .. part.name, title = part.title,
@@ -753,6 +756,9 @@ local function create(ports)
       zIndex = 6, transparent = false, visible = layout == "parts",
     })
     if partId then parts[#parts + 1] = { name = part.name, id = partId } end
+  end
+  for _, part in ipairs(PARTS) do
+    if not only or part.name == only then makePart(part) end
   end
 
   local function each(fn)
