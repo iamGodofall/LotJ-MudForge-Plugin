@@ -690,14 +690,31 @@ local BUILT_IN = { "terminal", "chat", "group", "status", "map" }
 
 -- The deck's parts (lotj-layout parts): each is one marked section of BODY
 -- shown as its own MudForge widget the player moves, resizes and docks.
--- Default places follow the full deck's columns, as fractions of the window.
 local PARTS = {
-  { name = "top", title = "LOTJ Status", x = 0, y = 0, w = 1, h = 0.04 },
-  { name = "left", title = "LOTJ Room · Station", x = 0, y = 0.04, w = 0.236, h = 0.88 },
-  { name = "log", title = "LOTJ RP Log", x = 0.236, y = 0.04, w = 0.511, h = 0.88 },
-  { name = "right", title = "LOTJ Map · Radar", x = 0.747, y = 0.04, w = 0.253, h = 0.88 },
-  { name = "command", title = "LOTJ Command", x = 0.236, y = 0.92, w = 0.764, h = 0.08 },
+  { name = "top", title = "LOTJ Status" },
+  { name = "left", title = "LOTJ Room · Station" },
+  { name = "log", title = "LOTJ RP Log" },
+  { name = "right", title = "LOTJ Map · Radar" },
+  { name = "command", title = "LOTJ Command" },
 }
+-- MudForge's title bar takes TITLE_BAR px of a widget's size.
+local TITLE_BAR = 30
+
+-- placement(width, height): default places for the parts, as the full deck
+-- lays them out (same columns), in the area above the bottom inset.
+local function placement(width, height)
+  local left = math.min(340, math.max(260, math.floor(width * 0.236)))
+  local right = math.min(364, math.max(280, math.floor(width * 0.253)))
+  local top, command = 32 + TITLE_BAR, 56 + TITLE_BAR
+  local middle = math.max(160, height - top - command)
+  return {
+    top = { x = 0, y = 0, w = width, h = top },
+    left = { x = 0, y = top, w = left, h = middle },
+    log = { x = left, y = top, w = width - left - right, h = middle },
+    right = { x = width - right, y = top, w = right, h = middle },
+    command = { x = left, y = top + middle, w = width - left, h = command },
+  }
+end
 
 -- partBody(name, terminal): one part's markup inside the deck's frame.
 local function partBody(name, terminalMarkup)
@@ -720,11 +737,12 @@ local function create(ports)
   })
   if not id then return nil end
   local parts = {}
+  local places = placement(size.width, size.height - (ports.inset and ports.inset() or 0))
   for _, part in ipairs(PARTS) do
+    local place = places[part.name]
     local partId = createWidget({
       type = "html", name = "lotj-part-" .. part.name, title = part.title,
-      position = { x = math.floor(part.x * size.width), y = math.floor(part.y * size.height) },
-      size = { width = math.max(160, math.floor(part.w * size.width)), height = math.max(40, math.floor(part.h * size.height)) },
+      position = { x = place.x, y = place.y }, size = { width = place.w, height = place.h },
       zIndex = 6, transparent = false, visible = layout == "parts",
     })
     if partId then parts[#parts + 1] = { name = part.name, id = partId } end
