@@ -412,6 +412,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .room.here .top{fill:var(--map-here,#FFB22E);stroke:#fff}.room.here .lf{fill:#9A6410}.room.here .rt{fill:#C98516}
 .room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
 .room text.stair{fill:var(--holo-trail,#9fe6ff)}
+/* Deck plates: each floor stands on its own slab, so levels read as levels. */
+.plate{fill:var(--holo-hi,#6FD8FF);fill-opacity:.07;stroke:var(--holo-edge,#3B6F92);stroke-width:.8;pointer-events:none}
+.plate.far{fill-opacity:.035;stroke-dasharray:3 2}
+.plate-label{font:6px var(--mono);fill:var(--holo-dim,#6FA8C8);pointer-events:none}.plate-label.far{opacity:.7}
 /* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua):
    the same layout, a different machine. */
 .panel,.casing,.inset,.screen,.holo,.char{border-radius:var(--box-radius,0)}
@@ -820,9 +824,18 @@ local SCRIPT = [==[<script>
     ((map && map.trail) || []).forEach(function (s) {
       trail.appendChild(svg("line", { "class": "trail age-" + s.age, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }));
     });
-    // Painter's order: lower floors first, then back to front.
+    // Painter's order: lower floors first, each on its deck plate, then back to front.
     var floorOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : map.floor || 0; };
+    var plates = ((map && map.plates) || []).slice().sort(function (a, b) { return a.z - b.z; }), next = 0;
+    function plateUpTo(z) {
+      while (next < plates.length && plates[next].z <= z) {
+        var p = plates[next++], pts = p.points.map(function (q) { return q[0] + "," + q[1]; }).join(" ");
+        rooms.appendChild(svg("polygon", { "class": "plate" + (p.far ? " far" : ""), points: pts }));
+        rooms.appendChild(svg("text", { "class": "plate-label" + (p.far ? " far" : ""), x: p.points[0][0] + 3, y: p.points[0][1] + 2 }, p.label));
+      }
+    }
     nodes.slice().sort(function (a, b) { return floorOf(a) - floorOf(b) || a.sy - b.sy; }).forEach(function (node) {
+      plateUpTo(floorOf(node));
       var x = node.sx, y = node.sy, here = node.num === map.current, d = 3;
       var g = svg("g", { "class": "room" + (here ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
       var pts = function (list) { return list.map(function (p) { return p[0] + "," + p[1]; }).join(" "); };
@@ -835,6 +848,7 @@ local SCRIPT = [==[<script>
       g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: node.num }); });
       rooms.appendChild(g);
     });
+    plateUpTo(Infinity);
     $("map-empty").hidden = nodes.length > 0;
     fill("map-floors", (map && map.floors) || [], function (z) {
       var b = el("button", "", z > 0 ? "+" + z : String(z));

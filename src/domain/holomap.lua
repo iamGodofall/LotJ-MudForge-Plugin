@@ -6,7 +6,7 @@
 local TILE_X, TILE_Y = 14, 8 -- half a room tile on screen, in view units
 local PAD = 24               -- room around the drawing inside the view box
 local TRAIL = 3              -- steps drawn behind the current room
-local LEVEL = 40             -- screen rise between two floors (3D stack)
+local LEVEL = 64             -- screen rise between two floors (3D stack)
 
 -- Amenity symbols the mapper writes (game-line AMENITIES, upstream
 -- amenityEnvCodes), with the ground map's colours.
@@ -83,6 +83,9 @@ end
 -- view(rooms, options): what the holomap draws: every floor of the area,
 -- stacked in 3D (each floor LEVEL higher than the one below), the shown
 -- floor bright and the others marked `far`; up/down exits as vertical links.
+-- Each floor stands on its own deck plate (`plates`: { z, far, points,
+-- label }, the floor's footprint as an isometric slab), so levels read as
+-- levels and not as more rooms further north.
 -- rooms: { num, name, x, y, z, exits = { dir = vnum }, symbol? } (getMapRoom shape).
 -- options: area, floor, current (vnum), trail (vnums, oldest first).
 -- Optional fields are set by assignment only: a nil inside a table
@@ -93,7 +96,7 @@ local function view(rooms, options)
     if placed(room) then all[#all + 1] = room end
   end
   local out = { area = options.area, floor = options.floor, current = options.current,
-    floors = floors(all), nodes = {}, links = {}, trail = {} }
+    floors = floors(all), nodes = {}, links = {}, trail = {}, plates = {} }
   local byNum, minX, minY, maxX, maxY = {}, math.huge, math.huge, -math.huge, -math.huge
   for _, room in ipairs(all) do
     do
@@ -115,9 +118,38 @@ local function view(rooms, options)
       maxX, maxY = math.max(maxX, sx), math.max(maxY, sy)
     end
   end
+  -- Deck plates: each floor's grid footprint, half a room wider, lifted with its floor.
+  local box = {}
+  for _, room in ipairs(all) do
+    local b = box[room.z]
+    if not b then
+      b = { x1 = room.x, x2 = room.x, y1 = room.y, y2 = room.y }
+      box[room.z] = b
+    end
+    b.x1, b.x2 = math.min(b.x1, room.x), math.max(b.x2, room.x)
+    b.y1, b.y2 = math.min(b.y1, room.y), math.max(b.y2, room.y)
+  end
+  for _, z in ipairs(out.floors) do
+    local b, lift = box[z], (z - (options.floor or 0)) * LEVEL
+    local points = {}
+    for _, corner in ipairs({ { b.x1 - 0.6, b.y1 - 0.6 }, { b.x2 + 0.6, b.y1 - 0.6 },
+      { b.x2 + 0.6, b.y2 + 0.6 }, { b.x1 - 0.6, b.y2 + 0.6 } }) do
+      local px, py = project(corner[1], corner[2])
+      py = py - lift + 4 -- under the boxes' feet
+      points[#points + 1] = { px, py }
+      minX, minY = math.min(minX, px), math.min(minY, py)
+      maxX, maxY = math.max(maxX, px), math.max(maxY, py)
+    end
+    local plate = { z = z, points = points, label = "DECK " .. (z > 0 and "+" or "") .. z }
+    if z ~= options.floor then plate.far = true end
+    out.plates[#out.plates + 1] = plate
+  end
   if #out.nodes == 0 then minX, minY, maxX, maxY = 0, 0, 0, 0 end
   for _, node in ipairs(out.nodes) do
     node.sx, node.sy = node.sx - minX + PAD, node.sy - minY + PAD
+  end
+  for _, plate in ipairs(out.plates) do
+    for _, point in ipairs(plate.points) do point[1], point[2] = point[1] - minX + PAD, point[2] - minY + PAD end
   end
   out.width, out.height = maxX - minX + PAD * 2, maxY - minY + PAD * 2
 
