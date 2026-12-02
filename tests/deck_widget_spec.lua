@@ -13,7 +13,10 @@ assert(look.showTitleBar == false and look.movable == false and look.resizable =
 assert(deck.config.position.x == 0 and deck.config.size.width == host.window.width, "covers the window")
 local hidden = {}
 for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call[2]] = true end end
-for _, id in ipairs({ "terminal", "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
+-- MudForge's terminal stays shown under the deck: hidden, it stops the game
+-- lines reaching onLine (MudForge 2.0.6923, docs/mudforge-feedback.md).
+assert(not hidden.terminal, "MudForge's terminal is never hidden")
+for _, id in ipairs({ "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
   "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
 end

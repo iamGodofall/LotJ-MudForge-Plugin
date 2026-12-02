@@ -54,6 +54,12 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **What happens:** a `registerCommand` handler that prints nothing (e.g. one that only opens a window) leaves a bare `[LOTJ Companion]` line in the terminal.
 - **Request:** don't print the tag when the command printed nothing.
 
+### 4.2 A hidden terminal stops `onLine` (2026-12-01)
+- **What happens:** with `hideWidget("terminal")`, the game's lines no longer reach the plugin's `onLine`. Our full-screen deck hid the terminal it replaces, and its own RP LOG then stayed empty: no login screen, no room text. Commands still went out. With the terminal shown again (under the deck), every line arrived at once. Seen on desktop and web, 2.0.6923.
+- **Impact:** a plugin that draws its own terminal must keep MudForge's terminal on screen, behind its widgets.
+- **Workaround:** the deck no longer hides `"terminal"`; the deck covers it.
+- **Request:** deliver the session's lines to `onLine` whether or not the terminal widget is shown, or document that a hidden terminal pauses line processing.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
