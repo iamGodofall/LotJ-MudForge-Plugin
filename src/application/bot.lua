@@ -7,12 +7,15 @@
 --   ponder              ponders again after each attempt
 --   loop <cmd> = <text> repeats an allowed command each time <text> arrives
 -- "Botting time limit reached." pauses the loop; "You may now bot again."
--- sends `bot start` and resumes it. An interrupted study waits for `continue`.
+-- sends `bot start` and resumes it, first `afk` when the cooldown left the
+-- character AFK (UTIL-03, upstream bot_resume). An interrupted study waits
+-- for `continue`.
 -- ports: rules (src/domain/bot.lua), send(command) -> boolean, report(text).
 
 local function new(ports)
   local rules = ports.rules
   local run, collecting = nil, nil
+  local afk = false -- tracked with or without a loop (the cooldown sets it)
   local api = {}
 
   local function report(text) ports.report(text) end
@@ -91,6 +94,8 @@ local function new(ports)
 
   -- line(text): one game line (clean).
   function api.line(text)
+    local mood = rules.reading(nil, text)
+    if mood == "afk" or mood == "notAfk" then afk = mood == "afk"; return end
     if not run or type(text) ~= "string" then return end
     if collecting then
       if text:match("^%-%-%-+Skills") then collecting.open = true end
@@ -109,6 +114,7 @@ local function new(ports)
       report(run.kind .. ": bot time limit reached; paused until the game lets you bot again")
     elseif meaning == "resume" and run.paused then
       run.paused = false
+      if afk then afk = not ports.send("afk") end
       if ports.send("bot start") then fire() end
     elseif meaning == "again" and not run.paused then
       fire()

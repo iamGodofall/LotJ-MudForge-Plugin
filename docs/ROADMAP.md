@@ -48,7 +48,7 @@ Cartão sem fonte vira Pesquisa ou Bloqueado. Nunca inventar comando ou API.
 | COMMS | COMMS-02..03 | Comlinks por personagem, badges e atalhos de abas. |
 | HUD | HUD-01..04 | Vitais consolidados, feed de eventos sem spam, combatstats, oponente. |
 | ONB — Novatos | ONB-01..04 | Tutorial, paleta de comandos, Holocron com metadados, links clicáveis. |
-| UTIL | UTIL-01..09 | Automações da comunidade, todas **bloqueadas** até a regra anti-bot do LotJ ser verificada. UTIL-07..09 não são automação. |
+| UTIL | UTIL-01..09 | Automações da comunidade. Regra verificada em HELP BOTTING e no guia *Legal Botting*: sem o jogador na tela, só as skills da lista, sob o comando `bot`; o resto só com o jogador acompanhando. UTIL-07..09 não são automação. |
 
 Os metadados de comandos do LotJ (nome, sintaxe, categoria, contexto e link do
 help) vão para `docs/reference/lotj-commands.json`. O texto integral do help
