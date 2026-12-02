@@ -381,3 +381,20 @@ top.posted.splice(0);
 top.document.getElementById("back-full").click();
 assert.deepEqual(top.posted.splice(0), [["layout", { mode: "full" }]], "FULL DECK asks for the full deck");
 console.log("PASS: a part works on its own page (command bar without the terminal, left panel)");
+
+// Deck theme: the tokens on the root, the label, and a picker that asks Lua.
+take();
+env.receive({ event: "deckTheme", id: "jedi", label: "JEDI ORDER", vars: { amber: "#C8763E", "case": "#1D1610" },
+  list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER" }] });
+assert.equal($("theme-btn").textContent, "THEME JEDI ORDER · ⚙");
+assert.equal(env.document.documentElement.style.props["--amber"], "#C8763E");
+assert.equal($("theme-menu").hidden, true);
+$("theme-btn").click();
+assert.equal($("theme-menu").hidden, false, "the button opens the list");
+assert.equal(kids("theme-menu")[1].getAttribute("aria-pressed"), "true", "the current theme is marked");
+kids("theme-menu")[0].click();
+assert.equal($("theme-menu").hidden, true);
+assert.deepEqual(take(), [["theme", { id: "neutral" }]]);
+env.receive({ event: "deckTheme" });
+assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty message falls back to neutral");
+console.log("PASS: the theme picker recolours the deck and asks for a theme");
