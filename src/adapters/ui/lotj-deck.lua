@@ -703,7 +703,9 @@ local SCRIPT = [==[<script>
 </script>]==]
 
 -- Built-in MudForge widgets the deck replaces (ids confirmed in the client).
-local BUILT_IN = { "terminal", "chat", "group", "status", "map" }
+-- Not "terminal": hidden, MudForge stops sending the game lines to onLine
+-- (2.0.6923, web and desktop), so it stays shown under the deck.
+local BUILT_IN = { "chat", "group", "status", "map" }
 
 -- The deck's parts (lotj-layout parts): each is one marked section of BODY
 -- shown as its own MudForge widget the player moves, resizes and docks.
