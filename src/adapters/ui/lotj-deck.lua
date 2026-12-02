@@ -121,15 +121,16 @@ local BODY = [==[
             <g id="map-links" class="links"></g><g id="map-trail"></g><g id="map-rooms"></g></svg>
           <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div>
           <div id="map-floors" class="holo-floors"></div>
+          <div class="places" id="places-menu" hidden>
+            <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">click = walk there</span></div>
+            <div id="places"></div>
+          </div>
         </div>
         <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl">DECK ▴▾</span></button>
-          <button class="dk blue mapkey" type="button" id="map-recenter"><span class="lbl">RECENTER</span></button>
+          <button class="dk blue mapkey" type="button" id="map-recenter" title="Centre the map on your room, zoomed in."><span class="lbl">RECENTER</span></button>
+          <button class="dk blue mapkey" type="button" id="map-places" title="The named places mapped on this deck: click one to walk there."><span class="lbl">PLACES ▾</span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" aria-label="Zoom in"><span class="lbl">+</span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" aria-label="Zoom out"><span class="lbl">−</span></button></div>
-        <div class="places">
-          <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">from the mapper</span></div>
-          <div id="places"></div>
-        </div>
       </div>
       <div class="col ship-only">
         <div class="screen radar">
@@ -383,11 +384,19 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .links line{stroke:#4fb8e8;stroke-width:1.1;opacity:.75}
 .trail{stroke:#d4f6ff;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
 .trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
-.room{cursor:pointer}.room polygon{fill:rgba(111,216,255,.22);stroke:#6fd8ff;stroke-width:.9}
-.room:hover polygon{fill:rgba(212,246,255,.5);stroke:#fff}.room.here polygon{fill:#FFB22E;stroke:#fff}
+/* Rooms are solid isometric boxes drawn over the links, so a link only shows
+   between rooms, coming out of a box; floors stack as boxes. */
+.room{cursor:pointer}.room polygon{stroke-width:.7;stroke-linejoin:round}
+.room .top{fill:var(--map-top,#0E4560);stroke:var(--map-edge,#6fd8ff)}
+.room .lf{fill:var(--map-left,#06273A);stroke:var(--map-edge-lo,#2E7FA6)}
+.room .rt{fill:var(--map-right,#0A3550);stroke:var(--map-edge-lo,#2E7FA6)}
+.room:hover .top{fill:var(--map-hover,#2B87B0);stroke:#fff}
+.room.here .top{fill:var(--map-here,#FFB22E);stroke:#fff}.room.here .lf{fill:#9A6410}.room.here .rt{fill:#C98516}
 .room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
 /* 3D stack: other floors fade; up/down exits are dashed verticals. */
-.room.far polygon{opacity:.35}.room.far:hover polygon{opacity:.8}
+.room.far .top{fill:var(--map-far-top,#0A2536);stroke:var(--map-far-edge,#2A5F7C)}
+.room.far .lf,.room.far .rt{fill:var(--map-far-side,#051522);stroke:var(--map-far-edge,#2A5F7C)}
+.room.far:hover .top{fill:var(--map-hover,#2B87B0)}
 .links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
 .holo-svg{cursor:grab}.holo-svg.panning{cursor:grabbing}
 .mapkey.zoom{min-width:28px;flex:0 0 28px}
@@ -395,8 +404,9 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid #3B6F92;background:#061624D9;color:#6FA8C8;cursor:pointer;font:9px var(--mono)}
 .holo-floors button[aria-pressed="true"]{background:#6FD8FF;color:#03070C}
-.holo .keyrow{padding:0 8px}.dk.mapkey{width:96px;height:26px;align-items:center}
-.places{background:#061624D9;border:1px solid #3B6F92;box-shadow:var(--casing);padding:8px 10px;max-height:40%;overflow:auto}
+.holo .keyrow{padding:0 8px}.dk.mapkey{flex:1 1 0;min-width:0;height:26px;align-items:center}
+.places{position:absolute;left:0;top:0;z-index:2;width:min(260px,80%);background:#061624F2;border:1px solid #3B6F92;
+  box-shadow:var(--casing);padding:8px 10px;max-height:75%;overflow:auto}
 .place{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:0;margin-bottom:8px;
   color:#CFE9F7;font:inherit;cursor:pointer;text-align:left}
 .place:hover{color:#FFFFFF}.place .c{color:#6FA8C8}.place.here .c{color:#FFB22E}
@@ -697,7 +707,7 @@ local SCRIPT = [==[<script>
     // The camera: fitted to the area, then panned and zoomed by the player
     // until another area (or RECENTER) fits it again.
     var area = map ? map.area : null;
-    if (!cam || area !== camArea) { cam = { x: 0, y: 0, w: (map && map.width) || 48, h: (map && map.height) || 48 }; camArea = area; }
+    if (!cam || area !== camArea) { home(map); camArea = area; }
     applyCam();
     var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
     links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
@@ -707,10 +717,15 @@ local SCRIPT = [==[<script>
     ((map && map.trail) || []).forEach(function (s) {
       trail.appendChild(svg("line", { "class": "trail age-" + s.age, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }));
     });
-    nodes.forEach(function (node) {
-      var x = node.sx, y = node.sy, here = node.num === map.current;
+    // Painter's order: lower floors first, then back to front.
+    var floorOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : map.floor || 0; };
+    nodes.slice().sort(function (a, b) { return floorOf(a) - floorOf(b) || a.sy - b.sy; }).forEach(function (node) {
+      var x = node.sx, y = node.sy, here = node.num === map.current, d = 3;
       var g = svg("g", { "class": "room" + (here ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
-      g.appendChild(svg("polygon", { points: (x - 7) + "," + y + " " + x + "," + (y - 4) + " " + (x + 7) + "," + y + " " + x + "," + (y + 4) }));
+      var pts = function (list) { return list.map(function (p) { return p[0] + "," + p[1]; }).join(" "); };
+      g.appendChild(svg("polygon", { "class": "lf", points: pts([[x - 7, y], [x, y + 4], [x, y + 4 + d], [x - 7, y + d]]) }));
+      g.appendChild(svg("polygon", { "class": "rt", points: pts([[x, y + 4], [x + 7, y], [x + 7, y + d], [x, y + 4 + d]]) }));
+      g.appendChild(svg("polygon", { "class": "top", points: pts([[x - 7, y], [x, y - 4], [x + 7, y], [x, y + 4]]) }));
       if (node.up) g.appendChild(svg("text", { x: x + 8, y: y - 2, fill: "#9fe6ff" }, "▲"));
       if (node.down) g.appendChild(svg("text", { x: x + 8, y: y + 5, fill: "#9fe6ff" }, "▼"));
       g.appendChild(svg("title", {}, node.name + " · #" + node.num));
@@ -730,7 +745,7 @@ local SCRIPT = [==[<script>
       b.type = "button";
       b.appendChild(el("span", "", (p.here ? "▸ " : "") + p.name));
       b.appendChild(el("span", "c", p.here ? "you" : p.rooms + (p.rooms === 1 ? " room" : " rooms")));
-      b.addEventListener("click", function () { LotjUi.send("walk", { vnum: p.vnum }); });
+      b.addEventListener("click", function () { $("places-menu").hidden = true; LotjUi.send("walk", { vnum: p.vnum }); });
       return b;
     });
   }
@@ -810,6 +825,14 @@ local SCRIPT = [==[<script>
     });
   }
   var cam = null, camArea = null, drag = null, dragged = false; // the map's camera and a pan in progress
+  // home(map): the RECENTER view: on your room, five + steps in from the whole area.
+  function home(map) {
+    var w = (map && map.width) || 48, h = (map && map.height) || 48, here = null;
+    ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) here = n; });
+    if (!here) { cam = { x: 0, y: 0, w: w, h: h }; return; }
+    var zw = Math.max(24, w * Math.pow(1 / 1.25, 5)), zh = zw * h / w;
+    cam = { x: here.sx - zw / 2, y: here.sy - zh / 2, w: zw, h: zh };
+  }
   function applyCam() { $("map-svg").setAttribute("viewBox", cam.x + " " + cam.y + " " + cam.w + " " + cam.h); }
   function render(v) {
     view = v;
@@ -900,7 +923,11 @@ local SCRIPT = [==[<script>
     var floors = view && view.map ? view.map.floors || [] : [];
     if (floors.length > 1) LotjUi.send("floor", { z: floors[(floors.indexOf(view.map.floor) + 1) % floors.length] });
   });
-  $("map-recenter").addEventListener("click", function () { cam = null; LotjUi.send("recenter", {}); });
+  $("map-recenter").addEventListener("click", function () {
+    if (view && view.map) { home(view.map); applyCam(); } else cam = null;
+    LotjUi.send("recenter", {});
+  });
+  $("map-places").addEventListener("click", function () { $("places-menu").hidden = !$("places-menu").hidden; });
   // Pan (drag) and zoom (wheel, + and −) the map's camera.
   function zoom(factor, cx, cy) {
     var w = Math.max(24, Math.min(4000, cam.w * factor)), f = w / cam.w;
