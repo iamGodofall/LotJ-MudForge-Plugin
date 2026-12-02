@@ -612,7 +612,14 @@ function init()
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
-        return deckApplication.new({ rules = deckRules, publish = publish, send = sendGameCommand,
+        return deckApplication.new({ rules = deckRules, publish = publish,
+          -- A key's command runs as if typed (aliases) and the RP LOG echoes it.
+          send = function(command)
+            local session = getSession()
+            if not session or not session.connected then return false end
+            ownTerminal.app.submit(command)
+            return true
+          end,
           open = function(name)
             if not opens[name] then return false end
             opens[name]()
