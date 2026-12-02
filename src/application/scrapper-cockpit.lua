@@ -146,6 +146,8 @@ local function new(ports)
     return true
   end
 
+  -- readLine(line) -> true when the line was a readout row of a scan (the
+  -- deck's CONTACTS shows it, so it may leave the RP LOG).
   local function readLine(line)
     if not pending and not draining and not proximity then return end
     local reading = ports.radarScan.read(line)
@@ -160,7 +162,7 @@ local function new(ports)
     end
     if draining then
       drainLateLines()
-      return
+      return true
     end
 
     local request = pending
@@ -189,6 +191,7 @@ local function new(ports)
         complete(request)
       end)
     end
+    return true
   end
 
   return {

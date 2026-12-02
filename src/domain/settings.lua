@@ -16,6 +16,7 @@ local LIST = {
   { key = "automap", default = true, label = "mapear salas novas pelo Room.Info (ROOM-03)" },
   { key = "map_click_walk", default = true, label = "clicar numa sala do mapa anda até ela (ROOM-03)" },
   { key = "deck", default = true, label = "tela fixa do console (deck) no lugar dos widgets do MudForge" },
+  { key = "deck_hide_known", default = true, label = "o RP LOG esconde o que o deck já mostra (prompt, radar)" },
 }
 
 local BY_KEY = {}

@@ -20,11 +20,12 @@ do -- GMCP first: the description after the name line is captured and gagged
   app.observeRoom({ vnum = 5, name = "Cantina", exits = { "east", "north" } })
   local snap = published[#published]
   assert(snap.name == "Cantina" and #snap.exits == 2 and snap.exits[1].dir == "north" and #snap.description == 0)
-  assert(app.readLine("Cantina") == false, "the name line stays in the terminal")
+  assert(app.readLine("Cantina") == true, "the name line is the card's title")
   assert(app.readLine("Smoke hangs over the bar.") == true)
   assert(app.readLine("A band plays in the corner.") == true)
-  assert(app.readLine("Exits: north east.") == false)
-  assert(app.readLine("A bartender polishes a glass.") == false, "capture stops at the exits line")
+  assert(app.readLine("Exits: north east.") == true, "the exits are on the card")
+  assert(app.readLine("A bartender polishes a glass.") == true, "so is what is here")
+  assert(app.readLine("") == false, "a blank line ends the room text")
   snap = published[#published]
   assert(#snap.description == 2 and snap.description[2] == "A band plays in the corner.")
   print("PASS: description lines after the name are captured and gagged")
@@ -132,9 +133,9 @@ do -- ROOM-02: entities under the exits line; the menu prefills a sourced comman
   app.observeRoom({ vnum = 8, name = "Cantina", exits = { "north" } })
   app.readLine("Cantina")
   assert(app.readLine("Smoke hangs over the bar.") == true)
-  assert(app.readLine("Exits: north.") == false)
-  assert(app.readLine("A Bith musician is standing here.") == false, "entities stay in the terminal")
-  assert(app.readLine("A blaster pistol lies on the floor.") == false)
+  assert(app.readLine("Exits: north.") == true)
+  assert(app.readLine("A Bith musician is standing here.") == true, "entities are on the card")
+  assert(app.readLine("A blaster pistol lies on the floor.") == true)
   assert(app.readLine("<20hp 10bp 20mv>") == false)
   app.readLine("A stray line after the prompt.")
   local snap = published[#published]
@@ -178,7 +179,7 @@ do -- LotJ's "Obvious exits:" block: direction lines are exits with a destinatio
     send = function() return true end, prefill = function() end,
   })
   app.observeRoom({ vnum = 472, name = "Choose A Starting Planet" })
-  assert(app.readLine("Choose A Starting Planet [Hotel]") == false)
+  assert(app.readLine("Choose A Starting Planet [Hotel]") == true, "the name line is the card's title")
   assert(app.readLine("This dazzling spaceport lobby is alive with energy.") == true, "description is gagged")
   app.readLine("")
   app.readLine("Obvious exits:")
@@ -269,7 +270,7 @@ do -- walking on after the old listing ended: Room.Info after the text still fin
   assert(#published.description == 1, "the description stops at the exits line")
   assert(published.exits[1].name == "Main Throughfare | Ring of Kafrene", "the exit is named")
   assert(#published.entities == 1 and published.entities[1]:find("directory"))
-  assert(#retracted == 1 and retracted[1] == 8, "only the description leaves the terminal")
+  assert(table.concat(retracted, ",") == "7,8,9,10,11", "the whole room text leaves the terminal, not the prompt: " .. table.concat(retracted, ","))
   print("PASS: an exits line seen while no room text was open is still read when Room.Info comes late")
 end
 
@@ -290,8 +291,8 @@ do -- own terminal: Room.Info after the text retracts the description lines alre
     return retracted
   end
   local retracted = retracting(true)
-  assert(#retracted == 1 and #retracted[1] == 2 and retracted[1][1] == 11 and retracted[1][2] == 13,
-    "the description lines' ids, not the name line's")
+  assert(#retracted == 1 and table.concat(retracted[1], ",") == "10,11,13",
+    "the name and description lines' ids (a line without one stays)")
   assert(#retracting(false) == 0, "gag off: the lines stay")
   -- no retract port, or nothing claimed: no call
   local app = application.new({ rules = rules, classify = gameLine.classify, publish = function() end,
@@ -305,7 +306,7 @@ do -- own terminal: Room.Info after the text retracts the description lines alre
     send = function() return true end, gag = function() return true end,
     retract = function(ids) calls[#calls + 1] = ids end })
   app.observeRoom({ vnum = 1, name = "Street" })
-  app.readLine("Market", 1)
+  app.readLine("Market")
   app.observeRoom({ vnum = 2, name = "Market" })
   assert(#calls == 0, "nothing claimed, nothing retracted")
   print("PASS: lines claimed after the fact are retracted from our terminal")

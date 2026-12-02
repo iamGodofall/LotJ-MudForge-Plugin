@@ -11,9 +11,9 @@ assert(panel.config.transparent == true, "a UI kit console window")
 assert(host.commands["lotj-room"], "an open command")
 
 host.gmcp("Room.Info", { vnum = 7, name = "Docking Bay 7", exits = { "north", "up" }, planet = "Tatooine" })
-assert(host.line("Docking Bay 7") == nil, "the name line stays")
+assert(host.line("Docking Bay 7") == false, "the name line is the card's title: it leaves the terminal")
 assert(host.line("Sand drifts across the duracrete.") == false, "description removed from the terminal")
-assert(host.line("Exits: north up.") == nil)
+assert(host.line("Exits: north up.") == false, "the exits are on the card")
 local room = host.last("lotj-room-panel", "room").room
 assert(room.name == "Docking Bay 7" and room.description[1] == "Sand drifts across the duracrete.")
 assert(room.exits[1].dir == "north" and room.exits[2].dir == "up")
