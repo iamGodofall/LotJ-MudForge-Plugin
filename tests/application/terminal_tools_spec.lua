@@ -30,7 +30,7 @@ assert(#tools.gradient('"Hi" #ff0000 #0000ff', false) == 0 and sent[1] == "&#ff0
 tools.gradient('"Hi" #ff0000 #0000ff', true)
 assert(sent[2] == "colorcheck &#ff0000H&#0000ffi")
 local lines = tools.gradient('"Hi" #ff0000', false)
-assert(lines[1] == "gradiente inválido (colors)" and lines[2] == Tools.USAGE and #sent == 2)
+assert(lines[1] == "invalid gradient (colors)" and lines[2] == Tools.USAGE and #sent == 2)
 online = false
-assert(tools.gradient('"Hi" #ff0000 #0000ff', false)[1] == "sem conexão · nada enviado")
+assert(tools.gradient('"Hi" #ff0000 #0000ff', false)[1] == "not connected · nothing sent")
 print("PASS: gradient and cgradient send the coded text")

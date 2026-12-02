@@ -2,7 +2,7 @@
 -- share one plugin run, so the checks compare against the counts before.
 return { name = "combat stats: hits, misses, dodges and damage taken", run = function(t)
   local function stats()
-    local message = t.last("lotj-comms-hub", "combatStats")
+    local message = t.last("lotj-comms", "combatStats")
     return message and message.stats or { damageDealt = 0, attacks = 0, misses = 0, dodges = 0, hitsTaken = 0, damageTaken = 0 }
   end
   t.gmcp("Char.Vitals", { hp = 100, maxHp = 100 })

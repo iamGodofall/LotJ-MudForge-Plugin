@@ -32,7 +32,7 @@ class BuildHolocronTest(unittest.TestCase):
         cats = data["categories"]
         by_topic = {t["t"]: cats[t["c"] - 1]["id"] for t in data["topics"]}
         self.assertEqual(by_topic["DATAMEM"], "datapad", "a command goes to its station")
-        guides = [c["id"] for c in cats if c["group"] == "GUIAS"]
+        guides = [c["id"] for c in cats if c["group"] == "GUIDES"]
         self.assertEqual(guides[-1], "guide-general")
         for topic in data["topics"]:
             self.assertEqual(set(topic), {"c", "t", "h", "q", "s"}, "metadata only")

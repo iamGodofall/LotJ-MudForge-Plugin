@@ -13,59 +13,59 @@
 --   open    = opens a plugin window (`target`: console, datapad, holocron)
 
 local STEPS = {
-  { id = "welcome", title = "BEM-VINDO A LEGENDS OF THE JEDI",
-    body = "Um MUD é um jogo de texto: o jogo descreve o lugar e você responde digitando comandos. "
-      .. "Este guia mostra o básico em poucos passos. Pule quando quiser; ele volta com lotj-tutorial.",
+  { id = "welcome", title = "WELCOME TO LEGENDS OF THE JEDI",
+    body = "A MUD is a text game: the game describes the place and you answer by typing commands. "
+      .. "This guide shows the basics in a few steps. Skip it whenever you like; lotj-tutorial brings it back.",
     actions = {} },
-  { id = "look", title = "OLHE EM VOLTA",
-    body = "Tudo acontece na linha de comando, embaixo da janela principal. "
-      .. "LOOK descreve a sala; EXITS lista as saídas.",
+  { id = "look", title = "LOOK AROUND",
+    body = "Everything happens on the command line, under the main window. "
+      .. "LOOK describes the room; EXITS lists the ways out.",
     actions = {
       { kind = "send", label = "LOOK", command = "look", topic = "LOOK", syntax = "look" },
       { kind = "send", label = "EXITS", command = "exits", topic = "EXITS", syntax = "exits" },
     } },
-  { id = "move", title = "ANDE PELO MUNDO",
-    body = "Para andar, digite a direção: north, south, east, west, up, down, ou só a letra (n, s, e, w). "
-      .. "Use uma saída que LOOK ou EXITS mostrou.",
+  { id = "move", title = "WALK THE WORLD",
+    body = "To walk, type the direction: north, south, east, west, up, down, or just the letter (n, s, e, w). "
+      .. "Use an exit that LOOK or EXITS showed.",
     actions = {
-      { kind = "prefill", label = "DIREÇÃO", command = "north", topic = "NORTH", syntax = "north or n" },
-      { kind = "holocron", label = "AJUDA: MOVIMENTO", topic = "NORTH" },
+      { kind = "prefill", label = "DIRECTION", command = "north", topic = "NORTH", syntax = "north or n" },
+      { kind = "holocron", label = "HELP: MOVING", topic = "NORTH" },
     } },
-  { id = "self", title = "CONHEÇA SEU PERSONAGEM",
-    body = "SCORE mostra sua ficha; INVENTORY o que você carrega; EQUIPMENT o que está vestindo. "
-      .. "Vida, movimento e Força também aparecem na barra de status.",
+  { id = "self", title = "MEET YOUR CHARACTER",
+    body = "SCORE shows your sheet; INVENTORY what you carry; EQUIPMENT what you wear. "
+      .. "Health, movement and the Force also show on the status bar.",
     actions = {
       { kind = "send", label = "SCORE", command = "score", topic = "SCORE", syntax = "score" },
       { kind = "send", label = "INVENTORY", command = "inventory", topic = "INVENTORY", syntax = "inventory" },
       { kind = "send", label = "EQUIPMENT", command = "equipment", topic = "EQUIPMENT", syntax = "equipment" },
     } },
-  { id = "talk", title = "FALE COM AS PESSOAS",
-    body = "SAY fala com quem está na sala. Dúvidas de iniciante vão no canal NEWBIECHAT: "
-      .. "jogadores experientes costumam responder. O Comms Hub junta os canais numa janela.",
+  { id = "talk", title = "TALK TO PEOPLE",
+    body = "SAY talks to everyone in the room. Newcomer questions go on the NEWBIECHAT channel: "
+      .. "experienced players usually answer. The Comms Hub gathers the channels in one window.",
     actions = {
       { kind = "prefill", label = "SAY", command = "say ", topic = "SAY", syntax = "say <message>" },
       { kind = "prefill", label = "NEWBIECHAT", command = "newbiechat ", topic = "NEWBIECHAT", syntax = "newbiechat <message>" },
     } },
-  { id = "help", title = "PEÇA AJUDA",
-    body = "HELP <assunto> abre a ajuda do jogo. O Holocron organiza todos os tópicos por categoria "
-      .. "e leva à página oficial.",
+  { id = "help", title = "ASK FOR HELP",
+    body = "HELP <subject> opens the game's help. The Holocron sorts every topic by category "
+      .. "and links to the official page.",
     actions = {
       { kind = "prefill", label = "HELP", command = "help ", topic = "HELP", syntax = "help <topic>" },
-      { kind = "holocron", label = "HOLOCRON: NOVATOS", topic = "NEWBIE" },
+      { kind = "holocron", label = "HOLOCRON: NEWBIES", topic = "NEWBIE" },
     } },
-  { id = "plugin", title = "AS JANELAS DO PLUGIN",
-    body = "O console de estações tem uma tecla para cada comando do help, com formulário guiado. "
-      .. "O Datapad guarda e envia arquivos. Use [_] para encaixar uma janela e OFF para fechá-la.",
+  { id = "plugin", title = "THE PLUGIN'S WINDOWS",
+    body = "The station console has a key for every help command, with a guided form. "
+      .. "The Datapad keeps and sends files. Use [_] to dock a window and OFF to close it.",
     actions = {
       { kind = "open", label = "CONSOLE", target = "console" },
       { kind = "open", label = "DATAPAD", target = "datapad" },
       { kind = "open", label = "HOLOCRON", target = "holocron" },
     } },
-  { id = "farewell", title = "PRONTO PARA A GALÁXIA",
-    body = "Leia as regras antes de se aventurar. Se se perder, pergunte no NEWBIECHAT. "
-      .. "Para rever este guia, digite lotj-tutorial.",
+  { id = "farewell", title = "READY FOR THE GALAXY",
+    body = "Read the rules before you set out. If you get lost, ask on NEWBIECHAT. "
+      .. "To see this guide again, type lotj-tutorial.",
     actions = {
-      { kind = "holocron", label = "REGRAS", topic = "RULES" },
+      { kind = "holocron", label = "RULES", topic = "RULES" },
     } },
 }
 

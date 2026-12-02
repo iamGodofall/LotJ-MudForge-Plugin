@@ -3,7 +3,7 @@ local fake_host = dofile("tests/support/fake_host.lua")
 
 local LAUNCH = "The ship leaves the platform far behind as it flies into space."
 local READY = "[Status]: Hyperspace calculations have been completed."
-local COCKPIT = "lotj-scrapper-cockpit"
+local COCKPIT = "lotj-navigation"
 
 local function boot(options)
   local host = fake_host.new(options)

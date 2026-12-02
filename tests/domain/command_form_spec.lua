@@ -33,7 +33,7 @@ end
 
 do
   local catalog = {
-    stations = { { id = "pilot", title = "PILOTO", group = "NAVE" }, { id = "rp", title = "RP", group = "SALA" } },
+    stations = { { id = "pilot", title = "PILOT", group = "SHIP" }, { id = "rp", title = "RP", group = "ROOM" } },
     keys = {
       pilot = {
         { label = "AUTOPILOT", hint = "", variants = { { syntax = "autopilot", template = "autopilot", args = {} } }, topics = { "AUTOPILOT" } },

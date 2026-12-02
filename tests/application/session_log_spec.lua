@@ -18,16 +18,16 @@ day = "2026-11-30"
 assert(app.line("Next day") == true and files["lotj-log-2026-11-30.txt"] == "[23:59:59] Next day\n", "a new file each day")
 
 local lines = app.status()
-assert(lines[1] == "log ligado · hoje: lotj-log-2026-11-30.txt (1 linha)")
+assert(lines[1] == "log on · today: lotj-log-2026-11-30.txt (1 line)")
 app.line("more")
-assert(app.status()[1] == "log ligado · hoje: lotj-log-2026-11-30.txt (2 linhas)")
-assert(app.status()[2] == "abra o arquivo no File Manager da aba (botão direito) · lotj-set session_log off desliga")
+assert(app.status()[1] == "log on · today: lotj-log-2026-11-30.txt (2 lines)")
+assert(app.status()[2] == "open the file in the tab's File Manager (right click) · lotj-set session_log off turns it off")
 
 ok = false
 local warned = app.line("lost")
-assert(warned == false and app.warning() == "não salvo: o log do dia não pôde ser gravado", "a failed write is reported")
+assert(warned == false and app.warning() == "not saved: the day's log could not be written", "a failed write is reported")
 assert(app.warning() == nil, "once")
 ok = true
 on = false
-assert(app.line("ignored") == false and app.status()[1] == "log desligado · lotj-set session_log on liga")
+assert(app.line("ignored") == false and app.status()[1] == "log off · lotj-set session_log on turns it on")
 print("PASS: session lines go to the file of the day while session_log is on")

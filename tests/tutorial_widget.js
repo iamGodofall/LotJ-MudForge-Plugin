@@ -17,14 +17,14 @@ const take = () => posted.splice(0);
 assert.deepEqual(take(), [["ready", {}]]);
 console.log("PASS: the page says ready once");
 
-env.receive({ event: "step", step: { index: 1, total: 3, id: "welcome", title: "BEM-VINDO", body: "Olá",
+env.receive({ event: "step", step: { index: 1, total: 3, id: "welcome", title: "WELCOME", body: "Hello",
   first: true, last: false, actions: [] } });
 assert.equal($("count").textContent, "1/3");
-assert.equal($("title").textContent, "BEM-VINDO");
-assert.equal($("text").textContent, "Olá");
+assert.equal($("title").textContent, "WELCOME");
+assert.equal($("text").textContent, "Hello");
 assert.deepEqual($("dots").children.map(d => d.className), ["dot on", "dot", "dot"]);
 assert.equal($("prev").disabled, true);
-assert.equal($("next").textContent, "COMEÇAR →");
+assert.equal($("next").textContent, "START →");
 assert.equal($("finish").hidden, true);
 assert.equal($("skip").hidden, false);
 $("next").click();
@@ -37,7 +37,7 @@ env.receive({ event: "step", step: { index: 2, total: 3, id: "look", title: "OLH
 assert.deepEqual($("actions").children.map(b => b.textContent), ["LOOK", "EXITS"]);
 assert.equal($("actions").children[0].className, "soft done");
 assert.equal($("actions").children[1].className, "soft");
-assert.equal($("next").textContent, "PRÓXIMO →");
+assert.equal($("next").textContent, "NEXT →");
 $("actions").children[1].click();
 $("prev").click();
 assert.deepEqual(take(), [["act", { index: 2 }], ["prev", {}]]);

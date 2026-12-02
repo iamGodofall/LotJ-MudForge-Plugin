@@ -1,75 +1,203 @@
 # MudForge feedback from the LOTJ Companion plugin
 
-A growing list of things in the MudForge app, plugin API and libraries that
-**behave wrongly or raise errors** while we built and tested LOTJ Companion.
-Things we could not find a way to do, with no error, are in
-[mudforge-questions.md](mudforge-questions.md).
-Each item says what happened, why it matters, what we do today, and what
-would fix it. The list is meant to be shared with the MudForge owner from time
-to time. New items go at the end of their section, with the date found.
+Things in the MudForge app, plugin API and libraries that **behave wrongly or
+raise errors**, found while building LOTJ Companion, a full-screen console
+plugin for Legends of the Jedi. Things we could not find a way to do, with no
+error, are in [mudforge-questions.md](mudforge-questions.md).
 
-Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
+Each item gives:
+- where it was seen, the steps and a minimal code sample to reproduce it;
+- what we expected and what happened, with the evidence (log line, DOM probe
+  or screenshot);
+- what the plugin does today, with the file, and what would fix it.
+
+New items go at the end of their section, with the date found.
+
+**Clients used:**
+- MudForge desktop **v2.0.6762** (Windows 11 and macOS);
+- the web client at play.mudvault.org, **v2.0.6923**, in Chromium.
+
+The plugin's source is at `maxjonata/LotJ-MudForge-Plugin` (private for now).
+Paths below are relative to it.
 
 ---
 
 ## 1. HTML widgets and the Lua ↔ page bridge
 
 ### 1.1 Lua lists reach the page as objects, not arrays (2026-11-30)
-- **What happens:** with `sendWidgetMessage`, a Lua sequence `{a, b, c}` arrives in the widget as `{"1": a, "2": b, "3": c}`. An empty table `{}` arrives as `{}`. Page code like `list.forEach(...)` then throws `forEach is not a function`.
-- **Impact:** every list the plugin sends broke on the real client (ship gauges, room description, exits). Offline tests had passed, because they used real arrays.
-- **Workaround:** every widget page runs each message through our own `LotjNorm`, which turns objects keyed `1..n` back into arrays, and `{}` into `[]`.
-- **Request:** convert Lua sequences to JS arrays in `sendWidgetMessage`, as `json.encode` does, and offer a way to mark an empty table as an array (e.g. `json.array()` / `setmetatable({}, json.array_mt)`).
+**Seen on:** desktop 2.0.6762.
+
+**Steps:**
+1. Create an HTML widget with a page that logs what it receives.
+2. Send it a Lua sequence and an empty table.
+
+```lua
+local id = createWidget({ type = "html", name = "probe", properties = { content = [[
+<script>mudforge.onMessage(function (m) {
+  console.log(JSON.stringify(m), Array.isArray(m.list), Array.isArray(m.empty));
+  m.list.forEach(function (x) {});   // throws
+});</script>]] } })
+sendWidgetMessage(id, { list = { "a", "b", "c" }, empty = {} })
+```
+
+- **Expected:** `{"list":["a","b","c"],"empty":[]} true true`.
+- **Actual:** `{"list":{"1":"a","2":"b","3":"c"},"empty":{}} false false`, then `TypeError: m.list.forEach is not a function`.
+- **Impact:** every list the plugin sends broke on the real client: ship gauges, room description, exits. Offline tests had passed, because they used real arrays.
+- **Workaround:** every page runs each message through `LotjNorm` (`src/adapters/ui/lotj-ui-kit.lua`). It turns objects keyed `1..n` back into arrays, `{}` into `[]`, and drops `null` holes.
+- **Request:** convert Lua sequences to JS arrays in `sendWidgetMessage`, as `json.encode` does. Offer a way to mark an empty table as an array (for example `json.array()`).
 
 ### 1.2 `t[#t + 1] = nil` leaves a hole that reaches the page as `null` (2026-11-30)
-- **What happens:** in MudForge's Lua, appending `nil` with `out[#out + 1] = cond and x or nil` can keep a hole. That hole is then sent as `null` inside the list. Standard Lua 5.1 ignores the assignment.
-- **Impact:** `TypeError: Cannot read properties of null (reading 'index')` in the station console.
-- **Workaround:** we never append `nil`, and the pages drop `null` entries from lists.
-- **Request:** match Lua 5.1, where assigning `nil` past the end of a sequence is a no-op, or document the difference next to the other table notes in the guide.
+**Seen on:** desktop 2.0.6762.
+
+```lua
+local out = {}
+out[#out + 1] = "a"
+out[#out + 1] = nil        -- standard Lua 5.1: no-op
+out[#out + 1] = "b"
+sendWidgetMessage(id, { list = out })
+```
+
+- **Expected:** `["a","b"]`.
+- **Actual:** the page got a `null` between the two (`{"1":"a","2":null,"3":"b"}` before 1.1's fix).
+- **Evidence:** the station console threw `TypeError: Cannot read properties of null (reading 'index')`.
+- **Workaround:** the plugin never appends `nil`, and `LotjNorm` drops `null` entries.
+- **Request:** match Lua 5.1, where assigning `nil` past the end is a no-op, or document the difference next to the other table notes in the guide.
 
 ### 1.4 Widget JavaScript errors carry no stack or line (2026-11-30)
-- **What happens:** the PLUGIN WARNING says only `the widget's onMessage handler threw: TypeError: …`, and *copy details* adds nothing more.
-- **Impact:** finding which widget and which line failed took guesswork.
+**Seen on:** desktop 2.0.6762.
+
+```lua
+createWidget({ type = "html", name = "boom", properties = { content =
+  [[<script>mudforge.onMessage(function () { null.x; });</script>]] } })
+sendWidgetMessage("boom", {})
+```
+
+- **Actual:** the PLUGIN WARNING says only `the widget's onMessage handler threw: TypeError: Cannot read properties of null (reading 'x')`. *Copy details* adds nothing.
+- **Impact:** with a dozen widgets, finding which widget and which line failed took guesswork.
 - **Request:** include the widget id or name and the error's stack (file and line inside the page) in the warning and in *copy details*.
 
 ## 2. Theming and layout
 
 ### 2.2 `setWidgetAppearance` gives no usable result (2026-11-30)
-- **What happens:** for an unknown id it prints a warning but returns nothing, the same as on success.
-- **Request:** return `true`/`false`, so a plugin can tell which widgets it actually styled.
+
+```lua
+print(setWidgetAppearance("no-such-widget", { showTitleBar = false }))   -- prints a warning, returns nil
+print(setWidgetAppearance("terminal", { showTitleBar = false }))         -- returns nil too
+```
+
+- **Request:** return `true` or `false`, so a plugin can tell which widgets it actually styled.
 
 ### 2.4 The terminal cannot be replaced (2026-11-30, updated 2026-12-01)
-- **What happens:** the command input belongs to the terminal, and `hideWidget("terminal")` does nothing on phones.
-- **Workaround (unreleased):** our own terminal component, fed from `onLine`, inside the deck widget. The deck's own command slot runs `executeCommand`, and the deck hides MudForge's terminal on a computer.
+**Seen on:** desktop 2.0.6762 and web 2.0.6923.
+
+The plugin draws its own terminal (the deck's RP LOG) from `onLine`, to replace MudForge's.
+
+- **Command input:** the input belongs to the terminal, and `hideWidget("terminal")` does nothing on phones.
+- **Workaround (shipped):** `src/adapters/ui/lotj-terminal.lua` is fed from `onLine` and runs typed commands with `executeCommand`.
 - **What a plugin terminal still cannot get:**
-  - **Client and plugin output.** `print`, `echo`, `hyperlink`, `[INFO]` notices and the text a `registerCommand` handler returns go only to MudForge's terminal. `lotj-set` typed in our terminal answers in the hidden one.
+  - **Client and plugin output.** `print`, `echo`, `hyperlink`, `[INFO]` notices and the text a `registerCommand` handler returns go only to MudForge's terminal. `lotj-set` typed in our terminal answers in the hidden one. (We now mirror our own `print` into the RP LOG.)
   - **Blank lines.** `onLine` is not called for a blank line, so paragraph breaks in the game text are lost.
   - **Trigger gags.** `onLine` runs before triggers, so a line a trigger later hides (or replaces with a `hyperlink`) still reaches us.
   - **Password mode.** Telnet ECHO off is not exposed; we guess it from a `Password:` prompt.
   - **Focus.** `focusPrompt` targets MudForge's hidden input, not the deck's command slot.
-- **Request:** a standalone command-input widget, or an API to show the terminal's output inside a plugin widget, so a plugin can provide the whole screen. Failing that: an output hook for client/plugin lines, blank lines in `onLine`, the telnet echo state, and a way to redirect `focusPrompt`.
+- **Request:** a standalone command-input widget, or an API to show the terminal's output inside a plugin widget, so a plugin can provide the whole screen. Failing that: an output hook for client and plugin lines, blank lines in `onLine`, the telnet echo state, and a way to redirect `focusPrompt`.
 
 ## 4. Commands and terminal output
 
 ### 4.1 Silent commands print an empty plugin tag (2026-11-30)
-- **What happens:** a `registerCommand` handler that prints nothing (e.g. one that only opens a window) leaves a bare `[LOTJ Companion]` line in the terminal.
+
+```lua
+registerCommand("lotj-quiet", function() showWidget("probe") end, "Opens a window")
+-- typing lotj-quiet prints a bare "[LOTJ Companion]" line
+```
+
 - **Request:** don't print the tag when the command printed nothing.
 
 ### 4.2 A hidden terminal stops `onLine` (2026-12-01)
-- **What happens:** with `hideWidget("terminal")`, the game's lines no longer reach the plugin's `onLine`. Our full-screen deck hid the terminal it replaces, and its own RP LOG then stayed empty: no login screen, no room text. Commands still went out. With the terminal shown again (under the deck), every line arrived at once. Seen on desktop and web, 2.0.6923.
+**Seen on:** desktop 2.0.6923 and web 2.0.6923.
+
+**Steps:**
+1. In `init()`, call `hideWidget("terminal")` and log each line that `onLine` receives.
+2. Connect and log in.
+
+```lua
+function init() hideWidget("terminal") end
+function onLine(sessionId, raw, clean) appendPluginFile("lines.log", clean .. "\n") end
+```
+
+- **Expected:** every game line reaches `onLine`.
+- **Actual:** nothing arrives: no login screen, no room text. Commands still go out. `showWidget("terminal")` makes every queued line arrive at once.
 - **Impact:** a plugin that draws its own terminal must keep MudForge's terminal on screen, behind its widgets.
-- **Workaround:** the deck no longer hides `"terminal"`; the deck covers it.
+- **Workaround:** the deck no longer hides `"terminal"` (`BUILT_IN` in `src/adapters/ui/lotj-deck.lua` is `{ "chat", "group", "status" }`); the full-screen deck covers it.
 - **Request:** deliver the session's lines to `onLine` whether or not the terminal widget is shown, or document that a hidden terminal pauses line processing.
 
 ### 4.3 `walkTo` needs a visible map widget (2026-12-01)
-- **What happens:** with MudForge's map hidden behind our full-screen deck, `walkTo` answers "Map widget is not open (no response to "walk-to" within 2000ms)". With the map shown under the deck, the same call walks. The guide documents it ("need the map widget to be open").
-- **Impact:** a plugin with its own map UI must keep a MudForge map widget mounted just so the walker works.
+**Seen on:** web 2.0.6923.
+
+```lua
+hideWidget("map")
+walkTo(609, function(ok, err) print(ok, err) end)
+-- false   Map widget is not open (no response to "walk-to" within 2000ms)
+```
+
+- **Impact:** a plugin with its own map UI must keep a MudForge map widget mounted just so the walker works. The guide documents it ("need the map widget to be open").
 - **Workaround:** the deck no longer hides `"map"`; it stays under the deck.
 - **Request:** let the walker run headless, as the mapper's data functions already do.
+
+### 4.4 A docked widget can't be undocked or detected by a plugin (2026-12-02)
+**Seen on:** web 2.0.6923.
+
+**Steps:**
+1. Create a widget with the native title bar; the player drags it onto another widget's edge, so it docks.
+2. In a later version, create it with `appearance = { showTitleBar = false, movable = false }`.
+3. Move it from Lua.
+
+```lua
+createWidget({ type = "html", name = "lotj-comms-hub", appearance = { showTitleBar = false, movable = false },
+  position = { x = 675, y = 466 }, size = { width = 360, height = 420 } })
+moveWidget("lotj-comms-hub", 470, 261)   -- ignored: the layout owns a docked widget
+```
+
+- **Actual:** the widget opens in its old tile (304 × 738 at 404, 48 instead of 360 × 420 at 675, 466). `moveWidget` is ignored, as the guide says for docked widgets. Without a title bar, the player has nothing to Shift + drop to float it again.
+- **Evidence:** our page posted `grip {"dx":-40,"dy":60}` (logged by wrapping `mudforge.send`), and the iframe's rectangle stayed `{"x":404,"y":48,"width":304,"height":738}`.
+
+![The old Comms Hub stuck in a full-height tile](feedback/img/mudforge-4-4-docked-tile.jpg)
+
+- **Impact:** changing a widget's chrome can strand a widget the player docked long ago.
+- **Workaround:** the bare pads now start under new names (`lotj-comms`, `lotj-navigation`), so they float (`src/lotj.lua`).
+- **Request:** `isWidgetDocked(id)` and `floatWidget(id)` (or `moveWidget(id, x, y, { float = true })`), or a `createWidget` option that never docks.
+
+### 4.5 The 20 px top-edge handle swallows the page's mouse events even with `movable = false` (2026-12-02)
+**Seen on:** web 2.0.6923.
+
+**Steps:**
+1. Create a frameless widget that cannot move: `appearance = { showTitleBar = false, movable = false }`.
+2. Its page has its own drag strip at the very top (`#lotj-grip`, 9 px tall, `position: fixed; top: 0`).
+3. Press the mouse on the strip and drag.
+
+- **Expected:** the page gets `pointerdown` and `pointermove`, as it does lower down.
+- **Actual:** nothing reaches the page. A DOM probe from the client at the widget's top shows one of the client's own elements covering the first 20 px:
+
+```js
+// in the client page, for each y from 1 to 16 px below the widget's top edge:
+document.elementFromPoint(left + 180, top + y)
+// → DIV.jsx-1eb390156b1fe83d "absolute top-0 left-0 right-0 h-5 z-10"   (every y up to 20)
+```
+
+- **Impact:** a frameless widget can't use its own top edge for anything clickable. A drag strip there never works.
+- **Workaround:** the strip sits just under that band (`top: 20px`), and the band is painted as hull (`src/adapters/ui/lotj-console-skin.lua`).
+- **Request:** don't lay the top-edge handle over the page when the widget is not movable, or document the 20 px band.
 
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
-- **What happens:** a new module file (`LOTJ Companion/src/adapters/ui/lotj-console-skin.lua`) was written into the watched plugins folder while the app was closed. When the main file was then saved, the reload failed with `loadModule/dofile: module '…' not found in this plugin's files`, even though the file was on disk. Saving the module file again with the app open fixed it.
+**Seen on:** desktop 2.0.6762.
+
+**Steps:**
+1. With the app closed, add a new module file to the watched plugin folder: `~/MudForge/plugins/LOTJ Companion/src/adapters/ui/lotj-console-skin.lua`.
+2. Open the app, then save the main `.lua`, which `loadModule`s the new file.
+
+- **Actual:** the reload fails with `loadModule/dofile: module 'src/adapters/ui/lotj-console-skin.lua' not found in this plugin's files`, though the file is on disk. Saving the module file again with the app open fixes it.
 - **Impact:** a plugin updated by copying files (a sync script, git pull, unzip) breaks on the next reload until every new module is re-saved while the app runs.
 - **Workaround:** `scripts/dev/sync_plugin.py --force` re-saves every file with the app open.
 - **Request:** on a hot reload, read the module files from the plugin folder on disk (or rescan the folder) instead of only the plugin list's stored copy.
@@ -77,6 +205,13 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 ## 7. Plugin Studio
 
 ### 7.1 The live preview shows widgets created hidden (2026-12-01)
-- **What happens:** in Plugin Studio's live preview, a widget created with `visible = false` is drawn like a visible one. Our deck's part bundle creates the full deck hidden and one part visible, and the preview showed both, overlapping.
-- **Impact:** what Studio shows differs from the desktop client, which keeps that widget hidden, so a Studio check can mislead.
-- **Request:** honour `visible = false` (and `hideWidget`) in the preview, as the client does.
+
+```lua
+createWidget({ type = "html", name = "hidden-one", visible = false, properties = { content = "<b>hidden</b>" } })
+createWidget({ type = "html", name = "shown-one", properties = { content = "<b>shown</b>" } })
+```
+
+- **Expected:** the preview shows only `shown-one`, as the desktop client does.
+- **Actual:** the preview draws both, overlapping.
+- **Impact:** what Studio shows differs from the client, so a Studio check can mislead.
+- **Request:** honour `visible = false` (and `hideWidget`) in the preview.

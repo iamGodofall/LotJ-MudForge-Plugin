@@ -138,7 +138,7 @@ end
 
 do -- note(text): the plugin's own message, marked as a note
   local app, published = make(false)
-  app.note("LOTJ layout · deck inteiro na tela")
+  app.note("LOTJ layout · the whole deck on screen")
   app.note("")
   app.note(nil)
   assert(#published == 1 and published[1].lines[1].kind == "note" and published[1].lines[1].text:find("^LOTJ layout"))

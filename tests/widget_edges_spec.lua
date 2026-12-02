@@ -17,8 +17,8 @@ end
 do -- the cockpit answers read-galaxy even before ready
   local host = fake_host.new()
   host.loadPlugin()
-  host.post("lotj-scrapper-cockpit", "read-galaxy", {})
-  local galaxy = host.last("lotj-scrapper-cockpit", "galaxy")
+  host.post("lotj-navigation", "read-galaxy", {})
+  local galaxy = host.last("lotj-navigation", "galaxy")
   assert(galaxy and #galaxy.systems > 0, "read-galaxy marks the panel ready and sends the catalogue")
   print("PASS: read-galaxy publishes the public catalogue")
 end
@@ -26,11 +26,11 @@ end
 do -- radar timeout after the origin arrived completes the readout instead of failing
   local host = fake_host.new()
   host.loadPlugin()
-  host.post("lotj-scrapper-cockpit", "ready", {})
-  host.post("lotj-scrapper-cockpit", "radar", {})
+  host.post("lotj-navigation", "ready", {})
+  host.post("lotj-navigation", "radar", {})
   host.line("Your Coordinates: 1 2 3")
   host.fireTimers(8000) -- timeout fires before the 250 ms quiet window
-  local position = host.last("lotj-scrapper-cockpit", "position")
+  local position = host.last("lotj-navigation", "position")
   assert(position.scanState == "complete" and position.position.x == 1)
   print("PASS: a timeout after the origin completes the scan")
 end

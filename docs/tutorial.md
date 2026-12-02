@@ -18,7 +18,7 @@ point at this plugin's windows. The text is our own, not the game's help.
 | --- | --- | --- |
 | 1 | Welcome: what a MUD is | — |
 | 2 | Look around | LOOK and EXITS send `look` and `exits` |
-| 3 | Move | DIREÇÃO prefills `north`; opens HELP NORTH in the Holocron |
+| 3 | Move | DIRECTION prefills `north`; opens HELP NORTH in the Holocron |
 | 4 | Your character | SCORE, INVENTORY, EQUIPMENT send them |
 | 5 | Talk | SAY and NEWBIECHAT prefill `say ` and `newbiechat ` |
 | 6 | Ask for help | HELP prefills `help `; opens the Holocron on NEWBIE |

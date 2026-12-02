@@ -5,7 +5,7 @@ local rules = dofile("src/domain/holocron.lua")
 local catalog = {
   base = "https://example.test/help?topic=",
   categories = {
-    { id = "pilot", title = "PILOTO", group = "NAVE", count = 3 },
+    { id = "pilot", title = "PILOT", group = "SHIP", count = 3 },
     { id = "guide-general", title = "GERAL", group = "GUIAS", count = 1 },
   },
   topics = {

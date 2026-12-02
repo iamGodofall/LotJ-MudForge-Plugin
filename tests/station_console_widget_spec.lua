@@ -16,9 +16,9 @@ do -- ready lists stations and opens the first; keys send through the use case
   host.loadPlugin()
   host.post("lotj-station-console", "ready", {})
   local stations = host.last("lotj-station-console", "stations")
-  assert(#stations.list == 25 and stations.list[1].id == "pilot" and stations.list[1].group == "NAVE")
+  assert(#stations.list == 25 and stations.list[1].id == "pilot" and stations.list[1].group == "SHIP")
   local station = host.last("lotj-station-console", "station")
-  assert(station.id == "pilot" and station.title == "PILOTO" and #station.keys > 5)
+  assert(station.id == "pilot" and station.title == "PILOT" and #station.keys > 5)
   local autopilot
   for index, key in ipairs(station.keys) do
     if key.label == "AUTOPILOT" then autopilot = index end
@@ -55,7 +55,7 @@ do -- red keys ask once; the datapad key opens the device; the command opens a s
   host.post("lotj-station-console", "press", { id = "combat", index = kill, variant = 1, values = { "trooper" } })
   assert(#host.sends == 1 and host.sends[1]:find("trooper", 1, true))
   host.post("lotj-station-console", "device", {})
-  assert(host.widgets["lotj-datapad"].visible == true, "ABRIR DATAPAD shows the device")
+  assert(host.widgets["lotj-datapad"].visible == true, "OPEN DATAPAD shows the device")
   host.post("lotj-station-console", "window", { action = "dock" })
   host.commands["lotj-console"](" sheet ")
   assert(host.widgets["lotj-station-console"].visible == true and host.last("lotj-station-console", "station").id == "sheet")
@@ -71,7 +71,7 @@ do -- live readouts (UI-04): GMCP gauges for the open station; disconnect clears
   assert(host.last("lotj-station-console", "live").station == "pilot" and #host.last("lotj-station-console", "live").items == 0)
   host.gmcp("Ship.Info", { hull = 50, maxHull = 100 })
   local pilot = host.last("lotj-station-console", "live").items
-  assert(pilot[1].text == "A BORDO" and pilot[2].id == "hull" and pilot[2].pct == 50)
+  assert(pilot[1].text == "ABOARD" and pilot[2].id == "hull" and pilot[2].pct == 50)
   host.gmcp("Char.Vitals", { hp = 30, maxHp = 60, move = 1, maxMove = 2, mana = 0, maxMana = 0 })
   host.gmcp("Char.Enemy", { name = "&Rwampa", percent = 80 })
   host.gmcp("Char.Info", { name = "Mara" })

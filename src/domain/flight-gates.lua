@@ -16,9 +16,9 @@ local NEEDS = {
 }
 
 local REASONS = {
-  aboard = "SÓ A BORDO DE UMA NAVE",
-  piloting = "SÓ NO ASSENTO DO PILOTO",
-  space = "SÓ PILOTANDO NO ESPAÇO",
+  aboard = "ONLY ABOARD A SHIP",
+  piloting = "ONLY IN THE PILOT'S SEAT",
+  space = "ONLY WHILE FLYING IN SPACE",
 }
 
 -- ship(packet, previous): the state after one Ship.Info packet.

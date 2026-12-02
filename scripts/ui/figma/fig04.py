@@ -18,7 +18,7 @@ def measure(station, w, cols, extra, notes=(), lights=()):
 # FICHA
 h = measure("sheet", 360, 3, 64, ("bars: GMCP Char.Vitals (hp/maxHp, move/maxMove, mana/maxMana)",))
 s = Svg(360, h)
-card(s, 0, 0, 360, "FICHA", "score · nível · prompt", "sheet", 3, 64,
+card(s, 0, 0, 360, "SHEET", "score · level · prompt", "sheet", 3, 64,
      ("bars: GMCP Char.Vitals (hp/maxHp, move/maxMove, mana/maxMana)",))
 s.rect(14, 50, 332, 58, PAL["screen"], PAL["off"], r=3)
 bar(s, 22, 56, 316, "HP", 1600, 1600, "green", "Char.Vitals")
@@ -31,7 +31,7 @@ notes = ("rows come from the game's equipment / inventory output",
          "wear locations: help WEAR LOCATIONS · right-click = item menu")
 h = measure("gear", 360, 3, 88, notes)
 s = Svg(360, h)
-card(s, 0, 0, 360, "EQUIPAMENTO", "eq · inventário", "gear", 3, 88, notes)
+card(s, 0, 0, 360, "GEAR", "eq · inventory", "gear", 3, 88, notes)
 s.rect(14, 50, 332, 82, PAL["screen"], PAL["off"], r=3)
 s.text(22, 55, "WORN  (example rows)", 8, PAL["sub"])
 for i, (slot, item) in enumerate([("wielded", "a blaster pistol"), ("body", "padded armor"), ("held", "a glowrod")]):
@@ -78,7 +78,7 @@ notes = ("Force pool = mana in GMCP Char.Vitals · powers send feel '<power>' as
          "only powers the character knows are lit; the rest stay dark (skill list)")
 h = measure("force", 740, 5, 30, notes)
 s = Svg(740, h)
-card(s, 0, 0, 740, "FORÇA", "poderes · meditação · alinhamento · formas", "force", 5, 30, notes)
+card(s, 0, 0, 740, "FORCE", "powers · meditation · alignment · forms", "force", 5, 30, notes)
 s.rect(14, 50, 712, 24, PAL["screen"], PAL["off"], r=3)
 bar(s, 22, 56, 696, "FORCE", 210, 400, "blue", "GMCP Char.Vitals mana")
 save("fig04_forca", s)

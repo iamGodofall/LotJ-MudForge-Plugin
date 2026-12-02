@@ -7,7 +7,7 @@ local gag
 for _, trigger in ipairs(host.triggers) do
   if trigger.pattern == [[^\s*$]] then gag = trigger end
 end
-assert(gag and gag.options.omitFromOutput == true and gag.enabled == false, "gag opcional, desligado por padrão")
+assert(gag and gag.options.omitFromOutput == true and gag.enabled == false, "an optional gag, off by default")
 host.commands["lotj-set"]("gag_blanklines on")
 assert(gag.enabled == true, "em settings")
 print("PASS: UTIL-09 blank-line gag through lotj-set")

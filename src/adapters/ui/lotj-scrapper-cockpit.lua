@@ -415,7 +415,7 @@ local function create(ports)
   local showNavigation
   local id = createWidget({
     type = "html",
-    name = "lotj-scrapper-cockpit",
+    name = "lotj-navigation", -- was "lotj-scrapper-cockpit": a fresh name floats again (see lotj.lua, Comms Hub)
     title = "LOTJ Navigation",
     position = { x = math.max(12, window.width - width - 16), y = 68 },
     size = { width = width, height = height },
@@ -531,6 +531,8 @@ local function create(ports)
         ports.openComms()
       elseif message.event == "fit-panel" then
         resizeWidget(id, width, height)
+      elseif message.event == "grip" and ports.skin and ports.skin.move then
+        ports.skin.move(id, message.data)
       end
     end)
     setWidgetProperty(id, "content", ports.skin and ports.skin.apply(HTML) or HTML)
@@ -544,7 +546,13 @@ local function create(ports)
 
   return {
     id = id,
+    place = { x = math.max(12, window.width - width - 16), y = 68 },
     show = function() if showNavigation then showNavigation() end end,
+    -- reskin(skin): redraw in another skin (a deck theme); the page reloads and asks for its data again.
+    reskin = function(skin)
+      ports.skin, ready = skin, false
+      setWidgetProperty(id, "content", skin and skin.apply(HTML) or HTML)
+    end,
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
     publishSystems = publishSystems, publishPlanet = publishPlanet,
     publishTarget = publishTarget, publishFlight = publishFlight, publishTab = publishTab,

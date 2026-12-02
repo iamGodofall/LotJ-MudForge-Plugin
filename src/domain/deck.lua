@@ -1,6 +1,6 @@
 -- The fixed deck (base UI): what the player's screen shows right now. Pure.
--- Follows the accepted Figma screen "FIG-03 · Tela inteira 1440 (chão e no
--- leme)" (node 19:1870), neutral theme:
+-- Follows the accepted Figma screen "FIG-03 · Full screen 1440 (ground and
+-- helm)" (node 19:1870), neutral theme:
 --   ground (19:1871): top status bar, left room card / exits / actions /
 --     looking at, centre RP LOG, right holo map + places, bottom command bar
 --     with the window dock;
