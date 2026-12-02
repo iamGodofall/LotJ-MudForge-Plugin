@@ -258,10 +258,13 @@ function init()
       return made
     end
   end
-  -- Comms Hub (HTML) — tabbed chat panel
+  -- Comms Hub (HTML) — tabbed chat panel. Named "lotj-comms" (was
+  -- "lotj-comms-hub"): a widget a player once docked keeps its tile under its
+  -- name on every load and moveWidget can't move it, so the bare pad starts
+  -- under a new name, floating (mudforge-feedback 4.4).
   WIDGET_COMMS_HUB = createWidget({
     type     = "html",
-    name     = "lotj-comms-hub",
+    name     = "lotj-comms",
     title    = "LOTJ Comms Hub",
     position = { x = commsHubX, y = commsHubY },
     size     = { width = 360, height = 420 },

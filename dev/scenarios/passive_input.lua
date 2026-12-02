@@ -1,6 +1,6 @@
 -- FND rule: nothing the MUD sends makes the plugin send a command by itself.
 return { name = "passive: GMCP and lines never send", run = function(t)
-  t.post("lotj-scrapper-cockpit", "ready")
+  t.post("lotj-navigation", "ready")
   t.gmcp("Ship.Info", { posX = 1, posY = 2, posZ = 3 })
   t.gmcp("Ship.System", { x = 26, y = 41 })
   t.gmcp("Ship.System", "not a table")

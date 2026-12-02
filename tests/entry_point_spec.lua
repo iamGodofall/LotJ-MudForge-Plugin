@@ -84,10 +84,10 @@ end
 do -- when timers are unavailable, a scheduled readout callback runs at once
   local host = fake_host.new({ timersFail = true })
   host.loadPlugin()
-  host.post("lotj-scrapper-cockpit", "ready", {})
-  host.post("lotj-scrapper-cockpit", "radar", {})
+  host.post("lotj-navigation", "ready", {})
+  host.post("lotj-navigation", "radar", {})
   assert(host.sends[1] == "radar")
-  local position = host.last("lotj-scrapper-cockpit", "position")
+  local position = host.last("lotj-navigation", "position")
   assert(position.scanState == "timeout", "without timers the readout times out immediately")
   print("PASS: scheduling falls back to an immediate callback without timers")
 end
@@ -155,14 +155,14 @@ end
 do -- console look: Navigation, Comms Hub and status bar carry the console skin and a hull title bar
   local host = fake_host.new()
   host.loadPlugin()
-  for _, name in ipairs({ "lotj-status-bar", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
+  for _, name in ipairs({ "lotj-status-bar", "lotj-comms", "lotj-navigation" }) do
     local widget = host.widgets[name]
     assert(widget.properties.content:find("LotJ console skin", 1, true), name .. " has the console skin")
   end
   local status = host.widgets["lotj-status-bar"].config.appearance
   assert(status.titleGradient:find("#8d8778", 1, true), "the status bar paints its title bar as the hull")
   -- With the deck, Navigation and the Comms Hub are bare pads: no title bar or border, a drag strip on top.
-  for _, name in ipairs({ "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
+  for _, name in ipairs({ "lotj-comms", "lotj-navigation" }) do
     local widget = host.widgets[name]
     assert(widget.config.appearance.showTitleBar == false and widget.config.appearance.borderStyle == "none", name .. " is bare")
     assert(widget.properties.content:find('id="lotj-grip"', 1, true), name .. " has a drag strip")
@@ -175,15 +175,15 @@ do -- console look: Navigation, Comms Hub and status bar carry the console skin 
   end
   -- A theme change redraws both in the clan's colours; the hub replays its chat.
   host.post("lotj-deck", "ready", {})
-  host.post("lotj-comms-hub", "ready", {})
+  host.post("lotj-comms", "ready", {})
   host.line("(OOC) Ana: hi there")
-  local before = #host.messages["lotj-comms-hub"]
+  local before = #host.messages["lotj-comms"]
   host.post("lotj-deck", "theme", { id = "empire" })
-  host.post("lotj-comms-hub", "ready", {})
-  local replayed = host.last("lotj-comms-hub", "chatMessage")
-  assert(#host.messages["lotj-comms-hub"] > before and replayed, "the hub gets its chat again after the redraw")
-  assert(host.widgets["lotj-comms-hub"].properties.content:find("#ff5a45", 1, true), "the hub in the Empire's red")
-  assert(host.widgets["lotj-scrapper-cockpit"].properties.content:find("#ff5a45", 1, true), "Navigation too")
+  host.post("lotj-comms", "ready", {})
+  local replayed = host.last("lotj-comms", "chatMessage")
+  assert(#host.messages["lotj-comms"] > before and replayed, "the hub gets its chat again after the redraw")
+  assert(host.widgets["lotj-comms"].properties.content:find("#ff5a45", 1, true), "the hub in the Empire's red")
+  assert(host.widgets["lotj-navigation"].properties.content:find("#ff5a45", 1, true), "Navigation too")
   local skin = dofile("tests/support/load_env.lua")("src/adapters/ui/lotj-console-skin.lua", setmetatable({}, { __index = _G }))()
   assert(skin.apply("<p>no style</p>") == "<p>no style</p>", "a page without <style> is left alone")
   local bare = skin.themed(nil)

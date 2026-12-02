@@ -18,7 +18,7 @@ end
 
 local opens = {
   guide = "lotj-tutorial", datapad = "lotj-datapad", holocron = "lotj-holocron",
-  console = "lotj-station-console", nav = "lotj-scrapper-cockpit", comms = "lotj-comms-hub",
+  console = "lotj-station-console", nav = "lotj-navigation", comms = "lotj-comms",
 }
 for key, name in pairs(opens) do
   host.post(L, "open", { id = key })

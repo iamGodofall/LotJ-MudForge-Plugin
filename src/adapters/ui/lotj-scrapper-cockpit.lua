@@ -415,7 +415,7 @@ local function create(ports)
   local showNavigation
   local id = createWidget({
     type = "html",
-    name = "lotj-scrapper-cockpit",
+    name = "lotj-navigation", -- was "lotj-scrapper-cockpit": a fresh name floats again (see lotj.lua, Comms Hub)
     title = "LOTJ Navigation",
     position = { x = math.max(12, window.width - width - 16), y = 68 },
     size = { width = width, height = height },

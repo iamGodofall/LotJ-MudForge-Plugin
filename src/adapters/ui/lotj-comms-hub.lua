@@ -263,7 +263,7 @@ function LotjOnMessage(fn) {
       badge.style.display = count > 0 ? "inline" : "none";
     }
   }
-  mudforge.send("ready", { widget: "lotj-comms-hub" });
+  mudforge.send("ready", { widget: "lotj-comms" });
 </script>
 </body></html>]]
   page = html
