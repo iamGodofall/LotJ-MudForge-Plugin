@@ -52,8 +52,19 @@ do
   print("PASS: score gives the position")
 end
 
+do -- practice: recorded live on LotJ (Newbie Academy, 2026-12-01)
+  local block, facts = run("practice", fixture("practice"))
+  assert(#block == 10 and block[10]:find("^To see"), "the hint line belongs to the answer; the prompt ends it")
+  assert(facts.skills["first aid"] and facts.skills.research and facts.skills["vibro-blades"] and facts.skills.blasters)
+  assert(facts.skills.search == nil, "search is not learned")
+  local count = 0
+  for _ in pairs(facts.skills) do count = count + 1 end
+  assert(count == 20, "18 skills and 2 weapons")
+  print("PASS: practice lists the learned skills")
+end
+
 do
   assert(status.parser("look") == nil)
-  assert(#status.COMMANDS == 3 and status.FACTS.equipment[2] == "wields")
+  assert(#status.COMMANDS == 4 and status.FACTS.equipment[2] == "wields" and status.FACTS.practice[1] == "skills")
   print("PASS: only the read-only status commands have parsers")
 end

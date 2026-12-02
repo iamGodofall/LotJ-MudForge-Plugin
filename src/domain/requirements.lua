@@ -9,6 +9,7 @@
 --   roomFlags (roomFlag:<flag>)               set { [flag] = true }
 --   exits (exit)                              number of exits
 --   target                                    the locked target's name, or false
+--   skills (skill:<name>)                     set { [lower-case name] = true }, from `practice`
 -- A fact that is absent (nil) is unknown, and an unknown fact never hides an
 -- action: allowed() is false only when a known fact fails a condition.
 
@@ -33,6 +34,7 @@ local CONDITIONS = {
     end
     return false
   end },
+  skill = { "skills", function(state, arg) if state.skills == nil then return nil end; return state.skills[arg] == true end },
   roomFlag = { "roomFlags", function(state, arg) if state.roomFlags == nil then return nil end; return state.roomFlags[arg] == true end },
   exit = { "exits", function(state) if state.exits == nil then return nil end; return state.exits > 0 end },
   target = { "target", function(state)

@@ -35,6 +35,11 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
 
+- **Skills hide actions (DECK-5):** a `practice` status probe at login reads the learned skills (format recorded live on LotJ); an action that needs a skill you lack is hidden. SEARCH needs `search`.
+
+### Fixed
+- Live check on LotJ (web client): the login password is no longer echoed (#87); the full deck keeps MudForge's terminal shown, without which no game line reached the RP LOG (#88); LotJ's `Health: … Movement: …` prompt ends the room listing (#89); LOOKING AT keeps the whole answer up to the prompt and the panels join wrapped lines (#90); a reload or update replays the stored GMCP (#91); key commands echo and run as typed (#92); narrow windows keep the RP LOG readable (#93).
+
 ## [1.0.3] - 2026-11-30
 
 Fixes from the first session on the real game (MudForge 2.0.6762, Windows).

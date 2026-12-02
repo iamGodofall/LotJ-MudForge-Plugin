@@ -14,6 +14,7 @@ local function make(options)
     needed = function() return needed end,
     load = function() return options.stored end,
     save = function(data) rec.saved[#rec.saved + 1] = data; return true end,
+    changed = function() rec.changed = (rec.changed or 0) + 1 end,
     send = function(command) rec.sends[#rec.sends + 1] = command; return options.online ~= false end,
     schedule = function(ms, callback)
       if options.noTimers then return nil end
@@ -100,6 +101,21 @@ do -- login probes the unknown facts that actions need, one at a time
   print("PASS: login probes score, inventory and equipment with a throttle")
 end
 
+do -- skills: practice is probed when an action needs a skill, and its answer is kept
+  local rec = make({ needed = { skills = true } })
+  rec.app.observe("Char.Info", { name = "Testchar" })
+  assert(rec.sends[1] == "practice", "the skill list is the only probe")
+  local marks = rec.lines({
+    "------------------------------------Skills ------------------------------------",
+    "                 aid  20%                   beg  20%             first aid  20%",
+    "To see a shorter practice list, type PRACTICE <class name>.", "Health: 100%  Movement: 100%" })
+  assert(marks[3] == true and marks[4] == false, "the hint is hidden with the answer; the prompt ends it")
+  assert(rec.changed == 1, "a learned fact redraws the screen")
+  local skills = rec.app.facts().skills
+  assert(skills.aid and skills["first aid"] and not skills.search)
+  assert(rec.saved[#rec.saved].skills["first aid"], "saved for the character")
+end
+
 do -- an unanswered probe closes after the window; nothing else is sent on its own
   local rec = make()
   rec.app.observe("Char.Info", { name = "Kel" })
@@ -134,9 +150,9 @@ do -- only needed facts are probed at login; refresh asks for all of them
   rec.app.observe("Char.Info", { name = "Kel" })
   assert(#rec.sends == 0, "no action needs a status fact")
   rec.app.refresh()
-  assert(rec.sends[1] == "score" and #rec.app.pending() == 3)
+  assert(rec.sends[1] == "score" and #rec.app.pending() == 4)
   rec.app.refresh()
-  assert(#rec.app.pending() == 3, "a queued probe is not queued twice")
+  assert(#rec.app.pending() == 4, "a queued probe is not queued twice")
   print("PASS: refresh probes every status command")
 end
 

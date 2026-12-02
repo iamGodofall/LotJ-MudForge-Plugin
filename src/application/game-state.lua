@@ -6,7 +6,8 @@
 --   Char.Info  -> the character; a new one is a login
 --   Char.Vitals carries no field the requirements read (no position), so it
 --   changes nothing yet; every other package is ignored too.
---   score -> position; inventory + equipment -> holds; equipment -> wields
+--   score -> position; inventory + equipment -> holds; equipment -> wields;
+--   practice -> skills (the learned skills, a set of lower-case names)
 -- Learned facts (from status commands) are saved per character and loaded at
 -- start; GMCP facts are live only.
 --
@@ -24,12 +25,13 @@
 -- needed() -> { [fact] = true } (requirements rules.needed());
 -- load() -> saved table or nil; save(table) -> boolean;
 -- send(command) -> boolean (false: offline, the queue is dropped);
--- schedule(ms, callback) -> cancel function, or nil when timers are unavailable.
+-- schedule(ms, callback) -> cancel function, or nil when timers are unavailable;
+-- changed() (optional): a learned fact changed, so the screen redraws.
 
 local WINDOW_MS, THROTTLE_MS = 3000, 1500
-local LEARNED = { "position", "carried", "worn", "wields" }
+local LEARNED = { "position", "carried", "worn", "wields", "skills" }
 -- The stored field that says a command was answered.
-local ANSWERED = { score = "position", inventory = "carried", equipment = "worn" }
+local ANSWERED = { score = "position", inventory = "carried", equipment = "worn", practice = "skills" }
 
 local function count(exits)
   local n = 0
@@ -66,7 +68,7 @@ local function new(ports)
       for _, name in ipairs(learned.worn) do holds[#holds + 1] = name end
     end
     return { aboard = live.aboard, piloting = live.piloting, space = live.space, combat = live.combat,
-      exits = live.exits, position = learned.position, holds = holds, wields = learned.wields }
+      exits = live.exits, position = learned.position, holds = holds, wields = learned.wields, skills = learned.skills }
   end
 
   local pump
@@ -82,7 +84,9 @@ local function new(ports)
     if command == "score" then learned.position = facts.position end
     if command == "inventory" then learned.carried = facts.carried end
     if command == "equipment" then learned.worn, learned.wields = facts.worn, facts.wields end
+    if command == "practice" then learned.skills = facts.skills end
     save()
+    if ports.changed then ports.changed() end
   end
 
   local function finish()

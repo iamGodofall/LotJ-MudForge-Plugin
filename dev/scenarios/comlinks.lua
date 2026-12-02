@@ -10,5 +10,9 @@ return { name = "comlinks: channel and code per character on the Comms Hub", run
   t.eq(shown.rows[1].name, "a dev comlink", "name")
   t.eq(shown.rows[1].channel, 4321, "channel")
   t.eq(shown.rows[1].encryption, 12, "encryption")
-  t.eq(#t.sends(), 0, "storing comlinks is passive")
+  -- Char.Info is a login: only game-state's status probes may go out.
+  local probes = { score = true, inventory = true, equipment = true, practice = true }
+  local other = 0
+  for _, sent in ipairs(t.sends()) do other = other + (probes[sent] and 0 or 1) end
+  t.eq(other, 0, "storing comlinks is passive")
 end }
