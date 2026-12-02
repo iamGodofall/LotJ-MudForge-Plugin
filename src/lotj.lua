@@ -722,14 +722,22 @@ function init()
   -- lotj-debug gmcp: what the game sent, per package (counts and the last packet).
   local gmcpLogRules = loadModule("src/domain/gmcp-log.lua")
   local gmcpLog = gmcpLogRules.new(function() return os.date("%H:%M:%S") end)
+  -- The plugin's own Ship.Info (boarding, leaving: see below) is not the game's.
+  local synthetic = false
+  local function shipSignal(packet)
+    synthetic = true
+    events.publish("gmcp:Ship.Info", packet)
+    synthetic = false
+  end
   for _, package in ipairs({ "Char.Info", "Char.Vitals", "Char.Enemy", "Ship.Info" }) do
-    events.subscribe("gmcp:" .. package, function(data) gmcpLog.seen(package, data) end)
+    events.subscribe("gmcp:" .. package, function(data) if not synthetic then gmcpLog.seen(package, data) end end)
   end
   groundMap.init(navigation and navigation.publishRoom, function(data)
     gmcpLog.seen("Room.Info", data)
     -- No Ship.Info comes when you leave a ship: a room with a planet says so,
     -- and the empty packet is what every ship reader takes as "off the ship".
-    if flightGates.offShip(data, shipState) then events.publish("gmcp:Ship.Info", {}) end
+    if flightGates.offShip(data, shipState) then shipSignal({}) end
+    if flightGates.onShip(data, shipState) then shipSignal({ boarded = true }) end
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
     if holomap then holomap.roomInfo(groundMapper.current()) end
@@ -925,6 +933,9 @@ function init()
     events.subscribe("gmcp:" .. package, function() loggedIn = true end)
   end
   events.subscribe("session:connected", function() loggedIn = false end)
+  events.subscribe("gmcp:Char.Info", function(data)
+    if deckApp and type(data) == "table" and data.botting ~= nil then deckApp.botting(data.botting) end
+  end)
   events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)

@@ -193,6 +193,8 @@ local function top(now, state)
     local text = gauge and gauge.text ~= "" and gauge.text
     if text then items[#items + 1] = { label = spec[2] .. " " .. text, pct = gauge.pct or 0, color = spec[3] } end
   end
+  -- The game's bot flag (Char.Info.botting): no AFK protection while it is on.
+  if state.botting then items[#items + 1] = { label = "BOTTING", light = true } end
   return { title = now.place == "ship" and "AT HELM" or nil, items = items }
 end
 
