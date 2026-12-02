@@ -70,3 +70,15 @@ do
   assert(#status.COMMANDS == 4 and status.FACTS.equipment[2] == "wields" and status.FACTS.practice[1] == "skills")
   print("PASS: only the read-only status commands have parsers")
 end
+
+do -- posture lines (SMAUG wording, LotJ's base) tell the position
+  local cases = {
+    ["You sit down."] = "sitting", ["You wake and sit up."] = "sitting", ["You are already sitting."] = "sitting",
+    ["You rest."] = "resting", ["You sit down and rest."] = "resting", ["You are already resting."] = "resting",
+    ["You go to sleep."] = "sleeping", ["You are already sound asleep."] = "sleeping",
+    ["You stand up."] = "standing", ["You wake and stand up."] = "standing", ["You are already standing."] = "standing",
+  }
+  for line, position in pairs(cases) do assert(status.position(line) == position, line) end
+  assert(status.position("Ana sits down.") == nil and status.position(nil) == nil)
+  print("PASS: posture lines give the position")
+end

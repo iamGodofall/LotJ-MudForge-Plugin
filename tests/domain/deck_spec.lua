@@ -27,6 +27,15 @@ assert(ids(deck.lookKeys(ground)) == "sayto tell give")
 -- The action requirements check: false hides a key; true and "unknown" keep it.
 local function deny(set) return function(id) if set[id] then return false end; return id == "follow" and "unknown" or true end end
 assert(ids(deck.keys(ground, deny({ scan = true }))) == "search rest follow")
+-- SIT/REST becomes STAND while sitting or resting, WAKE while asleep.
+local function restKey(position)
+  for _, key in ipairs(deck.keys(deck.context({ position = position }))) do if key.id == "rest" then return key end end
+end
+assert(restKey(nil).label == "SIT/REST" and restKey("standing").label == "SIT/REST")
+assert(restKey("resting").label == "STAND" and restKey("sitting").label == "STAND" and restKey("sleeping").label == "WAKE")
+assert(deck.press(deck.context({ position = "resting" }), "rest").send == "stand")
+assert(deck.press(deck.context({ position = "sleeping" }), "rest").send == "wake")
+assert(deck.press(deck.context({ position = "standing" }), "rest").send == "rest")
 assert(ids(deck.lookKeys(ground, deny({ give = true }))) == "sayto tell")
 assert(ids(deck.radarKeys(flying, deny({ chaff = true }))) == "radar proximity")
 assert(ids(deck.helmKeys(flying, deny({ calculate = true }))) == "")

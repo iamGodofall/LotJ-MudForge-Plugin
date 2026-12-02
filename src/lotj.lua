@@ -675,6 +675,7 @@ function init()
           recenter = holomap and function() holomap.app.recenter() end,
           allowed = allowed,
           autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
+          position = function() return gameState.facts().position end,
           isPrompt = roomRules.isPromptLine,
           schedule = function(milliseconds, callback)
             local timer = addTimer(milliseconds, callback)

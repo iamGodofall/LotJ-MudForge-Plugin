@@ -168,6 +168,12 @@ local function new(ports)
 
   -- readLine(line): true when the line answers a probe (a later step hides it).
   function app.readLine(line)
+    local posture = parsers.position and parsers.position(line)
+    if posture and posture ~= learned.position then
+      learned.position = posture
+      save()
+      if ports.changed then ports.changed() end
+    end
     if capture and capture.parser.part(line) then
       capture.lines[#capture.lines + 1] = line
       return capture.probe

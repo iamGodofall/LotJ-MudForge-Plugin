@@ -166,6 +166,12 @@ local untimed = app.new({ rules = rules, publish = function() end, send = functi
 untimed.command("look a")
 assert(untimed.lookLine("x") == true)
 
+-- The position port turns SIT/REST into STAND.
+local seated, seatedSent = nil, {}
+local posed = app.new({ rules = rules, publish = function(m) if m.event == "view" then seated = m end end, position = function() return "resting" end,
+  send = function(command) seatedSent[#seatedSent + 1] = command; return true end })
+posed.ready()
+assert(seated.view.keys[3].label == "STAND" and posed.key("rest") == true and seatedSent[1] == "stand")
 -- Without a CHARACTER panel the dock's INV still reads the inventory.
 assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
