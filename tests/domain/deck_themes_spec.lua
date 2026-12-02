@@ -3,7 +3,7 @@ local themes = dofile("src/domain/deck-themes.lua")
 
 do
   local list = themes.list()
-  assert(#list == 16 and list[1].id == "neutral" and list[1].label == "NEUTRAL", "neutral first")
+  assert(#list == 18 and list[1].id == "neutral" and list[1].label == "NEUTRAL", "neutral first")
   local keys, hardware, fonts = {}, {}, {}
   for _, entry in ipairs(list) do
     keys[#keys + 1] = entry.id
@@ -47,6 +47,7 @@ do -- a clan gets the console whose lore its name resembles
     ["Royal House of Naboo"] = "naboo", ["Mon Calamari Navy"] = "moncal", ["The First Order"] = "firstorder",
     ["Kuat Drive Yards Shipyards"] = "durafly", ["BlasTech Arms"] = "merrsonn", ["Trade Federation"] = "cis",
     ["Smugglers' Alliance"] = "neutral", ["Some Clan"] = "neutral",
+    ["Kessel Mining Consortium"] = "mining", ["Bracca Scrap Crew"] = "salvage", ["Rimward Repair Workshop"] = "salvage",
   }
   for clan, want in pairs(cases) do assert(themes.suggest(clan) == want, clan .. " -> " .. themes.suggest(clan)) end
   assert(themes.suggest(nil) == "neutral" and themes.suggest("  ") == "neutral")

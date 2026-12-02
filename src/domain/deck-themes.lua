@@ -234,20 +234,20 @@ local THEMES = {
     pad = pad("#7a6a60", "#5c4c44", "#443630", "#f2d8c8", "#2e2220", "#2a1008", "#140806", "#080303",
       "#ff7a4a", "#ffc0a0", "#a04a30", "#5a2a1a", "rgba(224,106,58,.45)", "#ff8a5a", "#b03a20") },
 
-  durafly = { label = "CORPORATE", hw = "racer", clans = { "Durafly" },
-    lore = "Corporate fleets: sleek steel, pill keys, glossy displays.",
-    words = { "durafly", "kuat", "sienar", "incom", "czerka", "shipyards" },
+  durafly = { label = "SHIPYARD", hw = "plasteel", clans = { "Durafly" },
+    lore = "Big shipyards and engineering corps: white plasteel, panel seams, orange safety marks.",
+    words = { "durafly", "kuat", "sienar", "incom", "czerka", "shipyards", "drive yards", "corellian engineering" },
     hints = { "corp", "industries", "enterprises", "engineering", "systems", "guild" },
     vars = merge(BASE, {
-      case = "#1B1D20", bar = "#131517", panel = "#26292D", stroke = "#6A6F75", ["stroke-lo"] = "#45484D",
-      edge = "#B1B5BA", well = "#0D0E10", row = "#202326", note = "#8A8D91", paper = "#EEF0F2",
-      cream = "#FFFFFF", amber = "#E8EAEC", emote = "#B1B3B6",
-      ["key-radius"] = "12px", ["box-radius"] = "10px",
-      hull = "linear-gradient(160deg,#2A2D31 0%,#16181A 45%,#24272B 100%)",
-      title = "\"Bruno Ace SC\",sans-serif", ["title-track"] = "2px" },
-      screen("#101820", "#04080C", "#5A6A78", "#F4F8FC", "#8A9AA8", "#C8D4DE", "#FFFFFF", "#1E2C38", "#0C141A", "#142028", "#0C141A")),
-    pad = pad("#c8cbcf", "#a0a4a9", "#7c8086", "#1b1d20", "#2a2d31", "#101820", "#080c10", "#040608",
-      "#e8f0f8", "#ffffff", "#8a9aa8", "#3a4652", "rgba(232,240,248,.4)", "#f0f4f8", "#9aa4ae") },
+      case = "#B9BFC6", bar = "#D9DDE2", panel = "#C8CDD3", stroke = "#7C848D", ["stroke-lo"] = "#9AA2AA",
+      edge = "#5C646C", well = "#14181C", row = "#1C2126", note = "#8E99A4", paper = "#E9EEF2",
+      cream = "#FFFFFF", amber = "#E5671A", emote = "#9FC2DE",
+      ["key-radius"] = "4px", ["box-radius"] = "6px",
+      hull = "repeating-linear-gradient(90deg,#00000014 0 1px,transparent 1px 120px),repeating-linear-gradient(0deg,#00000014 0 1px,transparent 1px 90px),linear-gradient(180deg,#C9CED4,#AEB5BD)",
+      title = "\"Michroma\",sans-serif", ["title-track"] = "2px" },
+      screen("#0C1E2C", "#03080D", "#4C7A9C", "#E4F2FF", "#8DB0CC", "#7CC0F0", "#CDE8FF", "#123650", "#08182A", "#0E2840", "#08182A")),
+    pad = pad("#d9dde2", "#b9bfc6", "#8e969f", "#1c2126", "#5c646c", "#0c1e2c", "#06121c", "#03080d",
+      "#8fd0ff", "#e4f2ff", "#4a86b8", "#1e4466", "rgba(124,192,240,.45)", "#ff8a40", "#c85410") },
 
   merrsonn = { label = "ARMS MAKER", hw = "armory", clans = { "Merr-Sonn Munitions" },
     lore = "Arms manufacturers: olive plate, hazard stripes, stencil marks.",
@@ -262,10 +262,39 @@ local THEMES = {
       screen("#14240E", "#050A04", "#4A6A3A", "#E8F0C0", "#8AA070", "#CBA44B", "#F0D880", "#24401A", "#0E1A0A", "#162810", "#0E1A0A")),
     pad = pad("#6a7a5a", "#4f5e42", "#3a4630", "#eee2a8", "#1e2a1a", "#14240e", "#0a1406", "#050a04",
       "#d8c060", "#f0e0a0", "#8a8040", "#3a4a2a", "rgba(203,164,75,.45)", "#e0c860", "#a08030") },
+  mining = { label = "MINING", hw = "mining", clans = {},
+    lore = "Mining guilds: oxidized iron, ochre dirt, bolted hatches, dusty amber screens.",
+    words = { "mining", "miners", "mine ", "ore", "kessel", "excavat", "quarry", "drill", "extraction" },
+    hints = { "minerals", "metals", "deep" },
+    vars = merge(BASE, {
+      case = "#2A1E15", bar = "#33251A", panel = "#3A2A1E", stroke = "#8A5A34", ["stroke-lo"] = "#5E3E26",
+      edge = "#B8783E", well = "#16100B", row = "#2E2218", note = "#B08A62", paper = "#EFDCC0",
+      cream = "#FFE2B0", amber = "#E8A53A", emote = "#C99A5A",
+      ["key-radius"] = "2px", ["box-radius"] = "2px",
+      hull = "radial-gradient(ellipse at 20% 110%,#6A3A1A66 0%,transparent 55%),radial-gradient(ellipse at 90% -10%,#4A2A1466 0%,transparent 50%),#2A1E15",
+      title = "\"Staatliches\",\"Share Tech Mono\",sans-serif", ["title-track"] = "2px" },
+      screen("#2A1A08", "#0C0703", "#8A5A24", "#FFE0B0", "#C8945A", "#E8A53A", "#FFC878", "#4A2E10", "#1E1206", "#2E1C0A", "#1E1206")),
+    pad = pad("#8a6a4a", "#6a4e34", "#4a3624", "#efdcc0", "#33251a", "#2a1a08", "#160e04", "#0c0703",
+      "#ffb84a", "#ffe0b0", "#a8702e", "#5a3a14", "rgba(232,165,58,.45)", "#f0b04a", "#a86a1a") },
+
+  salvage = { label = "SALVAGE", hw = "salvage", clans = {},
+    lore = "Shipbreakers and back-alley engineers: corroded steel, rain streaks, taped labels, work lights.",
+    words = { "salvage", "scrap", "shipbreak", "junk", "breakers", "bracca" },
+    hints = { "workshop", "garage", "mechanic", "repair", "chop shop", "smuggl" },
+    vars = merge(BASE, {
+      case = "#1E2321", bar = "#262C29", panel = "#2A302D", stroke = "#5E6A62", ["stroke-lo"] = "#454F49",
+      edge = "#E0B020", well = "#121614", row = "#232926", note = "#8A9A8E", paper = "#DDE6DF",
+      cream = "#FFF0B0", amber = "#E0B020", emote = "#7FB59A",
+      ["key-radius"] = "1px", ["box-radius"] = "1px",
+      hull = "repeating-linear-gradient(90deg,#6A3A1A1A 0 2px,transparent 2px 23px,#00000022 23px 24px,transparent 24px 61px),#1E2321",
+      title = "\"Share Tech Mono\",Consolas,monospace", ["title-track"] = "1px" },
+      screen("#0E2418", "#040B07", "#3E7A52", "#D2FFE0", "#6FB58A", "#5FE08A", "#B8FFD0", "#12402A", "#081C10", "#0C2E1A", "#081C10")),
+    pad = pad("#6a746e", "#4e5752", "#38403b", "#dde6df", "#262c29", "#0e2418", "#08160e", "#040b07",
+      "#6ff09a", "#d2ffe0", "#3a9a5e", "#1e5a34", "rgba(95,224,138,.45)", "#f0c030", "#a88010") },
 }
 
 local ORDER = { "neutral", "republic", "jedi", "cis", "empire", "rebel", "mandalorian", "hutt", "sith",
-  "blacksun", "naboo", "moncal", "firstorder", "raiders", "durafly", "merrsonn" }
+  "blacksun", "naboo", "moncal", "firstorder", "raiders", "durafly", "merrsonn", "mining", "salvage" }
 
 -- get(name): the theme (neutral when unknown).
 local function get(name)
