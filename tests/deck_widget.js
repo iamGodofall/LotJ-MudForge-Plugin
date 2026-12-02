@@ -140,6 +140,15 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
+// Keys of one colour sit side by side, in the legend's order.
+env.receive({ event: "view", view: view({ keys: [{ id: "a", label: "A", color: "red" }, { id: "b", label: "B", color: "amber" },
+  { id: "c", label: "C" }, { id: "d", label: "D", color: "blue" }, { id: "e", label: "E", color: "amber" }, { id: "f", label: "F", color: "off" }] }) });
+assert.deepEqual(kids("actions").map(k => k.children[0].textContent), ["B", "E", "D", "A", "F", "C"]);
+assert.equal(env.document.querySelectorAll(".keys-legend").length, 1, "the top bar explains the key colours");
+assert.equal(env.document.querySelectorAll(".sw").length, 5, "one swatch per key colour");
+take();
+$("deck-off").click();
+assert.deepEqual(take(), [["layout", { mode: "off" }]], "◱ MUDFORGE turns the deck off");
 // The 3D camera: on your room; + − and the wheel zoom, ⟲ ⟳ turn, a drag pans,
 // a right-drag (or Shift+drag) turns and tilts; a drag never walks.
 const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, trail: [],

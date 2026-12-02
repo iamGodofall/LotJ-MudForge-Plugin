@@ -761,12 +761,34 @@ function init()
       fitDeck(start.width, start.height)
       if on then on("windowResize", function(event) fitDeck(event.width, event.height) end) end
       -- applyLayout(mode): full deck or parts, saved; MudForge's widgets follow.
+      -- The ◈ DECK key: a small floating window shown while the deck is off.
+      local deckIcon = padKit.window({
+        name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK",
+        position = { x = math.max(0, start.width - 170), y = 56 }, size = { width = 92, height = 64 },
+        zIndex = 40, visible = deck.layout() == "off", font = uiFont, aurebesh = aurebesh,
+        css = ".deck-icon{border-radius:12px;padding:6px;gap:4px;align-items:center;justify-content:center}"
+          .. ".deck-icon .key{width:auto;min-width:64px}",
+        body = '<div class="case deck-icon" data-grip><button class="key amber" type="button" id="deck-on" '
+          .. 'title="Turn the LOTJ deck back on"><span class="lbl">◈ DECK</span>'
+          .. '<span class="well"><span class="cap"></span></span></button></div>',
+        script = '<script>document.getElementById("deck-on").addEventListener("click",function(){LotjUi.send("deck",{});});'
+          .. 'LotjOnMessage(function(m){LotjUi.handle(m);});LotjUi.bindWindow();</script>',
+        onMessage = function(event) if event == "deck" and applyLayout then applyLayout("full") end end,
+      })
+      local function showIcon(on)
+        if not deckIcon then return end
+        if on then showWidget(deckIcon.id, true) elseif hideWidget then hideWidget(deckIcon.id) end
+      end
+      showIcon(deck.layout() == "off")
+      -- applyLayout(mode): full deck, parts, or off (MudForge's own layout and the ◈ DECK key), saved.
       applyLayout = function(word)
         if not deck.use(word) then return end
         saveLayout({ layout = word })
         if hideWidget then builtIns(word == "full") end
-        print(word == "full" and "LOTJ layout · deck inteiro na tela"
-          or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe; FULL DECK volta")
+        showIcon(word == "off")
+        print(word == "full" and "LOTJ layout · the deck fills the screen"
+          or word == "off" and "LOTJ layout · deck off: MudForge's own layout; the ◈ DECK key turns it back on"
+          or "LOTJ layout · each part is a widget: drag, resize and dock them; FULL DECK goes back")
       end
       registerCommand("lotj-deck-theme", function(args)
         local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
@@ -794,13 +816,13 @@ function init()
           local size = getWindowSize()
           fitDeck(size.width, size.height)
           print("LOTJ layout · o deck para " .. inset .. " px acima da borda de baixo")
-        elseif word == "full" or word == "parts" then
+        elseif word == "full" or word == "parts" or word == "off" then
           applyLayout(word)
         else
-          print("LOTJ layout · uso: lotj-layout full | parts | unlock | lock | reset | inset <px> (agora "
+          print("LOTJ layout · usage: lotj-layout full | parts | off | unlock | lock | reset | inset <px> (now "
             .. inset .. ", " .. deck.layout() .. ")")
         end
-      end, "Deck layout: lotj-layout full | parts | unlock | lock | reset | inset <px>")
+      end, "Deck layout: lotj-layout full | parts | off | unlock | lock | reset | inset <px>")
     end
   end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.

@@ -1,7 +1,8 @@
 # Faction consoles
 
 Each deck theme is a whole console from one Star Wars culture: the same
-layout, another machine. Code: `src/domain/deck-themes.lua` (tokens, lore,
+layout, another machine. Every console changes the material of the panels,
+the section labels, the frames, the keys and the screens, not just colours. Code: `src/domain/deck-themes.lua` (tokens, lore,
 clan suggestion) and the `[data-hw=…]` rules in
 `src/adapters/ui/lotj-deck.lua`.
 
@@ -37,6 +38,21 @@ in the clan's name, then generic ones such as "house of" or "corp".
 - **Mandalorians:** Doug Chiang's team took 1920s Chicago and pushed it 20%
   further ([Motion Picture Association](https://www.motionpictures.org/2026/06/the-mandalorian-and-grogu-production-designer-doug-chiang/)).
 
+- **Industry by material** (what a clan does shows in what its consoles are
+  made of):
+  - **Mining guilds** work deep pits and refineries (Kessel's look came from
+    open-cast copper mines and the sulphur springs of Dallol), so their rigs
+    are oxidized iron and ochre dirt ([StarWars.com Databank, Mining Guild](https://www.starwars.com/databank/mining-guild),
+    [Archivum, spice mines of Kessel](https://starwars.archivum.wiki/article/Spice_mines_of_Kessel)).
+  - **Shipbreakers and small workshops** live on Bracca-like scrapyards:
+    corroded, rain-streaked steel, work lights ([StarWars.com Databank, Bracca](https://www.starwars.com/databank/bracca),
+    [Nerdist, The Art of Jedi: Fallen Order](https://nerdist.com/article/exclusive-images-the-art-of-star-wars-jedi-fallen-order/)).
+  - **Big shipyards** such as Kuat Drive Yards are industrial-scale and clean:
+    white plasteel panels, seams and safety markings ([CultureSlate](https://cultureslate.com/news/the-star-wars-shipyard-that-built-the-republic-and-imperial-navy)).
+
+The materials are drawn without images: SVG noise filters (`--tx-grain`,
+`--tx-rust`, `--tx-dirt`, `--tx-streak`) layered with gradients.
+
 ## The consoles
 
 | Console | Hardware (`hw`) | Keys | Panels and screens | Title type | Made for |
@@ -55,8 +71,18 @@ in the clan's name, then generic ones such as "house of" or "corp".
 | MON CALAMARI | reef | ocean-glass pebbles | organic hulls, porthole screens | Exo 2 | Mon Cala navy |
 | FIRST ORDER | order | white outline keys, red on hover | glossy black, thin red command lines | Rajdhani | First Order |
 | PIRATES | scrap | crooked, patched caps | dashed seams, bolts, rust red | Share Tech Mono | Lorellian Raiders; pirates |
-| CORPORATE | racer | sleek steel pills | glossy steel, soft shadows | Bruno Ace SC | Durafly; shipyards, guilds |
+| SHIPYARD | plasteel | white plasteel caps with a coloured edge | white plasteel panels with seams, dark screens in white bezels, orange safety rules | Michroma | Durafly; big shipyards and engineering corps |
 | ARMS MAKER | armory | heavy olive caps | hazard-striped heads, stencil type | Russo One | Merr-Sonn Munitions; arms makers |
+| MINING | mining | chunky worn caps with dirt and a coloured top edge | oxidized iron, ochre dirt, four bolts per plate, hazard-tab labels, dusty CRT | Staatliches | mining guilds and consortiums |
+| SALVAGE | salvage | steel caps with a strip of tape, rust streaks | corroded steel, rain streaks, yellow tape labels, work-light rule | Share Tech Mono | shipbreakers, scrap crews, back-alley workshops |
 
 The pads (Datapad, Console, Holocron, tutorial, Navigation, Comms Hub) take
 the same console's colours (`pad` tokens).
+
+## Key colours
+
+Keys of one colour sit side by side, and the top bar's **KEY COLOURS**
+legend says what each colour means: amber acts here, blue looks, talks and
+travels, green is money and storage, red is risky or final, and dark keys are
+quiet tools. Every console keeps these colours on its keys (as a band, an
+edge, an LED strip or the cap itself).
