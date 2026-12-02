@@ -185,7 +185,7 @@ local BODY = [==[
 ]==]
 
 local CSS = [==[
-@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&family=Michroma&family=Cinzel:wght@500;700&family=Audiowide&family=Orbitron:wght@500;700&family=Saira+Stencil+One&family=Teko:wght@400;500&family=Marcellus+SC&family=Oxanium:wght@500&family=Poiret+One&family=Exo+2:wght@500&family=Rajdhani:wght@500;600&family=Russo+One&display=swap");
 :root{--case:#26231F;--bar:#1A1815;--panel:#2F2C27;--stroke:#5C574E;--stroke-lo:#4A463F;--edge:#6B665C;
   --well:#14120F;--row:#2A2723;--ink:#D9D3C6;--muted:#8A8478;--note:#8A7A50;--paper:#E8D9B5;--cream:#FFE7B0;
   --amber:#F0B13A;--green:#7FD36B;--blue:#6FB2E6;--red:#E5674E;--cyan:#7FD6E6;--emote:#CFA45A;
@@ -199,9 +199,15 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 /* Theme picker: neutral or a clan console (top right). */
 .top .theme{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0}
 .top .theme:hover{color:var(--cream)}
-.theme-menu{position:absolute;top:30px;right:8px;z-index:20;display:flex;flex-direction:column;min-width:150px;
+.theme-menu{position:absolute;top:30px;right:8px;z-index:20;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+  width:min(520px,92vw);max-height:70vh;overflow:auto;
   background:var(--bar);border:1px solid var(--stroke);box-shadow:var(--casing);padding:4px}
-.theme-menu button{border:0;background:none;color:var(--ink);font:10px var(--mono);text-align:left;padding:5px 8px;cursor:pointer}
+.theme-menu button{border:1px solid transparent;background:none;color:var(--ink);font:10px var(--mono);text-align:left;padding:5px 8px;
+  cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;align-items:center;white-space:normal}
+.theme-menu .sw{grid-row:span 2;display:flex;height:22px;border:1px solid #000}.theme-menu .sw i{flex:1}
+.theme-menu .lore{font-size:8px;line-height:10px;color:var(--muted)}
+.theme-menu .tip{grid-column:1 / -1;font-size:9px;color:var(--note);padding:2px 4px}
+.theme-menu button.suggested{border-color:var(--amber)}
 .theme-menu button:hover,.theme-menu button[aria-pressed="true"]{background:var(--row);color:var(--amber)}
 .top{flex:0 0 32px;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--bar);box-shadow:var(--inset);
   font:10px/13px var(--jet);white-space:nowrap;overflow:hidden}
@@ -419,40 +425,108 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .plate{fill:var(--holo-hi,#6FD8FF);fill-opacity:.07;stroke:var(--holo-edge,#3B6F92);stroke-width:.8;pointer-events:none}
 .plate.far{fill-opacity:.035;stroke-dasharray:3 2}
 .plate-label{font:6px var(--mono);fill:var(--holo-dim,#6FA8C8);pointer-events:none}.plate-label.far{opacity:.7}
-/* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua):
-   the same layout, a different machine. */
+/* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua,
+   docs/ui/faction-themes.md): the same layout, another culture's machine. */
 .panel,.casing,.inset,.screen,.holo,.char{border-radius:var(--box-radius,0)}
-.title,.room-name,.holo-title,.look-name{letter-spacing:var(--title-track,0)}
-/* Empire bridge: gunmetal with vents, white square keys with an LED strip, red vector screens. */
-[data-hw="bridge"] .dk{--face:linear-gradient(180deg,#F4F5F7 0%,#D6D9DD 55%,#A9AEB4 100%);background:var(--face);color:#1A1C1F;
+.holo{position:relative}
+.holo::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.title,.room-name,.holo-title,.look-name,.sub{letter-spacing:var(--title-track,0)}
+.title,.sub,.holo-title{font-family:var(--title)}
+/* Neutral · Corellian freighter: ribbed warm hull, riveted boxes, chunky bevelled keys, amber CRT. */
+[data-hw="freighter"] .casing,[data-hw="freighter"] .panel{background-image:radial-gradient(circle at 6px 6px,#8A846F 0 1.6px,transparent 2px),
+  radial-gradient(circle at calc(100% - 6px) 6px,#8A846F 0 1.6px,transparent 2px)}
+[data-hw="freighter"] .dk{border:2px solid #0D0C0A;box-shadow:inset 0 2px 0 #FFFFFF66,inset 0 -4px 0 #00000066,0 3px 0 1px #0D0C0A}
+[data-hw="freighter"] .holo::after{background:repeating-linear-gradient(0deg,#00000038 0 1px,transparent 1px 3px)}
+/* Republic · Clone Wars cruisers: white plating with Republic red, rounded panels, white keys on a coloured band. */
+[data-hw="senate"] .top{border-bottom:3px solid #E9ECEF;box-shadow:0 3px 0 #C8102E}
+[data-hw="senate"] .casing,[data-hw="senate"] .panel{border-top:3px solid #C8102E;box-shadow:inset 0 1px 0 #FFFFFF22,0 6px 14px #00000080}
+[data-hw="senate"] .dk{background:linear-gradient(180deg,#FFFFFF 0%,#DCE1E7 60%,#B8C0CA 100%);color:#1C1F26;
+  border:1px solid #6E7782;border-bottom:5px solid var(--k2);box-shadow:0 2px 0 #00000080,0 0 10px var(--k-glow)}
+[data-hw="senate"] .dk .lbl,[data-hw="senate"] .dk .hint{color:#1C1F26;text-shadow:none}
+[data-hw="senate"] .holo{box-shadow:inset 0 0 30px #5FB4FF33}
+/* Jedi · Temple: sandstone and bronze, round bronze keys, double bronze frames, holocron-blue glow, engraved serif. */
+[data-hw="temple"] .casing,[data-hw="temple"] .panel{border:3px double var(--edge);
+  background-image:linear-gradient(180deg,#FFFFFF08,transparent 40%)}
+[data-hw="temple"] .dk{background:radial-gradient(ellipse at 50% 30%,#F6DFAE 0%,#C99A58 55%,#7A5426 100%);color:#2A1C0E;
+  border:1px solid #5A3E1E;box-shadow:inset 0 1px 0 #FFF5DD,0 2px 0 #2A1A0E,0 0 14px var(--k-glow)}
+[data-hw="temple"] .dk .lbl,[data-hw="temple"] .dk .hint{color:#2A1C0E;text-shadow:none}
+[data-hw="temple"] .holo{box-shadow:inset 0 0 50px #8ED3F040}
+[data-hw="temple"] .title{text-transform:none}
+/* Separatist · droid foundries: Geonosian asymmetric curves, ochre plates, hexagonal keys, honeycomb hull, amber sensors. */
+[data-hw="droid"] .dk{clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);padding:0 14px;
+  background:linear-gradient(180deg,#F2C77A 0%,#C8902E 50%,#7A5214 100%);color:#2A1A06}
+[data-hw="droid"] .dk.off{background:linear-gradient(180deg,#5A5040,#3A3226);color:#E8D2A8}
+[data-hw="droid"] .dk .lbl{color:inherit;text-shadow:none}
+[data-hw="droid"] .box-head{border-bottom:2px dotted var(--amber);padding-bottom:3px}
+[data-hw="droid"] .holo::after{background:radial-gradient(circle at 50% 50%,transparent 60%,#E07B2422 100%)}
+/* Empire · bridge: gunmetal vents, white square keys with an LED strip, cut-corner vector screens. */
+[data-hw="bridge"] .dk{background:linear-gradient(180deg,#F4F5F7 0%,#D6D9DD 55%,#A9AEB4 100%);color:#1A1C1F;
   box-shadow:inset 0 1px 0 #FFF,inset 0 -2px 0 #0000004D,0 0 0 2px #0B0C0E,0 3px 0 2px #0B0C0E}
 [data-hw="bridge"] .dk::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:2px;background:var(--k2);box-shadow:0 0 5px var(--k2)}
 [data-hw="bridge"] .dk.off::before{background:#3A3E44;box-shadow:none}
 [data-hw="bridge"] .dk .lbl,[data-hw="bridge"] .dk .hint{color:#1A1C1F;text-shadow:none}
 [data-hw="bridge"] .box-head,[data-hw="bridge"] .char-head{background:repeating-linear-gradient(90deg,#00000040 0 2px,transparent 2px 5px);padding:2px 4px}
-[data-hw="bridge"] .panel{border-color:#C9CCD1}
-/* Republic senate: polished, chamfered keys, a coral rule over each box. */
-[data-hw="senate"] .dk{clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-[data-hw="senate"] .casing,[data-hw="senate"] .panel{border-top:2px solid var(--amber)}
-[data-hw="senate"] .top{border-bottom:1px solid var(--amber)}
-/* CIS droid foundry: cut corners, hex mesh hull, heavy bottom bars on the keys. */
-[data-hw="droid"] .casing,[data-hw="droid"] .panel,[data-hw="droid"] .holo{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
-[data-hw="droid"] .dk{border-bottom:4px solid var(--k3)}
-[data-hw="droid"] .title{text-transform:uppercase}
-/* Raider scrap: patched plates, dashed seams, bolted corners. */
+[data-hw="bridge"] .holo{clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
+[data-hw="bridge"] .title,[data-hw="bridge"] .room-name{text-transform:uppercase}
+/* Rebellion · fighters: battered grey, orange squadron stripes, stencil marks, green targeting CRT. */
+[data-hw="rebel"] .casing,[data-hw="rebel"] .panel{border-left:5px solid #E8891C}
+[data-hw="rebel"] .dk{background:linear-gradient(180deg,#8E9092 0%,#5E6062 100%);color:#F2F0EA;border:1px solid #1A1A1A;
+  border-top:4px solid var(--k2);box-shadow:0 2px 0 #000,inset 0 1px 0 #FFFFFF33}
+[data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
+[data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
+/* Mandalorian · beskar: brushed steel, T-visor bars, notched plates, clan red. */
+[data-hw="beskar"] .casing,[data-hw="beskar"] .panel{clip-path:polygon(0 0,calc(50% - 30px) 0,calc(50% - 24px) 5px,calc(50% + 24px) 5px,calc(50% + 30px) 0,100% 0,100% 100%,0 100%)}
+[data-hw="beskar"] .box-head{border-top:3px solid #B3202A;padding-top:4px}
+[data-hw="beskar"] .dk{background:repeating-linear-gradient(90deg,#FFFFFF10 0 1px,transparent 1px 3px),linear-gradient(180deg,#D7DEE3,#8A939B);
+  color:#14171A;border:1px solid #000;border-bottom:3px solid var(--k2)}
+[data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
+[data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
+/* Hutt cartel · palace: gold arches, gem keys, swamp-green screens, ornate double gold. */
+[data-hw="palace"] .casing,[data-hw="palace"] .panel{border:2px solid var(--edge);box-shadow:0 0 0 3px #2E2614,0 0 0 4px #B08A3A,var(--casing)}
+[data-hw="palace"] .dk{background:radial-gradient(ellipse at 40% 30%,#FFF3C0 0%,#E0B44A 45%,#7A5A18 100%);color:#2E2006;border:1px solid #4A3608}
+[data-hw="palace"] .dk.off{background:radial-gradient(ellipse at 40% 30%,#8A9A4A,#3A4618);color:#F2F0C0}
+[data-hw="palace"] .dk .lbl{color:inherit;text-shadow:none}
+/* Sith · obsidian: black glass shards, crimson edges and glow, wide-set serif. */
+[data-hw="sith"] .casing,[data-hw="sith"] .panel,[data-hw="sith"] .holo{clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+  border-color:#5A1A20;box-shadow:inset 0 0 24px #B0141E33}
+[data-hw="sith"] .dk{background:linear-gradient(180deg,#1E1416,#0A0607);color:#FFB8BE;border:1px solid var(--k2);
+  box-shadow:0 0 10px var(--k-glow),inset 0 0 8px #00000080;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+[data-hw="sith"] .dk .lbl{color:#FFB8BE;text-shadow:0 0 6px #E01E2A}
+[data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
+/* Black Sun · syndicate: black glass, neon outline keys, a gold sun in the corner. */
+[data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel{background-image:radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
+[data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
+/* Naboo royal: polished chrome, pill keys with a yellow band, art-deco curves. */
+[data-hw="royal"] .casing,[data-hw="royal"] .panel{background-image:linear-gradient(180deg,#FFFFFF14 0%,transparent 30%,#FFFFFF08 100%);border:1px solid #B8C0CA}
+[data-hw="royal"] .dk{background:linear-gradient(180deg,#FFFFFF 0%,#C9D0D8 40%,#8A929C 60%,#E6EAEE 100%);color:#1A1D22;
+  border:1px solid #6A727C;box-shadow:inset 0 -3px 0 #E8C547,0 2px 4px #00000080}
+[data-hw="royal"] .dk .lbl{color:#1A1D22;text-shadow:none}
+[data-hw="royal"] .title{text-transform:uppercase}
+/* Mon Calamari · reef: organic curves, ocean glass, porthole screens. */
+[data-hw="reef"] .holo{border-radius:60px 20px 60px 20px}
+[data-hw="reef"] .dk{background:linear-gradient(160deg,#8EF0E8 0%,#2E9A9A 55%,#0E4A52 100%);color:#04232A;border:1px solid #062E36}
+[data-hw="reef"] .dk.off{background:linear-gradient(160deg,#3E6A72,#14363E);color:#CFF6F2}
+[data-hw="reef"] .dk .lbl{color:inherit;text-shadow:none}
+[data-hw="reef"] .holo::after{background:radial-gradient(ellipse at 30% 20%,#5FE0D81A 0%,transparent 40%)}
+/* First Order: glossy black, white outline keys, thin red command lines. */
+[data-hw="order"] .casing,[data-hw="order"] .panel{border:1px solid #3A3A40;box-shadow:none}
+[data-hw="order"] .box-head{border-bottom:1px solid #E3242B;padding-bottom:3px}
+[data-hw="order"] .dk{background:transparent;color:#F4F4F6;border:1px solid #E0E0E4;box-shadow:none}
+[data-hw="order"] .dk:hover{background:#E3242B;border-color:#E3242B}
+[data-hw="order"] .dk .lbl{color:inherit;text-shadow:none}
+[data-hw="order"] .title,[data-hw="order"] .room-name{text-transform:uppercase}
+/* Pirates · scrap: patched plates, dashed seams, bolted corners, crooked keys. */
 [data-hw="scrap"] .casing,[data-hw="scrap"] .panel{border-style:dashed;
   background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
-/* Durafly racer: sleek steel, pill keys, glossy screens. */
-[data-hw="racer"] .dk{padding:0 12px}
+/* Corporate · racer: sleek steel, pill keys, glossy screens. */
+[data-hw="racer"] .dk{padding:0 12px;background:linear-gradient(180deg,#F4F6F8,#B8BDC2);color:#1B1D20}
+[data-hw="racer"] .dk .lbl{color:#1B1D20;text-shadow:none}
 [data-hw="racer"] .casing,[data-hw="racer"] .panel{box-shadow:inset 0 1px 0 #FFFFFF26,0 6px 18px #00000099}
 [data-hw="racer"] .holo{box-shadow:inset 0 0 30px #FFFFFF14}
-/* Jedi temple: warm wood and bronze, rounded keys, double bronze borders, serif titles. */
-[data-hw="temple"] .casing,[data-hw="temple"] .panel{border:3px double var(--edge)}
-[data-hw="temple"] .dk{box-shadow:inset 0 1px 0 #FFFFFF66,inset 0 -3px 0 #00000059,0 0 0 2px #2A1A0E,0 3px 0 2px #2A1A0E}
-[data-hw="temple"] .title{text-transform:none}
-/* Merr-Sonn armory: olive plate, hazard stripes on every head, stencil titles. */
+/* Arms maker · armory: olive plate, hazard-striped heads, heavy keys. */
 [data-hw="armory"] .box-head,[data-hw="armory"] .char-head{border-top:4px solid transparent;
   border-image:repeating-linear-gradient(45deg,#CBA44B 0 6px,#141B16 6px 12px) 4}
 [data-hw="armory"] .title,[data-hw="armory"] .room-name{text-transform:uppercase;font-weight:400}
@@ -905,7 +979,12 @@ local SCRIPT = [==[<script>
     themeId = message.id || themeId;
     $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
     fill("theme-menu", message.list || [], function (t) {
-      var b = el("button", "", t.label);
+      var b = el("button", t.suggested ? "suggested" : ""), sw = el("span", "sw");
+      (t.swatch || []).forEach(function (c) { var i = el("i"); i.style.background = c; sw.appendChild(i); });
+      b.appendChild(sw);
+      b.appendChild(el("span", "", (t.suggested ? "★ " : "") + t.label));
+      b.appendChild(el("span", "lore", t.lore || ""));
+      b.title = t.suggested ? "The console whose lore your clan resembles" : (t.lore || t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", t.id === themeId ? "true" : "false");
       b.addEventListener("click", function () { $("theme-menu").hidden = true; LotjUi.send("theme", { id: t.id }); });
@@ -1289,7 +1368,7 @@ local function create(ports)
     theme = ports.themes.id(name) or "neutral"
     local chosen = ports.themes.get(theme)
     local message = { event = "deckTheme", id = theme, label = chosen.label, hw = chosen.hw, vars = chosen.vars,
-      list = ports.themes.list() }
+      list = ports.themes.list(ports.clan and ports.clan() or nil) }
     sendWidgetMessage(id, message)
     for _, part in ipairs(parts) do sendWidgetMessage(part.id, message) end
     return true
