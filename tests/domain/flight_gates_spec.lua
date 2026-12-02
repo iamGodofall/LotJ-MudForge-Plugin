@@ -42,26 +42,15 @@ do -- the gates list has no holes (a nil append reaches a widget as null in MudF
   print("PASS: flight gates list has no holes")
 end
 
-do -- offShip(room, state): LotJ sends no Ship.Info on leaving (live 2026-12-02);
-  -- a ship's rooms have no planet, so a room with one means you are off the ship.
-  local aboard = gates.ship({ hull = 60, piloting = true })
-  assert(gates.offShip({ vnum = 614, name = "Rental Garage", planet = "Ring of Kafrene" }, aboard) == true)
-  assert(gates.offShip({ vnum = 73713, name = "Z-95 Academy Trainer Cockpit" }, aboard) == false, "a ship room")
-  assert(gates.offShip({ vnum = 1, planet = "" }, aboard) == false and gates.offShip("junk", aboard) == false)
-  assert(gates.offShip({ planet = "Kuat" }, gates.ship({})) == false, "already off: nothing to clear")
-  assert(gates.offShip({ planet = "Kuat" }, nil) == false)
-  print("PASS: a room with a planet means you left the ship")
-end
-
-do -- onShip(room, state): boarding sends no Ship.Info either; a named room
-  -- without a planet is a ship's room
-  local off = gates.ship({})
-  assert(gates.onShip({ vnum = 73713, name = "Z-95 Academy Trainer Cockpit" }, off) == true)
-  assert(gates.onShip({ vnum = 73713, name = "Cockpit", planet = "" }, nil) == true, "no state yet")
-  assert(gates.onShip({ vnum = 614, name = "Rental Garage", planet = "Ring of Kafrene" }, off) == false)
-  assert(gates.onShip({ vnum = 73713, name = "Cockpit" }, gates.ship({ hull = 1 })) == false, "already aboard")
-  assert(gates.onShip({ vnum = 1 }, off) == false and gates.onShip("junk", off) == false, "a packet without a name says nothing")
-  local boarded = gates.ship({ boarded = true }, off)
+do -- signal(event, state): the game's lines stand in for the Ship.Info LotJ never sends
+  -- on boarding, leaving or landing (live 2026-12-02)
+  local off, aboard = gates.ship({}), gates.ship({ hull = 60, piloting = true, posX = 1 })
+  assert(next(gates.signal("leftShip", aboard)) == nil and gates.signal("leftShip", off) == nil)
+  assert(gates.signal("boarded", off).boarded and gates.signal("boarded", nil).boarded and gates.signal("boarded", aboard) == nil)
+  assert(gates.signal("landed", aboard).landed and gates.signal("landed", off) == nil and gates.signal("launch", aboard) == nil)
+  local landed = gates.ship(gates.signal("landed", aboard), aboard)
+  assert(landed.aboard and landed.piloting and not landed.space, "landed: aboard, at the controls, not in space")
+  local boarded = gates.ship(gates.signal("boarded", off), off)
   assert(boarded.aboard and not boarded.piloting and not boarded.space)
-  print("PASS: a named room without a planet means you are aboard")
+  print("PASS: boarding, leaving and landing come from the game's lines")
 end

@@ -46,6 +46,8 @@ local function new(ports)
       end)
     end,
     chaffClear = clearChaff,
+    landed = function() state.hyperReady = false end,
+    boarded = function() end,
     leftShip = function()
       state.hyperReady = false
       clearChaff()

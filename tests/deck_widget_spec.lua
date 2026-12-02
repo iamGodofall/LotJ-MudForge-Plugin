@@ -206,19 +206,22 @@ do -- the plugin's own messages: MudForge's terminal is under the deck, so they 
   print("PASS: the plugin's messages show in the RP LOG")
 end
 
-do -- leaving a ship: LotJ sends no Ship.Info, the next room with a planet takes the deck back to the ground
+do -- boarding, landing and leaving: LotJ sends no Ship.Info, its lines move the deck (live 2026-12-02)
   local walker = fake_host.new()
   walker.loadPlugin()
   walker.post(D, "ready", {})
   walker.gmcp("Room.Info", { vnum = 614, name = "Rental Garage | Ring of Kafrene ", planet = "Ring of Kafrene", exits = { north = 0 } })
   assert(walker.last(D, "view").view.place == "ground")
-  walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", exits = {} })
-  assert(walker.last(D, "view").view.place == "ship", "boarding sends no Ship.Info: the ship's room is enough")
-  walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true })
-  walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", exits = {} })
-  assert(walker.last(D, "view").view.place == "ship", "a ship room keeps the helm")
-  walker.gmcp("Room.Info", { vnum = 614, name = "Rental Garage | Ring of Kafrene ", planet = "Ring of Kafrene", exits = { north = 0 } })
-  assert(walker.last(D, "view").view.place == "ground", "a room with a planet: off the ship")
+  walker.line("You enter Z-95 Academy Trainer 'ZF05'.")
+  assert(walker.last(D, "view").view.place == "ship", "boarding: the helm")
+  walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", planet = "Ring of Kafrene", exits = {} })
+  assert(walker.last(D, "view").view.place == "ship", "a ship room with a planet stays the helm")
+  walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true, speed = 75, maxSpeed = 75, posX = 4988, posY = 5025, posZ = 4971 })
+  assert(walker.last(D, "view").view.throttle == true, "in space: the throttle is live")
+  walker.line("Landing sequence complete.")
+  assert(walker.last(D, "view").view.throttle == false, "landed: no longer in space")
+  walker.line("You exit the ship.")
+  assert(walker.last(D, "view").view.place == "ground", "leaving: the ground screen")
   walker.line("Copyover recovery complete.")
   local warned = false
   for _, call in ipairs(walker.calls) do

@@ -14,7 +14,9 @@ end
 -- replay(getGMCPData, events, roomInfo): a plugin loaded mid-session gets
 -- GMCP only on the next change, so MudForge's stored packets are published
 -- now (Room.Info goes to its own listener, the ground map's roomInfo).
-local REPLAY = { "Char.Info", "Char.Vitals", "Ship.Info", "Char.Enemy" }
+-- Not Ship.Info: LotJ never empties it when you leave a ship, so a stored
+-- packet can be stale; the next real one arrives once you are aboard.
+local REPLAY = { "Char.Info", "Char.Vitals", "Char.Enemy" }
 local function replay(getGMCPData, events, roomInfo)
   if not getGMCPData then return end
   local function publish(package)

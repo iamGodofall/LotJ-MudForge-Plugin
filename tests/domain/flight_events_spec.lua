@@ -18,3 +18,11 @@ for _, case in ipairs(cases) do
 end
 assert(events.classify(nil) == nil and events.classify(42) == nil)
 print("PASS: launch, hyperjump, hyperspace ready, chaff and exit lines")
+
+do -- lines seen live (2026-12-02): LotJ sends no Ship.Info for these
+  local events = dofile("src/domain/flight-events.lua")
+  assert(events.classify("Landing sequence complete.") == "landed")
+  assert(events.classify("You enter Z-95 Academy Trainer 'ZF05'.") == "boarded")
+  assert(events.classify("You enter the cantina.") == nil, "a ship has a quoted name")
+  print("PASS: landing and boarding lines are flight events")
+end

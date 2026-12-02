@@ -27,25 +27,22 @@ local function ship(packet, previous)
   local last = previous and previous.aboard and previous or {}
   local piloting = last.piloting == true
   if packet.piloting ~= nil then piloting = packet.piloting == true end
-  return { aboard = true, piloting = piloting, space = packet.posX ~= nil or last.space == true }
+  local space = packet.posX ~= nil or last.space == true
+  if packet.landed then space = false end
+  return { aboard = true, piloting = piloting, space = space }
 end
 
--- offShip(room, state): LotJ sends no Ship.Info when you leave a ship (seen
--- live 2026-12-02: boarding and `leave` sent none). A ship's rooms carry no
--- planet in Room.Info, so a room with one while the state says aboard means
--- you are off the ship.
-local function offShip(room, state)
-  if type(room) ~= "table" or type(state) ~= "table" or state.aboard ~= true then return false end
-  return type(room.planet) == "string" and room.planet ~= ""
-end
-
--- onShip(room, state): boarding sends no Ship.Info either. A named room
--- without a planet is a ship's room (live: the Z-95 cockpit), so you are
--- aboard; the next Ship.Info fills in the rest.
-local function onShip(room, state)
-  if type(room) ~= "table" or type(room.name) ~= "string" or room.name == "" then return false end
-  if type(state) == "table" and state.aboard == true then return false end
-  return room.planet == nil or room.planet == ""
+-- signal(event, state): LotJ sends no Ship.Info when you board, leave or land
+-- (seen live 2026-12-02), so the game's own lines stand in for it: the
+-- Ship.Info packet the flight-events event implies, or nil.
+--   leftShip -> {} (off the ship)   boarded -> { boarded = true } (aboard)
+--   landed   -> { landed = true } (aboard, no longer in space)
+local function signal(event, state)
+  local aboard = type(state) == "table" and state.aboard == true
+  if event == "leftShip" then return aboard and {} or nil end
+  if event == "boarded" then return not aboard and { boarded = true } or nil end
+  if event == "landed" then return aboard and { landed = true } or nil end
+  return nil
 end
 
 local function reason(need, state)
@@ -71,4 +68,4 @@ end
 -- uses(station): does this station have gated keys?
 local function uses(station) return NEEDS[station] ~= nil end
 
-return { ship = ship, offShip = offShip, onShip = onShip, gates = gates, uses = uses, REASONS = REASONS }
+return { ship = ship, signal = signal, gates = gates, uses = uses, REASONS = REASONS }

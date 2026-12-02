@@ -8,6 +8,8 @@ local EXACT = {
   ["The ship leaves the platform far behind as it completes its inaugural launch."] = "launch",
   ["Hyperjump complete."] = "hyperjump",
   ["[Status]: Hyperspace calculations have been completed."] = "hyperReady",
+  -- Seen live 2026-12-02 (Z-95 loaner); LotJ sends no Ship.Info on landing.
+  ["Landing sequence complete."] = "landed",
 }
 
 local CONTAINS = {
@@ -25,6 +27,8 @@ local function classify(line)
   for _, rule in ipairs(CONTAINS) do
     event = event or (line:find(rule[1], 1, true) and rule[2]) or nil
   end
+  -- "You enter <ship> '<name>'." (live 2026-12-02): boarding sends no Ship.Info.
+  if not event and line:match("^You enter .+ '[^']+'%.$") then event = "boarded" end
   return event
 end
 
