@@ -97,11 +97,27 @@ local function view(rooms, options)
   end
   local out = { area = options.area, floor = options.floor, current = options.current,
     floors = floors(all), nodes = {}, links = {}, trail = {}, plates = {} }
+  -- Each floor's grid footprint; the rise between floors grows with the
+  -- deepest footprint, so on a big area the floors stack clear of each other.
+  local box, rise = {}, LEVEL
+  for _, room in ipairs(all) do
+    local b = box[room.z]
+    if not b then
+      b = { x1 = room.x, x2 = room.x, y1 = room.y, y2 = room.y }
+      box[room.z] = b
+    end
+    b.x1, b.x2 = math.min(b.x1, room.x), math.max(b.x2, room.x)
+    b.y1, b.y2 = math.min(b.y1, room.y), math.max(b.y2, room.y)
+  end
+  for _, b in pairs(box) do
+    rise = math.max(rise, ((b.x2 - b.x1) + (b.y2 - b.y1) + 1.2) * TILE_Y * 0.75)
+  end
+  out.level = rise
   local byNum, minX, minY, maxX, maxY = {}, math.huge, math.huge, -math.huge, -math.huge
   for _, room in ipairs(all) do
     do
       local sx, sy = project(room.x, room.y)
-      sy = sy - (room.z - (options.floor or 0)) * LEVEL
+      sy = sy - (room.z - (options.floor or 0)) * rise
       local node = { num = room.num, name = room.name or "", sx = sx, sy = sy, z = room.z }
       if room.z ~= options.floor then node.far = true end
       if room.symbol and room.symbol ~= "" then
@@ -118,19 +134,9 @@ local function view(rooms, options)
       maxX, maxY = math.max(maxX, sx), math.max(maxY, sy)
     end
   end
-  -- Deck plates: each floor's grid footprint, half a room wider, lifted with its floor.
-  local box = {}
-  for _, room in ipairs(all) do
-    local b = box[room.z]
-    if not b then
-      b = { x1 = room.x, x2 = room.x, y1 = room.y, y2 = room.y }
-      box[room.z] = b
-    end
-    b.x1, b.x2 = math.min(b.x1, room.x), math.max(b.x2, room.x)
-    b.y1, b.y2 = math.min(b.y1, room.y), math.max(b.y2, room.y)
-  end
+  -- Deck plates: each floor's footprint, half a room wider, lifted with its floor.
   for _, z in ipairs(out.floors) do
-    local b, lift = box[z], (z - (options.floor or 0)) * LEVEL
+    local b, lift = box[z], (z - (options.floor or 0)) * rise
     local points = {}
     for _, corner in ipairs({ { b.x1 - 0.6, b.y1 - 0.6 }, { b.x2 + 0.6, b.y1 - 0.6 },
       { b.x2 + 0.6, b.y2 + 0.6 }, { b.x1 - 0.6, b.y2 + 0.6 } }) do
