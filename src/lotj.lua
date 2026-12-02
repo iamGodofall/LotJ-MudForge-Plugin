@@ -936,6 +936,15 @@ function init()
   events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
+  -- The flight update line ("Speed: 75  Fuel Level: 97%  Coords: x y z") is the
+  -- ship's live position for the radar; with the deck on it leaves the RP LOG,
+  -- which SHIP SYSTEMS already covers.
+  events.subscribe("line", function(line)
+    local readout = shipPosition.readout(line)
+    if not readout then return end
+    if scrapperCockpit then scrapperCockpit.observe(readout.x, readout.y, readout.z) end
+    if deckApp then return false end
+  end)
   -- LotJ sends no Ship.Info on boarding, leaving or landing: its lines stand in.
   events.subscribe("line", function(line)
     local packet = flightGates.signal(flightEvents.classify(line), shipState)
