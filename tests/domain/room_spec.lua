@@ -30,6 +30,12 @@ print("PASS: partial Room.Info packets merge; a new room starts fresh")
 assert(room.isNameLine("Docking Bay 7", "Docking Bay 7"))
 assert(room.isNameLine("Docking  Bay&7", "Docking Bay 7"), "spaces and & ignored like upstream")
 assert(room.isNameLine("Coruscant Bank [Bank]", "Coruscant Bank"), "amenity tag after the name")
+for _, prompt in ipairs({ "Health: 100%  Movement: 100%", "Health: 500/500 [OOC: ||||||][ ] Movement:  1000/1000 >",
+  "HP: 500/500 [OOC: ||||||] Time: [ day ] Tone: [ none ] Movement: 100% >", "{Tone: none } {Time: day } {Ambience: average }",
+  "{Health: 500/500} {OOC:||||||} [*] {Movement: 1000/1000} []", "Health: 1/2  Movement: 3/4  Tone: none  Time: day  Ambience: loud  OOC: 6" }) do
+  assert(room.isPromptLine(prompt), prompt)
+end
+assert(not room.isPromptLine("Health care is free here."), "not a prompt")
 local tagged = room.flags("A Simple Hotel Room [HOTEL] [ Bacta ]")
 assert(tagged.hotel and tagged.bacta and next(room.flags("Docking Bay 7")) == nil and next(room.flags(nil)) == nil)
 assert(not room.isNameLine("Docking Bay 8", "Docking Bay 7"))

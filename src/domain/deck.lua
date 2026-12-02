@@ -216,6 +216,21 @@ local function top(now, state)
   end
   -- The game's bot flag (Char.Info.botting): no AFK protection while it is on.
   if state.botting then items[#items + 1] = { label = "BOTTING", light = true } end
+  -- What the prompt tells (src/domain/prompt-info.lua) and the comlink (GMCP Char.Chat).
+  local prompt = state.prompt or {}
+  if prompt.time then items[#items + 1] = { label = (prompt.time == "night" and "☾ " or "☀ ") .. prompt.time:upper(),
+    tip = "Time of day on this planet (HELP TIME)." } end
+  if prompt.tone then items[#items + 1] = { label = "TONE " .. prompt.tone:upper(),
+    tip = "Your speaking tone on IC channels: TONE LIST shows the choices." } end
+  if prompt.ambience then items[#items + 1] = { label = "AMB " .. prompt.ambience:upper(),
+    tip = "How loud this area is: how far yells and comlinks carry (HELP AMBIENCE)." } end
+  if prompt.ooc then items[#items + 1] = { label = "OOC " .. prompt.ooc,
+    tip = "OOC points left: each OOC message spends one; they refill over time." } end
+  local comm = state.comm
+  if comm and comm.channel and comm.channel ~= "" then
+    items[#items + 1] = { label = "COMM " .. comm.channel .. (comm.encrypted and " 🔒" or ""),
+      tip = "Your comlink frequency" .. (comm.encrypted and ", encrypted" or "") .. " (HELP COMMFREQ)." }
+  end
   return { title = now.place == "ship" and "AT HELM" or nil, items = items }
 end
 

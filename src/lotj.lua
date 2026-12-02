@@ -903,7 +903,10 @@ function init()
     observeLive("Char.Info", data)
     comlinks.observeInfo(data)
   end)
-  events.subscribe("gmcp:Char.Chat", function(data) statusBar.onGMCPUpdateCharChat(data) end)
+  events.subscribe("gmcp:Char.Chat", function(data)
+    statusBar.onGMCPUpdateCharChat(data)
+    if deckApp then deckApp.comm(data) end
+  end)
   -- The deck keeps its own merged views (partial packets, as the status bar does).
   local deckVitals, deckShip
   events.subscribe("gmcp:Char.Vitals", function(data)
@@ -973,11 +976,13 @@ function init()
     elseif word == "status" then botLoop.status()
     else botLoop.start(args) end
   end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
+  -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
+  local promptInfo = loadModule("src/domain/prompt-info.lua")
   -- AUTO panel: the bot loops and the switches as deck keys.
   if deckApp then
     local automationApplication = loadModule("src/application/automation.lua")
     automationPanel = automationApplication.new({ bot = botLoop, settings = settings,
-      list = settingsRules.list,
+      list = settingsRules.list, prompt = promptInfo.DECK_PROMPT,
       prefill = function(text) deckApp.prefill(text) end,
       publish = function(view) deckApp.automation(view) end })
   end
@@ -1026,6 +1031,10 @@ function init()
   events.subscribe("line", function(line, _, raw)
     if deckApp and deckApp.lookLine(line, raw) then return false end
     if characterPanel and characterPanel.line(line) then return false end
+  end)
+  -- The prompt's tone, time of day, ambience and OOC limit go to the top bar.
+  events.subscribe("line", function(line)
+    if deckApp and roomRules.isPromptLine(line) then deckApp.prompt(promptInfo.parse(line)) end
   end)
   events.subscribe("line", function(line)
     if not gameState.readLine(line) then return end

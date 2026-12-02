@@ -15,6 +15,11 @@ local LOOPS = {
   { id = "custom", label = "LOOP ▸", prefill = "lotj-bot loop ",
     tip = "Repeats a botting skill each time the game says it is done: <command> = <done line>." },
 }
+-- GAME SETUP: keys that prefill a game setting for the player to send.
+local SETUP = {
+  { id = "prompt", label = "DECK PROMPT ▸",
+    tip = "Puts a game prompt in the command bar that shows tone, time of day, ambience and OOC points on the top bar. Press Enter to use it; `prompt default` brings LotJ's back." },
+}
 
 local function new(ports)
   local open = false
@@ -38,7 +43,9 @@ local function new(ports)
       settings[#settings + 1] = { key = item.key, name = item.name or item.key, tip = item.tip or item.label,
         on = ports.settings.get(item.key) == true }
     end
-    return { open = open, bot = { running = running, status = text }, loops = loops, settings = settings }
+    local setup = {}
+    for _, key in ipairs(SETUP) do setup[#setup + 1] = { id = key.id, label = key.label, tip = key.tip } end
+    return { open = open, bot = { running = running, status = text }, loops = loops, settings = settings, setup = setup }
   end
   local function publish() ports.publish(view()) end
 
@@ -71,6 +78,8 @@ local function new(ports)
           else done = ports.bot.start(loop.start) == true end
         end
       end
+    elseif kind == "setup" and a == "prompt" and ports.prompt then
+      ports.prefill(ports.prompt); done = true
     elseif kind == "stop" then done = ports.bot.stop() == true
     elseif kind == "continue" then done = ports.bot.continue() == true
     elseif kind == "toggle" and known(a) then
