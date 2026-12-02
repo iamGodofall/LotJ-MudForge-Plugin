@@ -440,10 +440,22 @@ local SCRIPT = [==[<script>
       return span;
     });
   }
+  // prose(lines): the game wraps text at 80 columns; the panels rewrap it, so
+  // lines join into paragraphs and a blank line starts a new one.
+  function prose(lines) {
+    var out = [], words = [];
+    lines.forEach(function (line) {
+      if (line.trim()) { words.push(line.trim()); return; }
+      if (words.length) out.push(words.join(" "));
+      words = [];
+    });
+    if (words.length) out.push(words.join(" "));
+    return out;
+  }
   function renderRoom(room) {
     $("room-name").textContent = room ? room.name : "NO ROOM DATA";
     $("room-area").textContent = room ? room.area : "";
-    fill("room-desc", room ? room.description : [], function (line) { return el("div", "", line); });
+    fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
     fill("room-here", room ? room.entities : [], function (line) { return el("div", "", "☰ " + line); });
     $("here-label").hidden = !room || !room.entities.length;
     var exits = room ? room.exits : [];
@@ -467,7 +479,7 @@ local SCRIPT = [==[<script>
     $("look-name").textContent = look ? look.name : "";
     $("look-meta").textContent = look ? "look " + look.name : "";
     desc.className = look && look.lines.length ? "look-desc has" : "look-desc";
-    desc.textContent = look ? (look.lines.length ? look.lines.join(String.fromCharCode(10)) : "…") : "look at someone or something and it stays here";
+    desc.textContent = look ? (look.lines.length ? prose(look.lines).join(String.fromCharCode(10)) : "…") : "look at someone or something and it stays here";
   }
   function renderPilot(v) {
     fill("stations", v.stations, function (s) {
