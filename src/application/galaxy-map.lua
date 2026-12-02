@@ -47,7 +47,7 @@ local function new(ports)
     saved = markers
     rebuild()
     ports.publishSystems(list)
-    if ports.save(saved) ~= true then lines[#lines + 1] = "não salvo: os marcadores valem só nesta sessão" end
+    if ports.save(saved) ~= true then lines[#lines + 1] = "not saved: the markers last only for this session" end
     return lines
   end
 

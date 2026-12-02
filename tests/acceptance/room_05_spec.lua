@@ -4,7 +4,7 @@ local fake_host = dofile("tests/support/fake_host.lua")
 
 local host = fake_host.new({ tables = { ["lotj-settings"] = { numpad_movement = true } } })
 host.loadPlugin()
-for _, call in ipairs(host.calls) do assert(call[1] ~= "addAlias", "addMacro, não addAlias") end
+for _, call in ipairs(host.calls) do assert(call[1] ~= "addAlias", "addMacro, not addAlias") end
 assert(host.press("Numpad 8") and host.sends[1] == "north")
 assert(host.press("NumpadAdd") and host.sends[2] == "up")
 assert(host.press("Ctrl+Numpad 4") == false, "scan is off by default")

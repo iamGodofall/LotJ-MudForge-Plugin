@@ -18,5 +18,5 @@ local function tabs()
 end
 local before = tabs()
 host.line("The ship leaves the platform far behind as it flies into space.")
-assert(tabs() == before, "desligável")
+assert(tabs() == before, "can be turned off")
 print("PASS: NAV-06 tab follows launch and exit, switchable")

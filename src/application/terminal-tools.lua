@@ -7,7 +7,7 @@
 --   UTIL-07: `gradient "text" [n] [rgb|hsv|lab] <colours>` sends the coded
 --            text; `cgradient ...` sends it to `colorcheck` to preview it first.
 
-local USAGE = 'uso: gradient "texto" [n] [rgb|hsv|lab] #rrggbb #rrggbb ... (ou códigos 000-255)'
+local USAGE = 'usage: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb ... (or codes 000-255)'
 
 local function new(ports)
   local function install()
@@ -22,10 +22,10 @@ local function new(ports)
   -- gradient(args, preview): lines to print; sends one command when the arguments parse.
   local function gradient(args, preview)
     local options, reason = ports.gradient.parse(args)
-    if not options then return { "gradiente inválido (" .. reason .. ")", USAGE } end
+    if not options then return { "invalid gradient (" .. reason .. ")", USAGE } end
     local coded = ports.gradient.render(options.text, options.granularity, options.mode, options.colors)
     local command = (preview and "colorcheck " or "") .. coded
-    if not ports.send(command) then return { "sem conexão · nada enviado" } end
+    if not ports.send(command) then return { "not connected · nothing sent" } end
     return {}
   end
 

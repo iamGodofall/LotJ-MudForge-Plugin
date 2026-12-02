@@ -2,10 +2,10 @@
 -- when work on the card starts, replace the pending() call with real
 -- assertions that fail first (TDD). This file is never regenerated.
 local pending = dofile("tests/support/pending.lua")
-pending("FIG-02", "Telas de espaço e cockpit", {
-  "Os 51 comandos de HELP SPACE e as operações de squadron, battlegroup e aconfig alcançáveis no protótipo",
-  "postos piloto, artilharia, navegação, engenharia e capitânia",
-  "radar 3D separa altitude, trilha e rumo",
-  "fluxos decolar até pousar e travar alvo e atirar em desktop e mobile",
-  "aprovação do usuário.",
+pending("FIG-02", "Space and cockpit screens", {
+  "The 51 HELP SPACE commands and the squadron, battlegroup and aconfig operations reachable in the prototype",
+  "pilot, gunnery, navigation, engineering and command stations",
+  "the 3D radar separates altitude, trail and heading",
+  "flows from launch to landing, and lock and fire, on desktop and mobile",
+  "the user's approval.",
 })

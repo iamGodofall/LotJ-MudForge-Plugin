@@ -15,17 +15,17 @@ local FIELDS = {
 
 -- Readouts: kind, label, the state part and fields they read.
 local READOUTS = {
-  hp = { id = "hp", kind = "gauge", label = "VIDA", part = "vitals", value = "hp", max = "maxHp", tone = "green", mark = "wimpy" },
-  move = { id = "move", kind = "gauge", label = "MOVIMENTO", part = "vitals", value = "move", max = "maxMove", tone = "amber" },
-  force = { id = "force", kind = "gauge", label = "FORÇA", part = "vitals", value = "mana", max = "maxMana", tone = "blue" },
-  enemy = { id = "enemy", kind = "gauge", label = "INIMIGO", part = "enemy", value = "percent", tone = "red", caption = "name" },
-  ship = { id = "ship", kind = "seat", label = "POSTO", part = "ship" },
-  speed = { id = "speed", kind = "gauge", label = "VELOCIDADE", part = "ship", value = "speed", max = "maxSpeed", tone = "blue" },
-  hull = { id = "hull", kind = "gauge", label = "CASCO", part = "ship", value = "hull", max = "maxHull", tone = "green" },
-  shield = { id = "shield", kind = "gauge", label = "ESCUDO", part = "ship", value = "shield", max = "maxShield", tone = "blue" },
-  energy = { id = "energy", kind = "gauge", label = "ENERGIA", part = "ship", value = "energy", max = "maxEnergy", tone = "amber" },
-  position = { id = "position", kind = "position", label = "POSIÇÃO", part = "ship" },
-  name = { id = "name", kind = "text", label = "PERSONAGEM", part = "char", value = "name" },
+  hp = { id = "hp", kind = "gauge", label = "HEALTH", part = "vitals", value = "hp", max = "maxHp", tone = "green", mark = "wimpy" },
+  move = { id = "move", kind = "gauge", label = "MOVEMENT", part = "vitals", value = "move", max = "maxMove", tone = "amber" },
+  force = { id = "force", kind = "gauge", label = "FORCE", part = "vitals", value = "mana", max = "maxMana", tone = "blue" },
+  enemy = { id = "enemy", kind = "gauge", label = "ENEMY", part = "enemy", value = "percent", tone = "red", caption = "name" },
+  ship = { id = "ship", kind = "seat", label = "SEAT", part = "ship" },
+  speed = { id = "speed", kind = "gauge", label = "SPEED", part = "ship", value = "speed", max = "maxSpeed", tone = "blue" },
+  hull = { id = "hull", kind = "gauge", label = "HULL", part = "ship", value = "hull", max = "maxHull", tone = "green" },
+  shield = { id = "shield", kind = "gauge", label = "SHIELD", part = "ship", value = "shield", max = "maxShield", tone = "blue" },
+  energy = { id = "energy", kind = "gauge", label = "ENERGY", part = "ship", value = "energy", max = "maxEnergy", tone = "amber" },
+  position = { id = "position", kind = "position", label = "POSITION", part = "ship" },
+  name = { id = "name", kind = "text", label = "CHARACTER", part = "char", value = "name" },
 }
 
 local PACKAGE = { vitals = "Char.Vitals", enemy = "Char.Enemy", ship = "Ship.Info", char = "Char.Info" }
@@ -92,7 +92,7 @@ end
 local function shape(spec, data)
   if spec.kind == "gauge" then return gauge(spec, data) end
   if spec.kind == "seat" then
-    return { kind = "text", id = spec.id, label = spec.label, text = data.piloting == true and "PILOTANDO" or "A BORDO" }
+    return { kind = "text", id = spec.id, label = spec.label, text = data.piloting == true and "PILOTING" or "ABOARD" }
   end
   if spec.kind == "position" then
     local x, y, z = number(data.posX), number(data.posY), number(data.posZ)

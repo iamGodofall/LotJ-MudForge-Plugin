@@ -164,7 +164,7 @@ function init()
   local gmcpBridge = loadModule("src/adapters/gmcp/gmcp-bridge.lua")
   local textLinks = loadModule("src/adapters/text/game-links.lua")
   local pluginFile = loadModule("src/adapters/host/plugin-file.lua")
-  events = eventBus.new({ report = function(name, message) print("LOTJ · erro em " .. name .. ": " .. message) end })
+  events = eventBus.new({ report = function(name, message) print("LOTJ · error in " .. name .. ": " .. message) end })
   local flightEvents = loadModule("src/domain/flight-events.lua")
   local flightApplication = loadModule("src/application/flight-status.lua")
   local flightGates = loadModule("src/domain/flight-gates.lua")
@@ -357,7 +357,7 @@ function init()
       return holocronApplication.new({ catalog = holocronCatalog, rules = holocronRules, send = sendGameCommand,
         publish = publish,
         link = function(label, url)
-          if hyperlink then hyperlink("$C[HOLOCRON] " .. label .. "$n", url, { hint = "Abre o help oficial no navegador" }) end
+          if hyperlink then hyperlink("$C[HOLOCRON] " .. label .. "$n", url, { hint = "Opens the official help in the browser" }) end
         end })
     end,
   })
@@ -432,7 +432,7 @@ function init()
       return tutorialApplication.new(ports)
     end,
   })
-  -- The tutorial never opens by itself: the GUIA launcher key and `lotj-tutorial` open it.
+  -- The tutorial never opens by itself: the GUIDE launcher key and `lotj-tutorial` open it.
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
     if console then console.script(on) end
@@ -579,17 +579,17 @@ function init()
     kit = uiKit, font = uiFont, aurebesh = aurebesh,
     position = { x = statusBarX, y = math.max(0, statusBarY - 92) },
     keys = {
-      { id = "nav", label = "NAV", color = "amber", title = "Navegação: radar, sistema e galáxia",
+      { id = "nav", label = "NAV", color = "amber", title = "Navigation: radar, system and galaxy",
         open = navigation and navigation.show },
-      { id = "map", label = "MAPA", color = "blue", title = "Holomapa (lotj-map native: mapa do MudForge)",
+      { id = "map", label = "MAP", color = "blue", title = "Holomap (lotj-map native: MudForge's map)",
         open = holomap and holomap.open or groundMap.open },
-      { id = "room", label = "SALA", color = "green", title = "Painel da sala", open = roomPanel and roomPanel.show },
+      { id = "room", label = "ROOM", color = "green", title = "Room panel", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
         open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },
-      { id = "console", label = "POSTO", color = "amber", title = "Console por posto", open = undock(console) },
+      { id = "console", label = "STATION", color = "amber", title = "Station console", open = undock(console) },
       { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
       { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
-      { id = "guide", label = "GUIA", color = "white", title = "Guia do novato", open = tutorial and tutorial.open },
+      { id = "guide", label = "GUIDE", color = "white", title = "Newcomer guide", open = tutorial and tutorial.open },
     },
   })
   if holomap then
@@ -623,7 +623,7 @@ function init()
   local function allowed(id) return (requirements.allowed(id, gameState.facts())) end
   registerCommand("lotj-refresh", function()
     gameState.refresh()
-    print("LOTJ · lendo score, inventory e equipment para saber o que mostrar")
+    print("LOTJ · reading score, inventory and equipment to know what to show")
   end, "Re-read score, inventory and equipment so the deck shows only usable actions")
 
   -- The fixed deck (base UI, Figma 19:1870): one locked widget over the
@@ -765,39 +765,39 @@ function init()
         if not deck.use(word) then return end
         saveLayout({ layout = word })
         if hideWidget then builtIns(word == "full") end
-        print(word == "full" and "LOTJ layout · deck inteiro na tela"
-          or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe; FULL DECK volta")
+        print(word == "full" and "LOTJ layout · the whole deck on screen"
+          or "LOTJ layout · each part is a widget: drag, resize and dock it; FULL DECK goes back")
       end
       registerCommand("lotj-deck-theme", function(args)
         local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
         if chooseTheme(word) then
-          print("LOTJ tema do deck · " .. deckThemes.get(deckThemes.id(word)).label)
+          print("LOTJ deck theme · " .. deckThemes.get(deckThemes.id(word)).label)
         else
           local names = {}
           for _, entry in ipairs(deckThemes.list()) do names[#names + 1] = entry.id end
-          print("LOTJ tema do deck · uso: lotj-deck-theme " .. table.concat(names, " | "))
+          print("LOTJ deck theme · usage: lotj-deck-theme " .. table.concat(names, " | "))
         end
       end, "Deck theme: neutral or a clan console (lotj-deck-theme republic | cis | raiders | durafly | jedi | merrsonn)")
       registerCommand("lotj-layout", function(args)
         local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
         if word == "unlock" then
           deck.lock(false)
-          print("LOTJ layout · destravado: arraste por sua conta; lotj-layout lock trava de novo")
+          print("LOTJ layout · unlocked: drag at your own risk; lotj-layout lock locks it again")
         elseif word == "lock" or word == "reset" then
           deck.lock(true)
           local size = getWindowSize()
           fitDeck(size.width, size.height)
-          print("LOTJ layout · travado no lugar")
+          print("LOTJ layout · locked in place")
         elseif word == "inset" and tonumber(args:match("^%s*%S+%s+(%-?%d+)")) then
           inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
           saveLayout({ inset = inset })
           local size = getWindowSize()
           fitDeck(size.width, size.height)
-          print("LOTJ layout · o deck para " .. inset .. " px acima da borda de baixo")
+          print("LOTJ layout · the deck stops " .. inset .. " px above the bottom edge")
         elseif word == "full" or word == "parts" then
           applyLayout(word)
         else
-          print("LOTJ layout · uso: lotj-layout full | parts | unlock | lock | reset | inset <px> (agora "
+          print("LOTJ layout · usage: lotj-layout full | parts | unlock | lock | reset | inset <px> (now "
             .. inset .. ", " .. deck.layout() .. ")")
         end
       end, "Deck layout: lotj-layout full | parts | unlock | lock | reset | inset <px>")
@@ -858,7 +858,7 @@ function init()
     elseif what == "gmcp" then
       for _, line in ipairs(gmcpLog.lines()) do print("LOTJ debug · " .. line) end
     else
-      print("LOTJ debug · uso: lotj-debug room | lotj-debug gmcp")
+      print("LOTJ debug · usage: lotj-debug room | lotj-debug gmcp")
     end
   end, "Diagnostics for bug reports: lotj-debug room | lotj-debug gmcp")
   registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off")
@@ -1194,24 +1194,24 @@ lotjThemeCommand = function(args)
   if word == "off" then
     setTheme("forge")
     local cleared = consoleFrames and consoleFrames.clear() or {}
-    print("LOTJ tema · Forge (padrão do MudForge); molduras devolvidas: " .. table.concat(cleared, ", "))
+    print("LOTJ theme · Forge (MudForge's default); frames removed: " .. table.concat(cleared, ", "))
     return
   end
   if word == "widget" then
     if rest == "" then
-      print("LOTJ tema · uso: lotj-theme widget <id do widget>")
+      print("LOTJ theme · usage: lotj-theme widget <widget id>")
       return
     end
     local done = consoleFrames and consoleFrames.apply({ rest }) or {}
-    print(#done > 0 and ("LOTJ tema · moldura de console em " .. rest) or ("LOTJ tema · widget não encontrado: " .. rest))
+    print(#done > 0 and ("LOTJ theme · console frame on " .. rest) or ("LOTJ theme · widget not found: " .. rest))
     return
   end
   local themeId = registerLOTJTheme()
   if setWidgetAppearance then setWidgetAppearance("terminal", { fontFamily = "fixedsys" }) end
   local framed = consoleFrames and consoleFrames.apply() or {}
-  print(themeId and "LOTJ tema · console LotJ aplicado" or "LOTJ tema · o MudForge recusou o tema")
-  print("LOTJ tema · moldura de console em: " .. (#framed > 0 and table.concat(framed, ", ") or "nenhum widget"))
-  print("LOTJ tema · outro widget: lotj-theme widget <id> · desfazer: lotj-theme off")
+  print(themeId and "LOTJ theme · LotJ console applied" or "LOTJ theme · MudForge refused the theme")
+  print("LOTJ theme · console frame on: " .. (#framed > 0 and table.concat(framed, ", ") or "no widget"))
+  print("LOTJ theme · another widget: lotj-theme widget <id> · undo: lotj-theme off")
 end
 
 -- ── Widget Event Registration ──────────────────────────────────

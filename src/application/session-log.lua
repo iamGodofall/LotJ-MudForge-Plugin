@@ -22,16 +22,16 @@ local function new(ports)
   local function warning()
     if not failed or warned then return nil end
     warned = true
-    return "não salvo: o log do dia não pôde ser gravado"
+    return "not saved: the day's log could not be written"
   end
 
   local function status()
-    if ports.setting("session_log") ~= true then return { "log desligado · lotj-set session_log on liga" } end
+    if ports.setting("session_log") ~= true then return { "log off · lotj-set session_log on turns it on" } end
     local name = ports.rules.fileName(ports.date)
     local count = name == today and written or 0
     return {
-      ("log ligado · hoje: %s (%d %s)"):format(name, count, count == 1 and "linha" or "linhas"),
-      "abra o arquivo no File Manager da aba (botão direito) · lotj-set session_log off desliga",
+      ("log on · today: %s (%d %s)"):format(name, count, count == 1 and "line" or "lines"),
+      "open the file in the tab's File Manager (right click) · lotj-set session_log off turns it off",
     }
   end
 

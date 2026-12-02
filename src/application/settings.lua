@@ -44,14 +44,14 @@ local function new(ports)
     local key, word = tostring(text or ""):match("^%s*(%S*)%s*(%S*)")
     if key == "" then return describe() end
     local value = rules.parse(word)
-    if value == nil and word ~= "" then return { "valor inválido: " .. word .. " (use on ou off)" } end
+    if value == nil and word ~= "" then return { "invalid value: " .. word .. " (use on or off)" } end
     if value == nil then value = not values[key] end
     local ok, reason = set(key, value)
     if ok and reason == "unsaved" then
-      return { ("%s=%s · não salvo: vale só até fechar o MudForge"):format(key, value and "on" or "off") }
+      return { ("%s=%s · not saved: it lasts until MudForge closes"):format(key, value and "on" or "off") }
     end
     if ok then return { ("%s=%s"):format(key, value and "on" or "off") } end
-    return { "ajuste desconhecido: " .. key .. " (" .. reason .. ")", "use lotj-set para ver a lista" }
+    return { "unknown setting: " .. key .. " (" .. reason .. ")", "type lotj-set to see the list" }
   end
 
   return { get = get, set = set, onChange = onChange, describe = describe, command = command }

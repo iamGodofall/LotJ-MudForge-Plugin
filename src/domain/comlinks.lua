@@ -4,7 +4,7 @@
 -- A store is { [comlink name] = { channel = n, encryption = n, note = text? } }.
 
 local USAGE = {
-  "uso: comlinks [list] · comlinks notes · comlinks note <comlink> [\"nota\"] · comlinks delete <comlink> · comlinks reset",
+  "usage: comlinks [list] · comlinks notes · comlinks note <comlink> [\"note\"] · comlinks delete <comlink> · comlinks reset",
 }
 
 local function trim(text)
@@ -86,8 +86,8 @@ local function load(saved)
 end
 
 local function describe(row)
-  local text = ("%s · canal %d · código %d"):format(row.name, row.channel, row.encryption)
-  if row.note then text = text .. " · nota: " .. row.note end
+  local text = ("%s · channel %d · code %d"):format(row.name, row.channel, row.encryption)
+  if row.note then text = text .. " · note: " .. row.note end
   return text
 end
 
@@ -122,29 +122,29 @@ local function command(store, args)
     for _, row in ipairs(list(store)) do
       if verb ~= "notes" or row.note then lines[#lines + 1] = describe(row) end
     end
-    if #lines == 0 then lines[1] = verb == "notes" and "nenhum comlink com nota" or "nenhum comlink guardado" end
+    if #lines == 0 then lines[1] = verb == "notes" and "no comlink has a note" or "no comlinks kept" end
     return nil, lines
   elseif verb == "reset" then
-    return {}, { "comlinks apagados" }
+    return {}, { "comlinks deleted" }
   elseif verb == "delete" and rest ~= "" then
     local keyword = unquote(rest)
     local name = find(store, keyword)
-    if not name then return nil, { "comlink não encontrado: " .. keyword } end
+    if not name then return nil, { "comlink not found: " .. keyword } end
     local result = copy(store)
     result[name] = nil
-    return result, { "comlink removido: " .. name }
+    return result, { "comlink removed: " .. name }
   elseif verb == "note" and rest ~= "" then
     local keyword, note = split(rest)
     local name = find(store, keyword)
-    if not name then return nil, { "comlink não encontrado: " .. keyword } end
+    if not name then return nil, { "comlink not found: " .. keyword } end
     note = unquote(note)
     local result = copy(store)
     if note == "" then
       result[name].note = nil
-      return result, { "nota removida de " .. name }
+      return result, { "note removed from " .. name }
     end
     result[name].note = note
-    return result, { "nota em " .. name .. ": " .. note }
+    return result, { "note on " .. name .. ": " .. note }
   end
   return nil, USAGE
 end

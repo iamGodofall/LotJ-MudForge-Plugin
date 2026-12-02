@@ -47,27 +47,27 @@ local function command(markers, args)
   verb = verb and verb:lower()
   if verb == "add" then
     local name, x, y = addArgs(rest)
-    if not name or name == "" or not x or not y then return nil, { "uso: " .. USAGE[1] } end
+    if not name or name == "" or not x or not y then return nil, { "usage: " .. USAGE[1] } end
     local index = find(markers, name)
     local moved = index ~= nil
     if moved then table.remove(markers, index) end
     markers[#markers + 1] = { name = name, x = x, y = y }
-    return copy(markers), { (moved and "marcador movido: " or "marcador adicionado: ")
+    return copy(markers), { (moved and "marker moved: " or "marker added: ")
       .. name .. " (" .. format(x) .. ", " .. format(y) .. ")" }
   elseif verb == "list" then
-    if #markers == 0 then return nil, { "nenhum marcador" } end
+    if #markers == 0 then return nil, { "no markers" } end
     local lines = {}
     for _, m in ipairs(markers) do lines[#lines + 1] = m.name .. " (" .. format(m.x) .. ", " .. format(m.y) .. ")" end
     return nil, lines
   elseif verb == "remove" then
     local name = unquote(rest)
     local index = name ~= "" and find(markers, name)
-    if not index then return nil, { "marcador não encontrado: " .. name } end
+    if not index then return nil, { "marker not found: " .. name } end
     local removed = table.remove(markers, index)
-    return markers, { "marcador removido: " .. removed.name }
+    return markers, { "marker removed: " .. removed.name }
   elseif verb == "clear" then
-    if #markers == 0 then return nil, { "nenhum marcador" } end
-    return {}, { #markers .. (#markers == 1 and " marcador removido" or " marcadores removidos") }
+    if #markers == 0 then return nil, { "no markers" } end
+    return {}, { #markers .. (#markers == 1 and " marker removed" or " markers removed") }
   end
   return nil, USAGE
 end

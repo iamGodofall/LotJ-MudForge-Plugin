@@ -47,7 +47,7 @@ assert(app.observeRoom(nil) == false and #planets == 2)
 -- GAL-01: gmap markers join the map, are saved, and never reach the game.
 local before = #sent
 local lines = app.gmap('add "Hidden Base" -50 75')
-assert(lines[1]:find("adicionado") and #saves == 1 and #saves[1] == 2)
+assert(lines[1]:find("added") and #saves == 1 and #saves[1] == 2)
 local drawn = systems[#systems]
 assert(drawn[1].name == "Kuat Sector" and drawn[2].name == "Hidden Base" and drawn[2].manual and drawn[3].name == "Old Base")
 assert(#app.gmap("list") == 2 and #saves == 1, "list changes nothing")
@@ -59,7 +59,7 @@ assert(app.choose("calc:Hidden Base") == true and sent[#sent] == "calculate '-50
 assert(#sent == before + 1, "only the route was sent")
 saveResult = false
 lines = app.gmap("clear")
-assert(lines[1] == "1 marcador removido" and lines[2]:find("^não salvo"), "a failed save is reported")
+assert(lines[1] == "1 marker removed" and lines[2]:find("^not saved"), "a failed save is reported")
 assert(#app.systems() == 1)
 
 print("PASS: galaxy map follows Galaxy.Systems and Room.Info and sends menu commands")

@@ -23,7 +23,7 @@ assert(#host.last(HUB, "comlinks").rows == 2, "equipment lines are stored too")
 host.commands["comlinks"]("note cheap squad")
 local printed
 for _, call in ipairs(host.calls) do
-  if call[1] == "print" and call[2] == "LOTJ comlinks · nota em a cheap comlink: squad" then printed = true end
+  if call[1] == "print" and call[2] == "LOTJ comlinks · note on a cheap comlink: squad" then printed = true end
 end
 assert(printed, "the comlinks command prints its result")
 

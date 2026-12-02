@@ -110,7 +110,7 @@ do -- 3. navigation
   host.post("lotj-datapad", "window", { action = "off" })
   assert(window.visible == false, "OFF hides it")
   host.post("lotj-station-console", "device", {})
-  assert(window.visible == true, "ABRIR DATAPAD on the console opens it again")
+  assert(window.visible == true, "OPEN DATAPAD on the console opens it again")
   host.post("lotj-datapad", "window", { action = "dock" })
   assert(window.visible == false, "DOCK hides it")
   print("PASS: DATA-01 open, slot navigation and window keys")

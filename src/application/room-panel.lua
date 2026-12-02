@@ -213,11 +213,11 @@ local function new(ports)
     local names = {}
     for _, exit in ipairs(exitsView(current)) do names[#names + 1] = exit.dir .. (exit.name and ("=" .. exit.name) or "") end
     return {
-      "Room.Info: " .. (lastPacket == nil and "nenhum" or show(lastPacket)),
-      "sala: vnum=" .. tostring(current.vnum) .. " name=" .. tostring(current.name) .. " fase=" .. tostring(phase),
-      "descrição: " .. #(current.description or {}) .. " linhas · entidades: " .. #(current.entities or {})
-        .. " · saídas: " .. (#names > 0 and table.concat(names, ", ") or "nenhuma"),
-      "esconder descrição do terminal: " .. tostring(ports.gag() == true),
+      "Room.Info: " .. (lastPacket == nil and "none" or show(lastPacket)),
+      "room: vnum=" .. tostring(current.vnum) .. " name=" .. tostring(current.name) .. " phase=" .. tostring(phase),
+      "description: " .. #(current.description or {}) .. " lines · people and things: " .. #(current.entities or {})
+        .. " · exits: " .. (#names > 0 and table.concat(names, ", ") or "none"),
+      "hide the description from the terminal: " .. tostring(ports.gag() == true),
     }
   end
 
