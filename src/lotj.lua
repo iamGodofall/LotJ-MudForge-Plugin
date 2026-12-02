@@ -907,9 +907,14 @@ function init()
     if groundMapper then groundMapper.sent(text) end
   end)
 
-  -- Loaded mid-session: onConnect will not fire for this connection.
+  -- Loaded mid-session (a reload, an update): onConnect will not fire for
+  -- this connection, and the game sends GMCP only on a change, so MudForge's
+  -- stored packets fill the screen now (vitals, room, ship, login state).
   local session = getSession()
-  if session and session.connected then gmcpSupport.connected(session.id) end
+  if session and session.connected then
+    gmcpSupport.connected(session.id)
+    gmcpBridge.replay(host.getGMCPData or getGMCPData, events, groundMap.roomInfo)
+  end
 end
 
 -- ── Theme Registration ─────────────────────────────────────────

@@ -31,6 +31,7 @@ local groundMap = nil
 local mapInitialized = false
 local mapGeneration = 0
 local mapper = nil
+local roomInfoListener = nil -- the Room.Info listener, set by initGroundMap
 
 -- Amenity symbols from the upstream mapper (amenityEnvCodes), coloured with
 -- the plugin palette (Okabe-Ito, WCAG AA).
@@ -125,11 +126,12 @@ function initGroundMap(publishRoom, onRoomInfo, groundMapper)
   end)
 
   -- The only Room.Info listener (one per package): feeds the automapper,
-  -- then the other consumers.
-  onGMCPUpdate("Room.Info", function(data)
+  -- then the other consumers. roomInfo(data) also replays a stored packet.
+  roomInfoListener = function(data)
     if mapper then mapper.roomInfo(data) end
     if onRoomInfo then onRoomInfo(data) end
-  end)
+  end
+  onGMCPUpdate("Room.Info", roomInfoListener)
 
   -- Handle window resize for map repositioning
   on("windowResize", function()
@@ -183,4 +185,6 @@ return {
   handleMapClick = handleMapClick,
   updateMapForRoom = updateMapForRoom,
   port = port,
+  -- roomInfo(data): a stored Room.Info packet, as if it had just arrived.
+  roomInfo = function(data) if roomInfoListener then roomInfoListener(data) end end,
 }
