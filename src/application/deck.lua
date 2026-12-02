@@ -75,7 +75,7 @@ local function new(ports)
       stations = stations(),
       room = rules.room(state.room),
       map = state.map or false, places = rules.places(state.map),
-      systems = rules.systems(state), throttle = context.piloting,
+      systems = rules.systems(state), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
       look = state.look or false,
@@ -168,11 +168,11 @@ local function new(ports)
     return true
   end
   function api.fire() return ports.send(rules.fire(state.weapon)) == true end
-  -- speed(value): the throttle released at value (only at the controls).
+  -- speed(value): the throttle released at value (at the controls, in space).
   function api.speed(value)
     local context = now()
     local current = rules.systems(state).speed
-    if not context.piloting or not current then return false end
+    if not (context.piloting and context.space) or not current then return false end
     local command = rules.speed(value, current.max)
     return command ~= nil and ports.send(command) == true
   end
