@@ -16,6 +16,8 @@
 --             { event = "secret", on }
 --   schedule  schedule(ms, fn) -> true when fn will run later (batching)
 --   run       run(command): the command as if typed (aliases, ";" stacking)
+--   echo      optional echo() -> false while typed commands must not be
+--             shown (before login: a password prompt the check missed)
 local BATCH_MS = 40
 
 local function new(ports)
@@ -79,7 +81,7 @@ local function new(ports)
     text = type(text) == "string" and text or ""
     if secret then
       setSecret(false)
-    elseif text ~= "" then
+    elseif text ~= "" and (not ports.echo or ports.echo()) then
       local entry = { id = reserve(), text = text }
       entry.kind = "echo"
       queue(entry)
