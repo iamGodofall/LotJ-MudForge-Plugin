@@ -70,6 +70,7 @@ local combatStats -- HUD-03: combatstats from combat lines and vitals
 local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 local ownTerminal -- own terminal component: game lines for the deck's centre panel
+local loggedIn = false -- character GMCP seen on this connection (echo typed commands)
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -332,6 +333,9 @@ function init()
   ownTerminal = terminalComponent.create({
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
+        -- Nothing typed is echoed before the game logs the player in (GMCP
+        -- Char.Info / Char.Vitals): the login answers include the password.
+        echo = function() return loggedIn end,
         schedule = function(milliseconds, callback)
           local timer = addTimer(milliseconds, callback)
           return timer ~= nil and timer ~= ""
@@ -860,6 +864,12 @@ function init()
       if deckApp then deckApp.refresh() end
     end)
   end
+  -- Logged in once the game sends character GMCP; a new connection starts over.
+  for _, package in ipairs({ "Char.Info", "Char.Vitals" }) do
+    events.subscribe("gmcp:" .. package, function() loggedIn = true end)
+  end
+  events.subscribe("session:connected", function() loggedIn = false end)
+  events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
   events.subscribe("line", function(line)

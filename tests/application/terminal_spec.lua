@@ -106,3 +106,21 @@ do -- after a password prompt the next command is secret: no echo
   end
   print("PASS: a password is never echoed")
 end
+
+do -- before login nothing typed is echoed (a password prompt the check missed)
+  local loggedIn, published, ran = false, {}, {}
+  local app = application.new({
+    rules = rules, limit = 50,
+    publish = function(message) published[#published + 1] = message end,
+    schedule = function() return false end,
+    run = function(command) ran[#ran + 1] = command end,
+    echo = function() return loggedIn end,
+  })
+  app.submit("Maxi")
+  app.submit("hunter2")
+  assert(ran[1] == "Maxi" and ran[2] == "hunter2" and #published == 0, "login answers are not echoed")
+  loggedIn = true
+  app.submit("look")
+  assert(published[1].lines[1].text == "look" and published[1].lines[1].kind == "echo")
+  print("PASS: commands are echoed only once the game has logged the player in")
+end

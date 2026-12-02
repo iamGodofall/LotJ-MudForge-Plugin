@@ -70,6 +70,12 @@ do -- the component: page strings and the deck's message hooks
   assert(lines[#lines] == "Market", "the description left the terminal; the name stays")
   print("PASS: the room panel retracts the description it claimed after Room.Info")
 
+  terminal.handle("term.command", { text = "hunter2" })
+  assert(host.executed[#host.executed] == "hunter2")
+  host.fireTimers()
+  lines = shown(posted)
+  assert(lines[#lines] ~= "hunter2", "before login nothing typed is echoed")
+  host.gmcp("Char.Vitals", { hp = 10, maxHp = 10 })
   assert(terminal.handle("term.command", { text = "look" }) == true)
   assert(host.executed[#host.executed] == "look", "executeCommand runs it as if typed")
   terminal.handle("term.command", "not a table")
@@ -77,7 +83,15 @@ do -- the component: page strings and the deck's message hooks
   host.fireTimers()
   lines = shown(posted)
   assert(lines[#lines] == "look")
-  print("PASS: commands from the deck's command slot run as if typed")
+  print("PASS: commands from the deck's command slot run as if typed, echoed once logged in")
+  host.env.onDisconnect(host.session.id)
+  host.session.connected = false
+  host.env.onDisconnect(host.session.id)
+  terminal.handle("term.command", { text = "secret" })
+  host.fireTimers()
+  lines = shown(posted)
+  assert(lines[#lines] == "look", "a new connection is logged out again")
+  print("PASS: a disconnect stops the echo until the next login")
 end
 
 do -- no executeCommand: send(); no deck yet: lines are kept, nothing posted
