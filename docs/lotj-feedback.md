@@ -21,6 +21,14 @@ Room.Info {"vnum": 400, "name": "Welcome to Legends of the Jedi!", "planet": "Ri
 Room.Info {"vnum": 561, "name": "The Cockpit | Academy Transport Shuttle", "planet": "Ring of Kafrene", "exits": {"south": 0}}
 ```
 
+Seen again on 2026-12-02 (web client; the plugin's `lotj-debug gmcp` prints the last packet per package):
+
+```
+Room.Info ×4 @03:14:29: {exits={south="O"} name="A Simple Hotel Room | Ring of Kafrene" planet="Ring of Kafrene" vnum=609}
+```
+
+The exit value is now the letter `"O"`, not `0`. We don't know what it means (open?). Either way it is not the room the exit leads to.
+
 ### 1.1 Send the destination room number in `exits`
 - **Today:** every exit is `0`, so the client knows a direction exists but not where it leads.
 - **Why:** with real numbers, the map joins each room to its neighbours however the player got there (flee, portal, taxi), and routes (speedwalk, `findPath`) work. With `0`, the map can only guess from the direction the player walked; anything else starts a new, separate piece of map.
@@ -36,7 +44,7 @@ Room.Info {"vnum": 561, "name": "The Cockpit | Academy Transport Shuttle", "plan
 - **Send:** `"terrain": "city"`, using the sector names LotJ already has. The client also accepts `environment`. See §3.3 for mapping LotJ's own sector names.
 
 ### 1.4 Amenities as fields, not only `[Hotel]` in the name line
-- **Today:** the room name line in the text ends with tags such as `[Hotel]`; clients parse them out of the text.
+- **Today:** the room name line in the text ends with tags such as `[HOTEL]` (HELP 8 lists HOTEL, Bacta, LIBRARY, WORKSHOP, LOCKER and BANK), and `Room.Info.name` has none. Clients parse the tags out of the text. The plugin reads them from the name line to show QUIT only in a hotel, BANK at a bank, and so on (`flags()` in `src/domain/room.lua`). After a reload it knows nothing until the next `look`.
 - **Send:** `"amenities": ["hotel", "bank", "bacta"]` (or `"flags"`). MudForge can then draw the building as an inn or bank (§3.5), and plugins can mark them without parsing text.
 
 ### 1.5 Ship context
@@ -67,6 +75,27 @@ Room.Info {"vnum": 561, "name": "The Cockpit | Academy Transport Shuttle", "plan
 - **Send:** an official map export (rooms, exits, areas, terrain) refreshed from the area files, as JSON or a Mudlet `.dat` at a stable URL. MudForge can import either from a URL.
 
 ---
+
+### 2.5 The clan in `Char.Info` (2026-12-02)
+- **Today:** `Char.Info` has no clan:
+
+```
+Char.Info ×12 @02:52:32: {alignment=0 botting=false bottingCooldown=-1 bottingTime=498 combatLevel=1 engineeringLevel=1
+  espionageLevel=1 forceLevel=0 huntingLevel=1 leadershipLevel=1 mainClass="Combat" medicLevel=1 name="Testchar"
+  pilotingLevel=1 race="Hutt" scienceLevel=1 slicerLevel=1 smugglingLevel=1 topLevel=1}
+```
+
+  This character has no clan, so a clanned one may differ; MSDP lists `CLAN`.
+- **Why:** the plugin offers each clan the console theme its lore resembles (Republic, Jedi, Separatist, Hutt...) and could colour the UI with the clan's own colours.
+- **Send:** `"clan": "The Jedi Order"` and `"clanColor": ["#512714", "#884222"]` (the gradient `clans` already draws).
+
+### 2.6 `Ship.Info` when you board, leave, launch or land (2026-12-02)
+- **Today:** boarding a Z-95 loaner ("You enter Z-95 Headhunter 'Loaner 3'.") and `leave` ("You exit the ship.") sent no `Ship.Info`, and neither did logging in off-ship. The plugin now reads those text lines to switch between the ground screen and the helm (`src/domain/flight-events.lua`).
+- **Send:** a `Ship.Info` at each of those moments, and an empty `Ship.Info {}` when you leave a ship.
+
+### 2.7 What the prompt shows, as GMCP (2026-12-02)
+- **Today:** tone (`%D`), time of day (`%W`), ambience (`%J`) and OOC points (`%b`) exist only as prompt tokens (HELP PROMPT_TOKENS). The plugin offers a "deck prompt" with them and parses it (`src/domain/prompt-info.lua`). A player on the default prompt (`Health: 100%  Movement: 100%`) shows none of them.
+- **Send:** `Char.Status {"tone": "none", "timeOfDay": "day", "ambience": "average", "oocPoints": 6, "language": "Basic"}` on change. MSDP already has `OOCLIMIT`.
 
 ## 3. MudForge's graphical RPG map (`MudForge.Map`)
 
