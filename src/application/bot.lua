@@ -152,6 +152,8 @@ local function new(ports)
   end
 
   function api.running() return run ~= nil end
+  -- afk(): the game said the character is AFK (and has not said otherwise since).
+  function api.afk() return afk end
   -- state(): { kind, paused, step } of the loop, or nil (the deck's AUTO panel).
   function api.state()
     if not run then return nil end

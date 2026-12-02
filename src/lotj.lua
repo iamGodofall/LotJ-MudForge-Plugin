@@ -990,6 +990,28 @@ function init()
     elseif word == "status" then botLoop.status()
     else botLoop.start(args) end
   end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status")
+  -- UTIL-04: lotj-repair. Not a bot skill (HELP BOTTING), so it runs only
+  -- while the player is present: not AFK, no BOTTING flag (Char.Info.botting).
+  local botFlag = false
+  events.subscribe("gmcp:Char.Info", function(data)
+    if type(data) == "table" and data.botting ~= nil then botFlag = data.botting == true end
+  end)
+  local function present() return not botLoop.afk() and not botFlag end
+  local repairRules = loadModule("src/domain/autorepair.lua")
+  local repairApplication = loadModule("src/application/autorepair.lua")
+  local autorepair = repairApplication.new({ rules = repairRules, present = present,
+    send = function(command)
+      local session = getSession()
+      if not session or not session.connected then return false end
+      ownTerminal.app.submit(command)
+      return true
+    end,
+    report = function(text) print(text) end,
+    load = function() return loadTable and loadTable("lotj-repair") end,
+    save = function(list) return saveTable ~= nil and saveTable("lotj-repair", list) == true end })
+  registerCommand("lotj-repair", function(args) autorepair.command(args) end,
+    "Autorepair (only while you watch): lotj-repair add <item> | list | clear | start | stop")
+  events.subscribe("line", function(line) autorepair.line(line) end)
   -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
   local promptInfo = loadModule("src/domain/prompt-info.lua")
   -- AUTO panel: the bot loops and the switches as deck keys.
