@@ -111,6 +111,9 @@ do -- UTIL-03: the cooldown sets AFK; resuming turns it off before bot start (up
   rec.app.line("You must turn off AFK first! Type AFK to toggle it off.")
   rec.app.line("You may now bot again.")
   assert(rec.sends[#rec.sends - 2] == "afk", "the refusal line also means AFK")
+  assert(rec.app.afk() == false, "the afk sent at resume turns it off")
+  rec.app.line("You are now afk.")
+  assert(rec.app.afk() == true)
   print("PASS: resuming after the bot cooldown turns AFK off first")
 end
 
