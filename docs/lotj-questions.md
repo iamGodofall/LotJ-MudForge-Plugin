@@ -19,3 +19,11 @@ to time. New items go at the end, with the date.
 ### 3. Which commands report the ship you are aboard, with no side effect? (2026-12-01)
 - **Why:** after a reconnect or a plugin reload, no `Ship.Info` arrives until something changes, so the helm can't tell whether you are docked, in space or at the controls.
 - **Question:** is there a command (e.g. `status` or `shipstat` at the helm) whose output is meant for reading, or can `Ship.Info` be re-sent on request (`Core.Supports`/`Ship.Request`)?
+
+### 4. Does GMCP stop after a copyover? (2026-12-02)
+- **What we saw:** after "Copyover recovery complete." the web client (MudForge 2.0.6923) got no more GMCP: Room.Info and Char.Vitals froze until we reconnected, while text kept coming. Asking again with `Core.Supports.Set` did not bring it back.
+- **Question:** does the server keep GMCP after a copyover, or must the client negotiate again (and how: `Core.Hello`, the telnet option)?
+
+### 5. Is Ship.Info sent when you board or leave a ship? (2026-12-02)
+- **What we saw:** boarding a Z-95 loaner and `leave` sent no Ship.Info; a login while not aboard sent none either. Rooms inside a ship have no `planet` in Room.Info, so the plugin now treats a room with a planet as "off the ship".
+- **Question:** is an empty Ship.Info (or another signal) planned when you leave a ship, and is "no planet" a reliable sign of a ship's room?

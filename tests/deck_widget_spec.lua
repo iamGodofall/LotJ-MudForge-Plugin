@@ -205,3 +205,21 @@ do -- the plugin's own messages: MudForge's terminal is under the deck, so they 
   assert(found, "a print is also a note in the RP LOG")
   print("PASS: the plugin's messages show in the RP LOG")
 end
+
+do -- leaving a ship: LotJ sends no Ship.Info, the next room with a planet takes the deck back to the ground
+  local walker = fake_host.new()
+  walker.loadPlugin()
+  walker.post(D, "ready", {})
+  walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true })
+  walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", exits = {} })
+  assert(walker.last(D, "view").view.place == "ship", "a ship room keeps the helm")
+  walker.gmcp("Room.Info", { vnum = 614, name = "Rental Garage | Ring of Kafrene ", planet = "Ring of Kafrene", exits = { north = 0 } })
+  assert(walker.last(D, "view").view.place == "ground", "a room with a planet: off the ship")
+  walker.line("Copyover recovery complete.")
+  local warned = false
+  for _, call in ipairs(walker.calls) do
+    warned = warned or (call[1] == "print" and tostring(call[2]):find("copyover") ~= nil)
+  end
+  assert(warned, "a copyover tells the player to reconnect if updates stop")
+  print("PASS: leaving a ship returns the deck to the ground screen; a copyover warns")
+end

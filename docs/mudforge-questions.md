@@ -93,3 +93,9 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **What happens:** only a person at the client can check behaviour in MudForge.
 - **Workaround:** a separate DEV plugin that replays scenarios on load, plus screen automation driving the client.
 - **Request:** a headless or CLI mode that loads a plugin, feeds it lines and GMCP, and reports widget messages. Failing that, a documented test hook (inject a line or GMCP packet, read widget messages).
+
+## 7. Protocols
+
+### 7.1 Is GMCP renegotiated after a server copyover? (2026-12-02)
+- **What we saw:** on LotJ, after the server's copyover ("Copyover recovery complete.") the web client received no more GMCP until a reconnect; text kept flowing. A plugin's `sendGMCP("Core.Supports.Set", ...)` did not restore it.
+- **Question:** does MudForge answer the server's telnet GMCP option again after a copyover, and can a plugin trigger that (or detect that GMCP stopped)?
