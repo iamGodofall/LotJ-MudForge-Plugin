@@ -734,10 +734,6 @@ function init()
   end
   groundMap.init(navigation and navigation.publishRoom, function(data)
     gmcpLog.seen("Room.Info", data)
-    -- No Ship.Info comes when you leave a ship: a room with a planet says so,
-    -- and the empty packet is what every ship reader takes as "off the ship".
-    if flightGates.offShip(data, shipState) then shipSignal({}) end
-    if flightGates.onShip(data, shipState) then shipSignal({ boarded = true }) end
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
     if holomap then holomap.roomInfo(groundMapper.current()) end
@@ -879,6 +875,7 @@ function init()
     if liveReadout then liveReadout.reset() end
     statusBar.reset()
     setShipState(nil)
+    if deckApp then deckApp.ship(nil, nil) end
   end)
   events.subscribe("session:disconnected", function()
     if scrapperCockpit then scrapperCockpit.resetSession() end
@@ -939,6 +936,11 @@ function init()
   events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
+  -- LotJ sends no Ship.Info on boarding, leaving or landing: its lines stand in.
+  events.subscribe("line", function(line)
+    local packet = flightGates.signal(flightEvents.classify(line), shipState)
+    if packet then shipSignal(packet) end
+  end)
   -- A radar the player sends (deck key or typed) is read like the cockpit's own scan.
   events.subscribe("send", function(text)
     if scrapperCockpit and type(text) == "string" and text:lower():match("^%s*radar%s*$") then
