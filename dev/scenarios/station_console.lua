@@ -4,7 +4,7 @@ return { name = "station console: keys send help syntax, palette opens help", ru
   t.eq(t.last("lotj-station-console", "stations").list[1].id, "pilot", "stations start at the helm")
   t.post("lotj-station-console", "open", { id = "nav" })
   local station = t.last("lotj-station-console", "station")
-  t.eq(station.title, "NAVEGAÇÃO", "the nav console opens")
+  t.eq(station.title, "NAVIGATION", "the nav console opens")
   local radar
   for index, key in ipairs(station.keys) do
     if key.label == "RADAR" then radar = index end

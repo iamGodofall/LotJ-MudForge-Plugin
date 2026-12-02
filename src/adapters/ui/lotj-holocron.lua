@@ -11,7 +11,7 @@ local registerCommand = host.registerCommand or registerCommand
 local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>HOLOCRON</span><span class="grip-lines"></span>
-    <span class="dim-ink" id="where">AJUDA DO JOGO</span></div>
+    <span class="dim-ink" id="where">GAME HELP</span></div>
   <div class="bezel"><div class="crt"><div class="screen">
     <div class="panes">
       <nav id="categories" class="list cats" aria-label="Categorias"></nav>

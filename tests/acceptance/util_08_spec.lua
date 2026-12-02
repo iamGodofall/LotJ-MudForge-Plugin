@@ -14,7 +14,7 @@ local today = "lotj-log-" .. os.date("%Y-%m-%d") .. ".txt"
 host.line("You enter the cantina.")
 assert(next(host.files) == nil, "off by default")
 host.commands["lotj-log"]("")
-assert(printed(host, "LOTJ log · log desligado · lotj-set session_log on liga"))
+assert(printed(host, "LOTJ log · log off · lotj-set session_log on turns it on"))
 
 host.commands["lotj-set"]("session_log on")
 host.line("You enter the cantina.")
@@ -25,7 +25,7 @@ for _, call in ipairs(host.calls) do
   if call[1] == "appendPluginFile" then assert(call[4] == nil, "per world, never global") end
 end
 host.commands["lotj-log"]("")
-assert(printed(host, "LOTJ log · log ligado · hoje: " .. today .. " (2 linhas)"))
+assert(printed(host, "LOTJ log · log on · today: " .. today .. " (2 lines)"))
 
 host.commands["lotj-set"]("session_log off")
 host.line("Not logged.")
@@ -38,7 +38,7 @@ failing.line("one")
 failing.line("two")
 local warnings = 0
 for _, call in ipairs(failing.calls) do
-  if call[1] == "print" and call[2] == "LOTJ log · não salvo: o log do dia não pôde ser gravado" then warnings = warnings + 1 end
+  if call[1] == "print" and call[2] == "LOTJ log · not saved: the day's log could not be written" then warnings = warnings + 1 end
 end
 assert(warnings == 1, "a failed write is reported once")
 print("PASS: UTIL-08 daily session log, one file per day, switchable")

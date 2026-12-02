@@ -21,7 +21,7 @@ local function new(ports)
   local function keep(store, lines)
     all[character] = store
     ports.publish(rows())
-    if ports.save(all) ~= true then lines[#lines + 1] = "não salvo: os comlinks valem só nesta sessão" end
+    if ports.save(all) ~= true then lines[#lines + 1] = "not saved: the comlinks last only for this session" end
     return lines
   end
 
@@ -42,7 +42,7 @@ local function new(ports)
   end
 
   local function command(args)
-    if not character then return { "personagem ainda não conhecido (Char.Info)" } end
+    if not character then return { "character not known yet (Char.Info)" } end
     local store, lines = ports.rules.command(all[character], args)
     if not store then return lines end
     return keep(store, lines)

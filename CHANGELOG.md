@@ -7,7 +7,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ## [Unreleased]
 
 ### Added
-- **Fixed deck (base UI):** the player's whole screen is the accepted Figma screen "FIG-03 · Tela inteira 1440" (node 19:1870, neutral theme). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`.
+- **Fixed deck (base UI):** the player's whole screen is the accepted Figma screen "FIG-03 · Full screen 1440" (node 19:1870, neutral theme). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`.
   - **On the ground:**
     - a status bar with HP, MV and FORCE bars;
     - the room card (name, area, description, who and what is here);

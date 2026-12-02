@@ -31,7 +31,7 @@ def trade_top(s):
     s.text(470, 68, "shop and vendor lists open as list + detail", 9, PAL["dim"])
 
 
-build("fig05_comercio", "COMÉRCIO", "créditos · banco · lojas · imóveis", "trade", 740, 5, 48,
+build("fig05_comercio", "TRADE", "credits · bank · shops · property", "trade", 740, 5, 48,
       ("BUY / SELL open the shop list of the room; amounts and targets are asked in a form",
        "STEAL, BRIBE and SWIPE are aggressive acts: first use asks once",
        "structures and homes (buystructure, homedesc, upkeep) keep their own rows"), trade_top)
@@ -48,7 +48,7 @@ build("fig05_oficina", "OFICINA", "fabricar · coletar · construir · melhorar"
       ("one key per make* recipe and per gathering skill; ▸ = asks the recipe arguments",
        "passive engineering skills are read from the skill list"), shop_top)
 
-build("fig05_slicer", "SLICER", "hack · travas · câmeras · perícia", "slicer", 360, 3, 0,
+build("fig05_slicer", "SLICER", "hack · locks · cameras · forensics", "slicer", 360, 3, 0,
       ("hacks and sabotage are aggressive acts: first use asks once",))
 
 

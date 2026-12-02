@@ -18,5 +18,5 @@ for index, line in ipairs(LINES) do
 end
 host.commands["lotj-set"]("auto_radar off")
 host.line(LINES[2])
-assert(#host.sends == #LINES, "desligável em settings")
+assert(#host.sends == #LINES, "can be turned off in settings")
 print("PASS: NAV-04 one radar per launch or hyperjump, switchable")

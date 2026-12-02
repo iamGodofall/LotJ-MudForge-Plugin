@@ -12,22 +12,22 @@ sys.path.insert(0, str(ROOT / "scripts/roadmap"))
 import pending_specs  # noqa: E402
 
 
-def item(title, status="Todo", body="**Aceite:** Faz X; mostra Y.\n\nNota final."):
+def item(title, status="Todo", body="**Acceptance:** Does X; shows Y.\n\nA closing note."):
     return {"title": title, "status": status, "content": {"body": body}}
 
 
 class AcceptanceTests(unittest.TestCase):
     def test_extracts_acceptance_paragraph(self):
-        body = "**Camada:** UI\n**Aceite:** Primeiro critério; segundo critério.\nContinua aqui.\n\nOutra seção."
+        body = "**Layer:** UI\n**Acceptance:** First criterion; second criterion.\nGoes on here.\n\nAnother section."
         self.assertEqual(pending_specs.acceptance(body),
-                         ["Primeiro critério", "segundo critério. Continua aqui."])
+                         ["First criterion", "second criterion. Goes on here."])
 
     def test_missing_acceptance_falls_back_to_title(self):
-        self.assertEqual(pending_specs.acceptance("sem critérios"), [])
+        self.assertEqual(pending_specs.acceptance("no criteria"), [])
 
     def test_card_id_and_file_name(self):
         self.assertEqual(pending_specs.card_id("NAV-04 · Disparar radar"), "NAV-04")
-        self.assertIsNone(pending_specs.card_id("Sem identificador"))
+        self.assertIsNone(pending_specs.card_id("No id"))
         self.assertEqual(pending_specs.spec_path(Path("t"), "NAV-04"), Path("t/nav_04_spec.lua"))
 
     def test_lua_string_escaping(self):
@@ -50,16 +50,16 @@ class GeneratorTests(unittest.TestCase):
 
     def test_writes_one_spec_per_todo_card_only(self):
         out, _ = self.run_generator([
-            item("NAV-04 · Radar automático"),
+            item("NAV-04 · Automatic radar"),
             item("NAV-01 · Feito", status="Done"),
             item("QA-06 · Em andamento", status="In progress"),
-            item("Sem id"),
+            item("No id"),
         ])
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["nav_04_spec.lua"])
         text = (out / "nav_04_spec.lua").read_text(encoding="utf-8")
-        self.assertIn('pending("NAV-04", "Radar automático", {', text)
-        self.assertIn('"Faz X"', text)
-        self.assertIn('"mostra Y."', text)
+        self.assertIn('pending("NAV-04", "Automatic radar", {', text)
+        self.assertIn('"Does X"', text)
+        self.assertIn('"shows Y."', text)
 
     def test_never_overwrites_an_existing_spec(self):
         out, stdout = self.run_generator([item("NAV-04 · Radar")], {"nav_04_spec.lua": "-- real spec\n"})
