@@ -101,7 +101,7 @@ local BODY = [==[
           <div class="char-sub">BOT LOOPS · only the skills HELP BOTTING allows</div>
           <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
             <button class="dk off char-btn" type="button" id="auto-continue" title="Pick up the loop where it stopped (after an interruption or a pause)."><span class="lbl">CONTINUE</span></button>
-            <button class="dk red char-btn" type="button" id="auto-stop" title="Stop the loop (the game's bot flag stays until it times out)."><span class="lbl">STOP</span></button></div>
+            <button class="dk red char-btn" type="button" id="auto-stop" title="Stop the loop and clear the game's bot flag (bot stop)."><span class="lbl">STOP</span></button></div>
           <div class="char-sub">SWITCHES · hover a switch to read what it does</div>
           <div class="auto-settings" id="auto-settings"></div>
         </div>

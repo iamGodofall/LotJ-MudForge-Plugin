@@ -62,7 +62,9 @@ do -- study and ponder repeat on their own lines; the bot time limit pauses and 
   assert(#rec.sends == 5, "resume only after a pause")
   local st = rec.app.state()
   assert(st.kind == "study" and st.paused == false and st.step == "study a datapad", "state() for the AUTO panel")
-  assert(rec.app.stop() == true and not rec.app.running() and rec.app.stop() == false)
+  assert(rec.app.stop() == true and not rec.app.running() and rec.sends[#rec.sends] == "bot stop", "STOP clears the game's bot flag")
+  local count = #rec.sends
+  assert(rec.app.stop() == false and #rec.sends == count, "nothing running: nothing sent")
   assert(rec.app.state() == nil)
   local ponder = make()
   ponder.app.start("ponder")

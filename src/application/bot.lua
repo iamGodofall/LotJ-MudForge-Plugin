@@ -69,8 +69,9 @@ local function new(ports)
 
   function api.stop()
     if not run then report("no loop running"); return false end
-    report(run.kind .. ": stopped (the game's bot flag stays until `bot stop`)")
+    report(run.kind .. ": stopped; bot stop clears the game's bot flag")
     run, collecting = nil, nil
+    ports.send("bot stop")
     return true
   end
 
