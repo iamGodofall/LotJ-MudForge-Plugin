@@ -93,6 +93,19 @@ local BODY = [==[
           <button class="dk red char-btn" type="button" id="char-close"><span class="lbl">CLOSE</span></button></div>
         <div class="char-body" id="char-body"></div>
       </div>
+      <div class="char" id="auto" hidden>
+        <div class="char-head"><span class="title">AUTOMATIONS</span><span class="auto-status" id="auto-status"></span>
+          <span class="grow"></span>
+          <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl">CLOSE</span></button></div>
+        <div class="char-body">
+          <div class="char-sub">BOT LOOPS · only the skills HELP BOTTING allows</div>
+          <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
+            <button class="dk off char-btn" type="button" id="auto-continue" title="Pick up the loop where it stopped (after an interruption or a pause)."><span class="lbl">CONTINUE</span></button>
+            <button class="dk red char-btn" type="button" id="auto-stop" title="Stop the loop (the game's bot flag stays until it times out)."><span class="lbl">STOP</span></button></div>
+          <div class="char-sub">SWITCHES · hover a switch to read what it does</div>
+          <div class="auto-settings" id="auto-settings"></div>
+        </div>
+      </div>
     </section><!--/part-->
 <!--part:right-->    <section class="right">
       <div class="col ground-only holo">
@@ -312,6 +325,13 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .char-cell b{display:block;color:var(--note);font:9px var(--mono)}
 .char-cell span{color:var(--paper)}
 .char-sub{color:var(--amber);margin:8px 0 4px}
+/* AUTO: bot loops and the plugin switches, each key with a tooltip. */
+.auto-status{color:var(--note);font:10px var(--mono)}
+.auto-status.on{color:var(--amber)}
+.auto-keys{display:flex;flex-wrap:wrap;gap:4px}
+.auto-keys .dk{height:22px;min-width:0;align-items:center;padding:0 9px}
+.auto-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
+.auto-settings .dk{height:auto;min-width:0;justify-content:space-between;align-items:center;padding:5px 8px}
 .rp-head{display:flex;align-items:center;gap:12px;padding:8px 10px 6px}
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
@@ -478,6 +498,7 @@ local SCRIPT = [==[<script>
     b.type = "button";
     b.appendChild(el("span", "lbl", item.label));
     if (item.hint) b.appendChild(el("span", "hint", item.hint));
+    if (item.tip) b.title = item.tip;
     b.addEventListener("click", onPress);
     return b;
   }
@@ -605,6 +626,21 @@ local SCRIPT = [==[<script>
       });
       (data.notes || []).forEach(function (text) { body.appendChild(el("div", "char-empty", text)); });
     }
+  }
+  // AUTO: the panel the dock's AUTO key opens (src/application/automation.lua).
+  function renderAutomation(a) {
+    $("auto").hidden = !a || !a.open;
+    if (!a || !a.open) return;
+    var status = $("auto-status");
+    status.textContent = a.bot.status;
+    status.className = "auto-status" + (a.bot.running ? " on" : "");
+    fill("auto-loops", a.loops, function (l) {
+      return key({ label: l.label, color: "amber", tip: l.tip }, function () { LotjUi.send("auto", { op: "loop", a: l.id }); });
+    });
+    fill("auto-settings", a.settings, function (s) {
+      return key({ label: s.name, hint: s.on ? "ON" : "OFF", color: s.on ? "amber" : "off", active: s.on, tip: s.tip },
+        function () { LotjUi.send("auto", { op: "toggle", a: s.key }); });
+    });
   }
   // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
   function renderLook(look) {
@@ -778,6 +814,7 @@ local SCRIPT = [==[<script>
     fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
     renderLook(v.look);
     renderCharacter(v.character);
+    renderAutomation(v.automation);
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", v.lookKeys, function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
@@ -893,6 +930,9 @@ local SCRIPT = [==[<script>
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
+  $("auto-close").addEventListener("click", function () { LotjUi.send("auto", { op: "close" }); });
+  $("auto-stop").addEventListener("click", function () { LotjUi.send("auto", { op: "stop" }); });
+  $("auto-continue").addEventListener("click", function () { LotjUi.send("auto", { op: "continue" }); });
   $("char-refresh").addEventListener("click", function () { LotjUi.send("char", { op: "refresh" }); });
 
   // focusCmd(): MudForge gives its own prompt the focus after a widget
@@ -1035,6 +1075,7 @@ local function create(ports)
       if terminal then terminal.handle("term.command", { text = data.text }) end
     elseif event == "key" then app.key(data.id, data.arg)
     elseif event == "char" then app.characterOp(data.op, data.a, data.b)
+    elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "channel" then app.selectChannel(data.name)
     elseif event == "station" then app.station(data.id)

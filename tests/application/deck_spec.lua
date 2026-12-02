@@ -2,7 +2,7 @@
 local rules = dofile("src/domain/deck.lua")
 local app = dofile("src/application/deck.lua")
 
-local published, sent, opened, walked, floors, recentered = {}, {}, {}, {}, {}, 0
+local published, sent, opened, walked, floors, recentered, autoOps = {}, {}, {}, {}, {}, 0, {}
 local deck = app.new({
   rules = rules,
   publish = function(message) published[#published + 1] = message end,
@@ -11,6 +11,7 @@ local deck = app.new({
   walk = function(vnum) walked[#walked + 1] = vnum end,
   floor = function(z) floors[#floors + 1] = z end,
   recenter = function() recentered = recentered + 1 end,
+  autoOp = function(op, a) autoOps[#autoOps + 1] = op .. " " .. tostring(a); return op ~= "bad" end,
 })
 local function last(event)
   for i = #published, 1, -1 do if published[i].event == event then return published[i] end end
@@ -20,7 +21,9 @@ deck.ready()
 local view = last("view").view
 assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
 assert(#view.keys == 4 and #view.lookKeys == 3 and #view.helmKeys == 0 and view.weapon == "laser")
-assert(#view.dock == 3 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
+assert(#view.dock == 5 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
+assert(view.dock[4].id == "help" and view.dock[5].id == "auto" and view.dock[4].tip and view.dock[5].tip, "HELP and AUTO, with tooltips")
+assert(view.automation == false)
 assert(#view.stations == 3 and view.stations[1].active and not view.stations[2].active)
 assert(#view.filters == 6 and view.filters[1].active and view.channel == "all" and view.throttle == false)
 
@@ -95,6 +98,11 @@ assert(deck.dock("datapad") == true and opened[#opened] == "datapad")
 assert(deck.dock("map") == true and deck.dock("comms") == true)
 assert(deck.dock("inventory") == true and sent[#sent] == "inventory")
 assert(deck.dock("lift") == false)
+assert(deck.dock("help") == true and opened[#opened] == "help")
+assert(deck.dock("auto") == true and autoOps[1] == "open nil")
+assert(deck.autoOp("toggle", "automap") == true and autoOps[2] == "toggle automap" and deck.autoOp("bad") == false)
+deck.automation({ open = true })
+assert(last("view").view.automation.open == true)
 
 -- Target panel.
 assert(deck.lockTarget() == false and deck.face() == false, "no target yet")
@@ -162,6 +170,6 @@ assert(untimed.lookLine("x") == true)
 assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
 local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
-assert(bare.station("nav") == false and bare.dock("datapad") == false)
+assert(bare.station("nav") == false and bare.dock("datapad") == false and bare.dock("auto") == false and bare.autoOp("stop") == false)
 bare.walk(1); bare.floor(1); bare.recenter()
 print("PASS: deck gathers state, publishes the view, tags chat and turns keys into commands")

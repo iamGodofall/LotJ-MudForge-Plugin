@@ -324,3 +324,31 @@ do -- CHARACTER: INV opens the panel; the answer fills it and leaves the RP LOG;
   me.post(D, "char", { op = "dance" })
   print("PASS: the CHARACTER panel opens from INV, reads its tabs and acts without typing")
 end
+
+do -- HELP opens the Holocron; AUTO opens the automations panel: bot loops and switches as keys
+  local me = fake_host.new()
+  me.loadPlugin()
+  me.post(D, "ready", {})
+  me.widgets["lotj-holocron"].visible = false
+  me.post(D, "dock", { id = "help" })
+  assert(me.widgets["lotj-holocron"].visible == true, "HELP shows the Holocron")
+  me.post(D, "dock", { id = "auto" })
+  local auto = me.last(D, "view").view.automation
+  assert(auto.open and auto.bot.status == "idle" and #auto.loops == 4 and #auto.settings > 10)
+  me.post(D, "auto", { op = "toggle", a = "automap" })
+  local automap
+  for _, s in ipairs(me.last(D, "view").view.automation.settings) do if s.key == "automap" then automap = s end end
+  assert(automap.on == false, "the switch flips the setting")
+  me.post(D, "auto", { op = "loop", a = "ponder" })
+  assert(me.executed[#me.executed - 1] == "bot start" and me.executed[#me.executed] == "ponder")
+  assert(me.last(D, "view").view.automation.bot.status == "ponder: ponder")
+  me.line("You ponder for some time, but fail to figure anything out.")
+  assert(me.executed[#me.executed] == "ponder")
+  me.post(D, "auto", { op = "loop", a = "study" })
+  assert(me.last(D, "prefill").text == "lotj-bot study ")
+  me.post(D, "auto", { op = "stop" })
+  assert(me.last(D, "view").view.automation.bot.running == false)
+  me.post(D, "auto", { op = "close" })
+  assert(me.last(D, "view").view.automation.open == false)
+  print("PASS: HELP opens the Holocron and AUTO runs bot loops and switches without typing")
+end
