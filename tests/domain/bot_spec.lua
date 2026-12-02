@@ -44,3 +44,11 @@ do -- what a line means to a loop (exact lines from lotj-mudlet-ui triggers)
   assert(bot.reading("research", "Ana waves.") == nil and bot.reading("research", nil) == nil)
   print("PASS: each loop knows its game lines, and every loop the bot time limit")
 end
+
+do -- UTIL-03: AFK lines (upstream extras/afk, extras/not_afk) for every loop kind
+  local bot = dofile("src/domain/bot.lua")
+  assert(bot.reading("ponder", "You are now afk.") == "afk")
+  assert(bot.reading("study", "You must turn off AFK first! Type AFK to toggle it off.") == "afk")
+  assert(bot.reading("loop", "You are no longer afk.") == "notAfk")
+  print("PASS: AFK lines are read in every loop")
+end

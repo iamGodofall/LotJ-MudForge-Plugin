@@ -48,6 +48,11 @@ local BOT_LINES = {
   ["Botting time limit reached."] = "halt",
   ["You may now bot again."] = "resume",
   ["Copyover recovery complete."] = "again",
+  -- UTIL-03: the cooldown sets AFK (HELP BOTTING); upstream extras/afk and
+  -- extras/not_afk track it so bot_resume can turn it off first.
+  ["You are now afk."] = "afk",
+  ["You must turn off AFK first! Type AFK to toggle it off."] = "afk",
+  ["You are no longer afk."] = "notAfk",
 }
 
 local function trim(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -66,16 +71,15 @@ local function researchQueue(lines)
   for _, line in ipairs(lines or {}) do
     for name, pct in line:gmatch("(%S[^%%]-)%s%s+(%d+)%%") do
       name = trim(name):lower()
-      if tonumber(pct) < RESEARCH_BELOW then
-        if name == "research" then table.insert(queue, 1, name) else queue[#queue + 1] = name end
-      end
+      local low = tonumber(pct) < RESEARCH_BELOW
+      if low and name == "research" then table.insert(queue, 1, name) elseif low then queue[#queue + 1] = name end
     end
   end
   return queue
 end
 
 -- reading(kind, line): what the line means to a loop of that kind:
--- "again" | "next" | "interrupted" | "halt" | "resume" | nil.
+-- "again" | "next" | "interrupted" | "halt" | "resume" | "afk" | "notAfk" | nil.
 local function reading(kind, line)
   if type(line) ~= "string" then return nil end
   line = trim(line)

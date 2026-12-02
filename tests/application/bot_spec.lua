@@ -93,3 +93,23 @@ do -- usage, status and offline
   assert(offline.app.start("ponder") == false and not offline.app.running())
   print("PASS: lotj-bot explains itself and starts nothing offline")
 end
+
+do -- UTIL-03: the cooldown sets AFK; resuming turns it off before bot start (upstream bot_resume)
+  local rec = make()
+  rec.app.line("You are now afk.") -- no loop yet: AFK is still tracked
+  rec.app.start("ponder")
+  rec.app.line("Botting time limit reached.")
+  rec.app.line("You are now afk.")
+  rec.app.line("You may now bot again.")
+  local n = #rec.sends
+  assert(rec.sends[n - 2] == "afk" and rec.sends[n - 1] == "bot start" and rec.sends[n] == "ponder", "afk, bot start, ponder")
+  rec.app.line("You are no longer afk.")
+  rec.app.line("Botting time limit reached.")
+  rec.app.line("You may now bot again.")
+  assert(rec.sends[#rec.sends - 1] == "bot start" and rec.sends[#rec.sends - 2] ~= "afk", "not AFK: no afk toggle")
+  rec.app.line("Botting time limit reached.")
+  rec.app.line("You must turn off AFK first! Type AFK to toggle it off.")
+  rec.app.line("You may now bot again.")
+  assert(rec.sends[#rec.sends - 2] == "afk", "the refusal line also means AFK")
+  print("PASS: resuming after the bot cooldown turns AFK off first")
+end
