@@ -188,3 +188,19 @@ do -- loaded mid-session: the stored GMCP fills the deck at once
   assert(view.room and view.room.name == "The Cockpit", "the room from the stored packet")
   print("PASS: a plugin loaded mid-session replays MudForge's stored GMCP")
 end
+
+do -- the plugin's own messages: MudForge's terminal is under the deck, so they reach the RP LOG
+  local noted = fake_host.new()
+  noted.loadPlugin()
+  noted.post(D, "term.ready", {})
+  noted.commands["lotj-refresh"]()
+  noted.fireTimers()
+  local found = false
+  for _, message in ipairs(noted.messages[D] or {}) do
+    for _, line in ipairs(message.event == "term.lines" and message.lines or {}) do
+      found = found or (line.kind == "note" and line.text:find("^LOTJ") ~= nil)
+    end
+  end
+  assert(found, "a print is also a note in the RP LOG")
+  print("PASS: the plugin's messages show in the RP LOG")
+end

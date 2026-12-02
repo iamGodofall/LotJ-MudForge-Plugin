@@ -124,3 +124,12 @@ do -- before login nothing typed is echoed (a password prompt the check missed)
   assert(published[1].lines[1].text == "look" and published[1].lines[1].kind == "echo")
   print("PASS: commands are echoed only once the game has logged the player in")
 end
+
+do -- note(text): the plugin's own message, marked as a note
+  local app, published = make(false)
+  app.note("LOTJ layout · deck inteiro na tela")
+  app.note("")
+  app.note(nil)
+  assert(#published == 1 and published[1].lines[1].kind == "note" and published[1].lines[1].text:find("^LOTJ layout"))
+  print("PASS: plugin notes reach the RP LOG")
+end

@@ -116,3 +116,12 @@ console.log("PASS: the deck learns when to hide the input; a password is never k
 assert.equal(term.receive(null), false);
 assert.equal(term.receive({ event: "room" }), false);
 console.log("PASS: other messages are left to the deck");
+
+// the plugin's own messages are notes: marked, plain, and they leave the game's colour alone
+term.receive({ event: "term.reset", lines: [{ id: 1, text: `${ESC}[32mgreen` }], secret: false });
+term.receive({ event: "term.lines", lines: [{ id: 2, text: "LOTJ layout · deck inteiro na tela", kind: "note" }, { id: 3, text: "still" }] });
+assert.ok(out.children[1].classList.contains("note"));
+assert.equal(out.children[1].children[0].textContent, "LOTJ layout · deck inteiro na tela");
+assert.ok(!out.children[1].children[0].style.color, "a note has no game colour");
+assert.equal(out.children[2].children[0].style.color, out.children[0].children[0].style.color, "the game colour carries past it");
+console.log("PASS: plugin notes show in the RP LOG");
