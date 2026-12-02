@@ -579,6 +579,7 @@ function init()
       if not timer or timer == "" then return nil end
       return function() removeTimer(timer) end
     end,
+    changed = function() if deckApp then deckApp.refresh() end end,
   })
   local function allowed(id) return (requirements.allowed(id, gameState.facts())) end
   registerCommand("lotj-refresh", function()

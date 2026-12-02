@@ -25,7 +25,8 @@
 -- needed() -> { [fact] = true } (requirements rules.needed());
 -- load() -> saved table or nil; save(table) -> boolean;
 -- send(command) -> boolean (false: offline, the queue is dropped);
--- schedule(ms, callback) -> cancel function, or nil when timers are unavailable.
+-- schedule(ms, callback) -> cancel function, or nil when timers are unavailable;
+-- changed() (optional): a learned fact changed, so the screen redraws.
 
 local WINDOW_MS, THROTTLE_MS = 3000, 1500
 local LEARNED = { "position", "carried", "worn", "wields", "skills" }
@@ -85,6 +86,7 @@ local function new(ports)
     if command == "equipment" then learned.worn, learned.wields = facts.worn, facts.wields end
     if command == "practice" then learned.skills = facts.skills end
     save()
+    if ports.changed then ports.changed() end
   end
 
   local function finish()

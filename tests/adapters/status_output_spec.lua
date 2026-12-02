@@ -54,7 +54,7 @@ end
 
 do -- practice: recorded live on LotJ (Newbie Academy, 2026-12-01)
   local block, facts = run("practice", fixture("practice"))
-  assert(#block == 9 and block[9]:find("vibro%-blades"), "the block ends before the hint line")
+  assert(#block == 10 and block[10]:find("^To see"), "the hint line belongs to the answer; the prompt ends it")
   assert(facts.skills["first aid"] and facts.skills.research and facts.skills["vibro-blades"] and facts.skills.blasters)
   assert(facts.skills.search == nil, "search is not learned")
   local count = 0

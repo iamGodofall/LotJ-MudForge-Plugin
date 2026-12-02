@@ -55,11 +55,14 @@ local score = {
 }
 
 -- practice (recorded live on LotJ): "---Skills ---" then rows of up to three
--- "<name>  <n>%" cells, a "---Weapons---" section, then a hint line.
+-- "<name>  <n>%" cells, a "---Weapons---" section, then a hint line (kept
+-- with the answer, so a probe hides it too).
 local SECTION = "^%-%-%-+%a+%s*%-%-%-+%s*$"
 local practice = {
   starts = function(line) return line:match("^%-%-%-+Skills%s*%-%-%-+%s*$") ~= nil end,
-  part = function(line) return line:match(SECTION) ~= nil or line:match("%S%s+%d+%%") ~= nil end,
+  part = function(line)
+    return line:match(SECTION) ~= nil or line:match("%S%s%s+%d+%%") ~= nil or line:match("^To see a shorter practice list") ~= nil
+  end,
   facts = function(lines)
     local skills = {}
     for _, line in ipairs(lines) do

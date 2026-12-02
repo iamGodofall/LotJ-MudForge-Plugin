@@ -14,6 +14,7 @@ local function make(options)
     needed = function() return needed end,
     load = function() return options.stored end,
     save = function(data) rec.saved[#rec.saved + 1] = data; return true end,
+    changed = function() rec.changed = (rec.changed or 0) + 1 end,
     send = function(command) rec.sends[#rec.sends + 1] = command; return options.online ~= false end,
     schedule = function(ms, callback)
       if options.noTimers then return nil end
@@ -107,8 +108,9 @@ do -- skills: practice is probed when an action needs a skill, and its answer is
   local marks = rec.lines({
     "------------------------------------Skills ------------------------------------",
     "                 aid  20%                   beg  20%             first aid  20%",
-    "To see a shorter practice list, type PRACTICE <class name>." })
-  assert(marks[1] == true and marks[2] == true and marks[3] == false, "the hint line ends the answer")
+    "To see a shorter practice list, type PRACTICE <class name>.", "Health: 100%  Movement: 100%" })
+  assert(marks[3] == true and marks[4] == false, "the hint is hidden with the answer; the prompt ends it")
+  assert(rec.changed == 1, "a learned fact redraws the screen")
   local skills = rec.app.facts().skills
   assert(skills.aid and skills["first aid"] and not skills.search)
   assert(rec.saved[#rec.saved].skills["first aid"], "saved for the character")
