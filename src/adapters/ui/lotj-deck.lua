@@ -191,7 +191,7 @@ local CSS = [==[
   --casing:0 10px 20px #0000008C,0 2px 3px #00000080,inset 0 1px 0 #FFFFFF24,inset 0 -3px 6px #00000080;
   --mono:"Share Tech Mono",Consolas,"Courier New",monospace;--jet:"JetBrains Mono",Consolas,monospace;
   --title:"Bruno Ace SC","Share Tech Mono",sans-serif}
-html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
+html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidden}
 .deck{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--ink);font:10px/13px var(--mono)}
 .amber{color:var(--amber)}.dim{color:var(--muted)}.ink{color:var(--ink)}
 /* Theme picker: neutral or a clan console (top right). */
@@ -251,7 +251,7 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .exits .none{color:var(--muted);padding:4px}
 .exit .dk{height:16px;width:62px;min-width:0;padding:0;align-items:center}
 .keyrow{display:flex;gap:6px;flex-wrap:wrap}
-.dk{position:relative;border:1px solid #000;border-radius:3px;padding:0 9px;height:28px;min-width:58px;cursor:pointer;
+.dk{position:relative;border:1px solid #000;border-radius:var(--key-radius,3px);padding:0 9px;height:28px;min-width:58px;cursor:pointer;
   color:#14120D;margin:0 0 3px;background:linear-gradient(180deg,var(--k1) 0%,var(--k2) 48%,var(--k3) 100%);
   box-shadow:inset 0 1px 0 #FFFFFF8C,inset 0 -3px 0 #00000059,0 0 0 2px #0D0C0A,0 3px 0 2px #0D0C0A,0 0 12px var(--k-glow);
   display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;font:inherit;
@@ -381,12 +381,12 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .rp-body[data-filter="clan"] .line:not(.ch-clan),.rp-body[data-filter="commnet"] .line:not(.ch-commnet),
 .rp-body[data-filter="ooc"] .line:not(.ch-ooc){display:none}
 .right{grid-area:right;display:flex;flex-direction:column;min-height:0;gap:4px}
-.holo{flex:1;gap:8px;padding:10px 6px 6px;background:radial-gradient(ellipse at 50% 40%,#0D2238 0%,#03070C 80%);
-  border:1px solid #3B6F92;box-shadow:var(--inset)}
+.holo{flex:1;gap:8px;padding:10px 6px 6px;background:radial-gradient(ellipse at 50% 40%,var(--holo-bg1,#0D2238) 0%,var(--holo-bg2,#03070C) 80%);
+  border:1px solid var(--holo-edge,#3B6F92);box-shadow:var(--inset)}
 .holo-head{display:flex;justify-content:space-between;align-items:flex-start;padding:0 4px}
-.holo-title{font:12px/14px var(--title);color:#E6F6FF}
-.holo-sub{font-size:9px;color:#6FA8C8;margin-top:5px}
-.holo-hi{color:#E6F6FF}.holo-dim{color:#6FA8C8}
+.holo-title{font:12px/14px var(--title);color:var(--holo-ink,#E6F6FF)}
+.holo-sub{font-size:9px;color:var(--holo-dim,#6FA8C8);margin-top:5px}
+.holo-hi{color:var(--holo-ink,#E6F6FF)}.holo-dim{color:var(--holo-dim,#6FA8C8)}
 .legend-wrap{position:relative}
 .legend-btn{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;cursor:help;font:9px var(--mono);
   color:#BDF0FFCC;background:#BDF0FF14;border:1px solid #BDF0FF59;box-shadow:var(--inset)}
@@ -399,8 +399,8 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip{display:flex}
 .holo-stage{position:relative;flex:1 1 auto;min-height:160px}
 .holo-svg{position:absolute;inset:0;width:100%;height:100%}
-.links line{stroke:#4fb8e8;stroke-width:1.1;opacity:.75}
-.trail{stroke:#d4f6ff;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
+.links line{stroke:var(--holo-line,#4fb8e8);stroke-width:1.1;opacity:.75}
+.trail{stroke:var(--holo-trail,#d4f6ff);stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
 .trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
 /* Rooms are solid isometric boxes drawn over the links, so a link only shows
    between rooms, coming out of a box; floors stack as boxes. */
@@ -411,6 +411,45 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .room:hover .top{fill:var(--map-hover,#2B87B0);stroke:#fff}
 .room.here .top{fill:var(--map-here,#FFB22E);stroke:#fff}.room.here .lf{fill:#9A6410}.room.here .rt{fill:#C98516}
 .room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
+.room text.stair{fill:var(--holo-trail,#9fe6ff)}
+/* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua):
+   the same layout, a different machine. */
+.panel,.casing,.inset,.screen,.holo,.char{border-radius:var(--box-radius,0)}
+.title,.room-name,.holo-title,.look-name{letter-spacing:var(--title-track,0)}
+/* Empire bridge: gunmetal with vents, white square keys with an LED strip, red vector screens. */
+[data-hw="bridge"] .dk{--face:linear-gradient(180deg,#F4F5F7 0%,#D6D9DD 55%,#A9AEB4 100%);background:var(--face);color:#1A1C1F;
+  box-shadow:inset 0 1px 0 #FFF,inset 0 -2px 0 #0000004D,0 0 0 2px #0B0C0E,0 3px 0 2px #0B0C0E}
+[data-hw="bridge"] .dk::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:2px;background:var(--k2);box-shadow:0 0 5px var(--k2)}
+[data-hw="bridge"] .dk.off::before{background:#3A3E44;box-shadow:none}
+[data-hw="bridge"] .dk .lbl,[data-hw="bridge"] .dk .hint{color:#1A1C1F;text-shadow:none}
+[data-hw="bridge"] .box-head,[data-hw="bridge"] .char-head{background:repeating-linear-gradient(90deg,#00000040 0 2px,transparent 2px 5px);padding:2px 4px}
+[data-hw="bridge"] .panel{border-color:#C9CCD1}
+/* Republic senate: polished, chamfered keys, a coral rule over each box. */
+[data-hw="senate"] .dk{clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+[data-hw="senate"] .casing,[data-hw="senate"] .panel{border-top:2px solid var(--amber)}
+[data-hw="senate"] .top{border-bottom:1px solid var(--amber)}
+/* CIS droid foundry: cut corners, hex mesh hull, heavy bottom bars on the keys. */
+[data-hw="droid"] .casing,[data-hw="droid"] .panel,[data-hw="droid"] .holo{clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+[data-hw="droid"] .dk{border-bottom:4px solid var(--k3)}
+[data-hw="droid"] .title{text-transform:uppercase}
+/* Raider scrap: patched plates, dashed seams, bolted corners. */
+[data-hw="scrap"] .casing,[data-hw="scrap"] .panel{border-style:dashed;
+  background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px)}
+[data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
+[data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
+/* Durafly racer: sleek steel, pill keys, glossy screens. */
+[data-hw="racer"] .dk{padding:0 12px}
+[data-hw="racer"] .casing,[data-hw="racer"] .panel{box-shadow:inset 0 1px 0 #FFFFFF26,0 6px 18px #00000099}
+[data-hw="racer"] .holo{box-shadow:inset 0 0 30px #FFFFFF14}
+/* Jedi temple: warm wood and bronze, rounded keys, double bronze borders, serif titles. */
+[data-hw="temple"] .casing,[data-hw="temple"] .panel{border:3px double var(--edge)}
+[data-hw="temple"] .dk{box-shadow:inset 0 1px 0 #FFFFFF66,inset 0 -3px 0 #00000059,0 0 0 2px #2A1A0E,0 3px 0 2px #2A1A0E}
+[data-hw="temple"] .title{text-transform:none}
+/* Merr-Sonn armory: olive plate, hazard stripes on every head, stencil titles. */
+[data-hw="armory"] .box-head,[data-hw="armory"] .char-head{border-top:4px solid transparent;
+  border-image:repeating-linear-gradient(45deg,#CBA44B 0 6px,#141B16 6px 12px) 4}
+[data-hw="armory"] .title,[data-hw="armory"] .room-name{text-transform:uppercase;font-weight:400}
+[data-hw="armory"] .dk{border-width:2px}
 /* 3D stack: other floors fade; up/down exits are dashed verticals. */
 .room.far .top{fill:var(--map-far-top,#0A2536);stroke:var(--map-far-edge,#2A5F7C)}
 .room.far .lf,.room.far .rt{fill:var(--map-far-side,#051522);stroke:var(--map-far-edge,#2A5F7C)}
@@ -418,16 +457,16 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
 .holo-svg{cursor:grab}.holo-svg.panning{cursor:grabbing}
 .mapkey.zoom{min-width:28px;flex:0 0 28px}
-.holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6FA8C8;letter-spacing:1px}
+.holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
-.holo-floors button{min-width:24px;border:1px solid #3B6F92;background:#061624D9;color:#6FA8C8;cursor:pointer;font:9px var(--mono)}
-.holo-floors button[aria-pressed="true"]{background:#6FD8FF;color:#03070C}
+.holo-floors button{min-width:24px;border:1px solid var(--holo-edge,#3B6F92);background:var(--holo-glass,#061624D9);color:var(--holo-dim,#6FA8C8);cursor:pointer;font:9px var(--mono)}
+.holo-floors button[aria-pressed="true"]{background:var(--holo-hi,#6FD8FF);color:var(--holo-bg2,#03070C)}
 .holo .keyrow{padding:0 8px}.dk.mapkey{flex:1 1 0;min-width:0;height:26px;align-items:center}
-.places{position:absolute;left:0;top:0;z-index:2;width:min(260px,80%);background:#061624F2;border:1px solid #3B6F92;
+.places{position:absolute;left:0;top:0;z-index:2;width:min(260px,80%);background:var(--holo-glass,#061624F2);border:1px solid var(--holo-edge,#3B6F92);
   box-shadow:var(--casing);padding:8px 10px;max-height:75%;overflow:auto}
 .place{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:0;margin-bottom:8px;
   color:#CFE9F7;font:inherit;cursor:pointer;text-align:left}
-.place:hover{color:#FFFFFF}.place .c{color:#6FA8C8}.place.here .c{color:#FFB22E}
+.place:hover{color:#FFFFFF}.place .c{color:var(--holo-dim,#6FA8C8)}.place.here .c{color:#FFB22E}
 .radar{flex:0 0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .radar-svg{width:100%;height:auto;max-height:240px}
 .ring{fill:none;stroke:var(--amber);stroke-width:1}.dim-ring{stroke:#F0B13A80}
@@ -790,8 +829,8 @@ local SCRIPT = [==[<script>
       g.appendChild(svg("polygon", { "class": "lf", points: pts([[x - 7, y], [x, y + 4], [x, y + 4 + d], [x - 7, y + d]]) }));
       g.appendChild(svg("polygon", { "class": "rt", points: pts([[x, y + 4], [x + 7, y], [x + 7, y + d], [x, y + 4 + d]]) }));
       g.appendChild(svg("polygon", { "class": "top", points: pts([[x - 7, y], [x, y - 4], [x + 7, y], [x, y + 4]]) }));
-      if (node.up) g.appendChild(svg("text", { x: x + 8, y: y - 2, fill: "#9fe6ff" }, "▲"));
-      if (node.down) g.appendChild(svg("text", { x: x + 8, y: y + 5, fill: "#9fe6ff" }, "▼"));
+      if (node.up) g.appendChild(svg("text", { "class": "stair", x: x + 8, y: y - 2 }, "▲"));
+      if (node.down) g.appendChild(svg("text", { "class": "stair", x: x + 8, y: y + 5 }, "▼"));
       g.appendChild(svg("title", {}, node.name + " · #" + node.num));
       g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: node.num }); });
       rooms.appendChild(g);
@@ -878,6 +917,7 @@ local SCRIPT = [==[<script>
   function applyDeckTheme(message) {
     var vars = message.vars || {}, root = document.documentElement;
     Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
+    root.setAttribute("data-hw", message.hw || "freighter");
     themeId = message.id || themeId;
     $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
     fill("theme-menu", message.list || [], function (t) {
@@ -1161,7 +1201,8 @@ local function create(ports)
     if not ports.themes then return false end
     theme = ports.themes.id(name) or "neutral"
     local chosen = ports.themes.get(theme)
-    local message = { event = "deckTheme", id = theme, label = chosen.label, vars = chosen.vars, list = ports.themes.list() }
+    local message = { event = "deckTheme", id = theme, label = chosen.label, hw = chosen.hw, vars = chosen.vars,
+      list = ports.themes.list() }
     sendWidgetMessage(id, message)
     for _, part in ipairs(parts) do sendWidgetMessage(part.id, message) end
     return true
