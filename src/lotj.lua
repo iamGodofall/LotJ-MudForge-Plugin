@@ -295,12 +295,23 @@ function init()
     position = { x = statusBarX + 340, y = statusBarY },
   })
   local aurebesh = settings.get("aurebesh")
-  -- With the deck the pads open as just the pad: frameless floating windows.
+  -- With the deck the pads open as just the pad: frameless floating windows,
+  -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
+  local deckThemes = loadModule("src/domain/deck-themes.lua")
+  local pads = {}
+  local function padTheme(name)
+    local key = deckThemes.id(name) or "neutral"
+    uiKit.THEMES["deck-" .. key] = deckThemes.get(key).pad
+    return "deck-" .. key
+  end
   local padKit = uiKit
   if settings.get("deck") then
+    local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
     padKit = setmetatable({ window = function(config)
-      config.floating = true
-      return uiKit.window(config)
+      config.floating, config.theme = true, padTheme(savedTheme)
+      local made = uiKit.window(config)
+      pads[#pads + 1] = made
+      return made
     end }, { __index = uiKit })
   end
   local datapad = datapadWidget.create({
@@ -627,7 +638,6 @@ function init()
     end
     local applyLayout -- set once the deck exists (the parts' FULL DECK key calls it)
     -- Deck theme: neutral or a clan console, saved per world with the layout.
-    local deckThemes = loadModule("src/domain/deck-themes.lua")
     -- CHARACTER panel: inventory, equipment, stats and who without typing.
     local characterOutput = loadModule("src/adapters/text/character-output.lua")
     local characterApplication = loadModule("src/application/character.lua")
@@ -653,6 +663,7 @@ function init()
       if not id then return false end
       saveLayout({ theme = id })
       if deck then deck.theme(id) end
+      for _, made in ipairs(pads) do if made then made.post({ event = "theme", vars = deckThemes.get(id).pad }) end end
       return true
     end
     deck = deckWidget.create({
