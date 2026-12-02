@@ -53,7 +53,9 @@ do -- the component: page strings and the deck's message hooks
   assert(host.line("Smoke hangs over the bar.") == false, "gagged")
   host.fireTimers()
   local lines = shown(posted)
-  assert(lines[#lines] == "Cantina", "the gagged description is not in the terminal")
+  for _, text in ipairs(lines) do
+    assert(text ~= "Cantina" and text ~= "Smoke hangs over the bar.", "the room card's lines are not in the terminal")
+  end
   print("PASS: hidden lines stay out of the terminal")
 
   -- LotJ sends Room.Info after the text: the description already shown is retracted
@@ -67,7 +69,10 @@ do -- the component: page strings and the deck's message hooks
   host.gmcp("Room.Info", { vnum = 2, name = "Market", exits = { "south" } })
   assert(last(posted, "term.retract"), "retract sent")
   lines = shown(posted)
-  assert(lines[#lines] == "Market", "the description left the terminal; the name stays")
+  for _, text in ipairs(lines) do
+    assert(text ~= "Market" and text ~= "Stalls line the square." and text ~= "<20hp 10bp 20mv>",
+      "the room text left after Room.Info; the prompt is in the top bar")
+  end
   print("PASS: the room panel retracts the description it claimed after Room.Info")
 
   terminal.handle("term.command", { text = "hunter2" })

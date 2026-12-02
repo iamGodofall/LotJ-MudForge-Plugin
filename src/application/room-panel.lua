@@ -69,7 +69,8 @@ local function new(ports)
     room.description, room.entities, phase = {}, {}, "description"
   end
 
-  -- consume(line, kind): advances the phases; true for a description line.
+  -- consume(line, kind): advances the phases; true for a line the room card
+  -- shows (description, the exits header and lines, the room's contents).
   local function consume(line, kind)
     if phase == "description" then
       if not rules.endsDescription(line, kind) and #room.description < rules.MAX_LINES then
@@ -77,14 +78,17 @@ local function new(ports)
         return true
       end
       phase = rules.isExitsLine(line) and "listing" or nil
+      return phase == "listing"
     elseif phase == "listing" then
       local dir, where = rules.exitLine(line)
       if dir then
         exitNames[dir] = where
+        return true
       elseif rules.endsListing(line, kind) or #room.entities >= rules.MAX_LINES then
         phase = nil
       else
         room.entities[#room.entities + 1] = line
+        return true
       end
     end
     return false
@@ -99,6 +103,7 @@ local function new(ports)
     for index = #recent, 1, -1 do
       if rules.isNameLine(recent[index].text, room.name) then
         startRoomText()
+        if recent[index].id then claimed[#claimed + 1] = recent[index].id end
         for after = index + 1, #recent do
           local entry = recent[after]
           if consume(entry.text, classify(entry.text).kind) and entry.id then claimed[#claimed + 1] = entry.id end
@@ -140,11 +145,12 @@ local function new(ports)
     if type(line) ~= "string" then return false end
     local found = classify(line)
     if found.kind == "room" and statusRules then observeStatus(found) end
+    -- The name line is the room card's title: it leaves the terminal too.
     if room and rules.isNameLine(line, room.name) then
       startRoomText()
       recent = {}
       publish()
-      return false
+      return ports.gag() == true
     end
     -- Every line is kept: when Room.Info for a new room arrives after its text,
     -- catchUp finds the new name line even if the old room's listing was open,
@@ -155,7 +161,7 @@ local function new(ports)
     -- "Obvious exits:" block, so the exits line can open the listing later.
     if not phase and room and room.entities and rules.isExitsLine(line) then
       phase = "listing"
-      return false
+      return ports.gag() == true
     end
     if phase then
       local described = consume(line, found.kind)

@@ -965,7 +965,7 @@ function init()
     return false
   end)
   events.subscribe("line", function(line, id)
-    if scrapperCockpit then scrapperCockpit.readLine(line) end
+    local radarRow = scrapperCockpit and scrapperCockpit.readLine(line)
     if flightStatus then flightStatus.readLine(line) end
     if eventFeed then eventFeed.readLine(line) end
     if comlinks then comlinks.readLine(line) end
@@ -985,6 +985,9 @@ function init()
     if groundMapper then groundMapper.readLine(line) end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
     if roomPanel and roomPanel.readLine(line, id) then return false end
+    -- What the deck already shows leaves the RP LOG: the prompt (top bar) and
+    -- a radar's rows (CONTACTS). lotj-set deck_hide_known off keeps them.
+    if deckApp and settings.get("deck_hide_known") and (radarRow or roomRules.isPromptLine(line)) then return false end
   end)
   -- ROOM-03: movement commands place the next mapped room (upstream pushMoveDir).
   events.subscribe("send", function(text)

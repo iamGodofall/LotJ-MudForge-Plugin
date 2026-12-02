@@ -254,6 +254,11 @@ do -- radar from a deck key or typed: the readout reaches the deck (recorded liv
   pilot.fireTimers()
   local contacts = pilot.last(D, "view").view.contacts
   assert(#contacts == 3, "every contact of a radar the player sent: " .. #contacts)
+  assert(pilot.line("Health: 100%  Movement: 100%") == false, "the prompt is in the top bar")
+  pilot.env.onSend(pilot.session.id, "radar")
+  assert(pilot.line("Ring of Kafrene                                           5000 5000 5000") == false, "a radar row is in CONTACTS")
+  pilot.commands["lotj-set"]("deck_hide_known off")
+  assert(pilot.line("Health: 100%  Movement: 100%") ~= false, "the setting keeps the prompt")
   print("PASS: a radar sent from the deck or typed fills the deck's contacts")
 end
 
