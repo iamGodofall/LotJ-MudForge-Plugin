@@ -33,6 +33,15 @@ local BODY = [==[
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
     <span class="top-clock" id="clock-est" title="Eastern time: LotJ's community plans by it (HELP TIME)."></span>
+    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button"><i>?</i>KEY COLOURS</button>
+      <span class="legend-tip"><b>KEY COLOURS</b>
+        <span><i class="sw amber"></i>AMBER · act here: search, follow, research, the datapad</span>
+        <span><i class="sw blue"></i>BLUE · look, talk and travel: hail, rest, tell, help, the map</span>
+        <span><i class="sw green"></i>GREEN · money and storage: bank, locker</span>
+        <span><i class="sw red"></i>RED · risky or final: quit, fire, flee</span>
+        <span><i class="sw off"></i>DARK · quiet tools: save, inventory</span>
+        <span class="dim">Keys of one colour sit side by side.</span></span></span>
+    <button class="theme" type="button" id="deck-off" title="Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.">◱ MUDFORGE</button>
     <button class="theme" type="button" id="theme-btn" aria-haspopup="true">THEME NEUTRAL · ⚙</button>
     <div class="theme-menu" id="theme-menu" hidden></div>
   </header><!--/part-->
@@ -185,7 +194,7 @@ local BODY = [==[
 ]==]
 
 local CSS = [==[
-@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&family=Michroma&family=Cinzel:wght@500;700&family=Audiowide&family=Orbitron:wght@500;700&family=Saira+Stencil+One&family=Teko:wght@400;500&family=Marcellus+SC&family=Oxanium:wght@500&family=Poiret+One&family=Exo+2:wght@500&family=Rajdhani:wght@500;600&family=Russo+One&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&family=Michroma&family=Cinzel:wght@500;700&family=Audiowide&family=Orbitron:wght@500;700&family=Saira+Stencil+One&family=Teko:wght@400;500&family=Marcellus+SC&family=Oxanium:wght@500&family=Poiret+One&family=Exo+2:wght@500&family=Rajdhani:wght@500;600&family=Russo+One&family=Staatliches&display=swap");
 :root{--case:#26231F;--bar:#1A1815;--panel:#2F2C27;--stroke:#5C574E;--stroke-lo:#4A463F;--edge:#6B665C;
   --well:#14120F;--row:#2A2723;--ink:#D9D3C6;--muted:#8A8478;--note:#8A7A50;--paper:#E8D9B5;--cream:#FFE7B0;
   --amber:#F0B13A;--green:#7FD36B;--blue:#6FB2E6;--red:#E5674E;--cyan:#7FD6E6;--emote:#CFA45A;
@@ -209,13 +218,18 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .theme-menu .tip{grid-column:1 / -1;font-size:9px;color:var(--note);padding:2px 4px}
 .theme-menu button.suggested{border-color:var(--amber)}
 .theme-menu button:hover,.theme-menu button[aria-pressed="true"]{background:var(--row);color:var(--amber)}
-.top{flex:0 0 32px;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--bar);box-shadow:var(--inset);
+/* The right 48 px stay free: MudForge draws its widget ⚙ there. */
+.top{flex:0 0 32px;display:flex;align-items:center;gap:14px;padding:0 48px 0 12px;background:var(--bar);box-shadow:var(--inset);
+  position:relative;z-index:12;
   font:10px/13px var(--jet);white-space:nowrap;overflow:hidden}
 .led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
 .conn{color:var(--green)}
 .helm-title{color:var(--amber)}.helm-title:empty{display:none}
 .top-items{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0}
 .top-clock{color:var(--note);font:10px var(--mono);white-space:nowrap}
+.keys-legend .legend-tip{width:330px;white-space:normal}
+.sw{display:inline-block;width:10px;height:10px;margin-right:6px;border:1px solid #000;vertical-align:-1px}
+.sw.amber{background:#FF9E1F}.sw.blue{background:#3399FF}.sw.green{background:#33D966}.sw.red{background:#EB2E24}.sw.off{background:#393D40}
 .top-item{display:inline-flex;gap:14px;align-items:center}
 .top-item .bar{display:inline-block;width:60px;height:6px;background:var(--stroke-lo);position:relative}
 .top-item .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
@@ -409,6 +423,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .holo-svg{position:absolute;inset:0;width:100%;height:100%}
 .links line{stroke:var(--holo-line,#4fb8e8);stroke-width:1.1;opacity:.75}
 .corridor{stroke:var(--holo-line,#4fb8e8);stroke-width:1.6;opacity:.8;stroke-linecap:round}.corridor.far{opacity:.3}
+.grid{stroke:var(--holo-edge,#3B6F92);stroke-width:.4;opacity:.35;pointer-events:none}.grid.far{opacity:.15}
+.room .shadow{fill:#000;fill-opacity:.45;stroke:none;filter:blur(1px)}
 .trail{stroke:var(--holo-trail,#d4f6ff);stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
 .trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
 /* Rooms are solid isometric boxes drawn over the links, so a link only shows
@@ -426,40 +442,64 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .plate.far{fill-opacity:.035;stroke-dasharray:3 2}
 .plate-label{font:6px var(--mono);fill:var(--holo-dim,#6FA8C8);pointer-events:none}.plate-label.far{opacity:.7}
 /* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua,
-   docs/ui/faction-themes.md): the same layout, another culture's machine. */
+   docs/ui/faction-themes.md): the same layout, another culture's machine:
+   its material, its section labels, its frames, its keys and its screens. */
+:root{
+  --tx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tx-rust:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .25 0 0 0 0 .08 2.6 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3C/svg%3E");
+  --tx-dirt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .15 0 0 0 0 .08 2 0 0 0 -.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
+  --tx-streak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .012' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .18 0 0 0 0 .08 2.2 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+}
 .panel,.casing,.inset,.screen,.holo,.char{border-radius:var(--box-radius,0)}
 .holo{position:relative}
 .holo::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
 .title,.room-name,.holo-title,.look-name,.sub{letter-spacing:var(--title-track,0)}
 .title,.sub,.holo-title{font-family:var(--title)}
-/* Neutral · Corellian freighter: ribbed warm hull, riveted boxes, chunky bevelled keys, amber CRT. */
-[data-hw="freighter"] .casing,[data-hw="freighter"] .panel{background-image:radial-gradient(circle at 6px 6px,#8A846F 0 1.6px,transparent 2px),
-  radial-gradient(circle at calc(100% - 6px) 6px,#8A846F 0 1.6px,transparent 2px)}
+.dk::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+
+/* NEUTRAL · Corellian freighter: worn warm metal, rivets, stamped label plates, chunky caps, amber CRT. */
+[data-hw="freighter"] .panel,[data-hw="freighter"] .casing{background-image:radial-gradient(circle at 6px 6px,#8A846F 0 1.6px,transparent 2px),
+  radial-gradient(circle at calc(100% - 6px) 6px,#8A846F 0 1.6px,transparent 2px),var(--tx-grain)}
+[data-hw="freighter"] .sub{display:inline-block;align-self:flex-start;padding:2px 7px;margin:2px 0 -2px;background:#1A1815;border:1px solid #5C574E;
+  box-shadow:inset 0 1px 0 #FFFFFF14,0 1px 0 #000}
 [data-hw="freighter"] .dk{border:2px solid #0D0C0A;box-shadow:inset 0 2px 0 #FFFFFF66,inset 0 -4px 0 #00000066,0 3px 0 1px #0D0C0A}
-[data-hw="freighter"] .holo::after{background:repeating-linear-gradient(0deg,#00000038 0 1px,transparent 1px 3px)}
-/* Republic · Clone Wars cruisers: white plating with Republic red, rounded panels, white keys on a coloured band. */
+[data-hw="freighter"] .dk::after{background:var(--tx-grain);opacity:.5;mix-blend-mode:multiply}
+[data-hw="freighter"] .holo::after{background:repeating-linear-gradient(0deg,#00000038 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 60%,#000000AA 100%)}
+
+/* REPUBLIC · Clone Wars cruisers: white bezels, Republic-red tabs, white keys on a coloured band, blue holograms. */
 [data-hw="senate"] .top{border-bottom:3px solid #E9ECEF;box-shadow:0 3px 0 #C8102E}
-[data-hw="senate"] .casing,[data-hw="senate"] .panel{border-top:3px solid #C8102E;box-shadow:inset 0 1px 0 #FFFFFF22,0 6px 14px #00000080}
+[data-hw="senate"] .casing,[data-hw="senate"] .screen{border:2px solid #DCE1E7;border-top:4px solid #C8102E;box-shadow:0 6px 14px #00000080}
+[data-hw="senate"] .sub{display:inline-block;align-self:flex-start;padding:2px 10px;margin:4px 0 -6px;background:#C8102E;color:#FFFFFF;border-radius:8px 8px 0 0}
 [data-hw="senate"] .dk{background:linear-gradient(180deg,#FFFFFF 0%,#DCE1E7 60%,#B8C0CA 100%);color:#1C1F26;
   border:1px solid #6E7782;border-bottom:5px solid var(--k2);box-shadow:0 2px 0 #00000080,0 0 10px var(--k-glow)}
 [data-hw="senate"] .dk .lbl,[data-hw="senate"] .dk .hint{color:#1C1F26;text-shadow:none}
-[data-hw="senate"] .holo{box-shadow:inset 0 0 30px #5FB4FF33}
-/* Jedi · Temple: sandstone and bronze, round bronze keys, double bronze frames, holocron-blue glow, engraved serif. */
-[data-hw="temple"] .casing,[data-hw="temple"] .panel{border:3px double var(--edge);
-  background-image:linear-gradient(180deg,#FFFFFF08,transparent 40%)}
+[data-hw="senate"] .holo::after{background:repeating-linear-gradient(0deg,#5FB4FF14 0 1px,transparent 1px 4px);box-shadow:inset 0 0 40px #5FB4FF33}
+
+/* JEDI · Temple: sandstone, double bronze frames, engraved centred labels, round bronze stones, holocron glow. */
+[data-hw="temple"] .panel{background-image:var(--tx-grain),linear-gradient(180deg,#3A2E22,#2A2118)}
+[data-hw="temple"] .casing,[data-hw="temple"] .screen{border:3px double var(--edge)}
+[data-hw="temple"] .sub{text-align:center;color:var(--edge);text-shadow:0 1px 0 #000,0 -1px 0 #FFFFFF22;margin:4px 0 0}
+[data-hw="temple"] .sub::before{content:"⟡  "}[data-hw="temple"] .sub::after{content:"  ⟡"}
 [data-hw="temple"] .dk{background:radial-gradient(ellipse at 50% 30%,#F6DFAE 0%,#C99A58 55%,#7A5426 100%);color:#2A1C0E;
   border:1px solid #5A3E1E;box-shadow:inset 0 1px 0 #FFF5DD,0 2px 0 #2A1A0E,0 0 14px var(--k-glow)}
 [data-hw="temple"] .dk .lbl,[data-hw="temple"] .dk .hint{color:#2A1C0E;text-shadow:none}
-[data-hw="temple"] .holo{box-shadow:inset 0 0 50px #8ED3F040}
+[data-hw="temple"] .holo::after{box-shadow:inset 0 0 50px #8ED3F040}
 [data-hw="temple"] .title{text-transform:none}
-/* Separatist · droid foundries: Geonosian asymmetric curves, ochre plates, hexagonal keys, honeycomb hull, amber sensors. */
+
+/* SEPARATIST · droid foundries: Geonosian curves, honeycomb hull, hex chip labels, hexagonal ochre plates, amber sensors. */
+[data-hw="droid"] .sub{display:inline-block;align-self:flex-start;padding:2px 14px;margin:2px 0 -2px;background:#C8902E;color:#1E1406;
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)}
 [data-hw="droid"] .dk{clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);padding:0 14px;
   background:linear-gradient(180deg,#F2C77A 0%,#C8902E 50%,#7A5214 100%);color:#2A1A06}
 [data-hw="droid"] .dk.off{background:linear-gradient(180deg,#5A5040,#3A3226);color:#E8D2A8}
 [data-hw="droid"] .dk .lbl{color:inherit;text-shadow:none}
 [data-hw="droid"] .box-head{border-bottom:2px dotted var(--amber);padding-bottom:3px}
 [data-hw="droid"] .holo::after{background:radial-gradient(circle at 50% 50%,transparent 60%,#E07B2422 100%)}
-/* Empire · bridge: gunmetal vents, white square keys with an LED strip, cut-corner vector screens. */
+
+/* EMPIRE · bridge: gunmetal with vent strips, red-ruled labels, white square LED keys, cut-corner vector screens. */
+[data-hw="bridge"] .panel{background:repeating-linear-gradient(90deg,#0000004D 0 2px,transparent 2px 6px) top/100% 10px no-repeat,var(--panel)}
+[data-hw="bridge"] .sub{border-left:3px solid #FF5A45;padding-left:6px;text-transform:uppercase}
+[data-hw="bridge"] .sub::after{content:"  ▮▮▯";color:#5C6168}
 [data-hw="bridge"] .dk{background:linear-gradient(180deg,#F4F5F7 0%,#D6D9DD 55%,#A9AEB4 100%);color:#1A1C1F;
   box-shadow:inset 0 1px 0 #FFF,inset 0 -2px 0 #0000004D,0 0 0 2px #0B0C0E,0 3px 0 2px #0B0C0E}
 [data-hw="bridge"] .dk::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:2px;background:var(--k2);box-shadow:0 0 5px var(--k2)}
@@ -468,69 +508,125 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="bridge"] .box-head,[data-hw="bridge"] .char-head{background:repeating-linear-gradient(90deg,#00000040 0 2px,transparent 2px 5px);padding:2px 4px}
 [data-hw="bridge"] .holo{clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
 [data-hw="bridge"] .title,[data-hw="bridge"] .room-name{text-transform:uppercase}
-/* Rebellion · fighters: battered grey, orange squadron stripes, stencil marks, green targeting CRT. */
+
+/* REBELLION · fighters: battered grey, orange squadron stripes, stencil labels, toggle caps, green targeting CRT. */
+[data-hw="rebel"] .panel,[data-hw="rebel"] .casing{background-image:var(--tx-grain)}
 [data-hw="rebel"] .casing,[data-hw="rebel"] .panel{border-left:5px solid #E8891C}
+[data-hw="rebel"] .sub{color:#E8891C}
 [data-hw="rebel"] .dk{background:linear-gradient(180deg,#8E9092 0%,#5E6062 100%);color:#F2F0EA;border:1px solid #1A1A1A;
   border-top:4px solid var(--k2);box-shadow:0 2px 0 #000,inset 0 1px 0 #FFFFFF33}
 [data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
 [data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
-/* Mandalorian · beskar: brushed steel, T-visor bars, notched plates, clan red. */
+
+/* MANDALORIAN · beskar: brushed steel, T-visor notches, clan-red bars, forged keys. */
+[data-hw="beskar"] .panel,[data-hw="beskar"] .casing{background-image:repeating-linear-gradient(90deg,#FFFFFF08 0 1px,transparent 1px 3px)}
 [data-hw="beskar"] .casing,[data-hw="beskar"] .panel{clip-path:polygon(0 0,calc(50% - 30px) 0,calc(50% - 24px) 5px,calc(50% + 24px) 5px,calc(50% + 30px) 0,100% 0,100% 100%,0 100%)}
+[data-hw="beskar"] .sub{border-bottom:2px solid #B3202A;padding-bottom:2px;text-transform:uppercase;font-size:12px}
 [data-hw="beskar"] .box-head{border-top:3px solid #B3202A;padding-top:4px}
 [data-hw="beskar"] .dk{background:repeating-linear-gradient(90deg,#FFFFFF10 0 1px,transparent 1px 3px),linear-gradient(180deg,#D7DEE3,#8A939B);
   color:#14171A;border:1px solid #000;border-bottom:3px solid var(--k2)}
 [data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
-/* Hutt cartel · palace: gold arches, gem keys, swamp-green screens, ornate double gold. */
+
+/* HUTT CARTEL · palace: gold arches, cartouche labels, ornate double gold, gem keys, swamp-green screens. */
+[data-hw="palace"] .panel{background-image:var(--tx-grain)}
 [data-hw="palace"] .casing,[data-hw="palace"] .panel{border:2px solid var(--edge);box-shadow:0 0 0 3px #2E2614,0 0 0 4px #B08A3A,var(--casing)}
+[data-hw="palace"] .sub{display:inline-block;align-self:flex-start;padding:1px 10px;border:1px solid #E0B44A;border-radius:12px;background:#2E2614;color:#FFE9A0}
 [data-hw="palace"] .dk{background:radial-gradient(ellipse at 40% 30%,#FFF3C0 0%,#E0B44A 45%,#7A5A18 100%);color:#2E2006;border:1px solid #4A3608}
 [data-hw="palace"] .dk.off{background:radial-gradient(ellipse at 40% 30%,#8A9A4A,#3A4618);color:#F2F0C0}
 [data-hw="palace"] .dk .lbl{color:inherit;text-shadow:none}
-/* Sith · obsidian: black glass shards, crimson edges and glow, wide-set serif. */
+
+/* SITH · obsidian: black glass shards, crimson edges and glow, rune-marked labels. */
 [data-hw="sith"] .casing,[data-hw="sith"] .panel,[data-hw="sith"] .holo{clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
   border-color:#5A1A20;box-shadow:inset 0 0 24px #B0141E33}
+[data-hw="sith"] .sub{text-transform:uppercase;color:#FF4A56;text-shadow:0 0 6px #E01E2A}
+[data-hw="sith"] .sub::before{content:"⟁ "}
 [data-hw="sith"] .dk{background:linear-gradient(180deg,#1E1416,#0A0607);color:#FFB8BE;border:1px solid var(--k2);
   box-shadow:0 0 10px var(--k-glow),inset 0 0 8px #00000080;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 [data-hw="sith"] .dk .lbl{color:#FFB8BE;text-shadow:0 0 6px #E01E2A}
 [data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
-/* Black Sun · syndicate: black glass, neon outline keys, a gold sun in the corner. */
+
+/* BLACK SUN · syndicate: black glass, a gold sun in each corner, neon outline keys and labels. */
 [data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel{background-image:radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"] .sub{color:#39FF88;text-shadow:0 0 5px #39FF88;border-bottom:1px solid #39FF8866}
 [data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
 [data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
-/* Naboo royal: polished chrome, pill keys with a yellow band, art-deco curves. */
+
+/* NABOO ROYAL: polished chrome, chrome badge labels, pill keys with a yellow band, art-deco curves. */
 [data-hw="royal"] .casing,[data-hw="royal"] .panel{background-image:linear-gradient(180deg,#FFFFFF14 0%,transparent 30%,#FFFFFF08 100%);border:1px solid #B8C0CA}
+[data-hw="royal"] .sub{display:inline-block;align-self:flex-start;padding:1px 12px;border-radius:999px;color:#1A1D22;
+  background:linear-gradient(180deg,#FFFFFF,#B8C0CA);box-shadow:inset 0 -2px 0 #E8C547}
 [data-hw="royal"] .dk{background:linear-gradient(180deg,#FFFFFF 0%,#C9D0D8 40%,#8A929C 60%,#E6EAEE 100%);color:#1A1D22;
   border:1px solid #6A727C;box-shadow:inset 0 -3px 0 #E8C547,0 2px 4px #00000080}
 [data-hw="royal"] .dk .lbl{color:#1A1D22;text-shadow:none}
 [data-hw="royal"] .title{text-transform:uppercase}
-/* Mon Calamari · reef: organic curves, ocean glass, porthole screens. */
+
+/* MON CALAMARI · reef: organic curves, caustic light, bubble labels, ocean-glass pebbles, porthole screens. */
+[data-hw="reef"] .panel,[data-hw="reef"] .casing{background-image:radial-gradient(ellipse at 30% 20%,#5FE0D814 0%,transparent 45%),radial-gradient(ellipse at 80% 90%,#2A7A8A1A 0%,transparent 50%)}
 [data-hw="reef"] .holo{border-radius:60px 20px 60px 20px}
+[data-hw="reef"] .sub{display:inline-block;align-self:flex-start;padding:1px 10px;border-radius:999px;background:#1E4A52;color:#D8FFFA}
 [data-hw="reef"] .dk{background:linear-gradient(160deg,#8EF0E8 0%,#2E9A9A 55%,#0E4A52 100%);color:#04232A;border:1px solid #062E36}
 [data-hw="reef"] .dk.off{background:linear-gradient(160deg,#3E6A72,#14363E);color:#CFF6F2}
 [data-hw="reef"] .dk .lbl{color:inherit;text-shadow:none}
-[data-hw="reef"] .holo::after{background:radial-gradient(ellipse at 30% 20%,#5FE0D81A 0%,transparent 40%)}
-/* First Order: glossy black, white outline keys, thin red command lines. */
+
+/* FIRST ORDER: glossy black, thin red rules under every label, white outline keys, red on hover. */
 [data-hw="order"] .casing,[data-hw="order"] .panel{border:1px solid #3A3A40;box-shadow:none}
-[data-hw="order"] .box-head{border-bottom:1px solid #E3242B;padding-bottom:3px}
+[data-hw="order"] .sub,[data-hw="order"] .box-head{border-bottom:1px solid #E3242B;padding-bottom:3px;text-transform:uppercase}
 [data-hw="order"] .dk{background:transparent;color:#F4F4F6;border:1px solid #E0E0E4;box-shadow:none}
 [data-hw="order"] .dk:hover{background:#E3242B;border-color:#E3242B}
 [data-hw="order"] .dk .lbl{color:inherit;text-shadow:none}
 [data-hw="order"] .title,[data-hw="order"] .room-name{text-transform:uppercase}
-/* Pirates · scrap: patched plates, dashed seams, bolted corners, crooked keys. */
-[data-hw="scrap"] .casing,[data-hw="scrap"] .panel{border-style:dashed;
-  background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px)}
+
+/* PIRATES · scrap: rusted patched plates, bolts, red painted tags, crooked keys. */
+[data-hw="scrap"] .panel,[data-hw="scrap"] .casing{border-style:dashed;
+  background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px),var(--tx-rust),var(--tx-grain)}
+[data-hw="scrap"] .sub{display:inline-block;align-self:flex-start;padding:1px 8px;background:#8A1E14;color:#F2D8C8;transform:rotate(-2deg)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
-/* Corporate · racer: sleek steel, pill keys, glossy screens. */
-[data-hw="racer"] .dk{padding:0 12px;background:linear-gradient(180deg,#F4F6F8,#B8BDC2);color:#1B1D20}
-[data-hw="racer"] .dk .lbl{color:#1B1D20;text-shadow:none}
-[data-hw="racer"] .casing,[data-hw="racer"] .panel{box-shadow:inset 0 1px 0 #FFFFFF26,0 6px 18px #00000099}
-[data-hw="racer"] .holo{box-shadow:inset 0 0 30px #FFFFFF14}
-/* Arms maker · armory: olive plate, hazard-striped heads, heavy keys. */
+[data-hw="scrap"] .dk::after{background:var(--tx-rust);opacity:.7;mix-blend-mode:multiply}
+
+/* SHIPYARD · big engineering: white plasteel with panel seams, dark screens in white bezels, orange safety marks. */
+[data-hw="plasteel"] .top{color:#1C2126;border-bottom:2px solid #E5671A}
+[data-hw="plasteel"] .top .conn{color:#1E7A3A}[data-hw="plasteel"] .top .theme,[data-hw="plasteel"] .top-clock{color:#3E464E}
+[data-hw="plasteel"] .panel{background:repeating-linear-gradient(0deg,#00000012 0 1px,transparent 1px 64px),linear-gradient(180deg,#DCE0E5,#C3C9CF);border-color:#9AA2AA}
+[data-hw="plasteel"] .casing,[data-hw="plasteel"] .screen,[data-hw="plasteel"] .holo{border:3px solid #E9EEF2;box-shadow:inset 0 0 0 1px #7C848D,0 2px 6px #00000055}
+[data-hw="plasteel"] .sub{color:#2A2F35;border-left:4px solid #E5671A;padding-left:5px;text-transform:uppercase;font-weight:700}
+[data-hw="plasteel"] .dk{background:linear-gradient(180deg,#FFFFFF,#D3D8DE);color:#1C2126;border:1px solid #7C848D;border-left:5px solid var(--k2);
+  box-shadow:0 1px 0 #FFFFFF,0 2px 3px #00000055}
+[data-hw="plasteel"] .dk .lbl,[data-hw="plasteel"] .dk .hint{color:#1C2126;text-shadow:none}
+
+/* ARMS MAKER · armory: olive plate, hazard-striped heads, stencil labels, heavy keys. */
+[data-hw="armory"] .panel,[data-hw="armory"] .casing{background-image:var(--tx-grain)}
 [data-hw="armory"] .box-head,[data-hw="armory"] .char-head{border-top:4px solid transparent;
   border-image:repeating-linear-gradient(45deg,#CBA44B 0 6px,#141B16 6px 12px) 4}
+[data-hw="armory"] .sub{text-transform:uppercase;color:#CBA44B}
 [data-hw="armory"] .title,[data-hw="armory"] .room-name{text-transform:uppercase;font-weight:400}
 [data-hw="armory"] .dk{border-width:2px}
+
+/* MINING · guild rigs: oxidized iron and ochre dirt, bolted plates, hazard-tab labels, chunky worn keys, dusty CRT. */
+[data-hw="mining"] .panel,[data-hw="mining"] .casing,[data-hw="mining"] .screen{
+  background-image:radial-gradient(circle at 7px 7px,#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),radial-gradient(circle at calc(100% - 7px) 7px,#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),
+  radial-gradient(circle at 7px calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),
+  var(--tx-rust),var(--tx-dirt),var(--tx-grain);border:2px solid #5E3E26}
+[data-hw="mining"] .sub{display:inline-block;align-self:flex-start;padding:2px 8px 2px 6px;background:#16100B;color:#E8A53A;
+  border-left:10px solid transparent;border-image:repeating-linear-gradient(45deg,#E8A53A 0 4px,#16100B 4px 8px) 0 0 0 10;text-transform:uppercase}
+[data-hw="mining"] .dk{height:32px;background:linear-gradient(180deg,#5A4632,#3A2A1C);color:#F2DEC0;border:2px solid #120C08;
+  box-shadow:inset 0 2px 0 #FFFFFF22,inset 0 -4px 0 #00000088,0 2px 0 #000;border-top:4px solid var(--k2)}
+[data-hw="mining"] .dk::after{background:var(--tx-dirt),var(--tx-grain);opacity:.8;mix-blend-mode:multiply}
+[data-hw="mining"] .dk .lbl{color:#F2DEC0;text-shadow:0 1px 0 #000}
+[data-hw="mining"] .holo::after{background:var(--tx-dirt);opacity:.5;box-shadow:inset 0 0 60px #000000CC}
+[data-hw="mining"] .title,[data-hw="mining"] .room-name{text-transform:uppercase}
+
+/* SALVAGE · shipbreakers (Bracca) and back-alley engineers: corroded steel, rain streaks, tape labels, yellow work lights. */
+[data-hw="salvage"] .top{border-bottom:2px solid #E0B020;box-shadow:0 2px 14px #E0B02055}
+[data-hw="salvage"] .panel,[data-hw="salvage"] .casing,[data-hw="salvage"] .screen{background-image:var(--tx-streak),var(--tx-rust),var(--tx-grain)}
+[data-hw="salvage"] .sub{display:inline-block;align-self:flex-start;padding:1px 9px;background:#E8D24A;color:#1E2321;transform:rotate(-1.5deg);
+  box-shadow:1px 2px 0 #00000066;text-transform:uppercase}
+[data-hw="salvage"] .dk{background:linear-gradient(180deg,#6E7A72,#3E4842);color:#EEF4EF;border:1px solid #121614;border-bottom:3px solid var(--k2)}
+[data-hw="salvage"] .dk::before{content:"";position:absolute;left:-3px;top:2px;width:14px;height:6px;background:#E8D24ACC;transform:rotate(-20deg)}
+[data-hw="salvage"] .dk::after{background:var(--tx-streak);opacity:.8;mix-blend-mode:multiply}
+[data-hw="salvage"] .dk .lbl{color:#EEF4EF;text-shadow:0 1px 0 #000}
+[data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),var(--tx-streak);opacity:.7}
 /* 3D stack: other floors fade; up/down exits are dashed verticals. */
 .room.far .top{fill:var(--map-far-top,#0A2536);stroke:var(--map-far-edge,#2A5F7C)}
 .room.far .lf,.room.far .rt{fill:var(--map-far-side,#051522);stroke:var(--map-far-edge,#2A5F7C)}
@@ -649,6 +745,14 @@ local SCRIPT = [==[<script>
     if (item.tip) b.title = item.tip;
     b.addEventListener("click", onPress);
     return b;
+  }
+  // byColour(items): keys of one colour side by side, in the legend's order; otherwise as given.
+  var COLOUR_ORDER = { amber: 0, blue: 1, green: 2, red: 3, off: 4 };
+  function byColour(items) {
+    return (items || []).map(function (item, i) { return [item, i]; }).sort(function (a, b) {
+      var ca = COLOUR_ORDER[a[0].color], cb = COLOUR_ORDER[b[0].color];
+      return (ca === undefined ? 5 : ca) - (cb === undefined ? 5 : cb) || a[1] - b[1];
+    }).map(function (pair) { return pair[0]; });
   }
   function fill(id, items, make) {
     var box = $(id);
@@ -857,7 +961,7 @@ local SCRIPT = [==[<script>
     fill("stations", v.stations, function (s) {
       return key({ label: s.label, color: s.active ? "amber" : "off" }, function () { LotjUi.send("station", { id: s.id }); });
     });
-    fill("pilot", v.keys, function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("pilot", byColour(v.keys), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
     // CALCULATE and HYPERSPACE are there only when they can be used.
     $("calc").hidden = !v.helmKeys.length;
     var ready = v.systems.hyper;
@@ -939,7 +1043,7 @@ local SCRIPT = [==[<script>
       b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
       return b;
     });
-    fill("radar-keys", v.radarKeys, function (k) {
+    fill("radar-keys", byColour(v.radarKeys), function (k) {
       var b = el("button", "rk");
       b.type = "button";
       b.appendChild(el("i"));
@@ -964,7 +1068,7 @@ local SCRIPT = [==[<script>
   function renderBottom(v) {
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
     $("rp").setAttribute("data-filter", v.channel);
-    fill("dock", v.dock, function (d) { return key(d, function () { LotjUi.send("dock", { id: d.id }); }); });
+    fill("dock", byColour(v.dock), function (d) { return key(d, function () { LotjUi.send("dock", { id: d.id }); }); });
     modes = v.modes;
     if (mode >= modes.length) mode = 0;
     $("mode").textContent = modes[mode].label + " ▾";
@@ -995,7 +1099,7 @@ local SCRIPT = [==[<script>
   // on deck plates. cam = { tx, ty, tz } the point looked at (map grid
   // units), yaw (turn), pitch (tilt, always from above) and zoom.
   var cam = null, camArea = null, drag = null, dragged = false, lastMap = null;
-  var U = 10, FLOOR = 24, HALF = 3.2, TALL = 4.2, F = 320; // FLOOR grows with the area (draw3d)
+  var U = 10, FLOOR = 24, HALF = 3.1, TALL = 6, F = 320; // FLOOR grows with the area (draw3d)
   function size() {
     var el = $("map-svg"), r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     return { w: r && r.width ? r.width : 300, h: r && r.height ? r.height : 300, left: r ? r.left : 0, top: r ? r.top : 0 };
@@ -1056,6 +1160,15 @@ local SCRIPT = [==[<script>
       var plate = [project(f.x1 - m, f.y1 - m, z, 0), project(f.x2 + m, f.y1 - m, z, 0),
         project(f.x2 + m, f.y2 + m, z, 0), project(f.x1 - m, f.y2 + m, z, 0)];
       rooms.appendChild(svg("polygon", { "class": "plate" + (far ? " far" : ""), points: pts(plate) }));
+      // A perspective grid on the plate: the eye reads depth from lines that converge.
+      for (var gx = Math.ceil(f.x1 - m); gx <= f.x2 + m; gx++) {
+        var a = project(gx - 0.5, f.y1 - m, z, 0), b = project(gx - 0.5, f.y2 + m, z, 0);
+        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+      }
+      for (var gy = Math.ceil(f.y1 - m); gy <= f.y2 + m; gy++) {
+        var c1 = project(f.x1 - m, gy - 0.5, z, 0), c2 = project(f.x2 + m, gy - 0.5, z, 0);
+        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y }));
+      }
       var top = plate.reduce(function (best, p) { return p.y < best.y ? p : best; }, plate[0]);
       rooms.appendChild(svg("text", { "class": "plate-label" + (far ? " far" : ""), x: top.x + 4, y: top.y - 3 },
         "DECK " + (z > 0 ? "+" + z : String(z))));
@@ -1075,6 +1188,8 @@ local SCRIPT = [==[<script>
       trail.appendChild(svg("line", { "class": "trail age-" + t.age, x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
     });
   }
+  // The light comes from the north-west and stays put while the camera turns.
+  var LIGHT = [-0.6, -0.8], SHADOW = [0.9, 1.2], NORMALS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   // cube(node, z, map, far): a room as a solid box (only its faces towards the camera).
   function cube(n, z, map, far) {
     var isHere = n.num === map.current;
@@ -1082,9 +1197,20 @@ local SCRIPT = [==[<script>
     var c = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(function (o) {
       return { lo: project(n.gx + o[0] / U, n.gy + o[1] / U, z, 0), hi: project(n.gx + o[0] / U, n.gy + o[1] / U, z, TALL) };
     });
+    // Depth cues: a shadow cast away from the light, fog with distance, and
+    // each side lit by how it faces a fixed light in the north-west.
+    var sx = SHADOW[0] * HALF / U, sy = SHADOW[1] * HALF / U;
+    g.appendChild(svg("polygon", { "class": "shadow", points: pts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (o) {
+      return project(n.gx + o[0] * HALF / U + sx, n.gy + o[1] * HALF / U + sy, z, 0.05);
+    })) }));
+    var depth = project(n.gx, n.gy, z, TALL / 2).d;
+    g.setAttribute("opacity", Math.max(0.4, Math.min(1, 1 - (depth + 80) / 520)).toFixed(2));
     for (var i = 0; i < 4; i++) {
       var j = (i + 1) % 4, side = [c[i].lo, c[j].lo, c[j].hi, c[i].hi];
-      if (facing(side)) g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side) }));
+      if (facing(side)) {
+        var lit = 0.45 + 0.55 * Math.max(0, NORMALS[i][0] * LIGHT[0] + NORMALS[i][1] * LIGHT[1]);
+        g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side), style: "filter:brightness(" + lit.toFixed(2) + ")" }));
+      }
     }
     g.appendChild(svg("polygon", { "class": "top", points: pts([c[0].hi, c[1].hi, c[2].hi, c[3].hi]) }));
     var t = project(n.gx, n.gy, z, TALL);
@@ -1102,12 +1228,12 @@ local SCRIPT = [==[<script>
     renderTop(v.top);
     peekable = v.peek !== false;
     renderRoom(v.room);
-    fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("actions", byColour(v.place === "ground" ? v.keys : []), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
     renderLook(v.look);
     renderCharacter(v.character);
     renderAutomation(v.automation);
     var lookName = v.look ? v.look.name : null;
-    fill("look-keys", v.lookKeys, function (k) {
+    fill("look-keys", byColour(v.lookKeys), function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
     });
     renderPilot(v);
@@ -1233,6 +1359,7 @@ local SCRIPT = [==[<script>
   $("map-svg").addEventListener("mouseleave", endDrag);
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
+  $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
   // floating(box, head): drag a panel by its head (not by its keys).
   function floating(box, head) {
@@ -1334,7 +1461,8 @@ local function create(ports)
   -- ports.only = a part name: just that part, as its own widget (a Plugin
   -- Studio check runs one part at a time).
   local only = ports.only
-  local layout = (only or (ports.layout and ports.layout() == "parts")) and "parts" or "full"
+  local saved = ports.layout and ports.layout()
+  local layout = (only or saved == "parts") and "parts" or (saved == "off" and "off" or "full")
   local id = createWidget({
     type = "html", name = "lotj-deck", title = "LOTJ Deck",
     position = { x = 0, y = 0 }, size = { width = size.width, height = size.height },
@@ -1450,7 +1578,7 @@ local function create(ports)
   -- and redraw it (the view, and the RP LOG's scrollback).
   function api.layout() return layout end
   function api.use(mode)
-    if mode ~= "full" and mode ~= "parts" then return false end
+    if mode ~= "full" and mode ~= "parts" and mode ~= "off" then return false end
     layout = mode
     -- The player's own command: a forced show reopens a part they closed.
     local function set(target, on) if on then showWidget(target, true) else hideWidget(target) end end

@@ -34,6 +34,7 @@ const take = () => posted.splice(0);
 assert.deepEqual(take(), [["term.ready", {}], ["ready", {}]]);
 const kids = id => $(id).children;
 const roomsOf = () => kids("map-rooms").filter(n => String(n.className).startsWith("room"));
+const drawn = () => kids("map-rooms").filter(n => n.getAttribute("class") !== "grid" && n.getAttribute("class") !== "grid far");
 const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
 const texts = node => node.children.map(c => c.textContent);
 
@@ -97,13 +98,16 @@ assert.equal(kids("actions")[0].className, "dk amber");
 assert.equal($("map-title").textContent, "MOS EISLEY");
 assert.equal($("map-sub").textContent, "DECK 0");
 assert.equal($("map-svg").getAttribute("viewBox"), "-150 -150 300 300", "the view is centred on the camera");
-assert.deepEqual(kids("map-rooms").slice(0, 3).map(n => n.getAttribute("class")), ["plate", "plate-label", "corridor"],
+assert.deepEqual(drawn().slice(0, 3).map(n => n.getAttribute("class")), ["plate", "plate-label", "corridor"],
   "a floor: its plate, its corridors, then its rooms");
-assert.equal(kids("map-rooms")[1].textContent, "DECK 0");
+assert.equal(drawn()[1].textContent, "DECK 0");
 const bay = roomsOf().find(g => g.getAttribute("data-vnum") === "1");
 assert.equal(bay.className, "room here");
 const faces = bay.children.map(p => p.getAttribute("class")).filter(c => ["lf", "rt", "top"].includes(c));
 assert.ok(faces.length === 3 && faces[2] === "top", "a room is a cube: two sides that face the camera and its top");
+assert.ok(bay.children[0].getAttribute("class") === "shadow" && Number(bay.getAttribute("opacity")) > 0, "a cube casts a shadow and fades with distance");
+assert.ok(bay.children.filter(p => p.getAttribute("class") === "lf" || p.getAttribute("class") === "rt").every(p => /brightness\(/.test(p.getAttribute("style"))), "its sides are lit by how they face the light");
+assert.ok(kids("map-rooms").some(n => n.getAttribute("class") === "grid"), "the floor plate carries a perspective grid");
 assert.equal(kids("map-trail").length, 1, "the trail joins rooms on the map; a missing room is skipped");
 assert.equal($("places-menu").hidden, true, "places wait in a dropdown");
 $("map-places").click();
@@ -136,6 +140,15 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
+// Keys of one colour sit side by side, in the legend's order.
+env.receive({ event: "view", view: view({ keys: [{ id: "a", label: "A", color: "red" }, { id: "b", label: "B", color: "amber" },
+  { id: "c", label: "C" }, { id: "d", label: "D", color: "blue" }, { id: "e", label: "E", color: "amber" }, { id: "f", label: "F", color: "off" }] }) });
+assert.deepEqual(kids("actions").map(k => k.children[0].textContent), ["B", "E", "D", "A", "F", "C"]);
+assert.equal(env.document.querySelectorAll(".keys-legend").length, 1, "the top bar explains the key colours");
+assert.equal(env.document.querySelectorAll(".sw").length, 5, "one swatch per key colour");
+take();
+$("deck-off").click();
+assert.deepEqual(take(), [["layout", { mode: "off" }]], "◱ MUDFORGE turns the deck off");
 // The 3D camera: on your room; + − and the wheel zoom, ⟲ ⟳ turn, a drag pans,
 // a right-drag (or Shift+drag) turns and tilts; a drag never walks.
 const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, trail: [],
@@ -151,7 +164,7 @@ assert.equal(loft.className, "room far", "another floor is dimmed");
 assert.equal(kids("map-links")[0].getAttribute("class"), "v far", "an up/down exit is a lift line between floors");
 const topY = vnum => Math.min(...pos(vnum).split(" ").map(p => Number(p.split(",")[1])));
 assert.ok(topY(4) < topY(1) - 20, "the floor above is drawn well above, not beside");
-assert.deepEqual(kids("map-rooms").map(n => n.getAttribute("class") || n.className),
+assert.deepEqual(drawn().map(n => n.getAttribute("class") || n.className),
   ["plate", "plate-label", "room here", "plate far", "plate-label far", "room far"], "lower floor first, each on its plate");
 const spanOf = vnum => { const xs = pos(vnum).split(" ").map(p => Number(p.split(",")[0])); return Math.max(...xs) - Math.min(...xs); };
 const before = spanOf(1);
