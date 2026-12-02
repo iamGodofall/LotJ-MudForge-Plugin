@@ -409,6 +409,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .holo-svg{position:absolute;inset:0;width:100%;height:100%}
 .links line{stroke:var(--holo-line,#4fb8e8);stroke-width:1.1;opacity:.75}
 .corridor{stroke:var(--holo-line,#4fb8e8);stroke-width:1.6;opacity:.8;stroke-linecap:round}.corridor.far{opacity:.3}
+.grid{stroke:var(--holo-edge,#3B6F92);stroke-width:.4;opacity:.35;pointer-events:none}.grid.far{opacity:.15}
+.room .shadow{fill:#000;fill-opacity:.45;stroke:none;filter:blur(1px)}
 .trail{stroke:var(--holo-trail,#d4f6ff);stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
 .trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
 /* Rooms are solid isometric boxes drawn over the links, so a link only shows
@@ -995,7 +997,7 @@ local SCRIPT = [==[<script>
   // on deck plates. cam = { tx, ty, tz } the point looked at (map grid
   // units), yaw (turn), pitch (tilt, always from above) and zoom.
   var cam = null, camArea = null, drag = null, dragged = false, lastMap = null;
-  var U = 10, FLOOR = 24, HALF = 3.2, TALL = 4.2, F = 320; // FLOOR grows with the area (draw3d)
+  var U = 10, FLOOR = 24, HALF = 3.1, TALL = 6, F = 320; // FLOOR grows with the area (draw3d)
   function size() {
     var el = $("map-svg"), r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     return { w: r && r.width ? r.width : 300, h: r && r.height ? r.height : 300, left: r ? r.left : 0, top: r ? r.top : 0 };
@@ -1056,6 +1058,15 @@ local SCRIPT = [==[<script>
       var plate = [project(f.x1 - m, f.y1 - m, z, 0), project(f.x2 + m, f.y1 - m, z, 0),
         project(f.x2 + m, f.y2 + m, z, 0), project(f.x1 - m, f.y2 + m, z, 0)];
       rooms.appendChild(svg("polygon", { "class": "plate" + (far ? " far" : ""), points: pts(plate) }));
+      // A perspective grid on the plate: the eye reads depth from lines that converge.
+      for (var gx = Math.ceil(f.x1 - m); gx <= f.x2 + m; gx++) {
+        var a = project(gx - 0.5, f.y1 - m, z, 0), b = project(gx - 0.5, f.y2 + m, z, 0);
+        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+      }
+      for (var gy = Math.ceil(f.y1 - m); gy <= f.y2 + m; gy++) {
+        var c1 = project(f.x1 - m, gy - 0.5, z, 0), c2 = project(f.x2 + m, gy - 0.5, z, 0);
+        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y }));
+      }
       var top = plate.reduce(function (best, p) { return p.y < best.y ? p : best; }, plate[0]);
       rooms.appendChild(svg("text", { "class": "plate-label" + (far ? " far" : ""), x: top.x + 4, y: top.y - 3 },
         "DECK " + (z > 0 ? "+" + z : String(z))));
@@ -1075,6 +1086,8 @@ local SCRIPT = [==[<script>
       trail.appendChild(svg("line", { "class": "trail age-" + t.age, x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
     });
   }
+  // The light comes from the north-west and stays put while the camera turns.
+  var LIGHT = [-0.6, -0.8], SHADOW = [0.9, 1.2], NORMALS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   // cube(node, z, map, far): a room as a solid box (only its faces towards the camera).
   function cube(n, z, map, far) {
     var isHere = n.num === map.current;
@@ -1082,9 +1095,20 @@ local SCRIPT = [==[<script>
     var c = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(function (o) {
       return { lo: project(n.gx + o[0] / U, n.gy + o[1] / U, z, 0), hi: project(n.gx + o[0] / U, n.gy + o[1] / U, z, TALL) };
     });
+    // Depth cues: a shadow cast away from the light, fog with distance, and
+    // each side lit by how it faces a fixed light in the north-west.
+    var sx = SHADOW[0] * HALF / U, sy = SHADOW[1] * HALF / U;
+    g.appendChild(svg("polygon", { "class": "shadow", points: pts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (o) {
+      return project(n.gx + o[0] * HALF / U + sx, n.gy + o[1] * HALF / U + sy, z, 0.05);
+    })) }));
+    var depth = project(n.gx, n.gy, z, TALL / 2).d;
+    g.setAttribute("opacity", Math.max(0.4, Math.min(1, 1 - (depth + 80) / 520)).toFixed(2));
     for (var i = 0; i < 4; i++) {
       var j = (i + 1) % 4, side = [c[i].lo, c[j].lo, c[j].hi, c[i].hi];
-      if (facing(side)) g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side) }));
+      if (facing(side)) {
+        var lit = 0.45 + 0.55 * Math.max(0, NORMALS[i][0] * LIGHT[0] + NORMALS[i][1] * LIGHT[1]);
+        g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side), style: "filter:brightness(" + lit.toFixed(2) + ")" }));
+      }
     }
     g.appendChild(svg("polygon", { "class": "top", points: pts([c[0].hi, c[1].hi, c[2].hi, c[3].hi]) }));
     var t = project(n.gx, n.gy, z, TALL);
