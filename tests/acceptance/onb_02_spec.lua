@@ -10,7 +10,7 @@ local hits = host.last("lotj-station-console", "results").list
 assert(hits[1].kind == "key" and hits[1].label == "RADAR", "busca por nome")
 host.post("lotj-station-console", "search", { query = "course" })
 local course = host.last("lotj-station-console", "results").list[1]
-assert(course.station == "pilot" and course.title == "PILOTO", "categoria: o posto do comando")
+assert(course.station == "pilot" and course.title == "PILOT", "category: the command's station")
 host.post("lotj-station-console", "press", { id = "nav", index = hits[1].index })
 assert(host.sends[1] == "radar", "executar")
 host.post("lotj-station-console", "press", { id = "pilot", index = course.index, variant = 1, values = { "1", "2", "3" } })

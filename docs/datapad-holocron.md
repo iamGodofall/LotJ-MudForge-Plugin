@@ -23,8 +23,8 @@ lotj-console sheet ─────> FICHA station: name and vitals from GMCP
    or ABRIR DATAPAD on the console opens it again.
 2. **Holocron** (`src/adapters/ui/lotj-holocron.lua`, ONB-03). `lotj-holocron
    [topic]` opens it. Three columns: categories, the topics of the open
-   category, and the open topic with its see-also links. HELP NO JOGO sends
-   `help <word>`; PÁGINA OFICIAL prints a clickable link in the terminal
+   category, and the open topic with its see-also links. IN-GAME HELP sends
+   `help <word>`; OFFICIAL PAGE prints a clickable link in the terminal
    (`hyperlink`, which opens http/https URLs in the browser) to the topic's
    official page.
 3. **Character info.** The FICHA station shows the character's name and
@@ -37,10 +37,10 @@ lotj-console sheet ─────> FICHA station: name and vitals from GMCP
 category:
 
 - a command or passive skill goes to its station console from
-  `docs/ui/command-ui.json` (PILOTO, NAVEGAÇÃO, ... SISTEMA), in the console's
+  `docs/ui/command-ui.json` (PILOT, NAVIGATION, ... SYSTEM), in the console's
   group order;
 - every other topic is a guide (GUIAS), grouped by its first
-  `inferred_tags` entry (NAVES, COMBATE, FORÇA, ECONOMIA, COMUNICAÇÃO), or
+  `inferred_tags` entry (SHIPS, COMBAT, FORCE, ECONOMY, COMMS), or
   GERAL. These tags are search aids guessed from the help text, not game facts.
 
 Each topic keeps only its name, the word for `help <word>`, the official URL

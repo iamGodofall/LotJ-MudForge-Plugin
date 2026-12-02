@@ -14,7 +14,7 @@ import re
 import sys
 
 _ID_RE = re.compile(r"^([A-Z]+-\d+)\s*·\s*(.+)$")
-_ACCEPT_RE = re.compile(r"\*\*Aceite:\*\*\s*(.+?)(?:\n\s*\n|\n\*\*|\Z)", re.S)
+_ACCEPT_RE = re.compile(r"\*\*(?:Acceptance|Aceite):\*\*\s*(.+?)(?:\n\s*\n|\n\*\*|\Z)", re.S)
 
 
 def card_id(title):

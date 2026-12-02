@@ -208,11 +208,11 @@ do -- debug() reports the last Room.Info and the reading state
     prefill = function() end,
   })
   local lines = app.debug()
-  assert(lines[1]:find("Room.Info: nenhum"), lines[1])
+  assert(lines[1]:find("Room.Info: none"), lines[1])
   app.observeRoom({ vnum = 5, name = "Hall", exits = { "north" } })
   app.readLine("Hall")
   lines = table.concat(app.debug(), "\n")
-  assert(lines:find("vnum=5") and lines:find("name=Hall") and lines:find("fase=description") and lines:find("north"), lines)
+  assert(lines:find("vnum=5") and lines:find("name=Hall") and lines:find("phase=description") and lines:find("north"), lines)
   print("PASS: room panel debug lines")
 end
 

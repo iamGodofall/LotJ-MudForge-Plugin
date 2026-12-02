@@ -13,7 +13,7 @@ assert(window.visible == false and host.commands["lotj-holocron"], "opens hidden
 -- Navigation by category.
 host.post(W, "ready", {})
 local categories = host.last(W, "categories").list
-assert(#categories == 31 and categories[1].group == "NAVE" and categories[#categories].group == "GUIAS")
+assert(#categories == 31 and categories[1].group == "SHIP" and categories[#categories].group == "GUIDES")
 local total = 0
 for _, category in ipairs(categories) do
   host.post(W, "category", { index = category.index })
@@ -32,9 +32,9 @@ assert(detail.url == "https://www.legendsofthejedi.com/help?topic=DATAMEM")
 assert(#detail.seeAlso > 0, "DATAMEM links to its see-also topics")
 host.post(W, "page", {})
 local link = host.links[#host.links]
-assert(link.action == detail.url and link.text:find("DATAMEM", 1, true), "PÁGINA OFICIAL prints a link to the official page")
+assert(link.action == detail.url and link.text:find("DATAMEM", 1, true), "OFFICIAL PAGE prints a link to the official page")
 host.post(W, "help", {})
-assert(host.sends[#host.sends] == "help datamem", "HELP NO JOGO sends the game's help")
+assert(host.sends[#host.sends] == "help datamem", "IN-GAME HELP sends the game's help")
 host.post(W, "topic", { index = detail.seeAlso[1].index })
 assert(host.last(W, "topic").detail.topic == detail.seeAlso[1].topic, "a see-also opens its topic")
 

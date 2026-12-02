@@ -4,7 +4,7 @@ local holocron = dofile("src/domain/holocron.lua")
 local catalog = {
   base = "https://example.test/help?topic=",
   categories = {
-    { id = "pilot", title = "PILOTO", group = "NAVE", count = 2 },
+    { id = "pilot", title = "PILOT", group = "SHIP", count = 2 },
     { id = "guide-general", title = "GERAL", group = "GUIAS", count = 1 },
   },
   topics = {
@@ -16,7 +16,7 @@ local catalog = {
 
 do -- categories keep catalog order and counts
   local list = holocron.categories(catalog)
-  assert(#list == 2 and list[1].index == 1 and list[1].title == "PILOTO" and list[1].group == "NAVE")
+  assert(#list == 2 and list[1].index == 1 and list[1].title == "PILOT" and list[1].group == "SHIP")
   assert(list[2].count == 1 and list[2].id == "guide-general")
   assert(#holocron.categories({}) == 0, "an empty catalog has no categories")
   print("PASS: categories in catalog order")
@@ -32,7 +32,7 @@ end
 
 do -- detail: official page and resolved see-also
   local detail = holocron.detail(catalog, 1)
-  assert(detail.topic == "AUTOPILOT" and detail.category == 1 and detail.categoryTitle == "PILOTO")
+  assert(detail.topic == "AUTOPILOT" and detail.category == 1 and detail.categoryTitle == "PILOT")
   assert(detail.url == "https://example.test/help?topic=AUTOPILOT")
   assert(#detail.seeAlso == 2 and detail.seeAlso[1].index == 2 and detail.seeAlso[2].topic == "NEWBIE")
   assert(#holocron.detail(catalog, 3).seeAlso == 0, "a see-also outside the catalog is dropped")

@@ -3,5 +3,5 @@
 -- assertions that fail first (TDD). This file is never regenerated.
 local pending = dofile("tests/support/pending.lua")
 pending("UTIL-05", "Autocargo", {
-  "Bloqueado: verificar a regra anti-bot do LotJ antes de qualquer implementação.",
+  "Blocked: check LotJ's anti-bot rule before any implementation.",
 })

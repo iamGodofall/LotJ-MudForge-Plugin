@@ -27,9 +27,9 @@ CATALOG = os.path.join(ROOT, "docs", "ui", "command-ui.json")
 OUT = os.path.join(ROOT, "src", "domain", "holocron-catalog.lua")
 BASE = "https://www.legendsofthejedi.com/help?topic="
 
-GUIDES = [("guide-ship", "NAVES", "ship"), ("guide-combat", "COMBATE", "combat"),
-          ("guide-force", "FORÇA", "force"), ("guide-economy", "ECONOMIA", "economy"),
-          ("guide-comms", "COMUNICAÇÃO", "comms"), ("guide-general", "GERAL", None)]
+GUIDES = [("guide-ship", "SHIPS", "ship"), ("guide-combat", "COMBAT", "combat"),
+          ("guide-force", "FORCE", "force"), ("guide-economy", "ECONOMY", "economy"),
+          ("guide-comms", "COMMS", "comms"), ("guide-general", "GENERAL", None)]
 
 
 def _squash(text):
@@ -41,7 +41,7 @@ def build(reference, catalog):
     categories = []
     for group, ids in GROUPS:
         categories += [{"id": sid, "title": TITLES[sid], "group": group} for sid in ids]
-    categories += [{"id": cid, "title": title, "group": "GUIAS"} for cid, title, _ in GUIDES]
+    categories += [{"id": cid, "title": title, "group": "GUIDES"} for cid, title, _ in GUIDES]
     position = {c["id"]: i for i, c in enumerate(categories)}
 
     rows = []

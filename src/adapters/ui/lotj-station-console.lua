@@ -16,13 +16,13 @@ local BODY = [==[
 <div class="case console">
   <div class="head" data-grip><span>CONSOLE</span><span class="grip-lines"></span><span id="title" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt"><div class="screen">
-    <div id="groups" class="tabs" role="tablist" aria-label="Grupos"></div>
-    <div id="stations" class="tabs sub" role="tablist" aria-label="Postos"></div>
-    <div class="row"><input id="find" class="field grow" placeholder="buscar comando ou tópico do help" aria-label="Buscar comando">
-      <button id="device" class="soft" type="button" hidden>ABRIR DATAPAD</button></div>
-    <div id="live" class="live" aria-label="Leituras do jogo" hidden></div>
+    <div id="groups" class="tabs" role="tablist" aria-label="Groups"></div>
+    <div id="stations" class="tabs sub" role="tablist" aria-label="Stations"></div>
+    <div class="row"><input id="find" class="field grow" placeholder="find a command or help topic" aria-label="Find a command">
+      <button id="device" class="soft" type="button" hidden>OPEN DATAPAD</button></div>
+    <div id="live" class="live" aria-label="Game readouts" hidden></div>
     <div id="about" class="note"></div>
-    <div id="grid" class="grid" role="group" aria-label="Comandos do posto"></div>
+    <div id="grid" class="grid" role="group" aria-label="Station commands"></div>
     <div id="passive" class="note"></div>
     <div id="results" class="results" hidden></div>
     <div id="form" class="form" hidden>
@@ -30,10 +30,10 @@ local BODY = [==[
       <div id="variants" class="softs"></div>
       <div id="fields" class="fields"></div>
       <div id="notes" class="note"></div>
-      <div class="row"><button id="go" class="soft" type="button">ENVIAR</button>
-        <button id="back" class="soft" type="button">CANCELAR</button></div>
+      <div class="row"><button id="go" class="soft" type="button">SEND</button>
+        <button id="back" class="soft" type="button">CANCEL</button></div>
     </div>
-    <div id="readout" class="readout" aria-live="polite">PRONTO · as respostas do jogo aparecem na janela principal</div>
+    <div id="readout" class="readout" aria-live="polite">READY · the game answers in the main window</div>
   </div></div></div>
   <div class="keys">
     <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
@@ -188,7 +188,7 @@ local SCRIPT = [==[<script>
     $("title").textContent = message.title;
     $("about").textContent = message.about || "";
     $("device").hidden = message.id !== "datapad";
-    $("passive").textContent = message.passive.length ? "PASSIVO · " + message.passive.join(" · ") : "";
+    $("passive").textContent = message.passive.length ? "PASSIVE · " + message.passive.join(" · ") : "";
     var grid = $("grid");
     grid.textContent = "";
     message.keys.forEach(function (k, i) {
@@ -239,7 +239,7 @@ local SCRIPT = [==[<script>
   function renderResults(list) {
     var results = $("results");
     results.textContent = "";
-    if (!list.length) results.appendChild(el("div", "note", "nada encontrado"));
+    if (!list.length) results.appendChild(el("div", "note", "nothing found"));
     list.forEach(function (hit) {
       var b = el("button", "hit", hit.kind === "key" ? hit.label + " · " + hit.title + (hit.hint ? " · " + hit.hint : "")
         : "HOLOCRON · " + hit.topic);
@@ -269,16 +269,16 @@ local SCRIPT = [==[<script>
     else if (message.event === "results") renderResults(message.list);
     else if (message.event === "live") renderLive(message.items);
     else if (message.event === "gates") { if (station && station.id === message.station) applyGates(message.list); }
-    else if (message.event === "confirm") say("PRESSIONE DE NOVO PARA ENVIAR · " + message.command, true);
-    else if (message.event === "sent") { showForm(false); say("ENVIADO · " + message.command); }
+    else if (message.event === "confirm") say("PRESS AGAIN TO SEND · " + message.command, true);
+    else if (message.event === "sent") { showForm(false); say("SENT · " + message.command); }
     else if (message.event === "offline") say("OFFLINE · nothing sent", true);
     else if (message.event === "invalid") {
-      if (message.reason === "inactive") { say(message.label + " · comando inativo no jogo", true); return; }
+      if (message.reason === "inactive") { say(message.label + " · command inactive in the game", true); return; }
       if (message.reason === "blocked") { say(message.label + " · " + message.text, true); return; }
       var input = inputs[message.field - 1];
       if (input) { input.classList.add("invalid"); input.focus(); }
-      say("CONFIRA " + (key && key.variants[variant - 1].args[message.field - 1] || { name: "?" }).name
-        + " · " + ({ required: "obrigatório", number: "número inteiro", range: "fora da faixa" })[message.reason] + " · nada enviado", true);
+      say("CHECK " + (key && key.variants[variant - 1].args[message.field - 1] || { name: "?" }).name
+        + " · " + ({ required: "required", number: "a whole number", range: "out of range" })[message.reason] + " · nothing sent", true);
     }
   });
   LotjUi.bindWindow();
