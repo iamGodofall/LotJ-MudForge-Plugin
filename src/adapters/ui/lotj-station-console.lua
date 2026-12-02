@@ -271,7 +271,7 @@ local SCRIPT = [==[<script>
     else if (message.event === "gates") { if (station && station.id === message.station) applyGates(message.list); }
     else if (message.event === "confirm") say("PRESSIONE DE NOVO PARA ENVIAR · " + message.command, true);
     else if (message.event === "sent") { showForm(false); say("ENVIADO · " + message.command); }
-    else if (message.event === "offline") say("SEM CONEXÃO · nada enviado", true);
+    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
     else if (message.event === "invalid") {
       if (message.reason === "inactive") { say(message.label + " · comando inativo no jogo", true); return; }
       if (message.reason === "blocked") { say(message.label + " · " + message.text, true); return; }

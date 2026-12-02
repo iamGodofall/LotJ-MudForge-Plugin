@@ -1,7 +1,7 @@
 -- lotj-holocron.lua
 -- Holocron (ONB-03): every public help topic by category. A topic shows its
--- see-also links and two actions: HELP NO JOGO sends `help <word>`, PÁGINA
--- OFICIAL prints a clickable link to the official help page in the terminal.
+-- see-also links and two actions: IN-GAME HELP sends `help <word>`, OFFICIAL PAGE
+-- prints a clickable link to the official help page in the terminal.
 -- Only metadata is in the plugin; the help text is never copied.
 
 -- Host port (QA-07): the DEV harness supplies recorders through LotjHost. Release: nil.
@@ -15,17 +15,17 @@ local BODY = [==[
   <div class="bezel"><div class="crt"><div class="screen">
     <div class="panes">
       <nav id="categories" class="list cats" aria-label="Categorias"></nav>
-      <div id="topics" class="list" role="listbox" aria-label="Tópicos"></div>
+      <div id="topics" class="list" role="listbox" aria-label="Topics"></div>
       <section id="detail" class="detail">
         <div id="d-cat" class="dim"></div>
-        <div id="d-title" class="title">ESCOLHA UM TÓPICO</div>
+        <div id="d-title" class="title">PICK A TOPIC</div>
         <div class="softs">
-          <button class="soft" type="button" id="help" disabled>HELP NO JOGO</button>
-          <button class="soft" type="button" id="page" disabled>PÁGINA OFICIAL</button>
+          <button class="soft" type="button" id="help" disabled>IN-GAME HELP</button>
+          <button class="soft" type="button" id="page" disabled>OFFICIAL PAGE</button>
         </div>
-        <div class="dim">VEJA TAMBÉM</div>
+        <div class="dim">SEE ALSO</div>
         <div id="see" class="chips"></div>
-        <div class="note">O texto da ajuda fica no jogo e no site oficial; aqui só o índice.</div>
+        <div class="note">The help text lives in the game and on the official site; this is the index.</div>
       </section>
     </div>
     <div id="readout" class="readout" aria-live="polite">PRONTO</div>
@@ -105,7 +105,7 @@ local SCRIPT = [==[<script>
     see.textContent = "";
     $("help").disabled = !detail; $("page").disabled = !detail;
     if (!detail) {
-      $("d-title").textContent = "ESCOLHA UM TÓPICO"; $("d-cat").textContent = "";
+      $("d-title").textContent = "PICK A TOPIC"; $("d-cat").textContent = "";
       return;
     }
     $("d-title").textContent = detail.topic;
@@ -116,7 +116,7 @@ local SCRIPT = [==[<script>
       chip.addEventListener("click", function () { LotjUi.send("topic", { index: link.index }); });
       see.appendChild(chip);
     });
-    if (!detail.seeAlso.length) see.appendChild(el("span", "dim", "nenhum"));
+    if (!detail.seeAlso.length) see.appendChild(el("span", "dim", "none"));
     select($("topics"), detail.index);
   }
 
@@ -128,9 +128,9 @@ local SCRIPT = [==[<script>
     if (message.event === "categories") renderCategories(message.list, message.current);
     else if (message.event === "category") renderTopics(message);
     else if (message.event === "topic") renderDetail(message.detail);
-    else if (message.event === "sent") say("ENVIADO · " + message.command);
-    else if (message.event === "offline") say("SEM CONEXÃO · nada enviado", true);
-    else if (message.event === "linked") say("LINK NO TERMINAL · " + message.topic);
+    else if (message.event === "sent") say("SENT · " + message.command);
+    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
+    else if (message.event === "linked") say("LINK IN THE RP LOG · " + message.topic);
   });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});

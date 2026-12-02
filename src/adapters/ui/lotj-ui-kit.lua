@@ -76,6 +76,7 @@ button,input{font:inherit;color:inherit}
 .dim{color:var(--ph-dim)}
 .note{font-size:9px;color:var(--ph-dim)}
 .soft{border:1px solid var(--ph-edge);border-radius:3px;padding:3px 9px;cursor:pointer;color:var(--scr-3);text-shadow:none;
+  max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;
   background:linear-gradient(180deg,var(--soft-1),var(--soft-2));
   box-shadow:0 0 6px var(--ph-glow),inset 0 1px 0 rgba(255,255,255,.45),0 2px 0 rgba(0,0,0,.6)}
 .soft:active{transform:translateY(1px);box-shadow:0 0 3px var(--ph-glow)}

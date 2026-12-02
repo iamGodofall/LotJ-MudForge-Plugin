@@ -93,7 +93,7 @@ assert.equal($("readout").textContent, "OLD · comando inativo no jogo");
 env.receive({ event: "confirm", command: "kill x" });
 assert.equal($("readout").textContent, "PRESSIONE DE NOVO PARA ENVIAR · kill x");
 env.receive({ event: "offline" });
-assert.equal($("readout").textContent, "SEM CONEXÃO · nada enviado");
+assert.equal($("readout").textContent, "OFFLINE · nothing sent");
 env.receive({ event: "sent", command: "course away Kuat" });
 assert.equal($("readout").textContent, "ENVIADO · course away Kuat");
 assert.ok(!$("readout").classList.contains("warn"));
