@@ -1,0 +1,90 @@
+-- Bot use case (src/application/bot.lua) with recording ports.
+local rules = dofile("src/domain/bot.lua")
+local Bot = dofile("src/application/bot.lua")
+
+local function make(online)
+  local rec = { sends = {}, notes = {} }
+  rec.app = Bot.new({ rules = rules,
+    send = function(command) rec.sends[#rec.sends + 1] = command; return online ~= false end,
+    report = function(text) rec.notes[#rec.notes + 1] = text end })
+  return rec
+end
+
+local PRACTICE = {
+  "------------------------------------Skills ------------------------------------",
+  "                 aid  20%              research  95%             first aid  20%",
+  "To see a shorter practice list, type PRACTICE <class name>.",
+}
+
+do -- research: bot start, practice, then each skill under 90%
+  local rec = make()
+  rec.app.line("ignored before any loop")
+  assert(rec.app.start("research") == true)
+  assert(rec.sends[1] == "bot start" and rec.sends[2] == "practice")
+  rec.app.line("Health: 100%  Movement: 100%")
+  for _, line in ipairs(PRACTICE) do rec.app.line(line) end
+  assert(rec.sends[3] == "research aid", "research is 95%: the queue starts with aid")
+  rec.app.line("You finish your studies and feel much more skilled.")
+  assert(rec.sends[4] == "research aid", "again after a success")
+  rec.app.line("You can't learn any more about that from books!")
+  assert(rec.sends[5] == "research first aid", "next when books can't help")
+  rec.app.line("You are interrupted and fail to finish your studies...")
+  rec.app.line("You study for hours on end, but fail to gather any knowledge.")
+  assert(#rec.sends == 5, "an interruption pauses the loop")
+  assert(rec.app.status():find("paused"))
+  assert(rec.app.continue() == true and rec.sends[6] == "research first aid")
+  rec.app.line("Go learn it the hard way, sissy.")
+  assert(not rec.app.running() and rec.notes[#rec.notes]:find("nothing left"), "the queue ran out")
+  print("PASS: autoresearch reads practice and works through the skills under 90%")
+end
+
+do -- an empty queue ends at once
+  local rec = make()
+  rec.app.start("research")
+  rec.app.line(PRACTICE[1]); rec.app.line("            research  95%"); rec.app.line(PRACTICE[3])
+  assert(not rec.app.running() and #rec.sends == 2)
+  print("PASS: nothing under 90% ends the research loop")
+end
+
+do -- study and ponder repeat on their own lines; the bot time limit pauses and resumes
+  local rec = make()
+  assert(rec.app.start("study a datapad") == true and rec.sends[1] == "bot start" and rec.sends[2] == "study a datapad")
+  rec.app.line("After some time studying you feel you know more.")
+  assert(rec.sends[3] == "study a datapad")
+  rec.app.line("You ponder for some time, and things seem clearer.")
+  assert(#rec.sends == 3, "a ponder line is not a study line")
+  rec.app.line("Botting time limit reached.")
+  rec.app.line("You study it for some time, but fail to learn anything about it.")
+  assert(#rec.sends == 3, "paused at the time limit")
+  rec.app.line("You may now bot again.")
+  assert(rec.sends[4] == "bot start" and rec.sends[5] == "study a datapad", "bot start again, then the loop")
+  rec.app.line("You may now bot again.")
+  assert(#rec.sends == 5, "resume only after a pause")
+  assert(rec.app.stop() == true and not rec.app.running() and rec.app.stop() == false)
+  local ponder = make()
+  ponder.app.start("ponder")
+  ponder.app.line("You ponder for some time, but fail to figure anything out.")
+  assert(ponder.sends[2] == "ponder" and ponder.sends[3] == "ponder")
+  print("PASS: study and ponder repeat; the bot time limit pauses and resumes them")
+end
+
+do -- loop: any allowed skill with the player's done line
+  local rec = make()
+  assert(rec.app.start("loop makearmor vest = You finish the armor.") == true)
+  assert(rec.sends[2] == "makearmor vest")
+  rec.app.line("  You finish the armor.  ")
+  assert(rec.sends[3] == "makearmor vest")
+  assert(rec.app.start("loop kill droid = You win.") == false, "kill is not a bot skill")
+  assert(rec.app.start("loop makearmor vest") == false and rec.app.start("loop = x") == false)
+  print("PASS: loop repeats an allowed skill on the line the player names")
+end
+
+do -- usage, status and offline
+  local rec = make()
+  assert(rec.app.start("dance") == false and rec.app.start(nil) == false and rec.app.start("study") == false)
+  assert(rec.app.status() == nil and rec.app.continue() == false)
+  assert(#rec.sends == 0 and rec.notes[1]:find("use: lotj%-bot"))
+  local offline = make(false)
+  assert(offline.app.start("ponder") == false and not offline.app.running())
+  print("PASS: lotj-bot explains itself and starts nothing offline")
+end

@@ -1,0 +1,128 @@
+-- Bot use case (UTIL-01 autoresearch, UTIL-02 study/ponder, and the other
+-- skills HELP BOTTING allows): one loop at a time, under the game's own
+-- `bot` command, which every start sends first.
+--   research            reads `practice`, then researches each skill under
+--                       90% (research first), moving on when books can't help
+--   study <object>      studies the object again after each attempt
+--   ponder              ponders again after each attempt
+--   loop <cmd> = <text> repeats an allowed command each time <text> arrives
+-- "Botting time limit reached." pauses the loop; "You may now bot again."
+-- sends `bot start` and resumes it. An interrupted study waits for `continue`.
+-- ports: rules (src/domain/bot.lua), send(command) -> boolean, report(text).
+
+local function new(ports)
+  local rules = ports.rules
+  local run, collecting = nil, nil
+  local api = {}
+
+  local function report(text) ports.report(text) end
+
+  -- current(): the command the loop repeats now.
+  local function current()
+    if run.kind == "research" then return run.queue[run.index] and ("research " .. run.queue[run.index]) or nil end
+    return run.command
+  end
+
+  local function fire()
+    local command = current()
+    if not command then
+      report("research: nothing left under 90%; the loop ends")
+      run = nil
+      return false
+    end
+    if run.kind == "research" then report(("research %d/%d: %s"):format(run.index, #run.queue, run.queue[run.index])) end
+    return ports.send(command) == true
+  end
+
+  local function begin(newRun)
+    run, collecting = newRun, nil
+    if not ports.send("bot start") then run = nil; report("offline: nothing started"); return false end
+    if run.kind == "research" then
+      collecting = {}
+      report("research: reading the practice list")
+      return ports.send("practice") == true
+    end
+    report(run.kind .. ": " .. run.command .. " (bot start sent; lotj-bot stop ends it)")
+    return fire()
+  end
+
+  -- start(words): "research" | "study <object>" | "ponder" | "loop <command> = <text>".
+  function api.start(words)
+    words = type(words) == "string" and words or ""
+    local kind, rest = words:match("^%s*(%S*)%s*(.-)%s*$")
+    kind = kind:lower()
+    if kind == "research" then return begin({ kind = "research", queue = {}, index = 1 }) end
+    if kind == "ponder" then return begin({ kind = "ponder", command = "ponder" }) end
+    if kind == "study" and rest ~= "" then return begin({ kind = "study", command = "study " .. rest }) end
+    if kind == "loop" then
+      local command, done = rest:match("^(.-)%s*=%s*(.-)$")
+      if command and command ~= "" and done ~= "" and rules.allowed(command) then
+        return begin({ kind = "loop", command = command, done = done })
+      end
+      report("loop: lotj-bot loop <command> = <line the game sends when it is done>; only " ..
+        "buildship, decrypt_file, develop, encrypt_file, makearmor, ponder, research, secure, slice, study")
+      return false
+    end
+    report("use: lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
+    return false
+  end
+
+  function api.stop()
+    if not run then report("no loop running"); return false end
+    report(run.kind .. ": stopped (the game's bot flag stays until `bot stop`)")
+    run, collecting = nil, nil
+    return true
+  end
+
+  -- continue(): after an interruption or a pause, the current step again.
+  function api.continue()
+    if not run then report("no loop running"); return false end
+    run.paused = false
+    return fire()
+  end
+
+  function api.status()
+    if not run then report("no loop running"); return nil end
+    local text = run.kind .. (run.paused and " (paused)" or "") .. ": " .. (current() or "reading the practice list")
+    report(text)
+    return text
+  end
+
+  -- line(text): one game line (clean).
+  function api.line(text)
+    if not run or type(text) ~= "string" then return end
+    if collecting then
+      if text:match("^%-%-%-+Skills") then collecting.open = true end
+      if collecting.open then collecting[#collecting + 1] = text end
+      if text:match("^To see a shorter practice list") then
+        run.queue, collecting = rules.researchQueue(collecting), nil
+        report(("research: %d skills under 90%%"):format(#run.queue))
+        fire()
+      end
+      return
+    end
+    local meaning = rules.reading(run.kind, text)
+    if run.kind == "loop" and text:match("^%s*(.-)%s*$") == run.done then meaning = "again" end
+    if meaning == "halt" then
+      run.paused = true
+      report(run.kind .. ": bot time limit reached; paused until the game lets you bot again")
+    elseif meaning == "resume" and run.paused then
+      run.paused = false
+      if ports.send("bot start") then fire() end
+    elseif meaning == "again" and not run.paused then
+      fire()
+    elseif meaning == "next" and not run.paused then
+      run.index = run.index + 1
+      fire()
+    elseif meaning == "interrupted" then
+      run.paused = true
+      report(run.kind .. ": interrupted; lotj-bot continue picks up where it stopped")
+    end
+  end
+
+  function api.running() return run ~= nil end
+
+  return api
+end
+
+return { new = new }

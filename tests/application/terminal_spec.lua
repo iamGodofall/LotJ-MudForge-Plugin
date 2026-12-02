@@ -40,6 +40,17 @@ do -- lines are batched in one message per timer
   print("PASS: game lines reach the widget in batches with their ids")
 end
 
+do -- a command sent in answer to a line shows after that line
+  local app, published, _, fire = make(true)
+  local id = app.reserve()
+  app.submit("ponder")
+  app.line("You ponder for some time.", id, "You ponder for some time.")
+  fire()
+  local lines = published[1].lines
+  assert(lines[1].text == "You ponder for some time." and lines[2].text == "ponder", "the batch is in id order")
+  print("PASS: an answer to a line comes after it")
+end
+
 do -- no timer (disconnected): the batch goes at once
   local app, published = make(false)
   app.line("now", nil, "now")

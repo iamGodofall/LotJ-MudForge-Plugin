@@ -132,6 +132,17 @@ On each connection the plugin also asks the server for the `Ship` and
 community Mudlet UI does), so `Ship.Info`, `Ship.System` and
 `Galaxy.Systems` arrive without a manual step (FND-04).
 
+## Bot (`lotj-bot`)
+
+LotJ's HELP BOTTING allows automation away from the screen only for buildship, decrypt_file, develop, encrypt_file, makearmor, ponder, research, secure, slice and study, and only under the game's `bot` command (2 hours, then a 30-minute cooldown). `lotj-bot` automates only those skills, sends `bot start` first, pauses at "Botting time limit reached." and resumes with `bot start` at "You may now bot again.".
+
+- `lotj-bot research`: reads `practice`, then researches every skill under 90% (research first), moving on when books can't teach more. Stand in a library.
+- `lotj-bot study <object>` and `lotj-bot ponder`: repeat after each attempt.
+- `lotj-bot loop <command> = <done line>`: repeats an allowed skill each time the game sends the line you give (for buildship, makearmor, develop, slice, ...).
+- `lotj-bot continue`, `lotj-bot stop`, `lotj-bot status`.
+
+Without `bot`, you must be at the screen to answer a staff bot check: `lotj-bot stop` does not end the game's bot flag (`bot stop` does).
+
 ## Own terminal
 
 `src/adapters/ui/lotj-terminal.lua` is the deck's centre panel, not a window
