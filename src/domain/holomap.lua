@@ -118,7 +118,7 @@ local function view(rooms, options)
     do
       local sx, sy = project(room.x, room.y)
       sy = sy - (room.z - (options.floor or 0)) * rise
-      local node = { num = room.num, name = room.name or "", sx = sx, sy = sy, z = room.z }
+      local node = { num = room.num, name = room.name or "", sx = sx, sy = sy, z = room.z, gx = room.x, gy = room.y }
       if room.z ~= options.floor then node.far = true end
       if room.symbol and room.symbol ~= "" then
         node.symbol = room.symbol
@@ -186,7 +186,7 @@ local function view(rooms, options)
   for i = 1, #trail - 1 do
     local a, b = byNum[trail[i]], byNum[trail[i + 1]]
     if a and b then
-      out.trail[#out.trail + 1] = { age = #trail - i, x1 = a.sx, y1 = a.sy, x2 = b.sx, y2 = b.sy }
+      out.trail[#out.trail + 1] = { age = #trail - i, from = a.num, to = b.num, x1 = a.sx, y1 = a.sy, x2 = b.sx, y2 = b.sy }
     end
   end
   return out

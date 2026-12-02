@@ -135,6 +135,8 @@ local BODY = [==[
         <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl">DECK ▴▾</span></button>
           <button class="dk blue mapkey" type="button" id="map-recenter" title="Centre the map on your room, zoomed in."><span class="lbl">RECENTER</span></button>
           <button class="dk blue mapkey" type="button" id="map-places" title="The named places mapped on this deck: click one to walk there."><span class="lbl">PLACES ▾</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-turn-left" aria-label="Turn left" title="Turn the map (or right-drag / Shift+drag to turn and tilt)"><span class="lbl">⟲</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-turn-right" aria-label="Turn right" title="Turn the map"><span class="lbl">⟳</span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" aria-label="Zoom in"><span class="lbl">+</span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" aria-label="Zoom out"><span class="lbl">−</span></button></div>
       </div>
@@ -400,6 +402,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .holo-stage{position:relative;flex:1 1 auto;min-height:160px}
 .holo-svg{position:absolute;inset:0;width:100%;height:100%}
 .links line{stroke:var(--holo-line,#4fb8e8);stroke-width:1.1;opacity:.75}
+.corridor{stroke:var(--holo-line,#4fb8e8);stroke-width:1.6;opacity:.8;stroke-linecap:round}.corridor.far{opacity:.3}
 .trail{stroke:var(--holo-trail,#d4f6ff);stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
 .trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
 /* Rooms are solid isometric boxes drawn over the links, so a link only shows
@@ -811,44 +814,11 @@ local SCRIPT = [==[<script>
     $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
     $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
     var nodes = map && map.nodes ? map.nodes : [];
-    // The camera: fitted to the area, then panned and zoomed by the player
-    // until another area (or RECENTER) fits it again.
+    // A new area (or the first map) puts the camera on your room.
     var area = map ? map.area : null;
     if (!cam || area !== camArea) { home(map); camArea = area; }
-    applyCam();
-    var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
-    links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
-    ((map && map.links) || []).forEach(function (l) {
-      links.appendChild(svg("line", { "class": (l.far ? "far" : "") + (l.vertical ? " v" : ""), x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 }));
-    });
-    ((map && map.trail) || []).forEach(function (s) {
-      trail.appendChild(svg("line", { "class": "trail age-" + s.age, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }));
-    });
-    // Painter's order: lower floors first, each on its deck plate, then back to front.
-    var floorOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : map.floor || 0; };
-    var plates = ((map && map.plates) || []).slice().sort(function (a, b) { return a.z - b.z; }), next = 0;
-    function plateUpTo(z) {
-      while (next < plates.length && plates[next].z <= z) {
-        var p = plates[next++], pts = p.points.map(function (q) { return q[0] + "," + q[1]; }).join(" ");
-        rooms.appendChild(svg("polygon", { "class": "plate" + (p.far ? " far" : ""), points: pts }));
-        rooms.appendChild(svg("text", { "class": "plate-label" + (p.far ? " far" : ""), x: p.points[0][0] + 3, y: p.points[0][1] + 2 }, p.label));
-      }
-    }
-    nodes.slice().sort(function (a, b) { return floorOf(a) - floorOf(b) || a.sy - b.sy; }).forEach(function (node) {
-      plateUpTo(floorOf(node));
-      var x = node.sx, y = node.sy, here = node.num === map.current, d = 3;
-      var g = svg("g", { "class": "room" + (here ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
-      var pts = function (list) { return list.map(function (p) { return p[0] + "," + p[1]; }).join(" "); };
-      g.appendChild(svg("polygon", { "class": "lf", points: pts([[x - 7, y], [x, y + 4], [x, y + 4 + d], [x - 7, y + d]]) }));
-      g.appendChild(svg("polygon", { "class": "rt", points: pts([[x, y + 4], [x + 7, y], [x + 7, y + d], [x, y + 4 + d]]) }));
-      g.appendChild(svg("polygon", { "class": "top", points: pts([[x - 7, y], [x, y - 4], [x + 7, y], [x, y + 4]]) }));
-      if (node.up) g.appendChild(svg("text", { "class": "stair", x: x + 8, y: y - 2 }, "▲"));
-      if (node.down) g.appendChild(svg("text", { "class": "stair", x: x + 8, y: y + 5 }, "▼"));
-      g.appendChild(svg("title", {}, node.name + " · #" + node.num));
-      g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: node.num }); });
-      rooms.appendChild(g);
-    });
-    plateUpTo(Infinity);
+    lastMap = map;
+    draw3d();
     $("map-empty").hidden = nodes.length > 0;
     fill("map-floors", (map && map.floors) || [], function (z) {
       var b = el("button", "", z > 0 ? "+" + z : String(z));
@@ -942,16 +912,104 @@ local SCRIPT = [==[<script>
       return b;
     });
   }
-  var cam = null, camArea = null, drag = null, dragged = false; // the map's camera and a pan in progress
-  // home(map): the RECENTER view: on your room, five + steps in from the whole area.
-  function home(map) {
-    var w = (map && map.width) || 48, h = (map && map.height) || 48, here = null;
-    ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) here = n; });
-    if (!here) { cam = { x: 0, y: 0, w: w, h: h }; return; }
-    var zw = Math.max(24, w * Math.pow(1 / 1.25, 5)), zh = zw * h / w;
-    cam = { x: here.sx - zw / 2, y: here.sy - zh / 2, w: zw, h: zh };
+  // The 3D map (true perspective): rooms are cubes on a grid, floors stack
+  // on deck plates. cam = { tx, ty, tz } the point looked at (map grid
+  // units), yaw (turn), pitch (tilt, always from above) and zoom.
+  var cam = null, camArea = null, drag = null, dragged = false, lastMap = null;
+  var U = 10, FLOOR = 16, HALF = 3.4, TALL = 3, F = 320;
+  function size() {
+    var el = $("map-svg"), r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return { w: r && r.width ? r.width : 300, h: r && r.height ? r.height : 300, left: r ? r.left : 0, top: r ? r.top : 0 };
   }
-  function applyCam() { $("map-svg").setAttribute("viewBox", cam.x + " " + cam.y + " " + cam.w + " " + cam.h); }
+  function here(map) {
+    var found = null;
+    ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) found = n; });
+    return found;
+  }
+  // home(map): the RECENTER view: on your room, close in, turned 45° and tilted.
+  function home(map) {
+    var h = here(map), s = size();
+    cam = { tx: h ? h.gx : 0, ty: h ? h.gy : 0, tz: h ? h.z || 0 : map && map.floor || 0, yaw: Math.PI / 4, pitch: 0.75,
+      zoom: Math.min(s.w, s.h) / (U * 9) };
+  }
+  // project(gx, gy, z, up): a grid point (up: height above its floor) on screen, and its depth.
+  function project(gx, gy, z, up) {
+    var dx = (gx - cam.tx) * U, dy = -(gy - cam.ty) * U, dz = (z - cam.tz) * FLOOR + (up || 0);
+    var c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+    var x = c * dx - s * dy, y = s * dx + c * dy;
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var depth = y * cp - dz * sp, k = F / Math.max(40, F + depth) * cam.zoom;
+    return { x: x * k, y: -(dz * cp + y * sp) * k, d: depth };
+  }
+  function pts(list) { return list.map(function (p) { return p.x.toFixed(2) + "," + p.y.toFixed(2); }).join(" "); }
+  // A face is drawn when it turns towards the camera (screen winding).
+  function facing(p) { return (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x) < 0; }
+  function draw3d() {
+    var map = lastMap, s = size(), svgEl = $("map-svg");
+    svgEl.setAttribute("viewBox", (-s.w / 2) + " " + (-s.h / 2) + " " + s.w + " " + s.h);
+    var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
+    links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
+    var nodes = (map && map.nodes) || [], byNum = {}, floors = {}, z0 = map && map.floor || 0;
+    var zOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : z0; };
+    nodes.forEach(function (n) {
+      byNum[n.num] = n;
+      var z = zOf(n), f = floors[z] || (floors[z] = { z: z, nodes: [], x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
+      f.nodes.push(n);
+      f.x1 = Math.min(f.x1, n.gx); f.x2 = Math.max(f.x2, n.gx); f.y1 = Math.min(f.y1, n.gy); f.y2 = Math.max(f.y2, n.gy);
+    });
+    var mid = function (n) { return project(n.gx, n.gy, zOf(n), 0.4); };
+    // Lifts between floors first, behind everything.
+    ((map && map.links) || []).forEach(function (l) {
+      var a = byNum[l.from], b = byNum[l.to];
+      if (!a || !b || !l.vertical) return;
+      var p = mid(a), q = mid(b);
+      links.appendChild(svg("line", { "class": "v" + (l.far ? " far" : ""), x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
+    });
+    // Lower floors first; on each: its plate, its corridors, then its rooms back to front.
+    Object.keys(floors).map(Number).sort(function (a, b) { return a - b; }).forEach(function (z) {
+      var f = floors[z], far = z !== z0, m = 0.62;
+      var plate = [project(f.x1 - m, f.y1 - m, z, 0), project(f.x2 + m, f.y1 - m, z, 0),
+        project(f.x2 + m, f.y2 + m, z, 0), project(f.x1 - m, f.y2 + m, z, 0)];
+      rooms.appendChild(svg("polygon", { "class": "plate" + (far ? " far" : ""), points: pts(plate) }));
+      var top = plate.reduce(function (best, p) { return p.y < best.y ? p : best; }, plate[0]);
+      rooms.appendChild(svg("text", { "class": "plate-label" + (far ? " far" : ""), x: top.x + 4, y: top.y - 3 },
+        "DECK " + (z > 0 ? "+" + z : String(z))));
+      ((map && map.links) || []).forEach(function (l) {
+        var a = byNum[l.from], b = byNum[l.to];
+        if (!a || !b || l.vertical || zOf(a) !== z) return;
+        var p = mid(a), q = mid(b);
+        rooms.appendChild(svg("line", { "class": "corridor" + (far ? " far" : ""), x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
+      });
+      f.nodes.map(function (n) { return { n: n, d: project(n.gx, n.gy, z, TALL / 2).d }; })
+        .sort(function (a, b) { return b.d - a.d; }).forEach(function (o) { rooms.appendChild(cube(o.n, z, map, far)); });
+    });
+    ((map && map.trail) || []).forEach(function (t) {
+      var a = byNum[t.from], b = byNum[t.to];
+      if (!a || !b) return;
+      var p = project(a.gx, a.gy, zOf(a), TALL + 0.6), q = project(b.gx, b.gy, zOf(b), TALL + 0.6);
+      trail.appendChild(svg("line", { "class": "trail age-" + t.age, x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
+    });
+  }
+  // cube(node, z, map, far): a room as a solid box (only its faces towards the camera).
+  function cube(n, z, map, far) {
+    var isHere = n.num === map.current;
+    var g = svg("g", { "class": "room" + (isHere ? " here" : "") + (far ? " far" : ""), "data-vnum": n.num });
+    var c = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(function (o) {
+      return { lo: project(n.gx + o[0] / U, n.gy + o[1] / U, z, 0), hi: project(n.gx + o[0] / U, n.gy + o[1] / U, z, TALL) };
+    });
+    for (var i = 0; i < 4; i++) {
+      var j = (i + 1) % 4, side = [c[i].lo, c[j].lo, c[j].hi, c[i].hi];
+      if (facing(side)) g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side) }));
+    }
+    g.appendChild(svg("polygon", { "class": "top", points: pts([c[0].hi, c[1].hi, c[2].hi, c[3].hi]) }));
+    var t = project(n.gx, n.gy, z, TALL);
+    if (n.up) g.appendChild(svg("text", { "class": "stair", x: t.x + 5, y: t.y - 2 }, "▲"));
+    if (n.down) g.appendChild(svg("text", { "class": "stair", x: t.x + 5, y: t.y + 5 }, "▼"));
+    g.appendChild(svg("title", {}, n.name + " · #" + n.num));
+    g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: n.num }); });
+    return g;
+  }
+  function applyCam() { if (lastMap) draw3d(); }
   function render(v) {
     view = v;
     $("deck").setAttribute("data-place", v.place);
@@ -1046,34 +1104,43 @@ local SCRIPT = [==[<script>
     LotjUi.send("recenter", {});
   });
   $("map-places").addEventListener("click", function () { $("places-menu").hidden = !$("places-menu").hidden; });
-  // Pan (drag) and zoom (wheel, + and −) the map's camera.
-  function zoom(factor, cx, cy) {
-    var w = Math.max(24, Math.min(4000, cam.w * factor)), f = w / cam.w;
-    cam = { x: cx - (cx - cam.x) * f, y: cy - (cy - cam.y) * f, w: w, h: cam.h * f };
+  // Drag pans; right-drag or Shift+drag turns and tilts; wheel, + and − zoom; ⟲ ⟳ turn.
+  function zoom(factor) {
+    if (!cam) return;
+    cam.zoom = Math.max(0.05, Math.min(12, cam.zoom / factor));
     applyCam();
   }
-  function centre() { return [cam.x + cam.w / 2, cam.y + cam.h / 2]; }
-  function box() {
-    var el = $("map-svg");
-    return el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 0, top: 0, width: cam.w, height: cam.h };
-  }
-  $("map-zoom-in").addEventListener("click", function () { var c = centre(); zoom(1 / 1.25, c[0], c[1]); });
-  $("map-zoom-out").addEventListener("click", function () { var c = centre(); zoom(1.25, c[0], c[1]); });
+  function turn(by) { if (!cam) return; cam.yaw += by; applyCam(); }
+  $("map-zoom-in").addEventListener("click", function () { zoom(1 / 1.25); });
+  $("map-zoom-out").addEventListener("click", function () { zoom(1.25); });
+  $("map-turn-left").addEventListener("click", function () { turn(-Math.PI / 4); });
+  $("map-turn-right").addEventListener("click", function () { turn(Math.PI / 4); });
   $("map-svg").addEventListener("wheel", function (event) {
     if (event.preventDefault) event.preventDefault();
-    var r = box(), cx = cam.x + (event.clientX - r.left) / r.width * cam.w, cy = cam.y + (event.clientY - r.top) / r.height * cam.h;
-    zoom(event.deltaY > 0 ? 1.15 : 1 / 1.15, cx, cy);
+    zoom(event.deltaY > 0 ? 1.15 : 1 / 1.15);
   });
+  $("map-svg").addEventListener("contextmenu", function (event) { if (event.preventDefault) event.preventDefault(); });
   $("map-svg").addEventListener("mousedown", function (event) {
-    drag = { x: event.clientX, y: event.clientY, cam: cam };
+    if (!cam) return;
+    drag = { x: event.clientX, y: event.clientY, orbit: event.button === 2 || event.shiftKey === true,
+      tx: cam.tx, ty: cam.ty, yaw: cam.yaw, pitch: cam.pitch };
     dragged = false;
     $("map-svg").classList.add("panning");
   });
   $("map-svg").addEventListener("mousemove", function (event) {
     if (!drag) return;
-    var r = box(), dx = (event.clientX - drag.x) / r.width * drag.cam.w, dy = (event.clientY - drag.y) / r.height * drag.cam.h;
+    var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 0) dragged = true;
-    cam = { x: drag.cam.x - dx, y: drag.cam.y - dy, w: drag.cam.w, h: drag.cam.h };
+    if (drag.orbit) {
+      cam.yaw = drag.yaw + dx * 0.01;
+      cam.pitch = Math.max(0.3, Math.min(1.45, drag.pitch + dy * 0.01));
+    } else {
+      // Screen motion back onto the ground: across the view and into it.
+      var k = U * cam.zoom, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), sp = Math.max(0.3, Math.sin(cam.pitch));
+      var ax = -dx / k, ay = dy / (k * sp);
+      cam.tx = drag.tx + (c * ax + s * ay);
+      cam.ty = drag.ty + (s * ax - c * ay);
+    }
     applyCam();
   });
   function endDrag() { drag = null; $("map-svg").classList.remove("panning"); }
