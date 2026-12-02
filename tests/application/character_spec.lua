@@ -1,0 +1,70 @@
+-- CHARACTER panel use case (src/application/character.lua) with recording ports.
+local rules = dofile("src/adapters/text/character-output.lua")
+local Character = dofile("src/application/character.lua")
+
+local function make(online, timers)
+  local rec = { sends = {}, prefills = {}, views = {}, timers = {} }
+  rec.app = Character.new({ rules = rules,
+    send = function(command) rec.sends[#rec.sends + 1] = command; return online ~= false end,
+    prefill = function(text) rec.prefills[#rec.prefills + 1] = text end,
+    publish = function(view) rec.views[#rec.views + 1] = view end,
+    isPrompt = function(line) return line:match("^Health:") ~= nil end,
+    schedule = timers ~= false and function(ms, fn) rec.timers[#rec.timers + 1] = fn; return function() rec.cancelled = true end end or nil,
+  })
+  rec.last = function() return rec.views[#rec.views] end
+  return rec
+end
+
+do -- open: the inventory tab refreshes; its answer fills the panel and leaves the RP LOG
+  local rec = make()
+  assert(rec.app.line("not ours") == false, "nothing captured before a refresh")
+  assert(rec.app.open() == true and rec.sends[1] == "inventory")
+  assert(rec.last().open and rec.last().tab == "inventory" and rec.last().loading == "inventory" and #rec.last().tabs == 4)
+  assert(rec.app.line("You are carrying:") and rec.app.line("     A portable datapad"))
+  assert(rec.app.line("Health: 100%  Movement: 100%") == true, "the prompt ends the answer")
+  assert(rec.cancelled and rec.last().loading == false and rec.last().inventory[1].key == "datapad")
+  assert(rec.app.line("Ana waves.") == false, "after the answer, lines stay in the RP LOG")
+  print("PASS: a tab's answer fills the panel and stays off the RP LOG")
+end
+
+do -- tabs, stats and who; a tab already read is not sent again; the timer closes a silent answer
+  local rec = make()
+  rec.app.open("stats")
+  assert(rec.sends[1] == "score")
+  rec.app.line("Score for Testchar the Hutt")
+  rec.app.line("Hit Points: 1600 of 1600     Move: 1000 of 1000")
+  rec.timers[#rec.timers]()
+  assert(rec.last().stats.hp == 1600 and rec.last().stats.name == "Testchar the Hutt")
+  assert(rec.app.select("who") == true and rec.sends[2] == "who")
+  for i = 1, 80 do rec.app.line("line " .. i) end
+  assert(rec.last().loading == false, "at most 80 lines")
+  assert(rec.app.select("stats") == true and #rec.sends == 2, "stats already read: shown, not sent")
+  assert(rec.app.select("nope") == false and rec.app.refresh("nope") == false)
+  rec.app.close()
+  assert(rec.last().open == false)
+  print("PASS: tabs switch, read once, and close")
+end
+
+do -- item keys: look, wear and remove send; drop prefills; wearing refreshes both lists next time
+  local rec = make()
+  rec.app.open("equipment")
+  rec.app.line("You are using:"); rec.app.line("<worn on head>      A duraplast combat helmet (superb)"); rec.app.line("Health: 1")
+  assert(rec.app.act("look", "helmet") and rec.sends[#rec.sends] == "look helmet")
+  assert(rec.app.act("remove", "helmet") and rec.sends[#rec.sends] == "remove helmet")
+  assert(rec.app.act("drop", "helmet") and rec.prefills[1] == "drop helmet ")
+  assert(rec.app.act("wear", "") == false and rec.app.act("eat", "helmet") == false and rec.app.act("look", nil) == false)
+  local before = #rec.sends
+  rec.app.select("equipment")
+  assert(rec.sends[before + 1] == "equipment", "after remove the list is read again")
+  print("PASS: item keys act without typing")
+end
+
+do -- offline or without timers
+  local rec = make(false, false)
+  assert(rec.app.open() == false and rec.last().loading == false)
+  assert(rec.app.act("look", "x") == false)
+  local untimed = make(true, false)
+  untimed.app.open()
+  assert(untimed.app.line("You are carrying:") == true)
+  print("PASS: offline nothing is captured; no timer, the prompt still closes it")
+end

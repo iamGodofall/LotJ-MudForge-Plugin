@@ -1,0 +1,6 @@
+You are using:
+<worn on head>      A duraplast combat helmet (superb) 
+<worn on hands>     A pair of camouflage combat gloves (superb) 
+<worn about body>   An academy-issue light combat suit (superb) 
+<worn about waist>  A simple leather holster (Full) 
+<worn on back>      A bulky field backpack (superb) 

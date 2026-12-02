@@ -1,0 +1,101 @@
+-- CHARACTER panel use case: inventory, equipment, stats (`score`) and who,
+-- each a tab a new player can read and act on without typing.
+-- A tab refreshes by sending its command; the lines up to the prompt are
+-- that answer: parsed for the panel and kept off the RP LOG.
+-- Item keys: LOOK / WEAR / REMOVE send at once; DROP prefills the command
+-- bar, so nothing is lost by a stray click.
+-- ports: rules (src/adapters/text/character-output.lua), send(command) -> bool,
+-- prefill(text), publish(view), isPrompt(line) -> bool,
+-- schedule(ms, fn) -> cancel function or nil.
+
+local TABS = {
+  { id = "inventory", label = "INVENTORY", command = "inventory", parse = "inventory" },
+  { id = "equipment", label = "EQUIPMENT", command = "equipment", parse = "equipment" },
+  { id = "stats", label = "STATS", command = "score", parse = "score" },
+  { id = "who", label = "WHO", command = "who", parse = "who" },
+}
+local MAX_LINES, WINDOW_MS = 80, 2500
+local SENDS = { look = "look", wear = "wear", remove = "remove" }
+
+local function tab(id)
+  for _, entry in ipairs(TABS) do if entry.id == id then return entry end end
+  return nil
+end
+
+local function new(ports)
+  local open, current, loading = false, "inventory", nil
+  local data, capture = {}, nil
+  local api = {}
+
+  local function view()
+    local tabs = {}
+    for _, entry in ipairs(TABS) do tabs[#tabs + 1] = { id = entry.id, label = entry.label } end
+    return { open = open, tab = current, tabs = tabs, loading = loading or false,
+      inventory = data.inventory or false, equipment = data.equipment or false,
+      stats = data.stats or false, who = data.who or false }
+  end
+  local function publish() ports.publish(view()) end
+
+  local function finish()
+    local done = capture
+    if not done then return end
+    capture = nil
+    if done.cancel then done.cancel() end
+    data[done.tab.id] = ports.rules[done.tab.parse](done.lines)
+    loading = nil
+    publish()
+  end
+
+  -- refresh(id): send the tab's command and read its answer.
+  function api.refresh(id)
+    local entry = tab(id or current)
+    if not entry or not ports.send(entry.command) then return false end
+    capture = { tab = entry, lines = {} }
+    loading = entry.id
+    capture.cancel = ports.schedule and ports.schedule(WINDOW_MS, finish) or nil
+    publish()
+    return true
+  end
+
+  -- open(id): show the panel on a tab (inventory by default) and refresh it.
+  function api.open(id)
+    open, current = true, tab(id) and id or current
+    publish()
+    return api.refresh(current)
+  end
+  function api.close() open = false; publish() end
+
+  -- select(id): another tab; refreshed the first time it is shown.
+  function api.select(id)
+    if not tab(id) then return false end
+    current = id
+    if not data[id] then return api.refresh(id) end
+    publish()
+    return true
+  end
+
+  -- act(kind, key): an item key. Wearing or removing changes both lists.
+  function api.act(kind, key)
+    if type(key) ~= "string" or key == "" then return false end
+    if kind == "drop" then ports.prefill("drop " .. key .. " "); return true end
+    local verb = SENDS[kind]
+    if not verb or not ports.send(verb .. " " .. key) then return false end
+    if verb ~= "look" then data.inventory, data.equipment = nil, nil end
+    return true
+  end
+
+  -- line(text) -> true when the line belongs to a tab's answer (keep it off the RP LOG).
+  function api.line(text)
+    if not capture or type(text) ~= "string" then return false end
+    if ports.isPrompt and ports.isPrompt(text) then finish(); return true end
+    local lines = capture.lines
+    lines[#lines + 1] = text
+    if #lines >= MAX_LINES then finish() end
+    return true
+  end
+
+  api.view = view
+  return api
+end
+
+return { new = new, TABS = TABS }

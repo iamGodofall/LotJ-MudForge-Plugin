@@ -49,6 +49,8 @@ do
   assert(facts.position == "sleeping")
   facts = status.parser("score").facts({ "Score for Kel.", "You are fighting." })
   assert(facts.position == nil, "a position outside the vocabulary stays unknown")
+  facts = status.parser("score").facts({ "Score for Testchar the Hutt", "Physical status: You are standing. " })
+  assert(facts.position == "standing", "LotJ's own score line (live)")
   print("PASS: score gives the position")
 end
 

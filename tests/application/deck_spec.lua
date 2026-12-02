@@ -158,6 +158,8 @@ local untimed = app.new({ rules = rules, publish = function() end, send = functi
 untimed.command("look a")
 assert(untimed.lookLine("x") == true)
 
+-- Without a CHARACTER panel the dock's INV still reads the inventory.
+assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
 local bare = app.new({ rules = rules, publish = function() end, send = function() return true end })
 assert(bare.station("nav") == false and bare.dock("datapad") == false)
