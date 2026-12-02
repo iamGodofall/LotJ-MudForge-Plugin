@@ -67,14 +67,14 @@ do -- Room.Info moves the cursor, follows the floor and keeps a trail
   assert(app.roomInfo(nil) == false)
   assert(app.roomInfo(10) == true)
   local view = views[#views]
-  assert(view.area == "Ring" and view.floor == 0 and view.current == 10 and #view.nodes == 2)
+  assert(view.area == "Ring" and view.floor == 0 and view.current == 10 and #view.nodes == 3, "every floor, stacked")
   app.roomInfo(11)
   view = views[#views]
   assert(#view.trail == 1 and view.nodes[2].symbol == "B")
   assert(app.roomInfo(11) == false, "the same room again: no new step")
   app.roomInfo(12)
   view = views[#views]
-  assert(view.floor == 1 and #view.nodes == 1 and #view.floors == 2, "the view follows the player upstairs")
+  assert(view.floor == 1 and #view.nodes == 3 and #view.floors == 2, "the view follows the player upstairs")
   assert(app.floor(0) == true and views[#views].floor == 0, "a floor can be picked")
   assert(app.floor(7) == false and app.floor("x") == false, "only floors of this area")
   assert(app.floor("1") == true and views[#views].floor == 1)

@@ -68,6 +68,7 @@ local CSS = [==[
 .room polygon{fill:rgba(111,216,255,.22);stroke:#6fd8ff;stroke-width:.9}
 .room:hover polygon{fill:rgba(212,246,255,.5);stroke:#fff}
 .room.here polygon{fill:#d4f6ff;stroke:#fff}
+.room.far polygon{opacity:.35}.links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
 .room text{font:7px "Share Tech Mono",Consolas,monospace;text-anchor:middle;pointer-events:none}
 .room .stair{fill:#9fe6ff;font-size:5px}
 .pulse{fill:none;stroke:#fff;stroke-width:.8;animation:holo-pulse 1.6s ease-out infinite;transform-box:fill-box;
@@ -127,7 +128,7 @@ local SCRIPT = [==[<script>
   }
   function room(node, current) {
     var x = node.sx, y = node.sy;
-    var g = el("g", { "class": node.num === current ? "room here" : "room", "data-vnum": node.num });
+    var g = el("g", { "class": "room" + (node.num === current ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
     g.appendChild(el("polygon", { points: (x - 7) + "," + y + " " + x + "," + (y - 4) + " " + (x + 7) + "," + y + " " + x + "," + (y + 4) }));
     if (node.num === current) g.appendChild(el("ellipse", { "class": "pulse", cx: x, cy: y, rx: 9, ry: 5 }));
     if (node.symbol) g.appendChild(glyph(x, y - 6, node.symbol, "sym", node.color || BASE));
@@ -150,7 +151,7 @@ local SCRIPT = [==[<script>
     linksEl.textContent = ""; trailEl.textContent = ""; roomsEl.textContent = ""; floorsEl.textContent = "";
     tipEl.hidden = true;
     (view.links || []).forEach(function (link) {
-      linksEl.appendChild(el("line", { x1: link.x1, y1: link.y1, x2: link.x2, y2: link.y2 }));
+      linksEl.appendChild(el("line", { "class": (link.far ? "far" : "") + (link.vertical ? " v" : ""), x1: link.x1, y1: link.y1, x2: link.x2, y2: link.y2 }));
     });
     (view.trail || []).forEach(function (step) {
       trailEl.appendChild(el("line", { "class": "trail age-" + step.age, x1: step.x1, y1: step.y1, x2: step.x2, y2: step.y2 }));

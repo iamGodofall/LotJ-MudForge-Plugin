@@ -102,7 +102,9 @@ local BODY = [==[
           <div id="map-floors" class="holo-floors"></div>
         </div>
         <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl">DECK ▴▾</span></button>
-          <button class="dk blue mapkey" type="button" id="map-recenter"><span class="lbl">RECENTER</span></button></div>
+          <button class="dk blue mapkey" type="button" id="map-recenter"><span class="lbl">RECENTER</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" aria-label="Zoom in"><span class="lbl">+</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" aria-label="Zoom out"><span class="lbl">−</span></button></div>
         <div class="places">
           <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">from the mapper</span></div>
           <div id="places"></div>
@@ -330,6 +332,11 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .room{cursor:pointer}.room polygon{fill:rgba(111,216,255,.22);stroke:#6fd8ff;stroke-width:.9}
 .room:hover polygon{fill:rgba(212,246,255,.5);stroke:#fff}.room.here polygon{fill:#FFB22E;stroke:#fff}
 .room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
+/* 3D stack: other floors fade; up/down exits are dashed verticals. */
+.room.far polygon{opacity:.35}.room.far:hover polygon{opacity:.8}
+.links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
+.holo-svg{cursor:grab}.holo-svg.panning{cursor:grabbing}
+.mapkey.zoom{min-width:28px;flex:0 0 28px}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6FA8C8;letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid #3B6F92;background:#061624D9;color:#6FA8C8;cursor:pointer;font:9px var(--mono)}
@@ -546,21 +553,27 @@ local SCRIPT = [==[<script>
     $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
     $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
     var nodes = map && map.nodes ? map.nodes : [];
-    $("map-svg").setAttribute("viewBox", "0 0 " + ((map && map.width) || 48) + " " + ((map && map.height) || 48));
+    // The camera: fitted to the area, then panned and zoomed by the player
+    // until another area (or RECENTER) fits it again.
+    var area = map ? map.area : null;
+    if (!cam || area !== camArea) { cam = { x: 0, y: 0, w: (map && map.width) || 48, h: (map && map.height) || 48 }; camArea = area; }
+    applyCam();
     var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
     links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
-    ((map && map.links) || []).forEach(function (l) { links.appendChild(svg("line", { x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 })); });
+    ((map && map.links) || []).forEach(function (l) {
+      links.appendChild(svg("line", { "class": (l.far ? "far" : "") + (l.vertical ? " v" : ""), x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2 }));
+    });
     ((map && map.trail) || []).forEach(function (s) {
       trail.appendChild(svg("line", { "class": "trail age-" + s.age, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 }));
     });
     nodes.forEach(function (node) {
       var x = node.sx, y = node.sy, here = node.num === map.current;
-      var g = svg("g", { "class": here ? "room here" : "room", "data-vnum": node.num });
+      var g = svg("g", { "class": "room" + (here ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
       g.appendChild(svg("polygon", { points: (x - 7) + "," + y + " " + x + "," + (y - 4) + " " + (x + 7) + "," + y + " " + x + "," + (y + 4) }));
       if (node.up) g.appendChild(svg("text", { x: x + 8, y: y - 2, fill: "#9fe6ff" }, "▲"));
       if (node.down) g.appendChild(svg("text", { x: x + 8, y: y + 5, fill: "#9fe6ff" }, "▼"));
       g.appendChild(svg("title", {}, node.name + " · #" + node.num));
-      g.addEventListener("click", function () { LotjUi.send("walk", { vnum: node.num }); });
+      g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: node.num }); });
       rooms.appendChild(g);
     });
     $("map-empty").hidden = nodes.length > 0;
@@ -640,6 +653,8 @@ local SCRIPT = [==[<script>
     $("mode").textContent = modes[mode].label + " ▾";
   }
   var peekable = true; // the exits' PEEK keys (view.peek)
+  var cam = null, camArea = null, drag = null, dragged = false; // the map's camera and a pan in progress
+  function applyCam() { $("map-svg").setAttribute("viewBox", cam.x + " " + cam.y + " " + cam.w + " " + cam.h); }
   function render(v) {
     view = v;
     $("deck").setAttribute("data-place", v.place);
@@ -727,7 +742,40 @@ local SCRIPT = [==[<script>
     var floors = view && view.map ? view.map.floors || [] : [];
     if (floors.length > 1) LotjUi.send("floor", { z: floors[(floors.indexOf(view.map.floor) + 1) % floors.length] });
   });
-  $("map-recenter").addEventListener("click", function () { LotjUi.send("recenter", {}); });
+  $("map-recenter").addEventListener("click", function () { cam = null; LotjUi.send("recenter", {}); });
+  // Pan (drag) and zoom (wheel, + and −) the map's camera.
+  function zoom(factor, cx, cy) {
+    var w = Math.max(24, Math.min(4000, cam.w * factor)), f = w / cam.w;
+    cam = { x: cx - (cx - cam.x) * f, y: cy - (cy - cam.y) * f, w: w, h: cam.h * f };
+    applyCam();
+  }
+  function centre() { return [cam.x + cam.w / 2, cam.y + cam.h / 2]; }
+  function box() {
+    var el = $("map-svg");
+    return el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 0, top: 0, width: cam.w, height: cam.h };
+  }
+  $("map-zoom-in").addEventListener("click", function () { var c = centre(); zoom(1 / 1.25, c[0], c[1]); });
+  $("map-zoom-out").addEventListener("click", function () { var c = centre(); zoom(1.25, c[0], c[1]); });
+  $("map-svg").addEventListener("wheel", function (event) {
+    if (event.preventDefault) event.preventDefault();
+    var r = box(), cx = cam.x + (event.clientX - r.left) / r.width * cam.w, cy = cam.y + (event.clientY - r.top) / r.height * cam.h;
+    zoom(event.deltaY > 0 ? 1.15 : 1 / 1.15, cx, cy);
+  });
+  $("map-svg").addEventListener("mousedown", function (event) {
+    drag = { x: event.clientX, y: event.clientY, cam: cam };
+    dragged = false;
+    $("map-svg").classList.add("panning");
+  });
+  $("map-svg").addEventListener("mousemove", function (event) {
+    if (!drag) return;
+    var r = box(), dx = (event.clientX - drag.x) / r.width * drag.cam.w, dy = (event.clientY - drag.y) / r.height * drag.cam.h;
+    if (Math.abs(dx) + Math.abs(dy) > 0) dragged = true;
+    cam = { x: drag.cam.x - dx, y: drag.cam.y - dy, w: drag.cam.w, h: drag.cam.h };
+    applyCam();
+  });
+  function endDrag() { drag = null; $("map-svg").classList.remove("panning"); }
+  $("map-svg").addEventListener("mouseup", endDrag);
+  $("map-svg").addEventListener("mouseleave", endDrag);
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
 
   // focusCmd(): MudForge gives its own prompt the focus after a widget

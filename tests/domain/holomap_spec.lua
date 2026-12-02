@@ -34,7 +34,7 @@ local function room(num, x, y, z, exits, extra)
   return r
 end
 
-do -- one floor at a time, links once per pair, floors listed
+do -- every floor stacked in 3D, the shown one bright; links once per pair, floors listed
   local rooms = {
     room(1, 0, 0, 0, { e = 2, n = 3, u = 4 }, { symbol = "H" }),
     room(2, 1, 0, 0, { w = 1, ["enter portal"] = 9 }),
@@ -46,18 +46,25 @@ do -- one floor at a time, links once per pair, floors listed
   assert(view.area == "Kafrene" and view.floor == 0 and view.current == 1)
   assert(#view.floors == 3 and view.floors[1] == 1 and view.floors[2] == 0 and view.floors[3] == -1,
     "floors top to bottom")
-  assert(#view.nodes == 3, "only floor 0")
+  assert(#view.nodes == 5, "every floor in one view")
   local byNum = {}
   for _, node in ipairs(view.nodes) do byNum[node.num] = node end
   assert(byNum[1].symbol == "H" and byNum[1].color == "#D55E00" and byNum[1].up == true and byNum[1].down == nil)
   assert(byNum[2].symbol == nil and byNum[2].color == nil and byNum[1].name == "Room 1")
-  assert(#view.links == 3, "1-2 once, 1-3 one-way, 3-2; portal, up and missing rooms not drawn")
+  assert(not byNum[1].far and byNum[4].far and byNum[5].far and byNum[4].z == 1, "other floors are far")
+  assert(byNum[4].sy < byNum[1].sy - holomap.LEVEL / 2, "the floor above is drawn higher")
+  assert(#view.links == 4, "1-2 once, 1-3 one-way, 3-2, and 1 up to 4; portal and missing rooms not drawn")
+  local verticals = 0
+  for _, link in ipairs(view.links) do if link.vertical then verticals = verticals + 1; assert(link.far) end end
+  assert(verticals == 1, "up/down exits are vertical links")
   for _, node in ipairs(view.nodes) do
     assert(node.sx >= holomap.PAD and node.sy >= holomap.PAD, "translated into the view box")
     assert(node.sx <= view.width - holomap.PAD and node.sy <= view.height - holomap.PAD)
   end
   local upper = holomap.view(rooms, { floor = 1, current = 1 })
-  assert(#upper.nodes == 1 and upper.nodes[1].down == true and #upper.links == 0)
+  local top
+  for _, node in ipairs(upper.nodes) do if node.num == 4 then top = node end end
+  assert(#upper.nodes == 5 and top.down == true and not top.far, "floor 1 shown: its rooms are bright")
   print("PASS: a floor view lists its rooms, links and the floors")
 end
 
@@ -80,10 +87,10 @@ do -- the trail keeps the last 3 steps, oldest first, and fades
   assert(#holomap.pushTrail(trail, nil) == 4)
   local rooms = { room(2, 0, 0, 0), room(3, 1, 0, 0), room(4, 2, 0, 0), room(5, 3, 0, 1) }
   local view = holomap.view(rooms, { floor = 0, trail = trail })
-  assert(#view.trail == 2, "2→3 and 3→4; the step up to floor 1 is not drawn")
+  assert(#view.trail == 3, "2→3, 3→4 and the step up to floor 1: every floor is drawn")
   assert(view.trail[1].age == 3 and view.trail[2].age == 2 and view.trail[1].x1 and view.trail[1].y2,
     "age 1 is the newest step")
-  print("PASS: a 3-step trail, oldest first, on the shown floor only")
+  print("PASS: a 3-step trail, oldest first, across floors")
 end
 
 do -- the legend matches the amenity symbols the mapper writes
