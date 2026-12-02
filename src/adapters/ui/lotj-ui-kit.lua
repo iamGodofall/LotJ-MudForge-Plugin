@@ -231,8 +231,10 @@ local function appearance(config)
   -- Floating windows: MudForge has no "don't dock" option and its native drag
   -- docks a window dropped near an edge, so the native drag is off
   -- (movable = false) and the page's head grip moves it with moveWidget.
+  -- Just the pad: no title bar and no frame border around the casing.
   if config.floating then
-    return { showTitleBar = false, movable = false, resizable = true, autoHideSettingsCog = true }
+    return { showTitleBar = false, movable = false, resizable = true, autoHideSettingsCog = true,
+      borderStyle = "none", borderWidth = 0, borderShadow = "none" }
   end
   -- The native title bar drags the window at the client's own speed (a
   -- drag through Lua lagged behind the mouse); it is painted as the hull.

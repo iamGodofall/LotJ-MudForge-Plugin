@@ -90,14 +90,14 @@ local BODY = [==[
       <div class="rp-head"><span class="title">RP LOG</span><span class="keyrow filters" id="filters"></span></div>
       <div class="rp-body" id="rp" data-filter="all">@TERMINAL@</div>
       <div class="char" id="char" hidden>
-        <div class="char-head"><span class="title">CHARACTER</span><span class="keyrow char-tabs" id="char-tabs"></span>
+        <div class="char-head" id="char-head" title="Drag to move"><span class="title">CHARACTER</span><span class="keyrow char-tabs" id="char-tabs"></span>
           <span class="grow"></span>
           <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl">REFRESH</span></button>
           <button class="dk red char-btn" type="button" id="char-close"><span class="lbl">CLOSE</span></button></div>
         <div class="char-body" id="char-body"></div>
       </div>
       <div class="char" id="auto" hidden>
-        <div class="char-head"><span class="title">AUTOMATIONS</span><span class="auto-status" id="auto-status"></span>
+        <div class="char-head" id="auto-head" title="Drag to move"><span class="title">AUTOMATIONS</span><span class="auto-status" id="auto-status"></span>
           <span class="grow"></span>
           <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl">CLOSE</span></button></div>
         <div class="char-body">
@@ -318,9 +318,13 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 #sys-hyper.on{color:var(--green)}
 .center{grid-area:center;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 /* CHARACTER: inventory, equipment, stats and who over the RP LOG, with keys for every action. */
-.char{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--panel);
-  border:1px solid var(--stroke);box-shadow:var(--casing)}
-.char-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex-wrap:wrap}
+/* CHARACTER and AUTOMATIONS float over the deck: drag the head, resize the corner. */
+.char{position:fixed;left:24%;top:9%;width:min(560px,92vw);height:min(470px,82vh);min-width:280px;min-height:200px;
+  z-index:30;display:flex;flex-direction:column;background:var(--panel);resize:both;overflow:hidden;
+  border:1px solid var(--stroke);box-shadow:var(--casing),0 12px 40px #000C}
+#auto{left:30%;top:14%}
+.char-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex-wrap:wrap;cursor:move;
+  background:var(--bar);border-bottom:1px solid var(--stroke-lo)}
 .char-tabs .dk,.char-btn{height:20px;min-width:0;align-items:center;padding:0 8px}
 .char-tabs .dk.active{outline:1px solid var(--cream);outline-offset:1px}
 .char-body{flex:1;min-height:0;overflow:auto;padding:4px 10px 10px}
@@ -1008,6 +1012,23 @@ local SCRIPT = [==[<script>
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
+  // floating(box, head): drag a panel by its head (not by its keys).
+  function floating(box, head) {
+    var grab = null;
+    head.addEventListener("mousedown", function (event) {
+      if (event.target && event.target.closest && event.target.closest("button")) return;
+      grab = { x: event.clientX, y: event.clientY, left: box.offsetLeft || 0, top: box.offsetTop || 0 };
+      if (event.preventDefault) event.preventDefault();
+    });
+    document.body.addEventListener("mousemove", function (event) {
+      if (!grab) return;
+      box.style.left = Math.max(0, grab.left + event.clientX - grab.x) + "px";
+      box.style.top = Math.max(0, grab.top + event.clientY - grab.y) + "px";
+    });
+    document.body.addEventListener("mouseup", function () { grab = null; });
+  }
+  floating($("char"), $("char-head"));
+  floating($("auto"), $("auto-head"));
   $("look-more").addEventListener("click", function () { lookOpen = !lookOpen; renderLook(view && view.look); });
   $("auto-close").addEventListener("click", function () { LotjUi.send("auto", { op: "close" }); });
   $("auto-stop").addEventListener("click", function () { LotjUi.send("auto", { op: "stop" }); });

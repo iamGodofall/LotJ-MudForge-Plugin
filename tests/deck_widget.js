@@ -493,4 +493,20 @@ assert.deepEqual(take(), [["auto", { op: "loop", a: "research" }], ["auto", { op
   ["auto", { op: "stop" }], ["auto", { op: "continue" }], ["auto", { op: "close" }]]);
 env.receive({ event: "view", view: autoView({ bot: { running: true, status: "ponder: ponder" } }) });
 assert.ok(deep($("auto-status")).includes("ponder: ponder") && $("auto-status").className.includes("on"));
+// The panels float: drag the head to move them; a key on the head does not drag.
+const deckBody = $("auto").document.body;
+$("auto-head").dispatch("mousedown", { clientX: 100, clientY: 100, target: $("auto-close") });
+deckBody.dispatch("mousemove", { clientX: 150, clientY: 140 });
+assert.equal($("auto").style.left, undefined, "pressing a key does not drag");
+$("auto-head").dispatch("mousedown", { clientX: 100, clientY: 100, target: $("auto-head") });
+deckBody.dispatch("mousemove", { clientX: 150, clientY: 140 });
+assert.equal($("auto").style.left, "50px");
+assert.equal($("auto").style.top, "40px");
+deckBody.dispatch("mousemove", { clientX: 0, clientY: 0 });
+assert.equal($("auto").style.left, "0px", "never off the left edge");
+deckBody.dispatch("mouseup");
+deckBody.dispatch("mousemove", { clientX: 300, clientY: 300 });
+assert.equal($("auto").style.left, "0px", "released: no drag");
+$("char-head").dispatch("mousedown", { clientX: 1, clientY: 1, target: {} });
+deckBody.dispatch("mouseup");
 console.log("PASS: the AUTO panel draws loops and switches with tooltips and sends its keys");
