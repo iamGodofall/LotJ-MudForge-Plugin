@@ -600,6 +600,7 @@ function init()
   -- window. Items and places (navigation, comms, datapad, systems) open
   -- their own floating windows from it.
   local characterPanel -- CHARACTER panel (src/application/character.lua), made with the deck
+  local automationPanel -- AUTO panel (src/application/automation.lua), made with the bot
   if settings.get("deck") then
     local opens = {
       nav = navigation and navigation.show,
@@ -607,6 +608,7 @@ function init()
       datapad = undock(datapad),
       systems = undock(console),
       map = holomap and holomap.open or groundMap.open,
+      help = holocron and function() holocron.open() end,
     }
     -- lotj-layout: the inset above MudForge's bottom bar and full | parts, saved per world.
     local layoutSaved = loadTable and loadTable("lotj-layout") or {}
@@ -672,6 +674,7 @@ function init()
           floor = holomap and function(z) holomap.app.floor(z) end,
           recenter = holomap and function() holomap.app.recenter() end,
           allowed = allowed,
+          autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
           isPrompt = roomRules.isPromptLine,
           schedule = function(milliseconds, callback)
             local timer = addTimer(milliseconds, callback)
@@ -960,7 +963,18 @@ function init()
     elseif word == "status" then botLoop.status()
     else botLoop.start(args) end
   end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
-  events.subscribe("line", function(line) botLoop.line(line) end)
+  -- AUTO panel: the bot loops and the switches as deck keys.
+  if deckApp then
+    local automationApplication = loadModule("src/application/automation.lua")
+    automationPanel = automationApplication.new({ bot = botLoop, settings = settings,
+      list = settingsRules.list,
+      prefill = function(text) deckApp.prefill(text) end,
+      publish = function(view) deckApp.automation(view) end })
+  end
+  events.subscribe("line", function(line)
+    botLoop.line(line)
+    if automationPanel then automationPanel.poll() end
+  end)
   -- A LotJ copyover can stop GMCP until a reconnect (live 2026-12-02,
   -- docs/lotj-questions.md #4): the RP LOG says what to do if the map freezes.
   events.subscribe("line", function(line)

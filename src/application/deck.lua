@@ -42,6 +42,10 @@ local function new(ports)
     else
       list[#list + 1] = { id = "inventory", label = "INV", hint = "inventory", color = "off" }
     end
+    list[#list + 1] = { id = "help", label = "HELP", hint = "holocron", color = "blue",
+      tip = "The Holocron: every game topic and the command keys of each console, searchable." }
+    list[#list + 1] = { id = "auto", label = "AUTO", hint = "automations", color = "amber",
+      tip = "Bot loops (research, ponder, study) and the plugin switches, as keys." }
     return list
   end
 
@@ -80,6 +84,7 @@ local function new(ports)
       target = target or false,
       look = state.look or false,
       character = state.character or false,
+      automation = state.automation or false,
       -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
       peek = not ports.allowed or ports.allowed("scan") ~= false,
       enemy = state.enemy or false,
@@ -108,6 +113,13 @@ local function new(ports)
     if op == "refresh" then return panel.refresh() == true end
     if op == "act" then return panel.act(a, b) == true end
     return false
+  end
+  -- automation(view): the AUTO panel (src/application/automation.lua).
+  function api.automation(v) state.automation = v; refresh() end
+  -- autoOp(op, a): an AUTO panel control: "open" | "close" | "loop" id |
+  -- "stop" | "continue" | "toggle" key.
+  function api.autoOp(op, a)
+    return ports.autoOp ~= nil and ports.autoOp(op, a) == true
   end
   -- botting(on): the game's bot flag (GMCP Char.Info.botting).
   function api.botting(on) state.botting = on == true; refresh() end
@@ -167,7 +179,8 @@ local function new(ports)
       if ports.character then return ports.character.open("inventory") == true end
       return ports.send("inventory") == true
     end
-    if id == "datapad" or id == "comms" or id == "map" then return open(id) end
+    if id == "datapad" or id == "comms" or id == "map" or id == "help" then return open(id) end
+    if id == "auto" then return api.autoOp("open") end
     return false
   end
 

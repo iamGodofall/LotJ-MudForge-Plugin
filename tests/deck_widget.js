@@ -439,3 +439,27 @@ env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ ti
 assert.ok(deep($("char-body")).includes("IMMORTAL STAFF") && deep($("char-body")).includes("66 players online."));
 env.receive({ event: "view", view: charView({ tab: "who", who: {} }) });
 console.log("PASS: the CHARACTER panel draws every tab and sends its keys");
+
+// AUTO: bot loops and switches, each with a tooltip.
+const autoView = extra => view({ automation: Object.assign({ open: true, bot: { running: false, status: "idle" },
+  loops: [{ id: "research", label: "RESEARCH", tip: "Researches skills under 90%" }, { id: "study", label: "STUDY ▸", tip: "Studies" }],
+  settings: [{ key: "automap", name: "AUTOMAP", tip: "Draw new rooms", on: true }, { key: "session_log", name: "SESSION LOG", tip: "Log", on: false }] }, extra) });
+env.receive({ event: "view", view: view({ automation: false }) });
+assert.equal($("auto").hidden, true, "no panel until AUTO");
+env.receive({ event: "view", view: autoView({}) });
+assert.equal($("auto").hidden, false);
+assert.ok(deep($("auto-status")).includes("idle"));
+assert.equal(kids("auto-loops")[0].title, "Researches skills under 90%", "a tooltip on every key");
+
+kids("auto-loops")[0].click();
+assert.ok(kids("auto-settings")[0].className.includes("active") && !kids("auto-settings")[1].className.includes("active"), "a switch shows on/off");
+assert.ok(deep(kids("auto-settings")[0]).includes("ON") && deep(kids("auto-settings")[1]).includes("OFF"));
+kids("auto-settings")[1].click();
+$("auto-stop").click();
+$("auto-continue").click();
+$("auto-close").click();
+assert.deepEqual(take(), [["auto", { op: "loop", a: "research" }], ["auto", { op: "toggle", a: "session_log" }],
+  ["auto", { op: "stop" }], ["auto", { op: "continue" }], ["auto", { op: "close" }]]);
+env.receive({ event: "view", view: autoView({ bot: { running: true, status: "ponder: ponder" } }) });
+assert.ok(deep($("auto-status")).includes("ponder: ponder") && $("auto-status").className.includes("on"));
+console.log("PASS: the AUTO panel draws loops and switches with tooltips and sends its keys");

@@ -121,6 +121,11 @@ local function new(ports)
   end
 
   function api.running() return run ~= nil end
+  -- state(): { kind, paused, step } of the loop, or nil (the deck's AUTO panel).
+  function api.state()
+    if not run then return nil end
+    return { kind = run.kind, paused = run.paused == true, step = current() }
+  end
 
   return api
 end
