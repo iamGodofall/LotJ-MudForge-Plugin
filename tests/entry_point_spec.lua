@@ -158,10 +158,35 @@ do -- console look: Navigation, Comms Hub and status bar carry the console skin 
   for _, name in ipairs({ "lotj-status-bar", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
     local widget = host.widgets[name]
     assert(widget.properties.content:find("LotJ console skin", 1, true), name .. " has the console skin")
-    assert(widget.config.appearance and widget.config.appearance.titleGradient:find("#8d8778", 1, true),
-      name .. " paints its title bar as the hull")
   end
+  local status = host.widgets["lotj-status-bar"].config.appearance
+  assert(status.titleGradient:find("#8d8778", 1, true), "the status bar paints its title bar as the hull")
+  -- With the deck, Navigation and the Comms Hub are bare pads: no title bar or border, a drag strip on top.
+  for _, name in ipairs({ "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
+    local widget = host.widgets[name]
+    assert(widget.config.appearance.showTitleBar == false and widget.config.appearance.borderStyle == "none", name .. " is bare")
+    assert(widget.properties.content:find('id="lotj-grip"', 1, true), name .. " has a drag strip")
+    local moved = #host.moves
+    host.events[name].luamsg({ event = "grip", data = { dx = 5, dy = -9999 } })
+    local last = host.moves[#host.moves]
+    assert(#host.moves == moved + 1 and last.y == 0 and last.x > 0, name .. " moves by the strip, never off the top")
+    host.events[name].luamsg({ event = "grip", data = {} })
+    assert(#host.moves == moved + 1, "a delta without numbers moves nothing")
+  end
+  -- A theme change redraws both in the clan's colours; the hub replays its chat.
+  host.post("lotj-deck", "ready", {})
+  host.post("lotj-comms-hub", "ready", {})
+  host.line("(OOC) Ana: hi there")
+  local before = #host.messages["lotj-comms-hub"]
+  host.post("lotj-deck", "theme", { id = "empire" })
+  host.post("lotj-comms-hub", "ready", {})
+  local replayed = host.last("lotj-comms-hub", "chatMessage")
+  assert(#host.messages["lotj-comms-hub"] > before and replayed, "the hub gets its chat again after the redraw")
+  assert(host.widgets["lotj-comms-hub"].properties.content:find("#ff5a45", 1, true), "the hub in the Empire's red")
+  assert(host.widgets["lotj-scrapper-cockpit"].properties.content:find("#ff5a45", 1, true), "Navigation too")
   local skin = dofile("tests/support/load_env.lua")("src/adapters/ui/lotj-console-skin.lua", setmetatable({}, { __index = _G }))()
   assert(skin.apply("<p>no style</p>") == "<p>no style</p>", "a page without <style> is left alone")
-  print("PASS: console skin on the pre-kit widgets")
+  local bare = skin.themed(nil)
+  assert(bare.apply("<p>no style</p>") == "<p>no style</p>" and bare.apply("<style></style>"):find("lotj-grip", 1, true))
+  print("PASS: console skin on the pre-kit widgets; bare and themed with the deck")
 end

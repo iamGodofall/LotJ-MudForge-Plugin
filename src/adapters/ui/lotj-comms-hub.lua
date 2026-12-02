@@ -12,6 +12,8 @@ local ready = false
 local pending = {}
 local HISTORY_LIMIT = 250
 local comlinkRows = nil -- COMMS-02: last list for this character, sent once the page is ready
+local history = {}      -- the last HISTORY_LIMIT chat messages, replayed when the page (re)loads
+local page, pageSkin    -- the hub's HTML and its skin (reskin redraws it)
 
 
 -- FND-03: module functions are locals; other modules reach them only
@@ -20,18 +22,20 @@ local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, 
 
 function initCommsHub(id, skin)
   commsHub = id
-  ready, pending = false, {}
+  ready, pending, history, pageSkin = false, {}, {}, skin
   if not id or id == "" then return end
 
   registerWidgetEvent(id, "luamsg", function(m)
     if commsHub ~= id then return end
     if m.event == "ready" and not ready then
       ready = true
-      for _, msg in ipairs(pending) do
+      for _, msg in ipairs(history) do
         sendWidgetMessage(id, { event = "chatMessage", msg = msg })
       end
       pending = {}
       if comlinkRows then sendWidgetMessage(id, { event = "comlinks", rows = comlinkRows }) end
+    elseif m.event == "grip" and pageSkin and pageSkin.move then
+      pageSkin.move(id, m.data)
     elseif m.event == "tabClick" then
       focusPrompt()
     end
@@ -262,11 +266,23 @@ function LotjOnMessage(fn) {
   mudforge.send("ready", { widget: "lotj-comms-hub" });
 </script>
 </body></html>]]
+  page = html
   setWidgetProperty(commsHub, "content", skin and skin.apply(html) or html)
+end
+
+-- reskin(skin): redraw the hub in another skin (a deck theme); the page
+-- reloads and gets the chat history again.
+local function reskin(skin)
+  if not commsHub or commsHub == "" or not page then return false end
+  pageSkin, ready = skin, false
+  setWidgetProperty(commsHub, "content", skin and skin.apply(page) or page)
+  return true
 end
 
 function handleChatMessage(msg)
   if not commsHub or commsHub == "" then return end
+  if #history == HISTORY_LIMIT then table.remove(history, 1) end
+  history[#history + 1] = msg
   if not ready then
     if #pending == HISTORY_LIMIT then table.remove(pending, 1) end
     pending[#pending + 1] = msg
@@ -276,7 +292,7 @@ function handleChatMessage(msg)
 end
 
 local function resetHistory()
-  pending = {}
+  pending, history = {}, {}
   if ready then sendWidgetMessage(commsHub, { event = "chatReset" }) end
 end
 
@@ -311,6 +327,7 @@ end
 
 return {
   init = initCommsHub,
+  reskin = reskin,
   handleChatMessage = handleChatMessage,
   resetHistory = resetHistory,
   handleCombatStats = handleCombatStats,

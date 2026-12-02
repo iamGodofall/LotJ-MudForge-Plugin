@@ -231,6 +231,33 @@ function init()
     appearance = consoleSkin.appearance,
   })
 
+  -- With the deck the pads open as just the pad: frameless floating windows,
+  -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
+  local deckThemes = loadModule("src/domain/deck-themes.lua")
+  local pads = {}
+  local function padTheme(name)
+    local key = deckThemes.id(name) or "neutral"
+    uiKit.THEMES["deck-" .. key] = deckThemes.get(key).pad
+    return "deck-" .. key
+  end
+  local padKit, padSkin, padPlaces = uiKit, consoleSkin, {}
+  if settings.get("deck") then
+    local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
+    -- Navigation and the Comms Hub predate the kit: a frameless themed skin with a drag strip.
+    padSkin = consoleSkin.themed(deckThemes.get(padTheme(savedTheme):sub(6)).pad, function(id)
+      local place = padPlaces[id] or {}
+      return place.x, place.y
+    end)
+    -- A plain copy: MudForge plugins have no metatables (guide: setmetatable does not exist).
+    padKit = {}
+    for key, value in pairs(uiKit) do padKit[key] = value end
+    padKit.window = function(config)
+      config.floating, config.theme = true, padTheme(savedTheme)
+      local made = uiKit.window(config)
+      pads[#pads + 1] = made
+      return made
+    end
+  end
   -- Comms Hub (HTML) — tabbed chat panel
   WIDGET_COMMS_HUB = createWidget({
     type     = "html",
@@ -240,8 +267,9 @@ function init()
     size     = { width = 360, height = 420 },
     zIndex   = 15,
     visible  = false,
-    appearance = consoleSkin.appearance,
+    appearance = padSkin.appearance,
   })
+  padPlaces[WIDGET_COMMS_HUB or ""] = { x = commsHubX, y = commsHubY }
 
   -- Ship HUD (HTML)
   WIDGET_SHIP_HUD = createWidget({
@@ -295,28 +323,6 @@ function init()
     position = { x = statusBarX + 340, y = statusBarY },
   })
   local aurebesh = settings.get("aurebesh")
-  -- With the deck the pads open as just the pad: frameless floating windows,
-  -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
-  local deckThemes = loadModule("src/domain/deck-themes.lua")
-  local pads = {}
-  local function padTheme(name)
-    local key = deckThemes.id(name) or "neutral"
-    uiKit.THEMES["deck-" .. key] = deckThemes.get(key).pad
-    return "deck-" .. key
-  end
-  local padKit = uiKit
-  if settings.get("deck") then
-    local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
-    -- A plain copy: MudForge plugins have no metatables (guide: setmetatable does not exist).
-    padKit = {}
-    for key, value in pairs(uiKit) do padKit[key] = value end
-    padKit.window = function(config)
-      config.floating, config.theme = true, padTheme(savedTheme)
-      local made = uiKit.window(config)
-      pads[#pads + 1] = made
-      return made
-    end
-  end
   local datapad = datapadWidget.create({
     kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX, y = datapadY },
@@ -440,7 +446,7 @@ function init()
 
   -- Initialize sub-widgets with widget IDs
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin)
-  commsWidget.init(WIDGET_COMMS_HUB, consoleSkin)
+  commsWidget.init(WIDGET_COMMS_HUB, padSkin)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({
@@ -480,7 +486,7 @@ function init()
     for _, line in ipairs(combatStats.command(args)) do print("LOTJ " .. line) end
   end, "Combat statistics: combatstats print | clear | help")
   local navigation = cockpitWidget.create({
-    skin = consoleSkin,
+    skin = padSkin,
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
     openComms = function()
@@ -488,6 +494,7 @@ function init()
     end,
   })
   if navigation then
+    padPlaces[navigation.id] = navigation.place
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
       send = sendGameCommand,
@@ -554,7 +561,7 @@ function init()
   local holomapApplication = loadModule("src/application/holomap.lua")
   local holomapWidget = loadModule("src/adapters/ui/lotj-holomap.lua")
   local holomap = holomapWidget.create({
-    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh, legend = holomapRules.LEGEND,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh, legend = holomapRules.LEGEND,
     position = { x = datapadX + 60, y = datapadY },
     native = groundMap.open,
     newApp = function(map, publish)
@@ -667,6 +674,11 @@ function init()
       saveLayout({ theme = id })
       if deck then deck.theme(id) end
       for _, made in ipairs(pads) do if made then made.post({ event = "theme", vars = deckThemes.get(id).pad }) end end
+      if padSkin.retheme then
+        padSkin.retheme(deckThemes.get(id).pad)
+        commsWidget.reskin(padSkin)
+        if navigation then navigation.reskin(padSkin) end
+      end
       return true
     end
     deck = deckWidget.create({

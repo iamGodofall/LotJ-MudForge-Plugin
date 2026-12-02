@@ -7,6 +7,12 @@
 -- scripts do not change.
 --   skin.apply(html) -> html with the console CSS before its first </style>
 --   skin.appearance  -> createWidget appearance for the native title bar
+--   skin.themed(pad, position) -> a frameless skin in a deck theme's colours,
+--     with a drag strip (apply, appearance, move(id, data))
+
+-- Host port (QA-07): the DEV harness supplies recorders through LotjHost.
+local host = LotjHost or {}
+local moveWidget = host.moveWidget or moveWidget
 
 local CSS = [==[
 /* LotJ console skin (lotj-console-skin.lua) */
@@ -48,10 +54,96 @@ local appearance = {
   titleTextColor = HULL["hull-ink"],
 }
 
-local function apply(html)
+local function insert(html, css)
   local at = html:find("</style>", 1, true)
   if not at then return html end
-  return html:sub(1, at - 1) .. CSS .. html:sub(at)
+  return html:sub(1, at - 1) .. css .. html:sub(at)
 end
 
-return { apply = apply, appearance = appearance, CSS = CSS }
+local function apply(html) return insert(html, CSS) end
+
+-- The neutral console's colours in CSS, and the pad token each one is.
+local TOKENS = {
+  { "rgba(168,232,106,.45)", "ph-glow" }, { "rgba(168,232,106,.35)", "ph-glow" },
+  { "#a8e86a", "ph" }, { "#6f9a4a", "ph-dim" }, { "#3f5a2a", "ph-edge" }, { "#d8ffa8", "ph-hi" },
+  { "#070a05", "scr-3" }, { "#0d140a", "scr-2" }, { "#1d2a14", "scr-1" },
+  { "#8d8778", "hull-1" }, { "#6f6a5e", "hull-2" }, { "#2a2822", "hull-ink" }, { "#2b2a27", "bezel" },
+  { "#8ff06a", "soft-1" }, { "#3fae3a", "soft-2" },
+}
+
+-- Bare windows (deck on): no title bar or border; a hull strip on top is
+-- the grip. It posts "grip" deltas; skin.move(id, data) moves the widget.
+local GRIP = [==[
+<div id="lotj-grip" title="Drag to move"></div>
+<script>
+(function () {
+  var grip = document.getElementById("lotj-grip"), last = null;
+  grip.addEventListener("pointerdown", function (event) {
+    last = { x: event.screenX, y: event.screenY };
+    if (grip.setPointerCapture) grip.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  grip.addEventListener("pointermove", function (event) {
+    if (!last) return;
+    var dx = event.screenX - last.x, dy = event.screenY - last.y;
+    last = { x: event.screenX, y: event.screenY };
+    if (dx || dy) mudforge.send("grip", { dx: dx, dy: dy });
+  });
+  grip.addEventListener("pointerup", function () { last = null; });
+})();
+</script>]==]
+
+-- build(pad): the console CSS in a deck theme's pad tokens, plus the strip.
+local function build(pad)
+  local css = CSS
+  for _, pair in ipairs(TOKENS) do
+    local value = pad and pad[pair[2]]
+    if value then css = css:gsub(pair[1]:gsub("[%(%)%.%%%+%-%*%?%[%^%$]", "%%%0"), (value:gsub("%%", "%%%%"))) end
+  end
+  local hull1 = pad and pad["hull-1"] or "#8d8778"
+  local hull2 = pad and pad["hull-2"] or "#6f6a5e"
+  css = css .. "#lotj-grip{position:fixed;top:0;left:0;right:0;height:9px;z-index:100;cursor:move;"
+    .. "background:repeating-linear-gradient(90deg,#00000033 0 1px,transparent 1px 5px),linear-gradient(180deg," .. hull1 .. "," .. hull2 .. ")}"
+    .. "body{padding-top:11px!important}html{border:3px solid " .. hull2 .. ";box-sizing:border-box;height:100%}"
+  return css
+end
+
+-- themed(pad, position): the skin in a deck theme's pad tokens
+-- (src/domain/deck-themes.lua), frameless, with a drag strip.
+-- position(id) -> x, y gives a window's place before its first drag.
+-- skin.retheme(pad) swaps the colours (redraw the pages to show it).
+local function themed(pad, position)
+  local css = build(pad)
+  local places = {}
+  local skin = {
+    appearance = { showTitleBar = false, movable = false, resizable = true, autoHideSettingsCog = true,
+      borderStyle = "none", borderWidth = 0, borderShadow = "none" },
+    CSS = css,
+  }
+  function skin.retheme(newPad) css = build(newPad); skin.CSS = css end
+  function skin.apply(html)
+    local styled = insert(html, css)
+    local at = styled:find("<body[^>]*>")
+    if not at then return styled end
+    local close = styled:find(">", at, true)
+    return styled:sub(1, close) .. GRIP .. styled:sub(close + 1)
+  end
+  -- move(id, data): a drag on the strip; never off the top or left edge.
+  function skin.move(id, data)
+    local dx, dy = tonumber(type(data) == "table" and data.dx), tonumber(type(data) == "table" and data.dy)
+    if not dx or not dy then return false end
+    local place = places[id]
+    if not place then
+      local x, y = 0, 0
+      if position then x, y = position(id) end
+      place = { x = tonumber(x) or 0, y = tonumber(y) or 0 }
+      places[id] = place
+    end
+    place.x, place.y = math.max(0, place.x + dx), math.max(0, place.y + dy)
+    moveWidget(id, place.x, place.y)
+    return true
+  end
+  return skin
+end
+
+return { apply = apply, appearance = appearance, CSS = CSS, themed = themed }
