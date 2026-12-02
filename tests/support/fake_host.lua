@@ -70,6 +70,8 @@ local function new(options)
   end)
   define("getWidgetSettings", function() return options.widgetSettings end)
   define("onGMCPUpdate", function(package, callback) host.gmcpHandlers[package] = callback end)
+  -- options.gmcp: the packets MudForge already stored ({ ["Room.Info"] = {...} }).
+  if options.gmcp then define("getGMCPData", function(package) return options.gmcp[package] end) end
   define("registerCommand", function(name, callback) host.commands[name] = callback end)
   define("addTrigger", function(pattern, callback, regex)
     local trigger = { pattern = pattern, callback = callback, regex = regex, enabled = true }

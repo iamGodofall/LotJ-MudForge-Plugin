@@ -11,4 +11,19 @@ local function install(onGMCPUpdate, events, packages)
   end
 end
 
-return { install = install, PACKAGES = PACKAGES }
+-- replay(getGMCPData, events, roomInfo): a plugin loaded mid-session gets
+-- GMCP only on the next change, so MudForge's stored packets are published
+-- now (Room.Info goes to its own listener, the ground map's roomInfo).
+local REPLAY = { "Char.Info", "Char.Vitals", "Ship.Info", "Char.Enemy" }
+local function replay(getGMCPData, events, roomInfo)
+  if not getGMCPData then return end
+  local function publish(package)
+    local data = getGMCPData(package)
+    if data ~= nil then events.publish("gmcp:" .. package, data) end
+  end
+  for _, package in ipairs(REPLAY) do publish(package) end
+  local room = getGMCPData("Room.Info")
+  if room ~= nil then roomInfo(room) end
+end
+
+return { install = install, replay = replay, PACKAGES = PACKAGES }

@@ -170,3 +170,17 @@ local off = fake_host.new({ tables = { ["lotj-settings"] = { deck = false } } })
 off.loadPlugin()
 assert(off.widgets[D] == nil and off.commands["lotj-layout"] == nil)
 print("PASS: lotj-set deck off keeps MudForge's widgets")
+
+do -- loaded mid-session: the stored GMCP fills the deck at once
+  local reloaded = fake_host.new({ gmcp = {
+    ["Char.Vitals"] = { hp = 7, maxHp = 9, move = 3, maxMove = 4 },
+    ["Char.Info"] = { name = "Testchar" },
+    ["Room.Info"] = { vnum = 5, name = "The Cockpit", exits = { south = 4 } },
+  } })
+  reloaded.loadPlugin()
+  reloaded.post(D, "ready", {})
+  local view = reloaded.last(D, "view").view
+  assert(view.top.items[1].label == "HP 7/9", "vitals from the stored packet")
+  assert(view.room and view.room.name == "The Cockpit", "the room from the stored packet")
+  print("PASS: a plugin loaded mid-session replays MudForge's stored GMCP")
+end
