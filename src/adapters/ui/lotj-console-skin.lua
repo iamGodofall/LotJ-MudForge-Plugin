@@ -102,9 +102,13 @@ local function build(pad)
   end
   local hull1 = pad and pad["hull-1"] or "#8d8778"
   local hull2 = pad and pad["hull-2"] or "#6f6a5e"
-  css = css .. "#lotj-grip{position:fixed;top:0;left:0;right:0;height:9px;z-index:100;cursor:move;"
-    .. "background:repeating-linear-gradient(90deg,#00000033 0 1px,transparent 1px 5px),linear-gradient(180deg," .. hull1 .. "," .. hull2 .. ")}"
-    .. "body{padding-top:11px!important}html{border:3px solid " .. hull2 .. ";box-sizing:border-box;height:100%}"
+  -- MudForge lays its own 20 px top-edge handle over a frameless widget (with
+  -- movable = false it only swallows the mouse), so that band is plain hull
+  -- and the strip sits just under it.
+  css = css .. "#lotj-grip{position:fixed;top:20px;left:0;right:0;height:14px;z-index:100;cursor:move;"
+    .. "background:repeating-linear-gradient(90deg,#00000040 0 1px,transparent 1px 5px),linear-gradient(180deg," .. hull1 .. "," .. hull2 .. ")}"
+    .. "body{padding-top:16px!important}html{border:3px solid " .. hull2 .. ";border-top:20px solid " .. hull1
+    .. ";box-sizing:border-box;height:100%}"
   return css
 end
 
