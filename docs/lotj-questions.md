@@ -3,7 +3,8 @@
 Things we need to know about the game to build LOTJ Companion correctly.
 Nothing is broken; we just can't tell from the help files or a play session.
 Missing or awkward game data (GMCP suggestions) is in
-[lotj-feedback.md](lotj-feedback.md). Shared with the LotJ staff from time
+[lotj-feedback.md](lotj-feedback.md); what would let the UI show every action is in
+[lotj-admin-requests.md](lotj-admin-requests.md). Shared with the LotJ staff from time
 to time. New items go at the end, with the date.
 
 ---
