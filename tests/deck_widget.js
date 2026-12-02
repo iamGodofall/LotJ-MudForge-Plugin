@@ -124,6 +124,45 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
+// The map camera: fitted, zoomed (+, −, wheel), panned (drag); a drag never walks.
+const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, width: 60, height: 40, trail: [],
+  links: [{ x1: 1, y1: 2, x2: 3, y2: 4 }, { x1: 1, y1: 2, x2: 1, y2: -20, vertical: true, far: true }],
+  nodes: [{ num: 1, name: "Bay", sx: 10, sy: 10 }, { num: 4, name: "Loft", sx: 10, sy: -30, far: true, z: 1 }] };
+env.receive({ event: "view", view: view({ map: map3d }) });
+const camOf = () => $("map-svg").getAttribute("viewBox").split(" ").map(Number);
+assert.deepEqual(camOf(), [0, 0, 60, 40], "RECENTER refits the camera");
+assert.equal(kids("map-rooms")[1].className, "room far", "another floor is dimmed");
+assert.equal(kids("map-links")[1].getAttribute("class"), "far v", "an up/down exit is a dashed vertical");
+$("map-zoom-in").click();
+assert.equal(camOf()[2], 48, "+ zooms in around the centre");
+$("map-zoom-out").click();
+assert.equal(Math.round(camOf()[2]), 60);
+$("map-svg").dispatch("wheel", { deltaY: 100, clientX: 30, clientY: 20 });
+assert.equal(Math.round(camOf()[2]), 69, "wheel down zooms out");
+$("map-svg").dispatch("wheel", { deltaY: -100, clientX: 30, clientY: 20, preventDefault() {} });
+assert.equal(Math.round(camOf()[2]), 60, "wheel up zooms in");
+$("map-svg").getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 400 });
+const before = camOf();
+$("map-svg").dispatch("mousemove", { clientX: 50, clientY: 50 });
+assert.deepEqual(camOf(), before, "no drag: the camera stays");
+$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100 });
+assert.ok($("map-svg").classList.contains("panning"));
+$("map-svg").dispatch("mousemove", { clientX: 160, clientY: 100 });
+assert.ok(camOf()[0] < before[0], "dragging right pans the view left");
+take();
+kids("map-rooms")[0].dispatch("click");
+assert.deepEqual(take(), [], "the click that ends a drag does not walk");
+$("map-svg").dispatch("mouseup");
+assert.ok(!$("map-svg").classList.contains("panning"));
+$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100 });
+$("map-svg").dispatch("mousemove", { clientX: 100, clientY: 100 });
+$("map-svg").dispatch("mouseleave");
+kids("map-rooms")[0].dispatch("click");
+assert.deepEqual(take(), [["walk", { vnum: 1 }]], "a click without movement walks");
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Kuat" }) }) });
+assert.deepEqual(camOf(), [0, 0, 60, 40], "another area refits");
+console.log("PASS: the 3D map pans, zooms and dims the other floors");
+
 // LOOKING AT: the captured answer, and keys that carry the name.
 assert.equal($("look-desc").textContent, "look at someone or something and it stays here");
 assert.equal($("look-box").hidden, true, "nothing looked at: no LOOKING AT panel");

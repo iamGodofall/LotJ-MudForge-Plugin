@@ -6,6 +6,7 @@
 local TILE_X, TILE_Y = 14, 8 -- half a room tile on screen, in view units
 local PAD = 24               -- room around the drawing inside the view box
 local TRAIL = 3              -- steps drawn behind the current room
+local LEVEL = 40             -- screen rise between two floors (3D stack)
 
 -- Amenity symbols the mapper writes (game-line AMENITIES, upstream
 -- amenityEnvCodes), with the ground map's colours.
@@ -79,7 +80,9 @@ local function pushTrail(trail, vnum)
   return out
 end
 
--- view(rooms, options): what the holomap draws for one floor.
+-- view(rooms, options): what the holomap draws: every floor of the area,
+-- stacked in 3D (each floor LEVEL higher than the one below), the shown
+-- floor bright and the others marked `far`; up/down exits as vertical links.
 -- rooms: { num, name, x, y, z, exits = { dir = vnum }, symbol? } (getMapRoom shape).
 -- options: area, floor, current (vnum), trail (vnums, oldest first).
 -- Optional fields are set by assignment only: a nil inside a table
@@ -93,9 +96,11 @@ local function view(rooms, options)
     floors = floors(all), nodes = {}, links = {}, trail = {} }
   local byNum, minX, minY, maxX, maxY = {}, math.huge, math.huge, -math.huge, -math.huge
   for _, room in ipairs(all) do
-    if room.z == options.floor then
+    do
       local sx, sy = project(room.x, room.y)
-      local node = { num = room.num, name = room.name or "", sx = sx, sy = sy }
+      sy = sy - (room.z - (options.floor or 0)) * LEVEL
+      local node = { num = room.num, name = room.name or "", sx = sx, sy = sy, z = room.z }
+      if room.z ~= options.floor then node.far = true end
       if room.symbol and room.symbol ~= "" then
         node.symbol = room.symbol
         node.color = COLORS[room.symbol]
@@ -119,13 +124,16 @@ local function view(rooms, options)
   local linked = {}
   for _, node in ipairs(out.nodes) do
     for dir, target in pairs(node.exits) do
-      local other = FLAT[dir] and byNum[target]
-      if other then
+      local vertical = dir == "u" or dir == "up" or dir == "d" or dir == "down"
+      local other = (FLAT[dir] or vertical) and byNum[target]
+      if other and (vertical or other.z == node.z) then
         local key = math.min(node.num, other.num) .. ":" .. math.max(node.num, other.num)
         if not linked[key] then
           linked[key] = true
-          out.links[#out.links + 1] = { from = node.num, to = other.num,
-            x1 = node.sx, y1 = node.sy, x2 = other.sx, y2 = other.sy }
+          local link = { from = node.num, to = other.num, x1 = node.sx, y1 = node.sy, x2 = other.sx, y2 = other.sy }
+          if vertical then link.vertical = true end
+          if node.far or other.far then link.far = true end
+          out.links[#out.links + 1] = link
         end
       end
     end
@@ -147,6 +155,6 @@ local function view(rooms, options)
 end
 
 return {
-  LEGEND = LEGEND, PAD = PAD, TRAIL = TRAIL,
+  LEGEND = LEGEND, PAD = PAD, TRAIL = TRAIL, LEVEL = LEVEL,
   importData = importData, project = project, pushTrail = pushTrail, view = view,
 }
