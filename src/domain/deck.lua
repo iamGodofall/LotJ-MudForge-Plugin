@@ -24,6 +24,12 @@ local ACTIONS = {
   { id = "scan", label = "SCAN ▸", prefill = "scan", color = "amber" },
   { id = "rest", label = "SIT/REST", command = "rest", color = "blue" },
   { id = "follow", label = "FOLLOW▸", prefill = "follow", color = "amber" },
+  { id = "hail", label = "HAIL", command = "hail", color = "blue" },
+  { id = "save", label = "SAVE", command = "save", color = "off" },
+  { id = "research", label = "RESEARCH▸", prefill = "research", color = "amber" },
+  { id = "bank", label = "BANK", command = "bank list", color = "green" },
+  { id = "locker", label = "LOCKER", command = "locker list", color = "green" },
+  { id = "quit", label = "QUIT ▸", prefill = "quit", color = "red" },
 }
 
 local LOOK_KEYS = {

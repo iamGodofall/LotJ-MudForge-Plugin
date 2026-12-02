@@ -71,6 +71,18 @@ local function isNameLine(line, name)
   return tagged ~= nil and sameName(tagged, name)
 end
 
+-- flags(line): the room flags tagged on its name line, lower case
+-- ("A Simple Hotel Room [HOTEL]" -> { hotel = true }; LotJ HELP 8: HOTEL,
+-- Bacta, LIBRARY, WORKSHOP, LOCKER, BANK ...). No tag: an empty set.
+local function flags(line)
+  local out = {}
+  for tag in tostring(line or ""):gmatch("%[([ %w_]+)%]") do
+    local word = tag:match("^%s*(.-)%s*$"):lower()
+    if word ~= "" then out[word] = true end
+  end
+  return out
+end
+
 -- "Exits: ...", "[Exits: ...]" or LotJ's own "Obvious exits:" block header.
 local function isExitsLine(line)
   return line:match("^%[?[Ee]xits") ~= nil or line:match("^Obvious exits") ~= nil
@@ -126,7 +138,7 @@ end
 
 return {
   DIRS = DIRS, MAX_LINES = MAX_LINES, exits = exits, merge = merge, isNew = isNew,
-  isNameLine = isNameLine, endsDescription = endsDescription, isExitsLine = isExitsLine, exitLine = exitLine,
+  isNameLine = isNameLine, flags = flags, endsDescription = endsDescription, isExitsLine = isExitsLine, exitLine = exitLine,
   isPromptLine = isPromptLine, endsListing = endsListing,
   ENTITY_ACTIONS = ENTITY_ACTIONS, entityCommand = entityCommand,
 }

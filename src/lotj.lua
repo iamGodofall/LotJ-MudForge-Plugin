@@ -380,6 +380,7 @@ function init()
       return roomApplication.new({ rules = roomRules, status = roomStatus, classify = gameLine.classify,
         publish = function(snapshot)
           publish(snapshot)
+          if gameState then gameState.roomFlags(snapshot.flags) end
           if deckApp then deckApp.room(snapshot) end
         end,
         send = sendGameCommand, gag = gag, prefill = focusPrompt,
