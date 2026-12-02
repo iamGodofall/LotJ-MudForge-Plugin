@@ -182,6 +182,8 @@ local function new(ports)
   end
 
   function api.running() return run ~= nil end
+  -- ship(): the ship lotj-fly boards (autocargo buys and sells on it).
+  function api.ship() return config.ship end
   -- onLanded(callback): called after a flight walks out at its pad (autocargo).
   function api.onLanded(callback) landed = callback end
 
