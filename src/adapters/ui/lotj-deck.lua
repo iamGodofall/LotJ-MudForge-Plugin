@@ -598,6 +598,13 @@ local SCRIPT = [==[<script>
         body.appendChild(charRow(item.name + (item.count > 1 ? " ×" + item.count : ""), null,
           [charKey("LOOK", "blue", "act", "look", item.key), charKey("WEAR", "amber", "act", "wear", item.key), charKey("DROP ▸", "off", "act", "drop", item.key)]));
       });
+      if (c.equipment && c.equipment.length) {
+        body.appendChild(el("div", "char-sub", "WORN"));
+        c.equipment.forEach(function (item) {
+          body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
+            [charKey("LOOK", "blue", "act", "look", item.key), charKey("REMOVE", "amber", "act", "remove", item.key)]));
+        });
+      }
     } else if (c.tab === "equipment") {
       if (!data.length) body.appendChild(el("div", "char-empty", "you wear nothing"));
       data.forEach(function (item) {

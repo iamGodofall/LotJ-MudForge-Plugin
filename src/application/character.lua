@@ -9,7 +9,8 @@
 -- schedule(ms, fn) -> cancel function or nil.
 
 local TABS = {
-  { id = "inventory", label = "INVENTORY", command = "inventory", parse = "inventory" },
+  -- The inventory tab also lists what you wear: equipment is read right after it.
+  { id = "inventory", label = "INVENTORY", command = "inventory", parse = "inventory", also = "equipment" },
   { id = "equipment", label = "EQUIPMENT", command = "equipment", parse = "equipment" },
   { id = "stats", label = "STATS", command = "score", parse = "score" },
   { id = "who", label = "WHO", command = "who", parse = "who" },
@@ -43,6 +44,7 @@ local function new(ports)
     if done.cancel then done.cancel() end
     data[done.tab.id] = ports.rules[done.tab.parse](done.lines)
     loading = nil
+    if done.tab.also and api.refresh(done.tab.also) then return end
     publish()
   end
 

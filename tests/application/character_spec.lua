@@ -22,7 +22,11 @@ do -- open: the inventory tab refreshes; its answer fills the panel and leaves t
   assert(rec.last().open and rec.last().tab == "inventory" and rec.last().loading == "inventory" and #rec.last().tabs == 4)
   assert(rec.app.line("You are carrying:") and rec.app.line("     A portable datapad"))
   assert(rec.app.line("Health: 100%  Movement: 100%") == true, "the prompt ends the answer")
-  assert(rec.cancelled and rec.last().loading == false and rec.last().inventory[1].key == "datapad")
+  assert(rec.last().inventory[1].key == "datapad" and rec.sends[2] == "equipment", "worn items are read next")
+  assert(rec.last().tab == "inventory" and rec.last().loading == "equipment")
+  rec.app.line("You are using:"); rec.app.line("<worn on head>      A duraplast combat helmet (superb)")
+  assert(rec.app.line("Health: 100%  Movement: 100%") == true)
+  assert(rec.cancelled and rec.last().loading == false and rec.last().equipment[1].key == "helmet")
   assert(rec.app.line("Ana waves.") == false, "after the answer, lines stay in the RP LOG")
   print("PASS: a tab's answer fills the panel and stays off the RP LOG")
 end

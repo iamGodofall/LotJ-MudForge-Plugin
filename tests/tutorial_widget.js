@@ -52,7 +52,7 @@ assert.deepEqual(take(), [["finish", {}]]);
 console.log("PASS: the last step finishes");
 
 env.receive({ event: "offline" });
-assert.equal($("readout").textContent, "SEM CONEXÃO · nada enviado");
+assert.equal($("readout").textContent, "OFFLINE · nothing sent");
 assert.ok($("readout").classList.contains("warn"));
 env.receive({ event: "other" });
 env.receive(null);

@@ -94,7 +94,7 @@ local SCRIPT = [==[<script>
   LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "step") render(message.step);
-    else if (message.event === "offline") say("SEM CONEXÃO · nada enviado", true);
+    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
   });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});

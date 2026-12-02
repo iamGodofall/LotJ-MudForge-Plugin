@@ -424,6 +424,11 @@ $("char-refresh").click();
 $("char-close").click();
 assert.deepEqual(take(), [["char", { op: "act", a: "look", b: "datapad" }], ["char", { op: "act", a: "drop", b: "datapad" }],
   ["char", { op: "tab", a: "stats" }], ["char", { op: "refresh" }], ["char", { op: "close" }]]);
+env.receive({ event: "view", view: charView({ inventory: [{ name: "A datapad", key: "datapad", count: 1 }], equipment: [{ slot: "worn on head", name: "A helmet", condition: "", key: "helmet" }] }) });
+assert.equal(kids("char-body").length, 3, "carried, then WORN and the worn items");
+assert.ok(deep(kids("char-body")[1]).includes("WORN") && deep(kids("char-body")[2]).includes("worn on head"));
+kids("char-body")[2].children[1].children[1].click();
+assert.deepEqual(take(), [["char", { op: "act", a: "remove", b: "helmet" }]]);
 env.receive({ event: "view", view: charView({ tab: "equipment", equipment: [] }) });
 assert.ok(deep($("char-body")).includes("you wear nothing"));
 env.receive({ event: "view", view: charView({ tab: "equipment", equipment: [{ slot: "worn on head", name: "A helmet", condition: "superb", key: "helmet" },
