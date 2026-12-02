@@ -15,8 +15,13 @@ do -- frameless kit windows with the embedded font
   for _, name in ipairs({ "lotj-datapad", "lotj-window-dock" }) do
     local widget = assert(host.widgets[name], name .. " was not created")
     local look = widget.config.appearance
-    assert(widget.config.transparent == true and look.showTitleBar == true and look.titleGradient:find("#8d8778", 1, true),
-      name .. " is frameless but keeps the native title bar (painted as the hull) for a smooth drag")
+    if name == "lotj-datapad" then
+      assert(widget.config.transparent == true and look.showTitleBar == false and look.borderStyle == "none" and look.borderWidth == 0,
+        "with the deck the datapad is just the pad: no title bar, no border")
+    else
+      assert(widget.config.transparent == true and look.showTitleBar == true and look.titleGradient:find("#8d8778", 1, true),
+        name .. " is frameless but keeps the native title bar (painted as the hull) for a smooth drag")
+    end
     assert(widget.config.visible == false, name .. " opens hidden")
     local html = widget.properties.content
     assert(html:find("data:font/otf;base64,", 1, true), "Aurebesh font is embedded")

@@ -295,8 +295,16 @@ function init()
     position = { x = statusBarX + 340, y = statusBarY },
   })
   local aurebesh = settings.get("aurebesh")
+  -- With the deck the pads open as just the pad: frameless floating windows.
+  local padKit = uiKit
+  if settings.get("deck") then
+    padKit = setmetatable({ window = function(config)
+      config.floating = true
+      return uiKit.window(config)
+    end }, { __index = uiKit })
+  end
   local datapad = datapadWidget.create({
-    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX, y = datapadY },
     newApp = function(publish)
       return datapadApplication.new({ rules = datapadRules, send = sendGameCommand, publish = publish })
@@ -305,7 +313,7 @@ function init()
   WIDGET_DATAPAD = datapad and datapad.id
   -- Station consoles (UI-03): every catalog command on a key, the palette and the Holocron.
   local console = consoleWidget.create({
-    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX + 20, y = datapadY + 20 },
     openDatapad = datapad and function()
       dock.remove(datapad.id)
@@ -323,7 +331,7 @@ function init()
   stationConsole = console
   -- ONB-03: help topics by category; links open the official help page.
   local holocron = holocronWidget.create({
-    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX + 40, y = datapadY + 40 },
     newApp = function(publish)
       return holocronApplication.new({ catalog = holocronCatalog, rules = holocronRules, send = sendGameCommand,
@@ -388,7 +396,7 @@ function init()
     holocron = holocron and function() holocron.open() end,
   }
   local tutorial = tutorialWidget.create({
-    kit = uiKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
     position = { x = datapadX + 100, y = datapadY + 20 },
     newApp = function(view)
       local ports = {
