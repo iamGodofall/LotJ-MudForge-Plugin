@@ -146,16 +146,17 @@ local function new(ports)
       publish()
       return false
     end
+    -- Every line is kept: when Room.Info for a new room arrives after its text,
+    -- catchUp finds the new name line even if the old room's listing was open,
+    -- and replays the exits line too (live: Rental Garage -> Charlie Block).
+    recent[#recent + 1] = { text = line, id = id }
+    if #recent > RECENT then table.remove(recent, 1) end
     -- LotJ puts a blank line and more text between the description and its
     -- "Obvious exits:" block, so the exits line can open the listing later.
     if not phase and room and room.entities and rules.isExitsLine(line) then
       phase = "listing"
       return false
     end
-    -- Every line is kept: when Room.Info for a new room arrives after its text,
-    -- catchUp finds the new name line even if the old room's listing was open.
-    recent[#recent + 1] = { text = line, id = id }
-    if #recent > RECENT then table.remove(recent, 1) end
     if phase then
       local described = consume(line, found.kind)
       publish()

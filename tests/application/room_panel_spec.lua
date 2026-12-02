@@ -242,6 +242,37 @@ do -- moving on while the old room's exits listing is open: the new room's text 
   print("PASS: a new room's text is read even with the old listing open")
 end
 
+do -- walking on after the old listing ended: Room.Info after the text still finds the exits line
+  -- Recorded live (web client, 2026-12-01): Rental Garage -> north -> Charlie Block.
+  local rules = dofile("src/domain/room.lua")
+  local published, retracted = nil, {}
+  local app = dofile("src/application/room-panel.lua").new({
+    rules = rules, classify = function() return { kind = "other" } end,
+    publish = function(snapshot) published = snapshot end, gag = function() return true end,
+    send = function() return true end, prefill = function() end,
+    retract = function(ids) for _, id in ipairs(ids) do retracted[#retracted + 1] = id end end,
+  })
+  app.observeRoom({ vnum = 470, name = "Rental Garage | Ring of Kafrene  " })
+  app.readLine("Rental Garage | Ring of Kafrene  ", 1)
+  app.readLine("This ship garage seems surprisingly empty.", 2)
+  app.readLine("Obvious exits:", 3)
+  app.readLine("North - Charlie Block | Ring of Kafrene ", 4)
+  app.readLine("A chipper Ugnaught is tuning a piece of machinery at his bench.", 5)
+  app.readLine("Health: 100%  Movement: 99%", 6)
+  app.readLine("Charlie Block | Ring of Kafrene  ", 7)
+  app.readLine("A wide array of people make their way through Charlie Block.", 8)
+  app.readLine("Obvious exits:", 9)
+  app.readLine("North - Main Throughfare | Ring of Kafrene ", 10)
+  app.readLine("A shimmering holographic directory of Kafrene hangs in the air here.", 11)
+  app.readLine("Health: 100%  Movement: 99%", 12)
+  app.observeRoom({ vnum = 465, name = "Charlie Block | Ring of Kafrene  ", exits = { north = 0 } })
+  assert(#published.description == 1, "the description stops at the exits line")
+  assert(published.exits[1].name == "Main Throughfare | Ring of Kafrene", "the exit is named")
+  assert(#published.entities == 1 and published.entities[1]:find("directory"))
+  assert(#retracted == 1 and retracted[1] == 8, "only the description leaves the terminal")
+  print("PASS: an exits line seen while no room text was open is still read when Room.Info comes late")
+end
+
 do -- own terminal: Room.Info after the text retracts the description lines already shown
   local function retracting(gagOn)
     local retracted = {}
