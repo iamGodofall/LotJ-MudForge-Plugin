@@ -1077,6 +1077,24 @@ function init()
     "Autoflight (only while you watch): lotj-fly <planet> | ship <name> | enter <dirs>|none | exit <dirs>|none | pad <n> | status | stop | clear")
   -- The planet lookup (showplanet) stays off the RP LOG.
   events.subscribe("line", function(line) if autoflight.line(line) then return false end end)
+  -- UTIL-05: lotj-cargo trades along a route flown with lotj-fly, only while present.
+  local cargoRules = loadModule("src/domain/autocargo.lua")
+  local cargoApplication = loadModule("src/application/autocargo.lua")
+  local autocargo = cargoApplication.new({ rules = cargoRules, present = present,
+    flight = { fly = autoflight.fly, ship = autoflight.ship },
+    send = function(command)
+      local session = getSession()
+      if not session or not session.connected then return false end
+      ownTerminal.app.submit(command)
+      return true
+    end,
+    report = function(text) print(text) end,
+    load = function() return loadTable and loadTable("lotj-cargo") end,
+    save = function(route) return saveTable ~= nil and saveTable("lotj-cargo", route) == true end })
+  autoflight.onLanded(autocargo.landed)
+  registerCommand("lotj-cargo", function(args) autocargo.command(args) end,
+    "Autocargo (only while you watch): lotj-cargo planet <name> | cargo <type> | capacity <units> | start | pause | resume | stop | status | clear")
+  events.subscribe("line", function(line) autocargo.line(line) end)
   -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
   local promptInfo = loadModule("src/domain/prompt-info.lua")
   -- AUTO panel: the bot loops and the switches as deck keys.

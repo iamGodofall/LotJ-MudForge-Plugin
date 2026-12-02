@@ -86,8 +86,9 @@ do -- setup commands, saved per world
   rec.app.command("pad x")
   rec.app.command("")
   assert(rec.notes[#rec.notes]:find("use: lotj-fly", 1, true))
+  assert(rec.app.ship() == "Red Five")
   rec.app.command("clear")
-  assert(rec.saved[#rec.saved].ship == nil)
+  assert(rec.saved[#rec.saved].ship == nil and rec.app.ship() == nil)
   print("PASS: lotj-fly ship / enter / exit / pad / status / clear")
 end
 
