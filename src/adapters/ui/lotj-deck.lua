@@ -32,7 +32,8 @@ local BODY = [==[
     <span class="helm-title" id="helm-title"></span>
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
-    <span class="theme">THEME NEUTRAL · ⚙</span>
+    <button class="theme" type="button" id="theme-btn" aria-haspopup="true">THEME NEUTRAL · ⚙</button>
+    <div class="theme-menu" id="theme-menu" hidden></div>
   </header><!--/part-->
   <main class="main">
 <!--part:left-->    <section class="left panel">
@@ -166,6 +167,13 @@ local CSS = [==[
 html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .deck{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--ink);font:10px/13px var(--mono)}
 .amber{color:var(--amber)}.dim{color:var(--muted)}.ink{color:var(--ink)}
+/* Theme picker: neutral or a clan console (top right). */
+.top .theme{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0}
+.top .theme:hover{color:var(--cream)}
+.theme-menu{position:absolute;top:30px;right:8px;z-index:20;display:flex;flex-direction:column;min-width:150px;
+  background:var(--bar);border:1px solid var(--stroke);box-shadow:var(--casing);padding:4px}
+.theme-menu button{border:0;background:none;color:var(--ink);font:10px var(--mono);text-align:left;padding:5px 8px;cursor:pointer}
+.theme-menu button:hover,.theme-menu button[aria-pressed="true"]{background:var(--row);color:var(--amber)}
 .top{flex:0 0 32px;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--bar);box-shadow:var(--inset);
   font:10px/13px var(--jet);white-space:nowrap;overflow:hidden}
 .led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
@@ -653,6 +661,21 @@ local SCRIPT = [==[<script>
     $("mode").textContent = modes[mode].label + " ▾";
   }
   var peekable = true; // the exits' PEEK keys (view.peek)
+  var themeId = "neutral";
+  // applyDeckTheme(message): the theme's tokens, its label and the menu.
+  function applyDeckTheme(message) {
+    var vars = message.vars || {}, root = document.documentElement;
+    Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
+    themeId = message.id || themeId;
+    $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
+    fill("theme-menu", message.list || [], function (t) {
+      var b = el("button", "", t.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", t.id === themeId ? "true" : "false");
+      b.addEventListener("click", function () { $("theme-menu").hidden = true; LotjUi.send("theme", { id: t.id }); });
+      return b;
+    });
+  }
   var cam = null, camArea = null, drag = null, dragged = false; // the map's camera and a pan in progress
   function applyCam() { $("map-svg").setAttribute("viewBox", cam.x + " " + cam.y + " " + cam.w + " " + cam.h); }
   function render(v) {
@@ -777,6 +800,7 @@ local SCRIPT = [==[<script>
   $("map-svg").addEventListener("mouseup", endDrag);
   $("map-svg").addEventListener("mouseleave", endDrag);
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
+  $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
 
   // focusCmd(): MudForge gives its own prompt the focus after a widget
   // click, so the deck takes it back (its frame first, then the bar).
@@ -790,6 +814,7 @@ local SCRIPT = [==[<script>
     if (LotjUi.handle(message) || !message) return;
     if (term && term.receive(message)) return;
     if (message.event === "view") render(message.view);
+    else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
@@ -882,6 +907,16 @@ local function create(ports)
     for _, part in ipairs(parts) do fn(part.id) end
   end
   local function post(message) each(function(target) sendWidgetMessage(target, message) end) end
+  local theme = ports.theme and ports.theme() or "neutral" -- the deck theme id (deck-themes.lua)
+  local function sendTheme(name)
+    if not ports.themes then return false end
+    theme = ports.themes.id(name) or "neutral"
+    local chosen = ports.themes.get(theme)
+    local message = { event = "deckTheme", id = theme, label = chosen.label, vars = chosen.vars, list = ports.themes.list() }
+    sendWidgetMessage(id, message)
+    for _, part in ipairs(parts) do sendWidgetMessage(part.id, message) end
+    return true
+  end
   -- Game lines go to the RP LOG on screen: the deck, or the log part.
   local function logTarget()
     if layout == "full" then return id end
@@ -898,7 +933,11 @@ local function create(ports)
     local data = type(message.data) == "table" and message.data or {}
     if terminal and terminal.handle(message.event, data) then return end
     local event = message.event
-    if event == "ready" then app.ready()
+    if event == "ready" then
+      app.ready()
+      sendTheme(theme)
+    elseif event == "theme" then
+      if ports.onTheme then ports.onTheme(data.id) end
     elseif event == "command" then
       if terminal then terminal.handle("term.command", { text = data.text }) end
     elseif event == "key" then app.key(data.id, data.arg)
@@ -943,6 +982,8 @@ local function create(ports)
     if setWidgetAppearance then setWidgetAppearance(id, { movable = not on, resizable = not on }) end
   end
   -- script(on): Aurebesh key labels on or off (setting aurebesh).
+  -- theme(name): the deck's colours, its label and the picker list, on every page.
+  api.theme = sendTheme
   function api.script(on)
     sendWidgetMessage(id, { event = "script", on = on ~= false })
     for _, part in ipairs(parts) do sendWidgetMessage(part.id, { event = "script", on = on ~= false }) end

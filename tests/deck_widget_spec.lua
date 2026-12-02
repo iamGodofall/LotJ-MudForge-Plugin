@@ -275,3 +275,26 @@ do -- the flight update line: the radar's position, kept off the RP LOG while th
   assert(flyer.line("Speed: fast") ~= false)
   print("PASS: the flight update line feeds the position and leaves the RP LOG")
 end
+
+do -- deck theme: neutral by default, a clan console from the picker or lotj-deck-theme, saved per world
+  local themed = fake_host.new()
+  themed.loadPlugin()
+  themed.post(D, "ready", {})
+  local message = themed.last(D, "deckTheme")
+  assert(message.id == "neutral" and message.label == "NEUTRAL" and #message.list == 7, "neutral on load, with the list")
+  themed.post(D, "theme", { id = "jedi" })
+  message = themed.last(D, "deckTheme")
+  assert(message.id == "jedi" and message.vars.amber == "#C8763E", "the picker applies the clan console")
+  assert(themed.tables["lotj-layout"].theme == "jedi", "saved with the layout")
+  themed.commands["lotj-deck-theme"]("Galactic Republic")
+  themed.commands["lotj-deck-theme"]("The Galactic Republic")
+  assert(themed.last(D, "deckTheme").id == "republic", "by clan name")
+  themed.commands["lotj-deck-theme"]("empire")
+  assert(themed.last(D, "deckTheme").id == "republic", "an unknown name changes nothing")
+  themed.post(D, "theme", { id = "nope" })
+  local again = fake_host.new({ tables = { ["lotj-layout"] = { theme = "cis" } } })
+  again.loadPlugin()
+  again.post(D, "ready", {})
+  assert(again.last(D, "deckTheme").id == "cis", "the saved theme comes back")
+  print("PASS: the deck theme is chosen, saved and restored")
+end

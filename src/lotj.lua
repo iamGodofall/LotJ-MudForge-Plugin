@@ -614,7 +614,20 @@ function init()
       if saveTable then saveTable("lotj-layout", layoutSaved) end
     end
     local applyLayout -- set once the deck exists (the parts' FULL DECK key calls it)
-    local deck = deckWidget.create({
+    -- Deck theme: neutral or a clan console, saved per world with the layout.
+    local deckThemes = loadModule("src/domain/deck-themes.lua")
+    local deck
+    local function chooseTheme(name)
+      local id = deckThemes.id(name)
+      if not id then return false end
+      saveLayout({ theme = id })
+      if deck then deck.theme(id) end
+      return true
+    end
+    deck = deckWidget.create({
+      themes = deckThemes,
+      theme = function() return layoutSaved.theme or "neutral" end,
+      onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       layout = function() return layoutSaved.layout end,
       inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
@@ -687,6 +700,16 @@ function init()
         print(word == "full" and "LOTJ layout · deck inteiro na tela"
           or "LOTJ layout · cada parte é um widget: arraste, redimensione e encaixe; FULL DECK volta")
       end
+      registerCommand("lotj-deck-theme", function(args)
+        local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
+        if chooseTheme(word) then
+          print("LOTJ tema do deck · " .. deckThemes.get(deckThemes.id(word)).label)
+        else
+          local names = {}
+          for _, entry in ipairs(deckThemes.list()) do names[#names + 1] = entry.id end
+          print("LOTJ tema do deck · uso: lotj-deck-theme " .. table.concat(names, " | "))
+        end
+      end, "Deck theme: neutral or a clan console (lotj-deck-theme republic | cis | raiders | durafly | jedi | merrsonn)")
       registerCommand("lotj-layout", function(args)
         local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
         if word == "unlock" then
