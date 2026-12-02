@@ -881,6 +881,26 @@ function init()
       if deckApp then deckApp.refresh() end
     end)
   end
+  -- UTIL-01/02: lotj-bot automates only the skills HELP BOTTING allows, under
+  -- the game's own `bot` command; its commands run as typed (echoed).
+  local botRules = loadModule("src/domain/bot.lua")
+  local botApplication = loadModule("src/application/bot.lua")
+  local botLoop = botApplication.new({ rules = botRules,
+    send = function(command)
+      local session = getSession()
+      if not session or not session.connected then return false end
+      ownTerminal.app.submit(command)
+      return true
+    end,
+    report = function(text) print("LOTJ bot · " .. text) end })
+  registerCommand("lotj-bot", function(args)
+    local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
+    if word == "stop" then botLoop.stop()
+    elseif word == "continue" then botLoop.continue()
+    elseif word == "status" then botLoop.status()
+    else botLoop.start(args) end
+  end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
+  events.subscribe("line", function(line) botLoop.line(line) end)
   -- Logged in once the game sends character GMCP; a new connection starts over.
   for _, package in ipairs({ "Char.Info", "Char.Vitals" }) do
     events.subscribe("gmcp:" .. package, function() loggedIn = true end)

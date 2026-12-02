@@ -35,6 +35,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
 
+- **Bot (`lotj-bot`, UTIL-01/02):** autoresearch, study, ponder and a loop for the other skills HELP BOTTING allows, always under the game's `bot` command; pauses at its time limit and resumes when allowed.
 - **Skills hide actions (DECK-5):** a `practice` status probe at login reads the learned skills (format recorded live on LotJ); an action that needs a skill you lack is hidden. SEARCH needs `search`.
 
 ### Fixed
