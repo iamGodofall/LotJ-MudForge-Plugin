@@ -2,7 +2,7 @@
 -- fake host. The version/case matrix is docs/compatibility.md; CI runs this on
 -- Lua 5.1.5 and 5.4.8. Still to check in MudForge: desktop and mobile layouts.
 local fake_host = dofile("tests/support/fake_host.lua")
-local BAR, NAV, COMMS = "lotj-status-bar", "lotj-scrapper-cockpit", "lotj-comms-hub"
+local BAR, NAV, COMMS = "lotj-status-bar", "lotj-navigation", "lotj-comms"
 
 -- 1. Reconnect: a full session, a drop and a new connection leave every
 --    panel clean and never send anything on its own.

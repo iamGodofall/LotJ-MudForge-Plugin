@@ -4,7 +4,7 @@ local fake_host = dofile("tests/support/fake_host.lua")
 
 local host = fake_host.new()
 host.loadPlugin()
-local HUB = "lotj-comms-hub"
+local HUB = "lotj-comms"
 host.line("You tune a wrist comlink to channel 55.")
 assert(host.tables["lotj-comlinks"] == nil, "nothing stored before Char.Info names the character")
 

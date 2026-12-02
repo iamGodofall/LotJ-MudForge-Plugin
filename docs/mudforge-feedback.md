@@ -66,6 +66,12 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Workaround:** the deck no longer hides `"map"`; it stays under the deck.
 - **Request:** let the walker run headless, as the mapper's data functions already do.
 
+### 4.4 A docked widget can't be undocked or detected by a plugin (2026-12-02)
+- **What happens:** a widget the player once docked into the Dynamic widget layout keeps its tile under its name on every load. `moveWidget` leaves it alone (as the guide says), and a plugin can't tell that it is docked or float it again. Our Comms Hub became a bare pad (no title bar) whose drag strip sends `moveWidget`; it didn't move, because it had been docked weeks ago, and without a title bar the player has nothing to Shift + drop.
+- **Impact:** a plugin that changes a widget's chrome can strand an old docked widget.
+- **Workaround:** the bare pads start under new names (`lotj-comms`, `lotj-navigation`), so they float.
+- **Request:** `isWidgetDocked(id)` and `floatWidget(id)` (or `moveWidget(id, x, y, { float = true })`), or a createWidget option that never docks.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
