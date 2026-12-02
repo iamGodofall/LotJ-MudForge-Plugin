@@ -120,6 +120,12 @@ local checked = app.new({ rules = rules, publish = function(message) published[#
   allowed = function(id) return not denied[id] end })
 checked.refresh()
 assert(last("view").view.keys[1].id == "scan", "search is not usable: not shown")
+assert(last("view").view.peek == true, "scan allowed: exits keep PEEK")
+denied.scan = true
+checked.refresh()
+assert(last("view").view.peek == false and checked.exit("north", true) == false, "no scan skill: no PEEK, nothing sent")
+assert(checked.exit("north") == true, "the exit itself still walks")
+denied.scan = nil
 assert(checked.key("search") == false)
 -- LOOKING AT: a look's answer goes to the panel, not the RP LOG.
 local timers = {}

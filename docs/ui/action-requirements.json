@@ -26,7 +26,7 @@
   },
   "actions": {
     "search": { "command": "search", "requires": ["skill:search"], "source": "SEARCH" },
-    "scan": { "command": "scan", "requires": ["exit"], "source": "SCAN" },
+    "scan": { "command": "scan", "requires": ["exit", "skill:scan"], "source": "SCAN" },
     "rest": { "command": "rest", "requires": [], "source": "REST SLEEP STAND WAKE" },
     "follow": { "command": "follow", "requires": [], "source": "FOLLOW GROUP" },
     "sayto": { "command": "sayto", "requires": [], "source": "SAYTO" },

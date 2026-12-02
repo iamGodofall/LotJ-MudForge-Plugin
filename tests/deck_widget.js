@@ -126,7 +126,12 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
 
 // LOOKING AT: the captured answer, and keys that carry the name.
 assert.equal($("look-desc").textContent, "look at someone or something and it stays here");
+assert.equal($("look-box").hidden, true, "nothing looked at: no LOOKING AT panel");
+env.receive({ event: "view", view: view({ peek: false, room: { name: "Hall", area: "", description: [], entities: [], exits: [{ dir: "north", label: "N", name: "Corridor", note: "" }] } }) });
+assert.equal(kids("exits")[0].children.length, 3, "no scan skill: the exits have no PEEK key");
+env.receive({ event: "view", view: view({}) });
 env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: [] }, lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
+assert.equal($("look-box").hidden, false, "a look opens the panel");
 assert.equal($("look-desc").textContent, "…", "waiting for the answer");
 env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: ["A Rodian with a", "blaster.", "", "", "Excellent condition."] },
   lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
