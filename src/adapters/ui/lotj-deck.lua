@@ -916,7 +916,7 @@ local SCRIPT = [==[<script>
   // on deck plates. cam = { tx, ty, tz } the point looked at (map grid
   // units), yaw (turn), pitch (tilt, always from above) and zoom.
   var cam = null, camArea = null, drag = null, dragged = false, lastMap = null;
-  var U = 10, FLOOR = 16, HALF = 3.4, TALL = 3, F = 320;
+  var U = 10, FLOOR = 24, HALF = 3.2, TALL = 4.2, F = 320; // FLOOR grows with the area (draw3d)
   function size() {
     var el = $("map-svg"), r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     return { w: r && r.width ? r.width : 300, h: r && r.height ? r.height : 300, left: r ? r.left : 0, top: r ? r.top : 0 };
@@ -956,6 +956,12 @@ local SCRIPT = [==[<script>
       var z = zOf(n), f = floors[z] || (floors[z] = { z: z, nodes: [], x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
       f.nodes.push(n);
       f.x1 = Math.min(f.x1, n.gx); f.x2 = Math.max(f.x2, n.gx); f.y1 = Math.min(f.y1, n.gy); f.y2 = Math.max(f.y2, n.gy);
+    });
+    // Floors stand a third of the widest floor apart, so each reads as its own level.
+    FLOOR = 24;
+    Object.keys(floors).forEach(function (z) {
+      var f = floors[z];
+      FLOOR = Math.max(FLOOR, Math.max(f.x2 - f.x1, f.y2 - f.y1) * U / 3);
     });
     var mid = function (n) { return project(n.gx, n.gy, zOf(n), 0.4); };
     // Lifts between floors first, behind everything.
