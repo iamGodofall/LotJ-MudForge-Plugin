@@ -32,7 +32,6 @@ local hyperlink = host.hyperlink or hyperlink
 local addTrigger = host.addTrigger or addTrigger
 local enableTrigger = host.enableTrigger or enableTrigger
 local disableTrigger = host.disableTrigger or disableTrigger
-local appendPluginFile = host.appendPluginFile or appendPluginFile
 local setWidgetAppearance = host.setWidgetAppearance or setWidgetAppearance
 local getWidgetSettings = host.getWidgetSettings or getWidgetSettings
 local on = host.on or on
@@ -71,6 +70,16 @@ local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 local ownTerminal -- own terminal component: game lines for the deck's centre panel
 local loggedIn = false -- character GMCP seen on this connection (echo typed commands)
+
+-- The plugin's own messages: MudForge's terminal is under the deck, so each
+-- one is also a note in the RP LOG.
+local hostPrint = print
+local function print(...)
+  hostPrint(...)
+  local parts = {}
+  for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+  if ownTerminal then ownTerminal.app.note(table.concat(parts, " ")) end
+end
 
 -- NAV-10: redraw the console's flight keys only when the ship state changes.
 local function setShipState(state)
@@ -733,7 +742,7 @@ function init()
   -- UTIL-08: one plugin file per day (per world), only while session_log is on.
   sessionLog = logApplication.new({
     rules = logRules, setting = settings.get, date = os.date,
-    append = pluginFile.appender(appendPluginFile),
+    append = pluginFile.appender(host.appendPluginFile or appendPluginFile),
   })
   -- lotj-debug room: what the room panel saw (last Room.Info, phase, counts),
   -- for a player to paste into a bug report.

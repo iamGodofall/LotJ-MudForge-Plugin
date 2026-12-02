@@ -287,6 +287,8 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
 .rp-body .line::after{content:"·";position:absolute;left:90px;top:5px;color:var(--edge)}
 .rp-body .line.echo{color:var(--cream)}
+.rp-body .line.note{color:var(--muted);font-style:italic}
+.rp-body .line.note::after{content:"◆";color:var(--amber)}
 .rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:2px;background:var(--green)}
 .rp-body .line.tag{display:grid;grid-template-columns:48px 8px 36px 106px minmax(0,1fr);align-items:baseline;padding:5px 0 6px}
 .rp-body .line.tag::before{position:static;padding-left:6px}
@@ -740,8 +742,9 @@ local SCRIPT = [==[<script>
 
 -- Built-in MudForge widgets the deck replaces (ids confirmed in the client).
 -- Not "terminal": hidden, MudForge stops sending the game lines to onLine
--- (2.0.6923, web and desktop), so it stays shown under the deck.
-local BUILT_IN = { "chat", "group", "status", "map" }
+-- (2.0.6923, web and desktop). Not "map": walkTo (a click on a place)
+-- needs a map widget mounted. Both stay shown under the deck.
+local BUILT_IN = { "chat", "group", "status" }
 
 -- The deck's parts (lotj-layout parts): each is one marked section of BODY
 -- shown as its own MudForge widget the player moves, resizes and docks.

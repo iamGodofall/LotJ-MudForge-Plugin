@@ -8,6 +8,7 @@
 --                             reach the page
 --   ready()                   a page opened: the whole scrollback
 --   submit(text)              a typed command: echoed (unless secret) and run
+--   note(text)                a message from the plugin itself (kind "note")
 -- ports:
 --   rules     src/domain/terminal-buffer.lua
 --   limit     scrollback cap (default rules.LIMIT)
@@ -89,7 +90,11 @@ local function new(ports)
     ports.run(text)
   end
 
-  return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit }
+  local function note(text)
+    if type(text) == "string" and text ~= "" then queue({ id = reserve(), text = text, kind = "note" }) end
+  end
+
+  return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit, note = note }
 end
 
 return { new = new }

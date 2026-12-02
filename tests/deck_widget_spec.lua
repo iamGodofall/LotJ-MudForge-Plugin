@@ -16,7 +16,8 @@ for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call
 -- MudForge's terminal stays shown under the deck: hidden, it stops the game
 -- lines reaching onLine (MudForge 2.0.6923, docs/mudforge-feedback.md).
 assert(not hidden.terminal, "MudForge's terminal is never hidden")
-for _, id in ipairs({ "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
+assert(not hidden.map, "nor its map: walkTo needs a map widget mounted")
+for _, id in ipairs({ "chat", "group", "status", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
   "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
 end
@@ -187,4 +188,20 @@ do -- loaded mid-session: the stored GMCP fills the deck at once
   assert(view.top.items[1].label == "HP 7/9", "vitals from the stored packet")
   assert(view.room and view.room.name == "The Cockpit", "the room from the stored packet")
   print("PASS: a plugin loaded mid-session replays MudForge's stored GMCP")
+end
+
+do -- the plugin's own messages: MudForge's terminal is under the deck, so they reach the RP LOG
+  local noted = fake_host.new()
+  noted.loadPlugin()
+  noted.post(D, "term.ready", {})
+  noted.commands["lotj-refresh"]()
+  noted.fireTimers()
+  local found = false
+  for _, message in ipairs(noted.messages[D] or {}) do
+    for _, line in ipairs(message.event == "term.lines" and message.lines or {}) do
+      found = found or (line.kind == "note" and line.text:find("^LOTJ") ~= nil)
+    end
+  end
+  assert(found, "a print is also a note in the RP LOG")
+  print("PASS: the plugin's messages show in the RP LOG")
 end

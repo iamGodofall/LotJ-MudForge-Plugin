@@ -26,6 +26,7 @@ local CSS = [==[
   scrollbar-color:var(--term-edge) transparent}
 .lotj-term-out .line{white-space:pre-wrap;word-break:break-all;min-height:13px}
 .lotj-term-out .echo{color:var(--term-hi)}
+.lotj-term-out .note{color:var(--term-dim,#8A8478);font-style:italic}
 ]==]
 
 local SCRIPT = [==[<script>
@@ -132,10 +133,10 @@ var LotjTerminal = (function () {
   function atBottom() { return out.scrollTop + out.clientHeight >= out.scrollHeight - 4; }
   function append(line) {
     var row = document.createElement("div");
-    row.className = line.kind === "echo" ? "line echo" : "line";
+    row.className = line.kind === "echo" || line.kind === "note" ? "line " + line.kind : "line";
     row.setAttribute("data-id", line.id);
-    var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), ansi);
-    if (line.kind !== "echo") ansi = parsed.state;
+    var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), line.kind === "note" ? initial() : ansi);
+    if (!line.kind) ansi = parsed.state;
     parsed.segments.forEach(function (segment) {
       var span = document.createElement("span");
       span.textContent = segment.text;

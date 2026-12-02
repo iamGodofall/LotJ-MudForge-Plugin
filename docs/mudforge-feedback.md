@@ -60,6 +60,12 @@ Tested on MudForge desktop **v2.0.6762** (Windows and macOS).
 - **Workaround:** the deck no longer hides `"terminal"`; the deck covers it.
 - **Request:** deliver the session's lines to `onLine` whether or not the terminal widget is shown, or document that a hidden terminal pauses line processing.
 
+### 4.3 `walkTo` needs a visible map widget (2026-12-01)
+- **What happens:** with MudForge's map hidden behind our full-screen deck, `walkTo` answers "Map widget is not open (no response to "walk-to" within 2000ms)". With the map shown under the deck, the same call walks. The guide documents it ("need the map widget to be open").
+- **Impact:** a plugin with its own map UI must keep a MudForge map widget mounted just so the walker works.
+- **Workaround:** the deck no longer hides `"map"`; it stays under the deck.
+- **Request:** let the walker run headless, as the mapper's data functions already do.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
