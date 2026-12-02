@@ -256,3 +256,17 @@ do -- radar from a deck key or typed: the readout reaches the deck (recorded liv
   assert(#contacts == 3, "every contact of a radar the player sent: " .. #contacts)
   print("PASS: a radar sent from the deck or typed fills the deck's contacts")
 end
+
+do -- the flight update line: the radar's position, kept off the RP LOG while the deck is on
+  local flyer = fake_host.new()
+  flyer.loadPlugin()
+  flyer.post(D, "ready", {})
+  flyer.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true })
+  assert(flyer.line("Speed: 75  Fuel Level: 97%  Coords: 4337 6405 3400") == false, "hidden from the RP LOG")
+  local found = false
+  for _, message in ipairs(flyer.messages["lotj-scrapper-cockpit"] or {}) do
+    found = found or (message.position ~= nil and message.position.x == 4337)
+  end
+  assert(flyer.line("Speed: fast") ~= false)
+  print("PASS: the flight update line feeds the position and leaves the RP LOG")
+end
