@@ -18,7 +18,7 @@ for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call
 assert(not hidden.terminal, "MudForge's terminal is never hidden")
 assert(not hidden.map, "nor its map: walkTo needs a map widget mounted")
 for _, id in ipairs({ "chat", "group", "status", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
-  "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
+  "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms", "lotj-navigation" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
 end
 local content = deck.properties.content
@@ -272,7 +272,7 @@ do -- the flight update line: the radar's position, kept off the RP LOG while th
   flyer.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true })
   assert(flyer.line("Speed: 75  Fuel Level: 97%  Coords: 4337 6405 3400") == false, "hidden from the RP LOG")
   local found = false
-  for _, message in ipairs(flyer.messages["lotj-scrapper-cockpit"] or {}) do
+  for _, message in ipairs(flyer.messages["lotj-navigation"] or {}) do
     found = found or (message.position ~= nil and message.position.x == 4337)
   end
   assert(flyer.line("Speed: fast") ~= false)

@@ -45,7 +45,8 @@ local function new(options)
   end)
   define("showWidget", function(id) if host.widgets[id] then host.widgets[id].visible = true end end)
   define("hideWidget", function(id) if host.widgets[id] then host.widgets[id].visible = false end end)
-  define("moveWidget", function() end)
+  host.moves = {}
+  define("moveWidget", function(id, x, y) host.moves[#host.moves + 1] = { id = id, x = x, y = y } end)
   define("resizeWidget", function() end)
   define("registerWidgetEvent", function(id, event, callback)
     id = id == nil and "<nil>" or id -- the client would warn; specs can still fire it

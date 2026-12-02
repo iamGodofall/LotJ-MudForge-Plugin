@@ -61,6 +61,21 @@ do -- every floor stacked in 3D, the shown one bright; links once per pair, floo
     assert(node.sx >= holomap.PAD and node.sy >= holomap.PAD, "translated into the view box")
     assert(node.sx <= view.width - holomap.PAD and node.sy <= view.height - holomap.PAD)
   end
+  -- Each floor stands on its own deck plate, lifted with it and inside the view.
+  assert(#view.plates == 3 and view.plates[1].z == 1 and view.plates[1].far and not view.plates[2].far)
+  assert(view.plates[1].label == "DECK +1" and view.plates[2].label == "DECK 0" and view.plates[3].label == "DECK -1")
+  local function lowest(plate) local y = -math.huge; for _, p in ipairs(plate.points) do y = math.max(y, p[2]) end; return y end
+  assert(lowest(view.plates[1]) < lowest(view.plates[2]) - holomap.LEVEL / 2, "the plate above sits higher")
+  assert(view.level == holomap.LEVEL, "a small area keeps the base rise")
+  local wide = {}
+  for i = 0, 19 do wide[#wide + 1] = room(100 + i, i, 0, 0, {}) end
+  wide[#wide + 1] = room(200, 0, 0, 1, {})
+  local tall = holomap.view(wide, { floor = 0 })
+  assert(tall.level > holomap.LEVEL, "a big floor raises the next one higher, clear of it")
+  for _, plate in ipairs(view.plates) do
+    assert(#plate.points == 4)
+    for _, p in ipairs(plate.points) do assert(p[1] >= holomap.PAD - 0.001 and p[2] >= holomap.PAD - 0.001 and p[1] <= view.width and p[2] <= view.height) end
+  end
   local upper = holomap.view(rooms, { floor = 1, current = 1 })
   local top
   for _, node in ipairs(upper.nodes) do if node.num == 4 then top = node end end
