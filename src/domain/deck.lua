@@ -307,6 +307,40 @@ end
 -- "look in <container>" (those answers stay in the RP LOG).
 local LOOK_VERBS = { look = true, l = true, examine = true, exa = true }
 local SHORT = { n = true, e = true, s = true, w = true, u = true, d = true, ne = true, nw = true, se = true, sw = true }
+-- lookParts(lines): LOOKING AT in parts, as indexes into lines: desc (the
+-- first paragraph), condition (the health line), worn ({ slot, item, index }
+-- from "<slot> item" rows) and rest (anything else, after the description).
+local CONDITIONS = { "perfect health", "condition%.$", "scratch", "bruise", "cuts", "wounds", "bleeding",
+  "blood", "guts", "almost dead", "dying", "DYING" }
+local function condition(text)
+  if #text > 90 then return false end
+  for _, word in ipairs(CONDITIONS) do if text:find(word) then return true end end
+  return false
+end
+local function lookParts(lines)
+  local out = { desc = {}, worn = {}, rest = {} }
+  local done = false
+  for index, line in ipairs(lines or {}) do
+    local text = tostring(line):match("^%s*(.-)%s*$")
+    local slot, item = text:match("^<([^>]+)>%s*(.+)$")
+    if slot then
+      out.worn[#out.worn + 1] = { slot = slot, item = item, index = index }
+      done = true
+    elseif text == "" then
+      done = done or #out.desc > 0
+    elseif not out.condition and #out.desc > 0 and condition(text) then
+      out.condition, done = index, true
+    elseif text:match(" is using:$") or text:match(" is wearing:$") then
+      done = true
+    elseif not done then
+      out.desc[#out.desc + 1] = index
+    else
+      out.rest[#out.rest + 1] = index
+    end
+  end
+  return out
+end
+
 local function lookTarget(command)
   if type(command) ~= "string" then return nil end
   local verb, rest = command:match("^%s*(%a+)%s+(.-)%s*$")
@@ -366,6 +400,6 @@ return {
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS,
-  context = context, keys = keys, lookTarget = lookTarget, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
+  context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
 }

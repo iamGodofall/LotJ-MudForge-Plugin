@@ -1014,8 +1014,8 @@ function init()
       scrapperCockpit.requestScan("radar", true)
     end
   end)
-  events.subscribe("line", function(line)
-    if deckApp and deckApp.lookLine(line) then return false end
+  events.subscribe("line", function(line, _, raw)
+    if deckApp and deckApp.lookLine(line, raw) then return false end
     if characterPanel and characterPanel.line(line) then return false end
   end)
   events.subscribe("line", function(line)
@@ -1178,7 +1178,7 @@ function onLine(sessionId, rawLine, cleanLine)
   -- Own terminal: the id is taken first so a subscriber can retract the line
   -- later; a line a subscriber hides never reaches it.
   local id = ownTerminal.app.reserve()
-  if events.publish("line", cleanLine, id) == false then return false end
+  if events.publish("line", cleanLine, id, rawLine) == false then return false end
   ownTerminal.app.line(rawLine, id, cleanLine)
 end
 

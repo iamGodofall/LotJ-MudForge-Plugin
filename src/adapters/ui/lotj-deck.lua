@@ -52,7 +52,10 @@ local BODY = [==[
         <div class="casing look grow-box" id="look-box" hidden>
           <div class="box-head"><span class="amber">LOOKING AT</span><span class="meta" id="look-meta"></span></div>
           <div class="look-name" id="look-name"></div>
+          <div class="look-cond" id="look-cond" hidden></div>
           <div class="look-desc" id="look-desc">look at someone or something and it stays here</div>
+          <button class="look-more" type="button" id="look-more" hidden>MORE ▸</button>
+          <div class="look-worn" id="look-worn"></div>
           <div class="keyrow" id="look-keys"></div>
         </div>
       </div>
@@ -270,9 +273,16 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
   font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
 .look{padding:8px 10px}
-.look-name{font-size:11px;color:var(--cyan);margin-bottom:8px}.look-name:empty{display:none}
-.look-desc{font-size:9px;color:var(--muted);margin-bottom:14px}
-.look-desc.has{font-size:10px;line-height:13px;color:var(--paper);white-space:pre-wrap}
+.look-name{font:13px/15px var(--title);color:var(--cyan);margin-bottom:6px;text-transform:uppercase}.look-name:empty{display:none}
+.look-cond{display:inline-block;font-size:9px;color:var(--amber);border:1px solid var(--stroke-lo);padding:1px 6px;margin-bottom:6px}
+.look-desc{font-size:9px;color:var(--muted);margin-bottom:6px}
+.look-desc.has{font-size:11px;line-height:14px;color:var(--paper)}
+/* A long description shows its first lines; MORE opens the rest. */
+.look-desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.look-more{border:0;background:none;color:var(--amber);font:9px var(--mono);cursor:pointer;padding:0;margin-bottom:8px}
+.look-worn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;font-size:9px;margin-bottom:10px}
+.look-worn .slot{color:var(--note)}.look-worn .item{color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.look-worn .rest{grid-column:1 / -1;color:var(--muted)}
 #look-keys .dk{height:26px;flex:1 1 0;min-width:0;align-items:center}
 .tabs .dk{height:24px;flex:1 1 auto;min-width:0;align-items:center}
 .pilot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -660,14 +670,48 @@ local SCRIPT = [==[<script>
     });
   }
   // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
+  // coloured(raw, box): a game line as spans in its ANSI colours (plain text without the terminal).
+  function coloured(raw, box) {
+    var T = typeof LotjTerminal !== "undefined" ? LotjTerminal : null;
+    if (!T || !T.parse) { box.appendChild(document.createTextNode(String(raw).replace(/\x1b\[[0-9;]*m/g, ""))); return; }
+    T.parse(String(raw), T.initial()).segments.forEach(function (segment) {
+      var span = el("span", "", segment.text);
+      for (var k in segment.style) span.style[k] = segment.style[k];
+      box.appendChild(span);
+    });
+  }
+  // LOOKING AT, concise: name, health, the first lines of the description
+  // (MORE for the rest, in the game's colours) and what they wear.
+  var lookOpen = false, lookKey = null;
   function renderLook(look) {
-    var desc = $("look-desc");
+    var desc = $("look-desc"), worn = $("look-worn"), more = $("look-more"), cond = $("look-cond");
     // Nothing looked at yet: no empty panel.
     $("look-box").hidden = !look;
     $("look-name").textContent = look ? look.name : "";
     $("look-meta").textContent = look ? "look " + look.name : "";
-    desc.className = look && look.lines.length ? "look-desc has" : "look-desc";
-    desc.textContent = look ? (look.lines.length ? prose(look.lines).join(String.fromCharCode(10)) : "…") : "look at someone or something and it stays here";
+    desc.textContent = ""; worn.textContent = "";
+    if (!look || !look.lines.length) {
+      desc.className = "look-desc"; more.hidden = true; cond.hidden = true;
+      desc.textContent = look ? "…" : "look at someone or something and it stays here";
+      return;
+    }
+    if (lookKey !== look.name) { lookOpen = false; lookKey = look.name; }
+    var parts = look.parts || { desc: [], worn: [], rest: [] }, raws = look.raws || look.lines, size = 0;
+    parts.desc.forEach(function (i, n) {
+      if (n) desc.appendChild(document.createTextNode(" "));
+      coloured(raws[i - 1], desc);
+      size += look.lines[i - 1].length;
+    });
+    more.hidden = size <= 160;
+    more.textContent = lookOpen ? "LESS ▴" : "MORE ▸";
+    desc.className = "look-desc has" + (more.hidden || lookOpen ? "" : " clamp");
+    cond.hidden = !parts.condition;
+    cond.textContent = parts.condition ? look.lines[parts.condition - 1] : "";
+    parts.worn.forEach(function (w) {
+      worn.appendChild(el("span", "slot", w.slot));
+      worn.appendChild(el("span", "item", w.item));
+    });
+    if (lookOpen) parts.rest.forEach(function (i) { worn.appendChild(el("span", "rest", look.lines[i - 1])); });
   }
   function renderPilot(v) {
     fill("stations", v.stations, function (s) {
@@ -964,6 +1008,7 @@ local SCRIPT = [==[<script>
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
+  $("look-more").addEventListener("click", function () { lookOpen = !lookOpen; renderLook(view && view.look); });
   $("auto-close").addEventListener("click", function () { LotjUi.send("auto", { op: "close" }); });
   $("auto-stop").addEventListener("click", function () { LotjUi.send("auto", { op: "stop" }); });
   $("auto-continue").addEventListener("click", function () { LotjUi.send("auto", { op: "continue" }); });

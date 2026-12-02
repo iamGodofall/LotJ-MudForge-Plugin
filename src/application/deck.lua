@@ -84,7 +84,8 @@ local function new(ports)
       systems = rules.systems(state), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
-      look = state.look or false,
+      look = state.look and { name = state.look.name, lines = state.look.lines, raws = state.look.raws,
+        parts = rules.lookParts(state.look.lines) } or false,
       character = state.character or false,
       automation = state.automation or false,
       -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
@@ -245,14 +246,15 @@ local function new(ports)
     local name = rules.lookTarget(text)
     if not name then return false end
     endCapture()
-    state.look = { name = name, lines = {} }
+    state.look = { name = name, lines = {}, raws = {} }
     capture = {}
     capture.cancel = ports.schedule and ports.schedule(LOOK_MS, function() capture.cancel = nil; endCapture() end) or nil
     refresh()
     return true
   end
-  -- lookLine(line) -> true when the line belongs to LOOKING AT (keep it off the RP LOG).
-  function api.lookLine(line)
+  -- lookLine(line, raw) -> true when the line belongs to LOOKING AT (keep it off the RP LOG).
+  -- raw is the line with its ANSI colours, for the panel.
+  function api.lookLine(line, raw)
     if not capture or type(line) ~= "string" then return false end
     if ports.isPrompt and ports.isPrompt(line) then endCapture(); return false end
     -- The prompt ends the answer (LotJ: description, a blank line, what they
@@ -261,6 +263,7 @@ local function new(ports)
     if blank and #state.look.lines == 0 then return false end
     local lines = state.look.lines
     lines[#lines + 1] = blank and "" or line
+    state.look.raws[#lines] = blank and "" or (type(raw) == "string" and raw or line)
     if #lines >= LOOK_LINES then endCapture() else refresh() end
     return true
   end

@@ -33,6 +33,7 @@ const $ = id => document.getElementById(id);
 const take = () => posted.splice(0);
 assert.deepEqual(take(), [["term.ready", {}], ["ready", {}]]);
 const kids = id => $(id).children;
+const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
 const texts = node => node.children.map(c => c.textContent);
 
 const modes = [{ id: "cmd", label: "CMD", prefix: "" }, { id: "say", label: "SAY", prefix: "say " }];
@@ -185,12 +186,29 @@ env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: ["A Rodia
   lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
 assert.equal($("look-name").textContent, "Ruhn");
 assert.equal($("look-meta").textContent, "look Ruhn");
-assert.equal($("look-desc").className, "look-desc has");
-assert.equal($("look-desc").textContent, ["A Rodian with a blaster.", "Excellent condition."].join(String.fromCharCode(10)),
-  "wrapped lines join; a blank line starts a paragraph");
+assert.equal($("look-desc").className, "look-desc has", "no parts: an empty description");
+const longText = "A Rodian with a very long description that goes on and on about the jumpsuit, the grease, the tools and the smell of the hangar,";
+const more = " and more words to pass the limit of the short text.";
+env.receive({ event: "view", view: view({ look: { name: "Ruhn",
+  lines: [longText, more, "", "Ruhn is in perfect health.", "<held>  a hydrospanner", "Extra."],
+  raws: ["\x1b[33m" + longText + "\x1b[0m", more, "", "x", "y", "z"],
+  parts: { desc: [1, 2], condition: 4, worn: [{ slot: "held", item: "a hydrospanner", index: 5 }], rest: [6] } } }) });
+assert.ok($("look-desc").className.includes("clamp") && $("look-more").hidden === false && $("look-more").textContent === "MORE ▸");
+assert.equal($("look-cond").textContent, "Ruhn is in perfect health.");
+assert.ok(deep($("look-desc")).startsWith("A Rodian") && !deep($("look-desc")).includes("[33m"), "colour codes become styles");
+assert.deepEqual(texts($("look-worn")), ["held", "a hydrospanner"]);
+$("look-more").click();
+assert.ok(!$("look-desc").className.includes("clamp") && $("look-more").textContent === "LESS ▴");
+assert.deepEqual(texts($("look-worn")), ["held", "a hydrospanner", "Extra."], "MORE also shows the rest");
+$("look-more").click();
+env.receive({ event: "view", view: view({ look: { name: "Bo", lines: ["A droid."], parts: { desc: [1], worn: [], rest: [] } }, lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
+assert.equal(deep($("look-desc")), "A droid.");
+assert.equal($("look-more").hidden, true, "short: no MORE");
 take();
 kids("look-keys")[0].click();
-assert.deepEqual(take(), [["key", { id: "tell", arg: "Ruhn" }]], "the key carries the name");
+assert.deepEqual(take(), [["key", { id: "tell", arg: "Bo" }]], "the key carries the name");
+env.receive({ event: "view", view: view({ room: { name: "Hall", area: "", description: ["One", "line.", "", "Two."], entities: [], exits: [] } }) });
+assert.deepEqual(texts($("room-desc")), ["One line.", "Two."], "a blank line starts a paragraph");
 // Helm screen: stations, pilot keys, calculate, systems, radar, target.
 env.receive({ event: "view", view: view({
   place: "ship", combat: true, channel: "tell",
@@ -409,7 +427,6 @@ assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty messa
 console.log("PASS: the theme picker recolours the deck and asks for a theme");
 
 // CHARACTER panel: tabs, rows with keys, stats cells, who sections, loading and empty states.
-const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
 take();
 const tabs = [{ id: "inventory", label: "INVENTORY" }, { id: "equipment", label: "EQUIPMENT" }, { id: "stats", label: "STATS" }, { id: "who", label: "WHO" }];
 const charView = extra => view({ character: Object.assign({ open: true, tab: "inventory", tabs, loading: false,
