@@ -1,0 +1,11 @@
+------------------------------------Skills ------------------------------------
+                 aid  20%                   beg  20%                  call  20%
+                 dig  20%             duplicate  20%             first aid  20%
+        makeclothing  20%         makecontainer  20%            navigation  20%
+              ponder  20%              research  90%          ship systems  20%
+            showclan  20%            showplanet  20%      small spacecraft  20%
+               teach  20%                 throw  20%        weapon systems  20%
+------------------------------------Weapons------------------------------------
+            blasters  20%          vibro-blades  20%  
+To see a shorter practice list, type PRACTICE <class name>.
+Health: 100%  Movement: 100%

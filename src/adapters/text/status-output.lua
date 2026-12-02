@@ -54,11 +54,26 @@ local score = {
   end,
 }
 
-local PARSERS = { inventory = inventory, equipment = equipment, score = score }
+-- practice (recorded live on LotJ): "---Skills ---" then rows of up to three
+-- "<name>  <n>%" cells, a "---Weapons---" section, then a hint line.
+local SECTION = "^%-%-%-+%a+%s*%-%-%-+%s*$"
+local practice = {
+  starts = function(line) return line:match("^%-%-%-+Skills%s*%-%-%-+%s*$") ~= nil end,
+  part = function(line) return line:match(SECTION) ~= nil or line:match("%S%s+%d+%%") ~= nil end,
+  facts = function(lines)
+    local skills = {}
+    for _, line in ipairs(lines) do
+      for name in line:gmatch("(%S[^%%]-)%s+%d+%%") do skills[name:lower()] = true end
+    end
+    return { skills = skills }
+  end,
+}
+
+local PARSERS = { inventory = inventory, equipment = equipment, score = score, practice = practice }
 
 return {
-  COMMANDS = { "score", "inventory", "equipment" },
+  COMMANDS = { "score", "inventory", "equipment", "practice" },
   -- The facts each command answers (see src/domain/requirements.lua).
-  FACTS = { score = { "position" }, inventory = { "holds" }, equipment = { "holds", "wields" } },
+  FACTS = { score = { "position" }, inventory = { "holds" }, equipment = { "holds", "wields" }, practice = { "skills" } },
   parser = function(command) return PARSERS[command] end,
 }

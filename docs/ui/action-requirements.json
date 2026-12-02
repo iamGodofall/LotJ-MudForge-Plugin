@@ -21,10 +21,11 @@
       "about": "The room has this flag. No source yet: always unknown."
     },
     "exit": "The room has at least one exit (Room.Info.exits).",
-    "target": "The ship's weapons are locked on a target. No source yet: always unknown."
+    "target": "The ship's weapons are locked on a target. No source yet: always unknown.",
+    "skill": { "values": "any", "about": "Has learned this skill, from `practice` (lower-case name, spaces as in the game)." }
   },
   "actions": {
-    "search": { "command": "search", "requires": [], "source": "SEARCH" },
+    "search": { "command": "search", "requires": ["skill:search"], "source": "SEARCH" },
     "scan": { "command": "scan", "requires": ["exit"], "source": "SCAN" },
     "rest": { "command": "rest", "requires": [], "source": "REST SLEEP STAND WAKE" },
     "follow": { "command": "follow", "requires": [], "source": "FOLLOW GROUP" },

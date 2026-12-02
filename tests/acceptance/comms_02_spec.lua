@@ -35,7 +35,9 @@ for _, call in ipairs(host.calls) do
     assert(call[2]:find("^lotj%-") and call[4] == nil and (call[1] == "saveTable" or call[3] == nil), "per world, never global")
   end
 end
-assert(#host.sends == 0, "nothing is sent to the game")
+-- Char.Info is a login: the status probes (score, practice...) are game-state's, not the comlinks'.
+local PROBES = { score = true, inventory = true, equipment = true, practice = true }
+for _, sent in ipairs(host.sends) do assert(PROBES[sent], "nothing else is sent to the game") end
 
 -- Restart: the same world brings Kira's comlinks back.
 local next = fake_host.new({ tables = host.tables })

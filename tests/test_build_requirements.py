@@ -67,9 +67,9 @@ class BuildRequirementsTest(unittest.TestCase):
     def test_known(self):
         vocab = DATA["vocabulary"]
         known = build_requirements.known
-        for condition in ["aboard", "noCombat", "position:resting", "holds:comlink", "roomFlag:safe", "target"]:
+        for condition in ["aboard", "noCombat", "position:resting", "holds:comlink", "roomFlag:safe", "target", "skill:search"]:
             self.assertTrue(known(condition, vocab), condition)
-        for condition in ["position:flying", "holds:", "roomFlag", "aboard:yes", "skill:pilot", ""]:
+        for condition in ["position:flying", "holds:", "roomFlag", "aboard:yes", "skill", "skill:First Aid", "mood:happy", ""]:
             self.assertFalse(known(condition, vocab), condition)
 
     def test_lua_output(self):
