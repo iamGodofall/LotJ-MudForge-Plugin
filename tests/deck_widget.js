@@ -171,6 +171,15 @@ assert.deepEqual(camOf(), [0, 0, 60, 40], "your room not on the map: the whole a
 $("map-recenter").click();
 assert.deepEqual(camOf(), [0, 0, 60, 40]);
 take();
+// Each floor stands on its deck plate, drawn just before that floor's rooms.
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { plates: [
+  { z: 1, far: true, label: "DECK +1", points: [[1, 1], [9, 1], [9, 5], [1, 5]] },
+  { z: 0, label: "DECK 0", points: [[1, 20], [9, 20], [9, 25], [1, 25]] },
+  { z: 2, far: true, label: "DECK +2", points: [[1, -9], [9, -9], [9, -5], [1, -5]] }] }) }) });
+assert.deepEqual(kids("map-rooms").map(n => n.getAttribute("class") || n.className),
+  ["plate", "plate-label", "room here", "plate far", "plate-label far", "room far", "plate far", "plate-label far"],
+  "lower floor first, each plate under its rooms; a floor with no rooms still shows its plate");
+assert.equal(kids("map-rooms")[1].textContent, "DECK 0");
 console.log("PASS: the 3D map pans, zooms and dims the other floors");
 
 // LOOKING AT: the captured answer, and keys that carry the name.
