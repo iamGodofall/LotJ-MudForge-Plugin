@@ -17,7 +17,7 @@
 --   allowed(id) -> true | false | "unknown"   the action requirements check
 --                      (optional; a key it answers false for is not shown)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
-local LOOK_LINES, LOOK_MS = 14, 1500
+local LOOK_LINES, LOOK_MS = 30, 1500
 
 local function new(ports)
   local rules = ports.rules
@@ -215,12 +215,12 @@ local function new(ports)
   function api.lookLine(line)
     if not capture or type(line) ~= "string" then return false end
     if ports.isPrompt and ports.isPrompt(line) then endCapture(); return false end
-    -- A blank line ends the answer (and is kept with it); one before any answer is not ours.
+    -- The prompt ends the answer (LotJ: description, a blank line, what they
+    -- wear). A blank line inside is a paragraph break; one before any answer is not ours.
     local blank = line:match("^%s*$") ~= nil
     if blank and #state.look.lines == 0 then return false end
-    if blank then endCapture(); return true end
     local lines = state.look.lines
-    lines[#lines + 1] = line
+    lines[#lines + 1] = blank and "" or line
     if #lines >= LOOK_LINES then endCapture() else refresh() end
     return true
   end

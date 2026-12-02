@@ -70,7 +70,7 @@ env.receive({ event: "view", view: view({
   top: { items: [{ label: "HP 1/2", pct: 50, color: "green" }, { label: "MV 1/2", pct: 50 }, { label: "SPD 1" }] },
   keys: [{ id: "search", label: "SEARCH", color: "amber" }, { id: "x", label: "X" }],
   lookKeys: [{ id: "sayto", label: "SAYTO ▸", color: "amber" }],
-  room: { name: "Docking Bay 94", area: "MOS EISLEY", description: ["A hangar."], entities: ["Ruhn"],
+  room: { name: "Docking Bay 94", area: "MOS EISLEY", description: ["A hangar with", "a ship."], entities: ["Ruhn"],
     exits: [{ dir: "north", label: "N", name: "Corridor", note: "2 people" }, { dir: "up", label: "UP", name: "", note: "" }] },
   map: { area: "Mos Eisley | Tatooine", floor: 0, floors: [0, 1, -1], current: 1, width: 60, height: 40,
     links: [{ x1: 1, y1: 2, x2: 3, y2: 4 }], trail: [{ age: 1, x1: 1, y1: 1, x2: 2, y2: 2 }],
@@ -84,6 +84,7 @@ assert.equal(kids("top-items").length, 3);
 assert.equal(kids("top-items")[0].children[1].children[0].style.width, "50%");
 assert.equal(kids("top-items")[2].children.length, 1, "no bar without a level");
 assert.equal($("room-name").textContent, "Docking Bay 94");
+assert.equal(kids("room-desc").length, 1); assert.equal(kids("room-desc")[0].textContent, "A hangar with a ship.", "the description is one paragraph");
 assert.equal($("room-area").textContent, "MOS EISLEY");
 assert.equal(kids("room-here")[0].textContent, "☰ Ruhn");
 assert.equal($("here-label").hidden, false);
@@ -127,12 +128,13 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
 assert.equal($("look-desc").textContent, "look at someone or something and it stays here");
 env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: [] }, lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
 assert.equal($("look-desc").textContent, "…", "waiting for the answer");
-env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: ["A Rodian.", "Excellent condition."] },
+env.receive({ event: "view", view: view({ look: { name: "Ruhn", lines: ["A Rodian with a", "blaster.", "", "", "Excellent condition."] },
   lookKeys: [{ id: "tell", label: "TELL ▸", color: "blue" }] }) });
 assert.equal($("look-name").textContent, "Ruhn");
 assert.equal($("look-meta").textContent, "look Ruhn");
 assert.equal($("look-desc").className, "look-desc has");
-assert.equal($("look-desc").textContent, ["A Rodian.", "Excellent condition."].join(String.fromCharCode(10)));
+assert.equal($("look-desc").textContent, ["A Rodian with a blaster.", "Excellent condition."].join(String.fromCharCode(10)),
+  "wrapped lines join; a blank line starts a paragraph");
 take();
 kids("look-keys")[0].click();
 assert.deepEqual(take(), [["key", { id: "tell", arg: "Ruhn" }]], "the key carries the name");

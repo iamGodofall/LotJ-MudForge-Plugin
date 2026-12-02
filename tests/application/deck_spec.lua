@@ -135,14 +135,18 @@ assert(looking.lookLine("<52hp 100mv>") == false, "the prompt ends it and shows"
 assert(looking.lookLine("Ruhn waves.") == false, "after the answer, lines stay in the log")
 assert(#last("view").view.look.lines == 2)
 looking.command("look Kessa")
-assert(looking.lookLine("A tall Twi'lek.") == true and looking.lookLine("  ") == true, "a blank line ends it")
+-- LotJ answers a look with the description, a blank line, then what they wear.
+assert(looking.lookLine("A tall Twi'lek.") == true and looking.lookLine("  ") == true, "a blank line inside stays in")
+assert(looking.lookLine("Kessa is wearing:") == true and looking.lookLine("<52hp 100mv>") == false)
 assert(looking.lookLine("next") == false)
+local kessa = last("view").view.look.lines
+assert(#kessa == 3 and kessa[2] == "" and kessa[3] == "Kessa is wearing:", "a paragraph break is kept")
 looking.command("examine crate")
 timers[#timers]()
 assert(looking.lookLine("late") == false, "the timer closes it")
 looking.command("look droid")
-for i = 1, 14 do assert(looking.lookLine("line " .. i) == true) end
-assert(looking.lookLine("line 15") == false, "at most 14 lines")
+for i = 1, 30 do assert(looking.lookLine("line " .. i) == true) end
+assert(looking.lookLine("line 31") == false, "at most 30 lines")
 local untimed = app.new({ rules = rules, publish = function() end, send = function() return true end })
 untimed.command("look a")
 assert(untimed.lookLine("x") == true)
