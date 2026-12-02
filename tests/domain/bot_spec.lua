@@ -52,3 +52,18 @@ do -- UTIL-03: AFK lines (upstream extras/afk, extras/not_afk) for every loop ki
   assert(bot.reading("loop", "You are no longer afk.") == "notAfk")
   print("PASS: AFK lines are read in every loop")
 end
+
+do -- UTIL-06: buildship lines (LotJCommunity Autobuildship 2.0 triggers)
+  local bot = dofile("src/domain/bot.lua")
+  assert(bot.reading("build", "Your hull doesn't need any more of that.") == "nextPart")
+  assert(bot.reading("build", "Your weapons doesn't need any of that.") == "nextPart")
+  assert(bot.reading("build", "You finish modifying the ship.") == "again")
+  assert(bot.reading("build", "Where to begin? It all looks so complex...") == "again")
+  assert(bot.reading("build", "You don't have a component like that.") == "noComponent")
+  assert(bot.reading("build", "You don't see a ship like that nearby to work on.") == "shipDone")
+  assert(bot.reading("build", "You step away from your finished X-Wing, looking pleased.") == "shipDone")
+  assert(bot.reading("study", "Your hull doesn't need any more of that.") == nil, "only the build loop reads them")
+  assert(bot.nextPart("hull") == "circuits" and bot.nextPart("circuits") == "weapons")
+  assert(bot.nextPart("weapons") == "engines" and bot.nextPart("engines") == "hull")
+  print("PASS: buildship lines and the part order")
+end

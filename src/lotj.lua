@@ -971,7 +971,7 @@ function init()
       if deckApp then deckApp.refresh() end
     end)
   end
-  -- UTIL-01/02: lotj-bot automates only the skills HELP BOTTING allows, under
+  -- UTIL-01/02/03/06: lotj-bot automates only the skills HELP BOTTING allows, under
   -- the game's own `bot` command; its commands run as typed (echoed).
   local botRules = loadModule("src/domain/bot.lua")
   local botApplication = loadModule("src/application/bot.lua")
@@ -989,7 +989,7 @@ function init()
     elseif word == "continue" then botLoop.continue()
     elseif word == "status" then botLoop.status()
     else botLoop.start(args) end
-  end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
+  end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status")
   -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
   local promptInfo = loadModule("src/domain/prompt-info.lua")
   -- AUTO panel: the bot loops and the switches as deck keys.

@@ -341,7 +341,7 @@ do -- HELP opens the Holocron; AUTO opens the automations panel: bot loops and s
   assert(me.widgets["lotj-holocron"].visible == true, "HELP shows the Holocron")
   me.post(D, "dock", { id = "auto" })
   local auto = me.last(D, "view").view.automation
-  assert(auto.open and auto.bot.status == "idle" and #auto.loops == 4 and #auto.settings > 10)
+  assert(auto.open and auto.bot.status == "idle" and #auto.loops == 5 and #auto.settings > 10)
   me.post(D, "auto", { op = "toggle", a = "automap" })
   local automap
   for _, s in ipairs(me.last(D, "view").view.automation.settings) do if s.key == "automap" then automap = s end end

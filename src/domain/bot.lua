@@ -40,7 +40,26 @@ local LINES = {
     ["You ponder for some time, but fail to figure anything out."] = "again",
     ["You ponder for some time, and things seem clearer."] = "again",
   },
+  -- UTIL-06: LotJCommunity Autobuildship 2.0 (autobuildship.continue,
+  -- .GetNewComponent, .done). Upstream drops and takes components here;
+  -- HELP BOTTING allows only buildship, so the loop pauses instead.
+  build = {
+    ["You finish modifying the ship."] = "again",
+    ["Where to begin? It all looks so complex..."] = "again",
+    ["You don't have a component like that."] = "noComponent",
+    ["You don't see a ship like that nearby to work on."] = "shipDone",
+  },
 }
+-- Lines a loop reads by pattern (Lua patterns of the upstream regexes).
+local PATTERNS = {
+  build = {
+    { "^Your .+ doesn't need any more of that%.$", "nextPart" },
+    { "^Your .+ doesn't need any of that%.$", "nextPart" },
+    { "^You step away from your finished ", "shipDone" },
+  },
+}
+-- HELP BUILDSHIP: the parts, in the upstream order.
+local PARTS = { hull = "circuits", circuits = "weapons", weapons = "engines", engines = "hull" }
 -- Every loop: the bot time limit and its end, and a copyover (the game's
 -- announcement: "If you are in the middle of a skill, just restart it after
 -- the copyover"; seen live 2026-12-02, it interrupted a ponder).
@@ -79,12 +98,18 @@ local function researchQueue(lines)
 end
 
 -- reading(kind, line): what the line means to a loop of that kind:
--- "again" | "next" | "interrupted" | "halt" | "resume" | "afk" | "notAfk" | nil.
+-- "again" | "next" | "interrupted" | "halt" | "resume" | "afk" | "notAfk" |
+-- "nextPart" | "noComponent" | "shipDone" (build) | nil.
 local function reading(kind, line)
   if type(line) ~= "string" then return nil end
   line = trim(line)
   local own = LINES[kind]
-  return BOT_LINES[line] or (own and own[line]) or nil
+  local found = BOT_LINES[line] or (own and own[line])
+  for _, rule in ipairs(PATTERNS[kind] or {}) do found = found or (line:find(rule[1]) and rule[2]) end
+  return found or nil
 end
 
-return { ALLOWED = ALLOWED, allowed = allowed, researchQueue = researchQueue, reading = reading }
+-- nextPart(part): the buildship part after this one (hull, circuits, weapons, engines).
+local function nextPart(part) return PARTS[part] end
+
+return { ALLOWED = ALLOWED, allowed = allowed, researchQueue = researchQueue, reading = reading, nextPart = nextPart }

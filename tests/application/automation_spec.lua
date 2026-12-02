@@ -28,7 +28,7 @@ do -- open: the bot is idle, every setting is a switch with an English name and 
   rec.app.open()
   local v = rec.last()
   assert(v.open and v.bot.running == false and v.bot.status == "idle")
-  assert(#v.loops == 4 and v.loops[1].id == "research" and v.loops[1].tip:find("90%%"))
+  assert(#v.loops == 5 and v.loops[1].id == "research" and v.loops[1].tip:find("90%%"))
   assert(#v.settings == #settingsRules.list)
   for _, s in ipairs(v.settings) do assert(s.name and s.tip and type(s.on) == "boolean", s.key) end
   local automap
@@ -50,6 +50,7 @@ do -- loops start, stop and continue; STUDY and LOOP need an object, so they pre
   assert(rec.last().bot.running == true and rec.last().bot.status == "research: ponder")
   assert(rec.app.op("loop", "study") == true and rec.prefills[1] == "lotj-bot study ")
   assert(rec.app.op("loop", "custom") == true and rec.prefills[2] == "lotj-bot loop ")
+  assert(rec.app.op("loop", "build") == true and rec.prefills[3] == "lotj-bot build ", "UTIL-06")
   assert(rec.app.op("continue") == true and rec.calls[#rec.calls] == "continue")
   assert(rec.app.op("stop") == true and rec.last().bot.running == false)
   assert(rec.app.op("loop", "nope") == false and rec.app.op("nope") == false)

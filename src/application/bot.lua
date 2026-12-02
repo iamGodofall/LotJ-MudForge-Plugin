@@ -6,6 +6,9 @@
 --   study <object>      studies the object again after each attempt
 --   ponder              ponders again after each attempt
 --   loop <cmd> = <text> repeats an allowed command each time <text> arrives
+--   build <ship>[, ...] buildship on each frame in turn, cycling hull,
+--                       circuits, weapons and engines (UTIL-06); a missing
+--                       component pauses it (no take/drop under the bot flag)
 -- "Botting time limit reached." pauses the loop; "You may now bot again."
 -- sends `bot start` and resumes it, first `afk` when the cooldown left the
 -- character AFK (UTIL-03, upstream bot_resume). An interrupted study waits
@@ -23,6 +26,7 @@ local function new(ports)
   -- current(): the command the loop repeats now.
   local function current()
     if run.kind == "research" then return run.queue[run.index] and ("research " .. run.queue[run.index]) or nil end
+    if run.kind == "build" then return "buildship '" .. run.ships[1] .. "' " .. run.part end
     return run.command
   end
 
@@ -45,11 +49,11 @@ local function new(ports)
       report("research: reading the practice list")
       return ports.send("practice") == true
     end
-    report(run.kind .. ": " .. run.command .. " (bot start sent; lotj-bot stop ends it)")
+    report(run.kind .. ": " .. current() .. " (bot start sent; lotj-bot stop ends it)")
     return fire()
   end
 
-  -- start(words): "research" | "study <object>" | "ponder" | "loop <command> = <text>".
+  -- start(words): "research" | "study <object>" | "ponder" | "build <ship>[, ...]" | "loop <command> = <text>".
   function api.start(words)
     words = type(words) == "string" and words or ""
     local kind, rest = words:match("^%s*(%S*)%s*(.-)%s*$")
@@ -57,6 +61,14 @@ local function new(ports)
     if kind == "research" then return begin({ kind = "research", queue = {}, index = 1 }) end
     if kind == "ponder" then return begin({ kind = "ponder", command = "ponder" }) end
     if kind == "study" and rest ~= "" then return begin({ kind = "study", command = "study " .. rest }) end
+    if kind == "build" then
+      local ships = {}
+      for name in rest:gmatch("[^,]+") do ships[#ships + 1] = name:match("^%s*(.-)%s*$") end
+      for i = #ships, 1, -1 do if ships[i] == "" then table.remove(ships, i) end end
+      if #ships > 0 then return begin({ kind = "build", ships = ships, part = "hull" }) end
+      report("build: lotj-bot build <ship frame>[, <ship frame>...]")
+      return false
+    end
     if kind == "loop" then
       local command, done = rest:match("^(.-)%s*=%s*(.-)$")
       if command and command ~= "" and done ~= "" and rules.allowed(command) then
@@ -66,7 +78,7 @@ local function new(ports)
         "buildship, decrypt_file, develop, encrypt_file, makearmor, ponder, research, secure, slice, study")
       return false
     end
-    report("use: lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
+    report("use: lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status")
     return false
   end
 
@@ -121,6 +133,18 @@ local function new(ports)
     elseif meaning == "next" and not run.paused then
       run.index = run.index + 1
       fire()
+    elseif meaning == "nextPart" and not run.paused then
+      run.part = rules.nextPart(run.part)
+      fire()
+    elseif meaning == "noComponent" then
+      run.paused = true
+      report("build: no " .. run.part .. " component in hand; take some, then lotj-bot continue")
+    elseif meaning == "shipDone" then
+      table.remove(run.ships, 1)
+      if #run.ships > 0 then return fire() end
+      report("build: every ship in the queue is done; bot stop sent")
+      run = nil
+      ports.send("bot stop")
     elseif meaning == "interrupted" then
       run.paused = true
       report(run.kind .. ": interrupted; lotj-bot continue picks up where it stopped")
