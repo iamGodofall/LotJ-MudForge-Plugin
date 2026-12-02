@@ -73,7 +73,8 @@ view = last("view").view
 assert(view.channel == "clan" and view.filters[4].active and view.filters[4].label == "CLAN")
 
 -- Keys: send, prefill; unusable keys do nothing.
-deck.ship({ aboard = true, piloting = true, space = false }, nil)
+deck.ship({ aboard = true, piloting = true, space = false }, { speed = "Sp: 0/75" })
+assert(last("view").view.throttle == false and deck.speed(10) == false, "docked: the throttle is a readout (SPEED needs space)")
 assert(deck.key("autopilot") == true and sent[#sent] == "autopilot")
 assert(deck.key("launch") == true and last("prefill").text == "launch ")
 assert(deck.key("land") == false, "no land while docked")

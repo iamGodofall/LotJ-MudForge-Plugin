@@ -724,12 +724,20 @@ local SCRIPT = [==[<script>
   $("map-recenter").addEventListener("click", function () { LotjUi.send("recenter", {}); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
 
+  // focusCmd(): MudForge gives its own prompt the focus after a widget
+  // click, so the deck takes it back (its frame first, then the bar).
+  function focusCmd() {
+    if (typeof window !== "undefined" && window.focus) window.focus();
+    var input = $("cmd"), end = input.value.length;
+    input.focus();
+    if (input.setSelectionRange) input.setSelectionRange(end, end);
+  }
   LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (term && term.receive(message)) return;
     if (message.event === "view") render(message.view);
     else if (message.event === "tag") tag(message);
-    else if (message.event === "prefill") { $("cmd").value = message.text; $("cmd").focus(); }
+    else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
   });
   // Keys keep one width whether the label shows Aurebesh or the bolder
