@@ -16,7 +16,7 @@ local function ids(list)
   return table.concat(out, " ")
 end
 local keys = deck.keys(ground)
-assert(ids(keys) == "search scan rest follow" and keys[2].label == "SCAN ▸" and keys[1].dark == nil)
+assert(ids(keys) == "search scan rest follow hail save research bank locker quit" and keys[2].label == "SCAN ▸" and keys[1].dark == nil)
 assert(ids(deck.keys(docked)) == "launch face course autopilot autotrack aconfig", ids(deck.keys(docked)))
 assert(ids(deck.keys(flying)) == "land face course autopilot autotrack aconfig", "launch only while docked")
 assert(ids(deck.keys(passenger)) == "land aconfig", ids(deck.keys(passenger)))
@@ -26,7 +26,7 @@ assert(ids(deck.radarKeys(docked)) == "radar proximity" and ids(deck.radarKeys(f
 assert(ids(deck.lookKeys(ground)) == "sayto tell give")
 -- The action requirements check: false hides a key; true and "unknown" keep it.
 local function deny(set) return function(id) if set[id] then return false end; return id == "follow" and "unknown" or true end end
-assert(ids(deck.keys(ground, deny({ scan = true }))) == "search rest follow")
+assert(ids(deck.keys(ground, deny({ scan = true, research = true, bank = true, locker = true, quit = true }))) == "search rest follow hail save")
 -- SIT/REST becomes STAND while sitting or resting, WAKE while asleep.
 local function restKey(position)
   for _, key in ipairs(deck.keys(deck.context({ position = position }))) do if key.id == "rest" then return key end end

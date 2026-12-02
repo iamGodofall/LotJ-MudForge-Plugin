@@ -18,7 +18,7 @@
     "wields": "Wields a weapon, from `equipment`.",
     "roomFlag": {
       "values": "any",
-      "about": "The room has this flag. No source yet: always unknown."
+      "about": "The room has this flag: a [TAG] on its name line (LotJ HELP 8), read by the room card."
     },
     "exit": "The room has at least one exit (Room.Info.exits).",
     "target": "The ship's weapons are locked on a target. No source yet: always unknown.",
@@ -29,6 +29,12 @@
     "scan": { "command": "scan", "requires": ["exit", "skill:scan"], "source": "SCAN" },
     "rest": { "command": "rest", "requires": [], "source": "REST SLEEP STAND WAKE" },
     "follow": { "command": "follow", "requires": [], "source": "FOLLOW GROUP" },
+    "hail": { "command": "hail", "requires": [], "source": "HAIL" },
+    "save": { "command": "save", "requires": [], "source": "SAVE" },
+    "research": { "command": "research", "requires": ["roomFlag:library"], "source": "observed" },
+    "bank": { "command": "bank list", "requires": ["roomFlag:bank"], "source": "BANK" },
+    "locker": { "command": "locker list", "requires": ["roomFlag:locker"], "source": "LOCKER LOCKERS" },
+    "quit": { "command": "quit", "requires": ["roomFlag:hotel"], "source": "observed" },
     "sayto": { "command": "sayto", "requires": [], "source": "SAYTO" },
     "tell": { "command": "tell", "requires": [], "source": "TELL REPLY" },
     "give": { "command": "give", "requires": [], "source": "DROP GET GIVE PUT TAKE" },

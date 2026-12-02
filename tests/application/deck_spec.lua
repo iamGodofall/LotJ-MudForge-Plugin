@@ -20,7 +20,7 @@ end
 deck.ready()
 local view = last("view").view
 assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
-assert(#view.keys == 4 and #view.lookKeys == 3 and #view.helmKeys == 0 and view.weapon == "laser")
+assert(#view.keys == 10 and #view.lookKeys == 3 and #view.helmKeys == 0 and view.weapon == "laser")
 assert(#view.dock == 5 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
 assert(view.dock[4].id == "help" and view.dock[5].id == "auto" and view.dock[4].tip and view.dock[5].tip, "HELP and AUTO, with tooltips")
 assert(view.automation == false)

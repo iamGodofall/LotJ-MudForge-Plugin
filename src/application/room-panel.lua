@@ -51,7 +51,7 @@ local function new(ports)
   local function snapshot()
     local current = room or { exits = {}, description = {}, entities = {} }
     return {
-      vnum = current.vnum, name = current.name, planet = current.planet,
+      vnum = current.vnum, name = current.name, planet = current.planet, flags = current.flags,
       exits = exitsView(current), description = current.description, entities = current.entities or {},
       actions = rules.ENTITY_ACTIONS,
       status = { ship = status.ship, aboard = status.aboard, following = status.following,
@@ -103,6 +103,7 @@ local function new(ports)
     for index = #recent, 1, -1 do
       if rules.isNameLine(recent[index].text, room.name) then
         startRoomText()
+        room.flags = rules.flags(recent[index].text)
         if recent[index].id then claimed[#claimed + 1] = recent[index].id end
         for after = index + 1, #recent do
           local entry = recent[after]
@@ -148,6 +149,7 @@ local function new(ports)
     -- The name line is the room card's title: it leaves the terminal too.
     if room and rules.isNameLine(line, room.name) then
       startRoomText()
+      room.flags = rules.flags(line)
       recent = {}
       publish()
       return ports.gag() == true

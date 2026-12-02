@@ -176,5 +176,10 @@ do -- a posture line updates the position at once
   assert(rec.changed == 1, "the same position: no change")
   rec.app.readLine("You stand up.")
   assert(rec.app.facts().position == "standing" and rec.saved[#rec.saved].position == "standing")
-  print("PASS: posture lines move the position")
+  assert(rec.app.facts().roomFlags == nil, "no room seen: unknown")
+  rec.app.roomFlags({ hotel = true })
+  assert(rec.app.facts().roomFlags.hotel == true)
+  rec.app.roomFlags("junk")
+  assert(rec.app.facts().roomFlags == nil)
+  print("PASS: posture lines move the position; room flags come from the room card")
 end

@@ -68,6 +68,7 @@ local function new(ports)
       for _, name in ipairs(learned.worn) do holds[#holds + 1] = name end
     end
     return { aboard = live.aboard, piloting = live.piloting, space = live.space, combat = live.combat,
+      roomFlags = live.roomFlags,
       exits = live.exits, position = learned.position, holds = holds, wields = learned.wields, skills = learned.skills }
   end
 
@@ -184,6 +185,11 @@ local function new(ports)
     local asked = probe ~= nil and probe.command == command
     capture = { command = command, parser = parsers.parser(command), lines = { line }, probe = asked }
     return asked
+  end
+
+  -- roomFlags(set): the flags on the room's name line ([HOTEL], [BANK] ...); nil while unknown.
+  function app.roomFlags(set)
+    live.roomFlags = type(set) == "table" and set or nil
   end
 
   -- pending(): the running probe, then the queued ones.
