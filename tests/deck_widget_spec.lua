@@ -16,7 +16,8 @@ for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call
 -- MudForge's terminal stays shown under the deck: hidden, it stops the game
 -- lines reaching onLine (MudForge 2.0.6923, docs/mudforge-feedback.md).
 assert(not hidden.terminal, "MudForge's terminal is never hidden")
-for _, id in ipairs({ "chat", "group", "status", "map", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
+assert(not hidden.map, "nor its map: walkTo needs a map widget mounted")
+for _, id in ipairs({ "chat", "group", "status", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
   "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms-hub", "lotj-scrapper-cockpit" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
 end
