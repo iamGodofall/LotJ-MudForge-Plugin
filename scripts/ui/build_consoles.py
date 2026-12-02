@@ -27,19 +27,19 @@ OUT = os.path.join(ROOT, "src", "domain", "console-catalog.lua")
 
 # Console order and titles follow the Figma sections (FIG-02..06).
 GROUPS = [
-    ("NAVE", ["pilot", "nav", "weapons", "access", "comms", "fleet", "engineering", "shipyard"]),
-    ("SALA", ["room", "rp"]),
-    ("PERSONAGEM", ["sheet", "gear", "combat", "force", "medical"]),
-    ("OFÍCIOS", ["trade", "workshop", "slicer", "droids", "datapad"]),
-    ("MUNDO", ["clan", "planet", "events"]),
-    ("SISTEMA", ["onboarding", "system"]),
+    ("SHIP", ["pilot", "nav", "weapons", "access", "comms", "fleet", "engineering", "shipyard"]),
+    ("ROOM", ["room", "rp"]),
+    ("CHARACTER", ["sheet", "gear", "combat", "force", "medical"]),
+    ("TRADES", ["trade", "workshop", "slicer", "droids", "datapad"]),
+    ("WORLD", ["clan", "planet", "events"]),
+    ("SYSTEM", ["onboarding", "system"]),
 ]
 TITLES = {
-    "pilot": "PILOTO", "nav": "NAVEGAÇÃO", "weapons": "ARMAS", "access": "ACESSO", "comms": "RÁDIO",
-    "fleet": "FROTA", "engineering": "ENGENHARIA", "shipyard": "ESTALEIRO", "room": "SALA", "rp": "RP",
-    "sheet": "FICHA", "gear": "EQUIPAMENTO", "combat": "COMBATE", "force": "FORÇA", "medical": "MEDICINA",
-    "trade": "COMÉRCIO", "workshop": "OFICINA", "slicer": "SLICER", "droids": "DROIDES", "datapad": "DATAPAD",
-    "clan": "CLÃ", "planet": "PLANETA", "events": "EVENTOS", "onboarding": "BOAS-VINDAS", "system": "SISTEMA",
+    "pilot": "PILOT", "nav": "NAVIGATION", "weapons": "WEAPONS", "access": "ACCESS", "comms": "RADIO",
+    "fleet": "FLEET", "engineering": "ENGINEERING", "shipyard": "SHIPYARD", "room": "ROOM", "rp": "RP",
+    "sheet": "SHEET", "gear": "GEAR", "combat": "COMBAT", "force": "FORCE", "medical": "MEDICAL",
+    "trade": "TRADE", "workshop": "WORKSHOP", "slicer": "SLICER", "droids": "DROIDS", "datapad": "DATAPAD",
+    "clan": "CLAN", "planet": "PLANET", "events": "EVENTS", "onboarding": "WELCOME", "system": "SYSTEM",
 }
 INPUT_PATTERNS = {"form", "flow", "editor", "list", "craft", "comms"}
 _SLASH_WORD = re.compile(r"^[^\s<>()\[\]]*[/|][^\s<>()\[\]]*")

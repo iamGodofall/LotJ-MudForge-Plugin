@@ -11,17 +11,17 @@ local function index(station, label)
   end
 end
 for _, item in ipairs({ { "pilot", "LAUNCH" }, { "pilot", "LAND" }, { "pilot", "COURSE" }, { "nav", "CALCULATE" } }) do
-  assert(index(item[1], item[2]), "só comandos com fonte: " .. item[2])
+  assert(index(item[1], item[2]), "only commands with a source: " .. item[2])
 end
 host.post("lotj-station-console", "ready", {})
 host.gmcp("Ship.Info", { hull = 1 })
 host.post("lotj-station-console", "press", { id = "pilot", index = index("pilot", "LAUNCH"), variant = 1, values = {} })
-assert(#host.sends == 0, "pré-condição: launch só no assento do piloto")
+assert(#host.sends == 0, "precondition: launch only in the pilot's seat")
 host.gmcp("Ship.Info", { piloting = true, posX = 1, posY = 2, posZ = 3 })
 host.post("lotj-station-console", "press", { id = "pilot", index = index("pilot", "LAND"), variant = 1, values = {} })
-assert(#host.sends == 1, "no espaço, LAND envia")
-host.post("lotj-scrapper-cockpit", "ready", {})
+assert(#host.sends == 1, "in space, LAND sends")
+host.post("lotj-navigation", "ready", {})
 host.line("[Status]: Hyperspace calculations have been completed.")
-host.post("lotj-scrapper-cockpit", "hyper", {})
-assert(host.sends[#host.sends] == "hyper", "hyper só depois do cálculo")
+host.post("lotj-navigation", "hyper", {})
+assert(host.sends[#host.sends] == "hyper", "hyper only after the calculation")
 print("PASS: NAV-10 flight keys gated by Ship.Info")

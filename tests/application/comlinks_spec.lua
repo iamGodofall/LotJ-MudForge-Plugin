@@ -14,7 +14,7 @@ end
 
 local app = new({ Kira = { ["a wrist comlink"] = { channel = 55, encryption = 9 } }, junk = "x" })
 assert(app.readLine("You tune a wrist comlink to channel 7.") == false, "no character yet: nothing stored")
-assert(app.command("list")[1] == "personagem ainda não conhecido (Char.Info)")
+assert(app.command("list")[1] == "character not known yet (Char.Info)")
 assert(app.observeInfo("bad") == false and app.observeInfo({}) == false and app.observeInfo({ name = "" }) == false)
 assert(#published == 0)
 
@@ -36,11 +36,11 @@ assert(saved.Rex["a cheap comlink"].channel == 3 and saved.Kira["a wrist comlink
 assert(#app.rows() == 1)
 
 local lines = app.command("note cheap \"Rex's squad\"")
-assert(lines[1] == "nota em a cheap comlink: Rex's squad" and saved.Rex["a cheap comlink"].note == "Rex's squad")
-assert(app.command("list")[1]:find("nota: Rex's squad", 1, true))
+assert(lines[1] == "note on a cheap comlink: Rex's squad" and saved.Rex["a cheap comlink"].note == "Rex's squad")
+assert(app.command("list")[1]:find("note: Rex's squad", 1, true))
 saveResult = false
 lines = app.command("reset")
-assert(lines[1] == "comlinks apagados" and lines[2] == "não salvo: os comlinks valem só nesta sessão")
+assert(lines[1] == "comlinks deleted" and lines[2] == "not saved: the comlinks last only for this session")
 assert(#app.rows() == 0)
 
 -- A new start reads what was saved.

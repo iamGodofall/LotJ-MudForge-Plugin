@@ -3,7 +3,7 @@ local rules = dofile("src/domain/command-form.lua")
 local Console = dofile("src/application/station-console.lua")
 
 local catalog = {
-  stations = { { id = "pilot", title = "PILOTO", group = "NAVE", about = "Piloto" }, { id = "combat", title = "COMBATE", group = "PERSONAGEM" } },
+  stations = { { id = "pilot", title = "PILOT", group = "SHIP", about = "Pilot" }, { id = "combat", title = "COMBAT", group = "CHARACTER" } },
   passive = { combat = { "PARRY" } },
   keys = {
     pilot = {
@@ -36,7 +36,7 @@ do
   assert(published[1].event == "stations" and #published[1].list == 2 and published[1].list[1].count == 3 and published[1].current == "pilot")
   assert(app.open(" COMBAT ") == true and app.current() == "combat")
   local station = published[2]
-  assert(station.event == "station" and station.title == "COMBATE" and station.passive[1] == "PARRY" and #station.keys == 1)
+  assert(station.event == "station" and station.title == "COMBAT" and station.passive[1] == "PARRY" and #station.keys == 1)
   assert(app.open("nope") == false and app.open(42) == false and app.current() == "combat")
   assert(app.open("pilot") and published[3].passive and #published[3].passive == 0)
   print("PASS: stations list and open with their keys")
@@ -87,7 +87,7 @@ do -- NAV-10: gated keys publish their reason and send nothing
     catalog = catalog, rules = rules,
     send = function(command) sent[#sent + 1] = command; return true end,
     publish = function(message) published[#published + 1] = message end,
-    gates = function(id) return id == "pilot" and blockedKey and { { index = blockedKey, reason = "SÓ PILOTANDO" } } or {} end,
+    gates = function(id) return id == "pilot" and blockedKey and { { index = blockedKey, reason = "ONLY PILOTING" } } or {} end,
   })
   app.open("pilot")
   assert(#published[1].gates == 0)
@@ -95,9 +95,9 @@ do -- NAV-10: gated keys publish their reason and send nothing
   app.regate()
   assert(published[2].event == "gates" and published[2].station == "pilot" and published[2].list[1].index == 1)
   assert(app.press("pilot", 1) == false and #sent == 0)
-  assert(published[3].event == "invalid" and published[3].reason == "blocked" and published[3].text == "SÓ PILOTANDO")
+  assert(published[3].event == "invalid" and published[3].reason == "blocked" and published[3].text == "ONLY PILOTING")
   assert(app.press("pilot", 2, 2, { "Kuat" }) == true, "other keys still send")
   app.open("pilot")
-  assert(published[#published].gates[1].reason == "SÓ PILOTANDO")
+  assert(published[#published].gates[1].reason == "ONLY PILOTING")
   print("PASS: gated keys say why and send nothing")
 end

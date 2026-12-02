@@ -2,7 +2,7 @@
 -- comms hub Stats tab and the combatstats command (upstream combatstats.mpackage).
 -- Still to check in MudForge: real LotJ combat lines and the Stats tab layout.
 local fake_host = dofile("tests/support/fake_host.lua")
-local HUB = "lotj-comms-hub"
+local HUB = "lotj-comms"
 
 local host = fake_host.new()
 host.loadPlugin()

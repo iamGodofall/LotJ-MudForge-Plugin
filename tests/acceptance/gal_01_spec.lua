@@ -6,7 +6,7 @@ local fake_host = dofile("tests/support/fake_host.lua")
 
 local host = fake_host.new()
 host.loadPlugin()
-local NAV = "lotj-scrapper-cockpit"
+local NAV = "lotj-navigation"
 host.post(NAV, "ready", {})
 host.gmcp("Ship.System", { x = 23, y = 3 })
 assert(host.last(NAV, "galaxy").location.x == 23)

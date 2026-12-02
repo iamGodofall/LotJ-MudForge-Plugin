@@ -1,18 +1,18 @@
--- Deck themes (src/domain/deck-themes.lua): neutral and one per clan.
+-- Deck themes (src/domain/deck-themes.lua): one console per Star Wars culture.
 local themes = dofile("src/domain/deck-themes.lua")
 
 do
   local list = themes.list()
-  assert(#list == 8 and list[1].id == "neutral" and list[1].label == "NEUTRAL", "neutral first")
-  local keys, hardware = {}, {}
-  for _, entry in ipairs(list) do keys[#keys + 1] = entry.id end
-  assert(table.concat(keys, ",") == "neutral,empire,republic,cis,raiders,durafly,jedi,merrsonn")
+  assert(#list == 16 and list[1].id == "neutral" and list[1].label == "NEUTRAL", "neutral first")
+  local keys, hardware, fonts = {}, {}, {}
   for _, entry in ipairs(list) do
-    local vars = themes.get(entry.id).vars
-    for _, token in ipairs({ "case", "bar", "panel", "stroke", "edge", "well", "row", "paper", "cream", "amber", "note", "emote" }) do
-      assert(vars[token] and vars[token]:match("^#%x%x%x%x%x%x$"), entry.id .. " sets " .. token)
-    end
+    keys[#keys + 1] = entry.id
+    assert(entry.lore and #entry.lore > 20 and #entry.swatch == 3, entry.id .. " has its lore and a swatch")
+    assert(entry.suggested == false, "nothing suggested without a clan")
     local theme = themes.get(entry.id)
+    for _, token in ipairs({ "case", "bar", "panel", "stroke", "edge", "well", "row", "paper", "cream", "amber", "note", "emote" }) do
+      assert(theme.vars[token] and theme.vars[token]:match("^#%x%x%x%x%x%x$"), entry.id .. " sets " .. token)
+    end
     for _, token in ipairs({ "key-radius", "box-radius", "hull", "title", "holo-bg1", "holo-line", "map-top", "map-here" }) do
       assert(theme.vars[token], entry.id .. " sets " .. token)
     end
@@ -21,15 +21,37 @@ do
     end
     assert(not hardware[theme.hw], entry.id .. " has its own console hardware")
     hardware[theme.hw] = true
+    fonts[theme.vars.title] = true
   end
-  assert(themes.get("republic").vars.amber == "#FF6F4B", "the Republic accent is its coral")
+  assert(table.concat(keys, ","):find("^neutral,republic,jedi,cis,empire,rebel,mandalorian,hutt,sith"))
+  local distinct = 0
+  for _ in pairs(fonts) do distinct = distinct + 1 end
+  assert(distinct >= 12, "most cultures have their own title typeface")
   assert(themes.get("nope") == themes.get("neutral"))
-  print("PASS: every theme is a whole console: tokens, hardware, map screen and pads")
+  print("PASS: every theme is a whole console: hardware, typeface, colours, map screen and pads")
 end
 
-do
+do -- by id, label or the clan it was made for
   assert(themes.id("jedi") == "jedi" and themes.id("Jedi Order") == "jedi" and themes.id(" The Jedi Order ") == "jedi")
-  assert(themes.id("CIS") == "cis" and themes.id("Confederacy of Independent Systems") == "cis")
-  assert(themes.id("Galactic Empire") == nil and themes.id("The Galactic Empire") == "empire" and themes.id(nil) == nil)
+  assert(themes.id("CIS") == "cis" and themes.id("Separatist") == "cis" and themes.id("Confederacy of Independent Systems") == "cis")
+  assert(themes.id("Lorellian Raiders") == "raiders" and themes.id("Durafly") == "durafly" and themes.id("Merr-Sonn Munitions") == "merrsonn")
+  assert(themes.id("empire") == "empire" and themes.id("tatooine") == nil and themes.id(nil) == nil)
   print("PASS: a theme is found by id, label or clan name")
+end
+
+do -- a clan gets the console whose lore its name resembles
+  local cases = {
+    ["The Galactic Republic"] = "republic", ["A Neutral Government"] = "neutral", ["Lorellian Raiders"] = "raiders",
+    ["Galactic Empire"] = "empire", ["Rebel Alliance"] = "rebel", ["Clan Ordo of Mandalore"] = "mandalorian",
+    ["Desilijic Kajidic"] = "hutt", ["The Sith Order"] = "sith", ["Black Sun"] = "blacksun",
+    ["Royal House of Naboo"] = "naboo", ["Mon Calamari Navy"] = "moncal", ["The First Order"] = "firstorder",
+    ["Kuat Drive Yards Shipyards"] = "durafly", ["BlasTech Arms"] = "merrsonn", ["Trade Federation"] = "cis",
+    ["Smugglers' Alliance"] = "neutral", ["Some Clan"] = "neutral",
+  }
+  for clan, want in pairs(cases) do assert(themes.suggest(clan) == want, clan .. " -> " .. themes.suggest(clan)) end
+  assert(themes.suggest(nil) == "neutral" and themes.suggest("  ") == "neutral")
+  local marked = 0
+  for _, entry in ipairs(themes.list("The Jedi Order")) do if entry.suggested then marked = marked + 1; assert(entry.id == "jedi") end end
+  assert(marked == 1, "the list marks the clan's console")
+  print("PASS: a clan is offered the console its lore resembles")
 end

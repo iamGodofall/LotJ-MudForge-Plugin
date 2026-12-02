@@ -1,6 +1,6 @@
 -- Offline integration through the real entry point with a stubbed MudForge host.
 local function noop() end
-local cockpit_id = "lotj-scrapper-cockpit"
+local cockpit_id = "lotj-navigation"
 local widgets, commands, gmcp = {}, {}, {}
 local widget_events, messages, sends = {}, {}, {}
 local comms_handler, chat_messages = nil, {}
@@ -30,7 +30,7 @@ local env = setmetatable({
     gmcp[event] = callback
   end,
   registerWidgetEvent = function(id, event, callback)
-    if id == "lotj-comms-hub" and event == "luamsg" then
+    if id == "lotj-comms" and event == "luamsg" then
       assert(not comms_handler, "duplicate comms handler")
       comms_handler = callback
     end
@@ -55,11 +55,12 @@ local env = setmetatable({
   end,
   sendWidgetMessage = function(id, value)
     if id == cockpit_id then messages[#messages + 1] = value end
-    if id == "lotj-comms-hub" then chat_messages[#chat_messages + 1] = value end
+    if id == "lotj-comms" then chat_messages[#chat_messages + 1] = value end
     if id == "lotj-status-bar" and value.event == "shipVisible" then
       status_ship_visible = value.visible
     end
   end,
+  moveWidget = function() end,
   resizeWidget = function(id, width, height)
     if id ~= cockpit_id then return end -- the deck fits itself to the window too
     assert(width == 650 and height == 635)
@@ -150,7 +151,7 @@ post("open-map", {})
 post("open-comms", {})
 post("fit-panel", {})
 assert(fitted_panel)
-assert(local_widgets[1] == "lotj-ground-map" and local_widgets[2] == "lotj-comms-hub")
+assert(local_widgets[1] == "lotj-ground-map" and local_widgets[2] == "lotj-comms")
 post("hover", {})
 post("selection", { xyz = "12 -34 0" })
 assert(#sends == 0 and focus_calls == 0, "passive input must never send or focus")

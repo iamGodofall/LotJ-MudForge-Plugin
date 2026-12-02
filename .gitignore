@@ -12,3 +12,4 @@ scratch/
 .coverage-hits
 .pending-specs
 .coverage-js/
+dist/

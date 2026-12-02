@@ -16,9 +16,9 @@ table.sort(extra)
 assert(#extra == 0, "globals besides MudForge hooks: " .. table.concat(extra, ", "))
 
 -- The hooks still reach every panel through the bus.
-host.post("lotj-comms-hub", "ready", {})
+host.post("lotj-comms", "ready", {})
 host.line("You say 'Ready.'")
-assert(host.last("lotj-comms-hub", "chatMessage").msg.text == "Ready.", "line -> Comms Hub")
+assert(host.last("lotj-comms", "chatMessage").msg.text == "Ready.", "line -> Comms Hub")
 host.gmcp("Char.Vitals", { hp = 1, maxHp = 2 })
 assert(host.last("lotj-status-bar", "vitals").view.hp.text == "1/2", "Char.Vitals -> status bar")
 host.gmcp("Char.Chat", { commChannel = "7" })

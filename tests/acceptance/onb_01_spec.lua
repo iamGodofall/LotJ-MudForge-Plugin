@@ -59,7 +59,7 @@ local prefilled
 for _, call in ipairs(host.calls) do
   if call[1] == "focusPrompt" and call[2] == "north" then prefilled = true end
 end
-assert(prefilled, "DIREÇÃO prefills the command line")
+assert(prefilled, "DIRECTION prefills the command line")
 host.post(W, "act", { index = 2 })
 assert(host.widgets["lotj-holocron"].visible == true, "the help button opens the Holocron")
 assert(host.last("lotj-holocron", "topic").detail.topic:find("^NORTH"), "on the movement topic")

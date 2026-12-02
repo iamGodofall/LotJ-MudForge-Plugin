@@ -19,11 +19,11 @@ assert.deepEqual(take(), [["ready", {}]]);
 console.log("PASS: the page says ready once");
 
 env.receive({ event: "categories", current: 1, list: [
-  { index: 1, title: "PILOTO", group: "NAVE", count: 2 },
-  { index: 2, title: "ARMAS", group: "NAVE", count: 1 },
-  { index: 3, title: "GERAL", group: "GUIAS", count: 4 },
+  { index: 1, title: "PILOT", group: "SHIP", count: 2 },
+  { index: 2, title: "WEAPONS", group: "SHIP", count: 1 },
+  { index: 3, title: "GENERAL", group: "GUIDES", count: 4 },
 ] });
-assert.deepEqual(texts($("categories")), ["NAVE", "PILOTO · 2", "ARMAS · 1", "GUIAS", "GERAL · 4"]);
+assert.deepEqual(texts($("categories")), ["SHIP", "PILOT · 2", "WEAPONS · 1", "GUIDES", "GENERAL · 4"]);
 assert.equal($("categories").children[1].getAttribute("aria-selected"), "true");
 $("categories").children[4].click();
 assert.deepEqual(take(), [["category", { index: 3 }]]);

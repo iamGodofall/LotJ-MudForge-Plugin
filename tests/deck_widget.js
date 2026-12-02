@@ -33,6 +33,7 @@ const $ = id => document.getElementById(id);
 const take = () => posted.splice(0);
 assert.deepEqual(take(), [["term.ready", {}], ["ready", {}]]);
 const kids = id => $(id).children;
+const roomsOf = () => kids("map-rooms").filter(n => String(n.className).startsWith("room"));
 const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
 const texts = node => node.children.map(c => c.textContent);
 
@@ -74,8 +75,8 @@ env.receive({ event: "view", view: view({
   room: { name: "Docking Bay 94", area: "MOS EISLEY", description: ["A hangar with", "a ship."], entities: ["Ruhn"],
     exits: [{ dir: "north", label: "N", name: "Corridor", note: "2 people" }, { dir: "up", label: "UP", name: "", note: "" }] },
   map: { area: "Mos Eisley | Tatooine", floor: 0, floors: [0, 1, -1], current: 1, width: 60, height: 40,
-    links: [{ x1: 1, y1: 2, x2: 3, y2: 4 }], trail: [{ age: 1, x1: 1, y1: 1, x2: 2, y2: 2 }],
-    nodes: [{ num: 1, name: "Bay", sx: 10, sy: 10, up: true }, { num: 2, name: "Hall", sx: 20, sy: 10, down: true }] },
+    links: [{ from: 1, to: 2 }, { from: 1, to: 77 }], trail: [{ age: 1, from: 2, to: 1 }, { age: 2, from: 1, to: 77 }],
+    nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0, up: true }, { num: 2, name: "Hall", gx: 1, gy: 0, down: true }] },
   places: [{ name: "Bay", vnum: 1, rooms: 1, here: true }, { name: "Hall", vnum: 2, rooms: 1 }, { name: "Cantina", vnum: 3, rooms: 4 }],
   filters: [{ id: "all", label: "ALL", color: "amber", active: true }, { id: "tell", label: "TELL·1", color: "blue" }],
   dock: [{ id: "datapad", label: "DP", hint: "datapad", color: "amber" }, { id: "inventory", label: "INV", color: "off" }],
@@ -95,13 +96,19 @@ assert.equal(kids("actions")[1].className, "dk off", "no colour: an unlit cap");
 assert.equal(kids("actions")[0].className, "dk amber");
 assert.equal($("map-title").textContent, "MOS EISLEY");
 assert.equal($("map-sub").textContent, "DECK 0");
-assert.equal($("map-svg").getAttribute("viewBox"), "-2 2 24 16", "the camera starts on your room, zoomed in");
-assert.equal(kids("map-rooms")[0].className, "room here");
-assert.deepEqual(kids("map-rooms")[0].children.slice(0, 3).map(p => p.getAttribute("class")), ["lf", "rt", "top"], "a room is a solid box");
+assert.equal($("map-svg").getAttribute("viewBox"), "-150 -150 300 300", "the view is centred on the camera");
+assert.deepEqual(kids("map-rooms").slice(0, 3).map(n => n.getAttribute("class")), ["plate", "plate-label", "corridor"],
+  "a floor: its plate, its corridors, then its rooms");
+assert.equal(kids("map-rooms")[1].textContent, "DECK 0");
+const bay = roomsOf().find(g => g.getAttribute("data-vnum") === "1");
+assert.equal(bay.className, "room here");
+const faces = bay.children.map(p => p.getAttribute("class")).filter(c => ["lf", "rt", "top"].includes(c));
+assert.ok(faces.length === 3 && faces[2] === "top", "a room is a cube: two sides that face the camera and its top");
+assert.equal(kids("map-trail").length, 1, "the trail joins rooms on the map; a missing room is skipped");
 assert.equal($("places-menu").hidden, true, "places wait in a dropdown");
 $("map-places").click();
 assert.equal($("places-menu").hidden, false);
-assert.equal(kids("map-rooms").length, 2);
+assert.equal(roomsOf().length, 2);
 assert.equal($("map-empty").hidden, true);
 assert.deepEqual(texts($("map-floors")), ["0", "+1", "-1"]);
 assert.equal(kids("map-floors")[0].getAttribute("aria-pressed"), "true");
@@ -118,7 +125,7 @@ kids("exits")[0].children[3].dispatch("click", { stopPropagation() { this.stoppe
 kids("actions")[0].click();
 kids("actions")[1].click();
 kids("look-keys")[0].click();
-kids("map-rooms")[1].dispatch("click");
+roomsOf().find(g => g.getAttribute("data-vnum") === "2").dispatch("click");
 kids("map-floors")[1].click();
 kids("places")[2].click();
 kids("filters")[1].click();
@@ -129,48 +136,72 @@ assert.deepEqual(take(), [["exit", { dir: "north" }], ["exit", { dir: "north", p
   ["key", { id: "sayto" }], ["walk", { vnum: 2 }], ["floor", { z: 1 }], ["walk", { vnum: 3 }], ["channel", { name: "tell" }],
   ["dock", { id: "datapad" }], ["floor", { z: 1 }], ["recenter", {}]]);
 
-// The map camera: fitted, zoomed (+, −, wheel), panned (drag); a drag never walks.
-const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, width: 60, height: 40, trail: [],
-  links: [{ x1: 1, y1: 2, x2: 3, y2: 4 }, { x1: 1, y1: 2, x2: 1, y2: -20, vertical: true, far: true }],
-  nodes: [{ num: 1, name: "Bay", sx: 10, sy: 10 }, { num: 4, name: "Loft", sx: 10, sy: -30, far: true, z: 1 }] };
-env.receive({ event: "view", view: view({ map: map3d }) });
-const camOf = () => $("map-svg").getAttribute("viewBox").split(" ").map(Number);
-assert.deepEqual(camOf(), [-2, 2, 24, 16], "RECENTER centres on your room");
-assert.equal(kids("map-rooms")[1].className, "room far", "another floor is dimmed");
-assert.equal(kids("map-links")[1].getAttribute("class"), "far v", "an up/down exit is a dashed vertical");
-$("map-zoom-in").click();
-assert.equal(camOf()[2], 24, "+ stops at the closest zoom");
-$("map-zoom-out").click();
-assert.equal(Math.round(camOf()[2]), 30, "− zooms out around the centre");
-$("map-svg").dispatch("wheel", { deltaY: 100, clientX: 30, clientY: 20 });
-assert.equal(Math.round(camOf()[2]), 35, "wheel down zooms out");
-$("map-svg").dispatch("wheel", { deltaY: -100, clientX: 30, clientY: 20, preventDefault() {} });
-assert.equal(Math.round(camOf()[2]), 30, "wheel up zooms in");
+// The 3D camera: on your room; + − and the wheel zoom, ⟲ ⟳ turn, a drag pans,
+// a right-drag (or Shift+drag) turns and tilts; a drag never walks.
+const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, trail: [],
+  links: [{ from: 1, to: 4, vertical: true, far: true }],
+  nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0 }, { num: 4, name: "Loft", gx: 0, gy: 0, far: true, z: 1 }] };
 $("map-svg").getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 400 });
-const before = camOf();
+env.receive({ event: "view", view: view({ map: map3d }) });
+assert.equal($("map-svg").getAttribute("viewBox"), "-300 -200 600 400", "the view follows the map's size");
+const pos = vnum => { const g = roomsOf().find(r => r.getAttribute("data-vnum") === String(vnum));
+  return g.children.find(p => p.getAttribute("class") === "top").getAttribute("points"); };
+const loft = roomsOf().find(g => g.getAttribute("data-vnum") === "4");
+assert.equal(loft.className, "room far", "another floor is dimmed");
+assert.equal(kids("map-links")[0].getAttribute("class"), "v far", "an up/down exit is a lift line between floors");
+const topY = vnum => Math.min(...pos(vnum).split(" ").map(p => Number(p.split(",")[1])));
+assert.ok(topY(4) < topY(1) - 20, "the floor above is drawn well above, not beside");
+assert.deepEqual(kids("map-rooms").map(n => n.getAttribute("class") || n.className),
+  ["plate", "plate-label", "room here", "plate far", "plate-label far", "room far"], "lower floor first, each on its plate");
+const spanOf = vnum => { const xs = pos(vnum).split(" ").map(p => Number(p.split(",")[0])); return Math.max(...xs) - Math.min(...xs); };
+const before = spanOf(1);
+$("map-zoom-in").click();
+assert.ok(spanOf(1) > before, "+ zooms in");
+$("map-zoom-out").click();
+assert.ok(Math.abs(spanOf(1) - before) < 0.01, "− zooms back");
+$("map-svg").dispatch("wheel", { deltaY: 100 });
+assert.ok(spanOf(1) < before, "wheel down zooms out");
+$("map-svg").dispatch("wheel", { deltaY: -100, preventDefault() {} });
+const turned = pos(1);
+$("map-turn-left").click();
+assert.notEqual(pos(1), turned, "⟲ turns the map");
+$("map-turn-right").click();
+assert.equal(pos(1), turned, "⟳ turns it back");
+const start = pos(1);
 $("map-svg").dispatch("mousemove", { clientX: 50, clientY: 50 });
-assert.deepEqual(camOf(), before, "no drag: the camera stays");
-$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100 });
+assert.equal(pos(1), start, "no drag: the camera stays");
+$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100, button: 0 });
 assert.ok($("map-svg").classList.contains("panning"));
-$("map-svg").dispatch("mousemove", { clientX: 160, clientY: 100 });
-assert.ok(camOf()[0] < before[0], "dragging right pans the view left");
+$("map-svg").dispatch("mousemove", { clientX: 160, clientY: 130 });
+const panned = pos(1);
+assert.notEqual(panned, start, "a drag pans");
 take();
-kids("map-rooms")[0].dispatch("click");
+roomsOf()[0].dispatch("click");
 assert.deepEqual(take(), [], "the click that ends a drag does not walk");
 $("map-svg").dispatch("mouseup");
 assert.ok(!$("map-svg").classList.contains("panning"));
+$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100, button: 2 });
+$("map-svg").dispatch("mousemove", { clientX: 140, clientY: 400 });
+const orbited = pos(1);
+assert.notEqual(orbited, panned, "a right-drag turns and tilts");
+$("map-svg").dispatch("mouseleave");
+$("map-svg").dispatch("mousedown", { clientX: 0, clientY: 0, shiftKey: true });
+$("map-svg").dispatch("mousemove", { clientX: 0, clientY: -900 });
+$("map-svg").dispatch("mouseup");
+$("map-svg").dispatch("contextmenu", { preventDefault() { this.stopped = true; } });
 $("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100 });
 $("map-svg").dispatch("mousemove", { clientX: 100, clientY: 100 });
 $("map-svg").dispatch("mouseleave");
-kids("map-rooms")[0].dispatch("click");
+roomsOf()[0].dispatch("click");
 assert.deepEqual(take(), [["walk", { vnum: 1 }]], "a click without movement walks");
-env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Kuat" }) }) });
-assert.deepEqual(camOf(), [-2, 2, 24, 16], "another area centres on your room again");
-env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Nar", current: 99 }) }) });
-assert.deepEqual(camOf(), [0, 0, 60, 40], "your room not on the map: the whole area");
 $("map-recenter").click();
-assert.deepEqual(camOf(), [0, 0, 60, 40]);
+const homed = pos(1), xs = homed.split(" ").map(p => Number(p.split(",")[0]));
+assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) < 0.01 && homed !== orbited, "RECENTER puts the camera back on your room");
 take();
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Kuat" }) }) });
+assert.equal(pos(1), homed, "another area starts on your room again");
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Nar", current: 99 }) }) });
+assert.equal(roomsOf().length, 2, "your room not on the map: the area's origin");
 console.log("PASS: the 3D map pans, zooms and dims the other floors");
 
 // LOOKING AT: the captured answer, and keys that carry the name.
@@ -412,7 +443,9 @@ console.log("PASS: a part works on its own page (command bar without the termina
 // Deck theme: the tokens on the root, the label, and a picker that asks Lua.
 take();
 env.receive({ event: "deckTheme", id: "jedi", label: "JEDI ORDER", hw: "temple", vars: { amber: "#C8763E", "case": "#1D1610" },
-  list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER" }] });
+  list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER", lore: "Jedi Temple: sandstone.", swatch: ["#111", "#222", "#333"], suggested: true }] });
+assert.ok(kids("theme-menu")[1].className.includes("suggested") && deep(kids("theme-menu")[1]).includes("★ JEDI ORDER"), "the clan's console is starred");
+assert.ok(deep(kids("theme-menu")[1]).includes("Jedi Temple") && kids("theme-menu")[1].children[0].children.length === 3, "each console shows its lore and a swatch");
 assert.equal($("theme-btn").textContent, "THEME JEDI ORDER · ⚙");
 assert.equal(env.document.documentElement.style.props["--amber"], "#C8763E");
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "temple", "the console hardware changes too");

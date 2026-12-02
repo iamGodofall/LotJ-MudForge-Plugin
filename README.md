@@ -302,7 +302,7 @@ MudForge's terminal, and the game's blank lines are not passed to plugins.
   window. What it shows and where each piece of data comes from:
   [docs/datapad-holocron.md](docs/datapad-holocron.md).
 - **Holocron (ONB-03):** `lotj-holocron [topic]` lists every public help topic
-  by category. HELP NO JOGO sends `help <word>`; PÁGINA OFICIAL prints a link
+  by category. IN-GAME HELP sends `help <word>`; OFFICIAL PAGE prints a link
   to the official help page. Only the index is in the plugin, never the help text.
 - **Tutorial (ONB-01):** opens on the first load in a world and teaches the
   basics (look, move, score, talk, help) with buttons that send or prefill real

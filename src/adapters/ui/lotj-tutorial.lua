@@ -1,7 +1,7 @@
 -- lotj-tutorial.lua
 -- Guided tutorial (ONB-01): one step at a time with its buttons, Previous and
 -- Next, SKIP (hide and remember) and FINISH (close). It never opens by
--- itself: the GUIA launcher key or `lotj-tutorial` opens it where it stopped.
+-- itself: the GUIDE launcher key or `lotj-tutorial` opens it where it stopped.
 
 -- Host port (QA-07): the DEV harness supplies recorders through LotjHost. Release: nil.
 local host = LotjHost or {}
@@ -10,20 +10,20 @@ local hideWidget = host.hideWidget or hideWidget
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>GUIA DO NOVATO</span><span class="grip-lines"></span>
-    <span class="dim-ink">PASSO <b id="count">1/1</b></span></div>
+  <div class="head" data-grip><span>NEWCOMER GUIDE</span><span class="grip-lines"></span>
+    <span class="dim-ink">STEP <b id="count">1/1</b></span></div>
   <div class="bezel"><div class="crt"><div class="screen">
     <div id="title" class="title"></div>
     <div id="dots" class="dots" aria-hidden="true"></div>
     <p id="text" class="text"></p>
     <div id="actions" class="softs"></div>
-    <div id="readout" class="readout" aria-live="polite">Os botões enviam o comando ao jogo; a resposta aparece na janela principal.</div>
+    <div id="readout" class="readout" aria-live="polite">The buttons send the command to the game; the answer shows in the main window.</div>
     <div class="nav">
-      <button class="soft" type="button" id="prev">← ANTERIOR</button>
-      <button class="soft danger" type="button" id="skip">PULAR TUTORIAL</button>
+      <button class="soft" type="button" id="prev">← PREVIOUS</button>
+      <button class="soft danger" type="button" id="skip">SKIP TUTORIAL</button>
       <span class="grow"></span>
-      <button class="soft" type="button" id="next">PRÓXIMO →</button>
-      <button class="soft" type="button" id="finish" hidden>CONCLUIR E FECHAR</button>
+      <button class="soft" type="button" id="next">NEXT →</button>
+      <button class="soft" type="button" id="finish" hidden>FINISH AND CLOSE</button>
     </div>
   </div></div></div>
   <div class="keys">
@@ -80,7 +80,7 @@ local SCRIPT = [==[<script>
       box.appendChild(button);
     });
     $("prev").disabled = step.first;
-    $("next").textContent = step.first ? "COMEÇAR →" : "PRÓXIMO →";
+    $("next").textContent = step.first ? "START →" : "NEXT →";
     $("next").hidden = step.last;
     $("finish").hidden = !step.last;
     $("skip").hidden = step.last;
@@ -116,7 +116,7 @@ local function create(ports)
     hide = function() if window then hideWidget(window.id) end end,
   })
   window = ports.kit.window({
-    name = "lotj-tutorial", title = "LOTJ Tutorial", label = "GUIA",
+    name = "lotj-tutorial", title = "LOTJ Tutorial", label = "GUIDE",
     position = ports.position or { x = 120, y = 80 }, size = { width = 520, height = 340 },
     zIndex = 25, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
