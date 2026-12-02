@@ -51,6 +51,8 @@ local top = deck.top(ground, { vitals = { hp = { text = "1600/1600", pct = 100 }
   force = { text = "" } } })
 assert(top.title == nil and #top.items == 2 and top.items[1].label == "HP 1600/1600" and top.items[2].color == "amber")
 assert(#deck.top(ground).items == 0)
+local bot = deck.top(ground, { botting = true }).items
+assert(#bot == 1 and bot[1].label == "BOTTING" and bot[1].light, "the game's bot flag shows in the top bar")
 assert(deck.top(ground, { vitals = { force = { text = "5/10" } } }).items[1].pct == 0)
 local hud = { gauges = { { id = "shield", text = "40/100", pct = 40 }, { id = "hull", text = "N/A" },
   { id = "energy", text = "61/100", pct = 61 } }, speed = "Sp: 120/200" }

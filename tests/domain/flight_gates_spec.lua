@@ -52,3 +52,16 @@ do -- offShip(room, state): LotJ sends no Ship.Info on leaving (live 2026-12-02)
   assert(gates.offShip({ planet = "Kuat" }, nil) == false)
   print("PASS: a room with a planet means you left the ship")
 end
+
+do -- onShip(room, state): boarding sends no Ship.Info either; a named room
+  -- without a planet is a ship's room
+  local off = gates.ship({})
+  assert(gates.onShip({ vnum = 73713, name = "Z-95 Academy Trainer Cockpit" }, off) == true)
+  assert(gates.onShip({ vnum = 73713, name = "Cockpit", planet = "" }, nil) == true, "no state yet")
+  assert(gates.onShip({ vnum = 614, name = "Rental Garage", planet = "Ring of Kafrene" }, off) == false)
+  assert(gates.onShip({ vnum = 73713, name = "Cockpit" }, gates.ship({ hull = 1 })) == false, "already aboard")
+  assert(gates.onShip({ vnum = 1 }, off) == false and gates.onShip("junk", off) == false, "a packet without a name says nothing")
+  local boarded = gates.ship({ boarded = true }, off)
+  assert(boarded.aboard and not boarded.piloting and not boarded.space)
+  print("PASS: a named room without a planet means you are aboard")
+end

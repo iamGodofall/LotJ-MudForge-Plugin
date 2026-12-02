@@ -90,6 +90,8 @@ local function new(ports)
 
   local api = {}
   function api.vitals(v) state.vitals = v; refresh() end
+  -- botting(on): the game's bot flag (GMCP Char.Info.botting).
+  function api.botting(on) state.botting = on == true; refresh() end
   function api.ship(shipState, hud) state.ship, state.shipHud = shipState, hud; refresh() end
   function api.enemy(enemy) state.enemy = enemy; refresh() end
   function api.flight(flight) state.flight = flight; refresh() end

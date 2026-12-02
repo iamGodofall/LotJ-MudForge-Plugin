@@ -39,6 +39,15 @@ local function offShip(room, state)
   return type(room.planet) == "string" and room.planet ~= ""
 end
 
+-- onShip(room, state): boarding sends no Ship.Info either. A named room
+-- without a planet is a ship's room (live: the Z-95 cockpit), so you are
+-- aboard; the next Ship.Info fills in the rest.
+local function onShip(room, state)
+  if type(room) ~= "table" or type(room.name) ~= "string" or room.name == "" then return false end
+  if type(state) == "table" and state.aboard == true then return false end
+  return room.planet == nil or room.planet == ""
+end
+
 local function reason(need, state)
   if not state then return nil end
   if not state.aboard then return REASONS.aboard end
@@ -62,4 +71,4 @@ end
 -- uses(station): does this station have gated keys?
 local function uses(station) return NEEDS[station] ~= nil end
 
-return { ship = ship, offShip = offShip, gates = gates, uses = uses, REASONS = REASONS }
+return { ship = ship, offShip = offShip, onShip = onShip, gates = gates, uses = uses, REASONS = REASONS }

@@ -210,6 +210,10 @@ do -- leaving a ship: LotJ sends no Ship.Info, the next room with a planet takes
   local walker = fake_host.new()
   walker.loadPlugin()
   walker.post(D, "ready", {})
+  walker.gmcp("Room.Info", { vnum = 614, name = "Rental Garage | Ring of Kafrene ", planet = "Ring of Kafrene", exits = { north = 0 } })
+  assert(walker.last(D, "view").view.place == "ground")
+  walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", exits = {} })
+  assert(walker.last(D, "view").view.place == "ship", "boarding sends no Ship.Info: the ship's room is enough")
   walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true })
   walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", exits = {} })
   assert(walker.last(D, "view").view.place == "ship", "a ship room keeps the helm")
@@ -221,5 +225,12 @@ do -- leaving a ship: LotJ sends no Ship.Info, the next room with a planet takes
     warned = warned or (call[1] == "print" and tostring(call[2]):find("copyover") ~= nil)
   end
   assert(warned, "a copyover tells the player to reconnect if updates stop")
-  print("PASS: leaving a ship returns the deck to the ground screen; a copyover warns")
+  walker.gmcp("Char.Info", { name = "Testchar", botting = true })
+  local items = walker.last(D, "view").view.top.items
+  assert(items[#items].label == "BOTTING", "Char.Info.botting reaches the top bar")
+  walker.gmcp("Char.Info", { name = "Testchar", botting = false })
+  items = walker.last(D, "view").view.top.items
+  assert(#items == 0 or items[#items].label ~= "BOTTING")
+  walker.gmcp("Char.Info", { name = "Testchar" })
+  print("PASS: leaving a ship returns the deck to the ground screen; a copyover warns; BOTTING shows")
 end
