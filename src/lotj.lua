@@ -661,6 +661,14 @@ function init()
       end,
     })
     local deck
+    local deckClan -- the character's clan (GMCP Char.Info), for the theme menu's suggestion
+    events.subscribe("gmcp:Char.Info", function(data)
+      local name = type(data) == "table" and (data.clan or data.clanName) or nil
+      if type(name) == "string" and name ~= deckClan then
+        deckClan = name
+        if deck then deck.theme(layoutSaved.theme or "neutral") end
+      end
+    end)
     local function chooseTheme(name)
       local id = deckThemes.id(name)
       if not id then return false end
@@ -672,6 +680,7 @@ function init()
     deck = deckWidget.create({
       themes = deckThemes,
       theme = function() return layoutSaved.theme or "neutral" end,
+      clan = function() return deckClan end,
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       layout = function() return layoutSaved.layout end,

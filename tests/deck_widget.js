@@ -412,7 +412,9 @@ console.log("PASS: a part works on its own page (command bar without the termina
 // Deck theme: the tokens on the root, the label, and a picker that asks Lua.
 take();
 env.receive({ event: "deckTheme", id: "jedi", label: "JEDI ORDER", hw: "temple", vars: { amber: "#C8763E", "case": "#1D1610" },
-  list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER" }] });
+  list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER", lore: "Jedi Temple: sandstone.", swatch: ["#111", "#222", "#333"], suggested: true }] });
+assert.ok(kids("theme-menu")[1].className.includes("suggested") && deep(kids("theme-menu")[1]).includes("★ JEDI ORDER"), "the clan's console is starred");
+assert.ok(deep(kids("theme-menu")[1]).includes("Jedi Temple") && kids("theme-menu")[1].children[0].children.length === 3, "each console shows its lore and a swatch");
 assert.equal($("theme-btn").textContent, "THEME JEDI ORDER · ⚙");
 assert.equal(env.document.documentElement.style.props["--amber"], "#C8763E");
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "temple", "the console hardware changes too");

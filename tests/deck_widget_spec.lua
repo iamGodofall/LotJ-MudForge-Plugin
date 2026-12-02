@@ -284,13 +284,13 @@ do -- deck theme: neutral by default, a clan console from the picker or lotj-dec
   themed.loadPlugin()
   themed.post(D, "ready", {})
   local message = themed.last(D, "deckTheme")
-  assert(message.id == "neutral" and message.label == "NEUTRAL" and #message.list == 8 and message.hw == "freighter",
+  assert(message.id == "neutral" and message.label == "NEUTRAL" and #message.list == 16 and message.hw == "freighter",
     "neutral on load, with the list")
   themed.post(D, "theme", { id = "jedi" })
   message = themed.last(D, "deckTheme")
-  assert(message.id == "jedi" and message.vars.amber == "#C8763E" and message.hw == "temple", "the picker applies the clan console")
+  assert(message.id == "jedi" and message.vars.amber == "#D9A55A" and message.hw == "temple", "the picker applies the clan console")
   local padTheme = themed.last("lotj-datapad", "theme")
-  assert(padTheme and padTheme.vars.ph == "#a8e0c8", "the pads follow the console")
+  assert(padTheme and padTheme.vars.ph == "#9ed8f0", "the pads follow the console")
   assert(themed.tables["lotj-layout"].theme == "jedi", "saved with the layout")
   themed.commands["lotj-deck-theme"]("Galactic Republic")
   themed.commands["lotj-deck-theme"]("The Galactic Republic")
@@ -298,11 +298,17 @@ do -- deck theme: neutral by default, a clan console from the picker or lotj-dec
   themed.commands["lotj-deck-theme"]("tatooine")
   assert(themed.last(D, "deckTheme").id == "republic", "an unknown name changes nothing")
   themed.post(D, "theme", { id = "nope" })
+  -- The clan from Char.Info marks its console in the menu.
+  themed.gmcp("Char.Info", { name = "Testchar", clan = "The Jedi Order" })
+  local suggested
+  for _, entry in ipairs(themed.last(D, "deckTheme").list) do if entry.suggested then suggested = entry.id end end
+  assert(suggested == "jedi", "the menu marks the clan's console")
+  themed.gmcp("Char.Info", { name = "Testchar", clan = "The Jedi Order" })
   local again = fake_host.new({ tables = { ["lotj-layout"] = { theme = "cis" } } })
   again.loadPlugin()
   again.post(D, "ready", {})
   assert(again.last(D, "deckTheme").id == "cis", "the saved theme comes back")
-  assert(again.widgets["lotj-datapad"].properties.content:find("--ph:#d8c46a", 1, true), "pads open in the saved console")
+  assert(again.widgets["lotj-datapad"].properties.content:find("--ph:#ffa64a", 1, true), "pads open in the saved console")
   print("PASS: the deck theme is chosen, saved and restored")
 end
 
