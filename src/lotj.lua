@@ -719,7 +719,14 @@ function init()
     rules = mapperRules, classify = gameLine.classify, map = groundMap.port, setting = settings.get,
     report = function(text) print("LOTJ map · " .. text) end,
   })
+  -- lotj-debug gmcp: what the game sent, per package (counts and the last packet).
+  local gmcpLogRules = loadModule("src/domain/gmcp-log.lua")
+  local gmcpLog = gmcpLogRules.new(function() return os.date("%H:%M:%S") end)
+  for _, package in ipairs({ "Char.Info", "Char.Vitals", "Char.Enemy", "Ship.Info" }) do
+    events.subscribe("gmcp:" .. package, function(data) gmcpLog.seen(package, data) end)
+  end
   groundMap.init(navigation and navigation.publishRoom, function(data)
+    gmcpLog.seen("Room.Info", data)
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
     if holomap then holomap.roomInfo(groundMapper.current()) end
@@ -750,10 +757,12 @@ function init()
     local what = type(args) == "string" and args:match("^%s*(%S+)") or nil
     if what == "room" and roomPanel then
       for _, line in ipairs(roomPanel.app.debug()) do print("LOTJ debug · " .. line) end
+    elseif what == "gmcp" then
+      for _, line in ipairs(gmcpLog.lines()) do print("LOTJ debug · " .. line) end
     else
-      print("LOTJ debug · uso: lotj-debug room")
+      print("LOTJ debug · uso: lotj-debug room | lotj-debug gmcp")
     end
-  end, "Diagnostics for bug reports: lotj-debug room")
+  end, "Diagnostics for bug reports: lotj-debug room | lotj-debug gmcp")
   registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off")
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end

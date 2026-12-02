@@ -138,12 +138,17 @@ do -- lotj-debug room prints what the room panel saw
   local host = fake_host.new()
   host.loadPlugin()
   host.commands["lotj-debug"]("room")
+  host.gmcp("Ship.Info", {})
+  host.gmcp("Room.Info", { vnum = 7, name = "Hall" })
+  host.commands["lotj-debug"]("gmcp")
   host.commands["lotj-debug"]()
   local printed = {}
   for _, call in ipairs(host.calls) do
     if call[1] == "print" and tostring(call[2]):find("^LOTJ debug") then printed[#printed + 1] = call[2] end
   end
   assert(printed[1]:find("Room.Info") and printed[#printed]:find("uso"), table.concat(printed, " | "))
+  local joined = table.concat(printed, " | ")
+  assert(joined:find("Ship.Info ×1 @[%d:]+: {}") and joined:find("Room.Info ×1"), "lotj-debug gmcp: " .. joined)
   print("PASS: lotj-debug room")
 end
 
