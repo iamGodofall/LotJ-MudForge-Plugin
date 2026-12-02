@@ -599,6 +599,7 @@ function init()
   -- The fixed deck (base UI, Figma 19:1870): one locked widget over the
   -- window. Items and places (navigation, comms, datapad, systems) open
   -- their own floating windows from it.
+  local characterPanel -- CHARACTER panel (src/application/character.lua), made with the deck
   if settings.get("deck") then
     local opens = {
       nav = navigation and navigation.show,
@@ -616,6 +617,25 @@ function init()
     local applyLayout -- set once the deck exists (the parts' FULL DECK key calls it)
     -- Deck theme: neutral or a clan console, saved per world with the layout.
     local deckThemes = loadModule("src/domain/deck-themes.lua")
+    -- CHARACTER panel: inventory, equipment, stats and who without typing.
+    local characterOutput = loadModule("src/adapters/text/character-output.lua")
+    local characterApplication = loadModule("src/application/character.lua")
+    characterPanel = characterApplication.new({ rules = characterOutput,
+      send = function(command)
+        local session = getSession()
+        if not session or not session.connected then return false end
+        ownTerminal.app.submit(command)
+        return true
+      end,
+      prefill = function(text) if deckApp then deckApp.prefill(text) end end,
+      publish = function(view) if deckApp then deckApp.character(view) end end,
+      isPrompt = roomRules.isPromptLine,
+      schedule = function(milliseconds, callback)
+        local timer = addTimer(milliseconds, callback)
+        if not timer or timer == "" then return nil end
+        return function() removeTimer(timer) end
+      end,
+    })
     local deck
     local function chooseTheme(name)
       local id = deckThemes.id(name)
@@ -635,7 +655,7 @@ function init()
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
-        return deckApplication.new({ rules = deckRules, publish = publish,
+        return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel,
           -- A key's command runs as if typed (aliases) and the RP LOG echoes it.
           send = function(command)
             local session = getSession()
@@ -981,6 +1001,7 @@ function init()
   end)
   events.subscribe("line", function(line)
     if deckApp and deckApp.lookLine(line) then return false end
+    if characterPanel and characterPanel.line(line) then return false end
   end)
   events.subscribe("line", function(line)
     if not gameState.readLine(line) then return end

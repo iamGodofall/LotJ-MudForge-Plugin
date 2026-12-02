@@ -79,6 +79,7 @@ local function new(ports)
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
       look = state.look or false,
+      character = state.character or false,
       -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
       peek = not ports.allowed or ports.allowed("scan") ~= false,
       enemy = state.enemy or false,
@@ -92,6 +93,22 @@ local function new(ports)
 
   local api = {}
   function api.vitals(v) state.vitals = v; refresh() end
+  -- prefill(text): put text in the command bar.
+  function api.prefill(text) ports.publish({ event = "prefill", text = text }) end
+  -- character(view): the CHARACTER panel (src/application/character.lua).
+  function api.character(v) state.character = v; refresh() end
+  -- characterOp(op, a, b): a panel control: "open" tab | "close" | "tab" id |
+  -- "refresh" | "act" kind key.
+  function api.characterOp(op, a, b)
+    local panel = ports.character
+    if not panel then return false end
+    if op == "open" then return panel.open(a) == true end
+    if op == "close" then panel.close(); return true end
+    if op == "tab" then return panel.select(a) == true end
+    if op == "refresh" then return panel.refresh() == true end
+    if op == "act" then return panel.act(a, b) == true end
+    return false
+  end
   -- botting(on): the game's bot flag (GMCP Char.Info.botting).
   function api.botting(on) state.botting = on == true; refresh() end
   function api.ship(shipState, hud) state.ship, state.shipHud = shipState, hud; refresh() end
@@ -146,7 +163,10 @@ local function new(ports)
   end
 
   function api.dock(id)
-    if id == "inventory" then return ports.send("inventory") == true end
+    if id == "inventory" then
+      if ports.character then return ports.character.open("inventory") == true end
+      return ports.send("inventory") == true
+    end
     if id == "datapad" or id == "comms" or id == "map" then return open(id) end
     return false
   end

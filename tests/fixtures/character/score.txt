@@ -1,0 +1,32 @@
+
+Score for Testchar the Hutt 
+Public Title: 
+---------------------------------------------------------------------------
+Race: Hutt   [Force rank: None]
+Player id 0 Player home [(None)]
+Hitroll: 06   Damroll: 07   Armor: -0150  Align: Neutral        
+Hit Points: 1600 of 1600     Move: 1000 of 1000
+Str: 21  Dex: 12  Con: 22  Int: 19  Wis: 22  Cha: 16  Lck: ??  Frc: ??
+---------------------------------------------------------------------------
+combat            Level: 1  /---   piloting          Level: 1  /---
+engineering       Level: 1  /---   bounty hunting    Level: 1  /1  
+smuggling         Level: 1  /---   leadership        Level: 1  /---
+espionage         Level: 1  /---   slicer            Level: 1  /---
+medical           Level: 1  /---   science           Level: 1  /---
+force             Level: ???/???
+---------------------------------------------------------------------------
+CREDITS: 100000       BANK: 0             Pkills: 00000 Mkills: 00000
+Pirate Kills: 0         
+Weight: 00014 (max 0000600)
+Pager: ( )  24  AutoExit(X)  AutoLoot(X)  AutoAFK( )  Safe(X)   
+Physical status: You are standing. 
+Mental status  : (0) You feel great.
+Blood Toxicity : (0) None.
+Speaking: Huttese 
+WANTED ON: 
+HAVE IMMUNITY ON: 
+Current comlink: (none) 
+---------------------------------------------------------------------------
+You can learn 2 more languages and 3 more feats.
+Your email address is: someone@example.com
+More info can be gathered through SCORE TIME, SCORE STAT, and SCORE LEVEL.

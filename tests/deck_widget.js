@@ -398,3 +398,44 @@ assert.deepEqual(take(), [["theme", { id: "neutral" }]]);
 env.receive({ event: "deckTheme" });
 assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty message falls back to neutral");
 console.log("PASS: the theme picker recolours the deck and asks for a theme");
+
+// CHARACTER panel: tabs, rows with keys, stats cells, who sections, loading and empty states.
+const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
+take();
+const tabs = [{ id: "inventory", label: "INVENTORY" }, { id: "equipment", label: "EQUIPMENT" }, { id: "stats", label: "STATS" }, { id: "who", label: "WHO" }];
+const charView = extra => view({ character: Object.assign({ open: true, tab: "inventory", tabs, loading: false,
+  inventory: false, equipment: false, stats: false, who: false }, extra) });
+env.receive({ event: "view", view: view({ character: false }) });
+assert.equal($("char").hidden, true, "no panel until INV");
+env.receive({ event: "view", view: charView({ loading: "inventory" }) });
+assert.equal($("char").hidden, false);
+assert.equal(deep($("char-body")).includes("reading"), true);
+env.receive({ event: "view", view: charView({}) });
+assert.ok(deep($("char-body")).includes("press REFRESH"));
+env.receive({ event: "view", view: charView({ inventory: [] }) });
+assert.ok(deep($("char-body")).includes("you carry nothing"));
+env.receive({ event: "view", view: charView({ inventory: [{ name: "A portable datapad", key: "datapad", count: 1 }, { name: "A flashlight", key: "flashlight", count: 2 }] }) });
+assert.equal(kids("char-body").length, 2);
+assert.ok(deep(kids("char-body")[1]).includes("×2"));
+kids("char-body")[0].children[1].children[0].click();
+kids("char-body")[0].children[1].children[2].click();
+kids("char-tabs")[2].click();
+$("char-refresh").click();
+$("char-close").click();
+assert.deepEqual(take(), [["char", { op: "act", a: "look", b: "datapad" }], ["char", { op: "act", a: "drop", b: "datapad" }],
+  ["char", { op: "tab", a: "stats" }], ["char", { op: "refresh" }], ["char", { op: "close" }]]);
+env.receive({ event: "view", view: charView({ tab: "equipment", equipment: [] }) });
+assert.ok(deep($("char-body")).includes("you wear nothing"));
+env.receive({ event: "view", view: charView({ tab: "equipment", equipment: [{ slot: "worn on head", name: "A helmet", condition: "superb", key: "helmet" },
+  { slot: "held", name: "A torch", condition: "", key: "torch" }] }) });
+assert.ok(deep(kids("char-body")[0]).includes("worn on head") && deep(kids("char-body")[0]).includes("(superb)"));
+assert.equal(kids("char-tabs")[1].className.includes("active"), true, "the shown tab is marked");
+env.receive({ event: "view", view: charView({ tab: "stats", stats: { name: "Testchar the Hutt", hp: 1600, maxHp: 1600, move: 1000, maxMove: 1000,
+  weight: 14, maxWeight: 600, credits: 100000, stats: [{ name: "STR", value: "21" }], classes: [{ name: "combat", level: "1", max: "---" }] } }) });
+assert.ok(deep($("char-body")).includes("Testchar the Hutt") && deep($("char-body")).includes("1600 / 1600"));
+assert.ok(deep($("char-body")).includes("COMBAT") && deep($("char-body")).includes("—"), "a missing value shows a dash");
+env.receive({ event: "view", view: charView({ tab: "stats", stats: {} }) });
+env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Immortal Staff", people: ["[Co-Owner] Rojan"] }], notes: ["66 players online."] } }) });
+assert.ok(deep($("char-body")).includes("IMMORTAL STAFF") && deep($("char-body")).includes("66 players online."));
+env.receive({ event: "view", view: charView({ tab: "who", who: {} }) });
+console.log("PASS: the CHARACTER panel draws every tab and sends its keys");

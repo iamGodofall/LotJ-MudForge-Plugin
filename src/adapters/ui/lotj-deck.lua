@@ -86,6 +86,13 @@ local BODY = [==[
 <!--part:log-->    <section class="center screen rp">
       <div class="rp-head"><span class="title">RP LOG</span><span class="keyrow filters" id="filters"></span></div>
       <div class="rp-body" id="rp" data-filter="all">@TERMINAL@</div>
+      <div class="char" id="char" hidden>
+        <div class="char-head"><span class="title">CHARACTER</span><span class="keyrow char-tabs" id="char-tabs"></span>
+          <span class="grow"></span>
+          <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl">REFRESH</span></button>
+          <button class="dk red char-btn" type="button" id="char-close"><span class="lbl">CLOSE</span></button></div>
+        <div class="char-body" id="char-body"></div>
+      </div>
     </section><!--/part-->
 <!--part:right-->    <section class="right">
       <div class="col ground-only holo">
@@ -285,7 +292,26 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
   background:linear-gradient(90deg,#8A8F94,#E8ECEF 45%,#5A5F64)}
 #speed:disabled{cursor:default;opacity:.6}
 #sys-hyper.on{color:var(--green)}
-.center{grid-area:center;display:flex;flex-direction:column;min-width:0;min-height:0}
+.center{grid-area:center;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+/* CHARACTER: inventory, equipment, stats and who over the RP LOG, with keys for every action. */
+.char{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--panel);
+  border:1px solid var(--stroke);box-shadow:var(--casing)}
+.char-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex-wrap:wrap}
+.char-tabs .dk,.char-btn{height:20px;min-width:0;align-items:center;padding:0 8px}
+.char-tabs .dk.active{outline:1px solid var(--cream);outline-offset:1px}
+.char-body{flex:1;min-height:0;overflow:auto;padding:4px 10px 10px}
+.char-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 6px;
+  background:var(--row);box-shadow:var(--inset);margin-bottom:4px}
+.char-row .what{color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.char-row .slot{color:var(--note);font-size:9px;display:block}
+.char-row .dk{height:18px;min-width:0;padding:0 7px;align-items:center}
+.char-keys{display:flex;gap:4px}
+.char-empty{color:var(--muted);padding:10px 4px}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;margin-bottom:8px}
+.char-cell{background:var(--row);box-shadow:var(--inset);padding:5px 7px}
+.char-cell b{display:block;color:var(--note);font:9px var(--mono)}
+.char-cell span{color:var(--paper)}
+.char-sub{color:var(--amber);margin:8px 0 4px}
 .rp-head{display:flex;align-items:center;gap:12px;padding:8px 10px 6px}
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
@@ -516,6 +542,70 @@ local SCRIPT = [==[<script>
     });
     if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
   }
+  // CHARACTER: the panel the dock's INV key opens (src/application/character.lua).
+  function charKey(label, color, op, a, b) {
+    return key({ label: label, color: color }, function () { LotjUi.send("char", { op: op, a: a, b: b }); });
+  }
+  function charRow(text, slot, keys) {
+    var row = el("div", "char-row"), what = el("div", "what");
+    if (slot) what.appendChild(el("span", "slot", slot));
+    what.appendChild(document.createTextNode(text));
+    row.appendChild(what);
+    var box = el("div", "char-keys");
+    keys.forEach(function (k) { box.appendChild(k); });
+    row.appendChild(box);
+    return row;
+  }
+  function cell(label, value) {
+    var c = el("div", "char-cell");
+    c.appendChild(el("b", "", label));
+    c.appendChild(el("span", "", value === undefined || value === null ? "—" : String(value)));
+    return c;
+  }
+  function renderCharacter(c) {
+    $("char").hidden = !c || !c.open;
+    if (!c || !c.open) return;
+    fill("char-tabs", c.tabs, function (t) {
+      return key({ label: t.label, color: "amber", active: t.id === c.tab }, function () { LotjUi.send("char", { op: "tab", a: t.id }); });
+    });
+    var body = $("char-body"), data = c[c.tab];
+    body.textContent = "";
+    if (c.loading === c.tab || !data) { body.appendChild(el("div", "char-empty", c.loading === c.tab ? "reading…" : "press REFRESH")); return; }
+    if (c.tab === "inventory") {
+      if (!data.length) body.appendChild(el("div", "char-empty", "you carry nothing"));
+      data.forEach(function (item) {
+        body.appendChild(charRow(item.name + (item.count > 1 ? " ×" + item.count : ""), null,
+          [charKey("LOOK", "blue", "act", "look", item.key), charKey("WEAR", "amber", "act", "wear", item.key), charKey("DROP ▸", "off", "act", "drop", item.key)]));
+      });
+    } else if (c.tab === "equipment") {
+      if (!data.length) body.appendChild(el("div", "char-empty", "you wear nothing"));
+      data.forEach(function (item) {
+        body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
+          [charKey("LOOK", "blue", "act", "look", item.key), charKey("REMOVE", "amber", "act", "remove", item.key)]));
+      });
+    } else if (c.tab === "stats") {
+      var grid = el("div", "char-grid");
+      [["NAME", data.name], ["RACE", data.race], ["ALIGN", data.align], ["HP", data.hp !== undefined ? data.hp + " / " + data.maxHp : null],
+        ["MV", data.move !== undefined ? data.move + " / " + data.maxMove : null], ["CREDITS", data.credits], ["BANK", data.bank],
+        ["WEIGHT", data.weight !== undefined ? data.weight + " / " + data.maxWeight : null], ["STATUS", data.position], ["MIND", data.mental],
+        ["SPEAKING", data.speaking]].forEach(function (pair) { grid.appendChild(cell(pair[0], pair[1])); });
+      body.appendChild(grid);
+      body.appendChild(el("div", "char-sub", "ATTRIBUTES"));
+      var stats = el("div", "char-grid");
+      (data.stats || []).forEach(function (st) { stats.appendChild(cell(st.name, st.value)); });
+      body.appendChild(stats);
+      body.appendChild(el("div", "char-sub", "CLASSES"));
+      var classes = el("div", "char-grid");
+      (data.classes || []).forEach(function (cl) { classes.appendChild(cell(cl.name.toUpperCase(), "level " + cl.level + " / " + cl.max)); });
+      body.appendChild(classes);
+    } else {
+      (data.sections || []).forEach(function (section) {
+        body.appendChild(el("div", "char-sub", section.title.toUpperCase()));
+        section.people.forEach(function (text) { body.appendChild(charRow(text, null, [])); });
+      });
+      (data.notes || []).forEach(function (text) { body.appendChild(el("div", "char-empty", text)); });
+    }
+  }
   // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
   function renderLook(look) {
     var desc = $("look-desc");
@@ -687,6 +777,7 @@ local SCRIPT = [==[<script>
     renderRoom(v.room);
     fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
     renderLook(v.look);
+    renderCharacter(v.character);
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", v.lookKeys, function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
@@ -801,6 +892,8 @@ local SCRIPT = [==[<script>
   $("map-svg").addEventListener("mouseleave", endDrag);
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
+  $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
+  $("char-refresh").addEventListener("click", function () { LotjUi.send("char", { op: "refresh" }); });
 
   // focusCmd(): MudForge gives its own prompt the focus after a widget
   // click, so the deck takes it back (its frame first, then the bar).
@@ -941,6 +1034,7 @@ local function create(ports)
     elseif event == "command" then
       if terminal then terminal.handle("term.command", { text = data.text }) end
     elseif event == "key" then app.key(data.id, data.arg)
+    elseif event == "char" then app.characterOp(data.op, data.a, data.b)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "channel" then app.selectChannel(data.name)
     elseif event == "station" then app.station(data.id)

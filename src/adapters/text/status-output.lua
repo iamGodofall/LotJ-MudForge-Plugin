@@ -47,7 +47,9 @@ local score = {
   part = function(line) return line:match("%S") ~= nil end,
   facts = function(lines)
     for _, line in ipairs(lines) do
-      local word = (line:match("^%s*You are (%a+)%.") or line:match("Position:%s*(%a+)") or ""):lower()
+      -- LotJ (live 2026-12-02): "Physical status: You are standing."
+      local word = (line:match("^%s*You are (%a+)%.") or line:match("^Physical status:%s*You are (%a+)")
+        or line:match("Position:%s*(%a+)") or ""):lower()
       if POSITIONS[word] then return { position = word } end
     end
     return {}
