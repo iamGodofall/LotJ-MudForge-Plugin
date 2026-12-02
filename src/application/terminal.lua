@@ -36,6 +36,9 @@ local function new(ports)
     if #pending == 0 then return end
     local lines = pending
     pending, pendingIds = {}, {}
+    -- In id order: a command a subscriber sends in answer to a line is queued
+    -- before that line (which is queued once every subscriber has seen it).
+    table.sort(lines, function(a, b) return a.id < b.id end)
     ports.publish({ event = "lines", lines = lines })
   end
 
