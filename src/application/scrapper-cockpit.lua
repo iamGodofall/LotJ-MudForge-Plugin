@@ -106,7 +106,9 @@ local function new(ports)
     refresh()
   end
 
-  local function requestScan(kind)
+  -- requestScan(kind, sent): sent = the player already sent the command (a
+  -- deck key, or typed): only the readout is awaited.
+  local function requestScan(kind, sent)
     if kind == "proximity" then
       if not ports.scan(kind) then return false end
       watchProximity()
@@ -120,7 +122,7 @@ local function new(ports)
     if pending or draining then return true end
     local request = { contacts = {} }
     pending, scanState = request, "scanning"
-    if not ports.scan(kind) then
+    if not sent and not ports.scan(kind) then
       cancelPending()
       scanState = "idle"
       refresh()
