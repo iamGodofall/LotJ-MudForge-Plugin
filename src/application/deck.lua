@@ -79,6 +79,8 @@ local function new(ports)
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
       look = state.look or false,
+      -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
+      peek = not ports.allowed or ports.allowed("scan") ~= false,
       enemy = state.enemy or false,
       weapon = state.weapon, weapons = rules.WEAPONS,
       filters = filters(), channel = state.channel,
@@ -186,6 +188,7 @@ local function new(ports)
 
   -- exit(dir, peek): an exit row clicked (go) or its PEEK key (scan <dir>).
   function api.exit(dir, peek)
+    if peek and ports.allowed and ports.allowed("scan") == false then return false end
     local command = rules.exit(dir, peek)
     return command ~= nil and ports.send(command) == true
   end

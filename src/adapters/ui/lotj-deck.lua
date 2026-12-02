@@ -48,7 +48,7 @@ local BODY = [==[
         <div class="casing exits" id="exits"></div>
         <div class="sub amber">ACTIONS</div>
         <div class="keyrow" id="actions"></div>
-        <div class="casing look grow-box">
+        <div class="casing look grow-box" id="look-box" hidden>
           <div class="box-head"><span class="amber">LOOKING AT</span><span class="meta" id="look-meta"></span></div>
           <div class="look-name" id="look-name"></div>
           <div class="look-desc" id="look-desc">look at someone or something and it stays here</div>
@@ -491,9 +491,11 @@ local SCRIPT = [==[<script>
       row.appendChild(el("span", "d", exit.label));
       row.appendChild(el("span", "n", exit.name || exit.dir));
       row.appendChild(el("span", "o", exit.note));
-      var peek = key({ label: "PEEK", color: "amber" }, function () { LotjUi.send("exit", { dir: exit.dir, peek: true }); });
-      peek.addEventListener("click", function (event) { event.stopPropagation(); });
-      row.appendChild(peek);
+      if (peekable) {
+        var peek = key({ label: "PEEK", color: "amber" }, function () { LotjUi.send("exit", { dir: exit.dir, peek: true }); });
+        peek.addEventListener("click", function (event) { event.stopPropagation(); });
+        row.appendChild(peek);
+      }
       row.addEventListener("click", function () { LotjUi.send("exit", { dir: exit.dir }); });
       return row;
     });
@@ -502,6 +504,8 @@ local SCRIPT = [==[<script>
   // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
   function renderLook(look) {
     var desc = $("look-desc");
+    // Nothing looked at yet: no empty panel.
+    $("look-box").hidden = !look;
     $("look-name").textContent = look ? look.name : "";
     $("look-meta").textContent = look ? "look " + look.name : "";
     desc.className = look && look.lines.length ? "look-desc has" : "look-desc";
@@ -635,11 +639,13 @@ local SCRIPT = [==[<script>
     if (mode >= modes.length) mode = 0;
     $("mode").textContent = modes[mode].label + " ▾";
   }
+  var peekable = true; // the exits' PEEK keys (view.peek)
   function render(v) {
     view = v;
     $("deck").setAttribute("data-place", v.place);
     if (v.combat) $("deck").classList.add("combat"); else $("deck").classList.remove("combat");
     renderTop(v.top);
+    peekable = v.peek !== false;
     renderRoom(v.room);
     fill("actions", v.place === "ground" ? v.keys : [], function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
     renderLook(v.look);
