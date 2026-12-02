@@ -307,12 +307,15 @@ function init()
   local padKit = uiKit
   if settings.get("deck") then
     local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
-    padKit = setmetatable({ window = function(config)
+    -- A plain copy: MudForge plugins have no metatables (guide: setmetatable does not exist).
+    padKit = {}
+    for key, value in pairs(uiKit) do padKit[key] = value end
+    padKit.window = function(config)
       config.floating, config.theme = true, padTheme(savedTheme)
       local made = uiKit.window(config)
       pads[#pads + 1] = made
       return made
-    end }, { __index = uiKit })
+    end
   end
   local datapad = datapadWidget.create({
     kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,

@@ -224,9 +224,14 @@ local function new(options)
 
   -- options.protectApi mirrors MudForge: assigning a global that names a host
   -- API is ignored, so the API stays in place (seen in the client, QA-07).
+  -- Globals MudForge does not give plugins (guide: "not available"), so a
+  -- spec fails the way the client does.
+  local ABSENT = { setmetatable = true, getmetatable = true, loadstring = true, load = true, debug = true,
+    collectgarbage = true, getfenv = true, setfenv = true, coroutine = true, package = true }
   local env = setmetatable({}, {
     __index = function(_, key)
       if api[key] then return api[key] end
+      if ABSENT[key] then return nil end
       return _G[key]
     end,
     __newindex = function(t, key, value)
