@@ -939,6 +939,12 @@ function init()
   events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
+  -- A radar the player sends (deck key or typed) is read like the cockpit's own scan.
+  events.subscribe("send", function(text)
+    if scrapperCockpit and type(text) == "string" and text:lower():match("^%s*radar%s*$") then
+      scrapperCockpit.requestScan("radar", true)
+    end
+  end)
   events.subscribe("line", function(line)
     if deckApp and deckApp.lookLine(line) then return false end
   end)

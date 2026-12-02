@@ -234,3 +234,22 @@ do -- leaving a ship: LotJ sends no Ship.Info, the next room with a planet takes
   walker.gmcp("Char.Info", { name = "Testchar" })
   print("PASS: leaving a ship returns the deck to the ground screen; a copyover warns; BOTTING shows")
 end
+
+do -- radar from a deck key or typed: the readout reaches the deck (recorded live 2026-12-02)
+  local pilot = fake_host.new()
+  pilot.loadPlugin()
+  pilot.post(D, "ready", {})
+  pilot.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true, posX = 4899, posY = 5214, posZ = 4756 })
+  pilot.env.onSend(pilot.session.id, "radar")
+  for _, line in ipairs({
+    "Newbie Academy",
+    "Ring of Kafrene                                           5000 5000 5000",
+    "Light Carrack Cruiser 'Training Day'                      7000 7000 7000",
+    "Regional Academy Shuttle 'Legends'                        5500 5500 5500",
+    "Your Coordinates:                                         4899 5214 4756",
+  }) do pilot.line(line) end
+  pilot.fireTimers()
+  local contacts = pilot.last(D, "view").view.contacts
+  assert(#contacts == 3, "every contact of a radar the player sent: " .. #contacts)
+  print("PASS: a radar sent from the deck or typed fills the deck's contacts")
+end
