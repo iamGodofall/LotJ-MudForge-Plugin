@@ -113,3 +113,25 @@ do -- UTIL-03: the cooldown sets AFK; resuming turns it off before bot start (up
   assert(rec.sends[#rec.sends - 2] == "afk", "the refusal line also means AFK")
   print("PASS: resuming after the bot cooldown turns AFK off first")
 end
+
+do -- UTIL-06: lotj-bot build <ship>[, <ship>...] — buildship only, under bot
+  local rec = make()
+  assert(rec.app.start("build Frame A, Frame B") == true)
+  assert(rec.sends[1] == "bot start" and rec.sends[2] == "buildship 'Frame A' hull")
+  rec.app.line("You finish modifying the ship.")
+  assert(rec.sends[3] == "buildship 'Frame A' hull")
+  rec.app.line("Your hull doesn't need any more of that.")
+  assert(rec.sends[4] == "buildship 'Frame A' circuits", "next part, never a drop")
+  rec.app.line("You don't have a component like that.")
+  assert(#rec.sends == 4 and rec.app.state().paused, "no take: HELP BOTTING allows only buildship")
+  assert(rec.notes[#rec.notes]:find("circuits", 1, true))
+  rec.app.continue()
+  assert(rec.sends[5] == "buildship 'Frame A' circuits")
+  rec.app.line("You step away from your finished Frame A, looking very pleased.")
+  assert(rec.sends[6] == "buildship 'Frame B' circuits", "the next ship keeps the part")
+  assert(rec.app.state().step == "buildship 'Frame B' circuits")
+  rec.app.line("You don't see a ship like that nearby to work on.")
+  assert(not rec.app.running() and rec.sends[7] == "bot stop", "queue done: bot stop")
+  assert(rec.app.start("build") == false and rec.app.start("build  , ") == false)
+  print("PASS: build cycles the parts and the ships with buildship only")
+end

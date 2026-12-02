@@ -12,6 +12,8 @@ local LOOPS = {
   { id = "ponder", label = "PONDER", start = "ponder", tip = "Ponders again after every attempt." },
   { id = "study", label = "STUDY ▸", prefill = "lotj-bot study ",
     tip = "Studies an object again after every attempt: type the object, then Enter." },
+  { id = "build", label = "BUILD ▸", prefill = "lotj-bot build ",
+    tip = "Builds ship frames with buildship, cycling hull, circuits, weapons and engines; separate frames with commas. Pauses when a component runs out." },
   { id = "custom", label = "LOOP ▸", prefill = "lotj-bot loop ",
     tip = "Repeats a botting skill each time the game says it is done: <command> = <done line>." },
 }
