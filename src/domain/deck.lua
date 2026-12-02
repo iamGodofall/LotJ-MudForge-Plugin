@@ -97,7 +97,20 @@ local function context(state)
     space = ship ~= nil and ship.space == true,
     piloting = ship ~= nil and ship.piloting == true,
     combat = state.enemy ~= nil,
+    position = state.position,
   }
+end
+
+-- SIT/REST stands you up while sitting or resting and wakes you while asleep.
+local POSTURE = {
+  resting = { label = "STAND", command = "stand", color = "amber" },
+  sitting = { label = "STAND", command = "stand", color = "amber" },
+  sleeping = { label = "WAKE", command = "wake", color = "amber" },
+}
+local function posed(key, now)
+  local swap = key.id == "rest" and POSTURE[now.position]
+  if not swap then return key end
+  return { id = key.id, label = swap.label, command = swap.command, color = swap.color }
 end
 
 local function available(key, now)
@@ -117,7 +130,8 @@ end
 -- and "unknown" keep it.
 local function keyList(list, now, allowed)
   local out = {}
-  for _, key in ipairs(list) do
+  for _, listed in ipairs(list) do
+    local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
     if ok then out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true } end
   end
@@ -160,6 +174,7 @@ end
 local function press(now, id, arg, allowed)
   local key = find(id)
   if not key or not available(key, now) then return nil end
+  key = posed(key, now)
   if allowed and allowed(id) == false then return nil end
   if key.command then return { send = key.command } end
   if not key.prefill then return nil end

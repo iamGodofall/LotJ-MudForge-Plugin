@@ -167,3 +167,14 @@ do -- offline, or without timers: no queue left behind
   assert(#still.sends == 1 and #still.app.pending() == 0, "without a throttle timer the rest is dropped")
   print("PASS: probes stop when the game or the timers are unavailable")
 end
+
+do -- a posture line updates the position at once
+  local rec = make()
+  assert(rec.app.readLine("You sit down and rest.") == false)
+  assert(rec.app.facts().position == "resting" and rec.changed == 1)
+  rec.app.readLine("You rest.")
+  assert(rec.changed == 1, "the same position: no change")
+  rec.app.readLine("You stand up.")
+  assert(rec.app.facts().position == "standing" and rec.saved[#rec.saved].position == "standing")
+  print("PASS: posture lines move the position")
+end

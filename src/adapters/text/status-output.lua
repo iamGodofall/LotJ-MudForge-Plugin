@@ -76,9 +76,26 @@ local practice = {
 
 local PARSERS = { inventory = inventory, equipment = equipment, score = score, practice = practice }
 
+-- position(line): the posture a line of ours tells (SMAUG wording, LotJ's base), or nil.
+local POSTURES = {
+  { "^You are already sound asleep", "sleeping" }, { "^You are already asleep", "sleeping" },
+  { "^You go to sleep", "sleeping" }, { "^You lie down and go to sleep", "sleeping" },
+  { "^You sit down and rest", "resting" }, { "^You rest%.", "resting" }, { "^You are already resting", "resting" },
+  { "^You wake and sit up", "sitting" }, { "^You sit down%.", "sitting" }, { "^You are already sitting", "sitting" },
+  { "^You wake and stand up", "standing" }, { "^You stand up", "standing" }, { "^You are already standing", "standing" },
+}
+local function position(line)
+  if type(line) ~= "string" then return nil end
+  for _, entry in ipairs(POSTURES) do
+    if line:match(entry[1]) then return entry[2] end
+  end
+  return nil
+end
+
 return {
   COMMANDS = { "score", "inventory", "equipment", "practice" },
   -- The facts each command answers (see src/domain/requirements.lua).
   FACTS = { score = { "position" }, inventory = { "holds" }, equipment = { "holds", "wields" }, practice = { "skills" } },
   parser = function(command) return PARSERS[command] end,
+  position = position,
 }

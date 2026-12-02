@@ -23,7 +23,9 @@ local function new(ports)
   local rules = ports.rules
   local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1] }
 
-  local function now() return rules.context({ ship = state.ship, enemy = state.enemy }) end
+  local function now()
+    return rules.context({ ship = state.ship, enemy = state.enemy, position = ports.position and ports.position() })
+  end
 
   local function unreadTotal()
     local total = 0
