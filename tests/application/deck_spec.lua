@@ -148,7 +148,12 @@ assert(looking.lookLine("A heavyset Rodian.") == true and looking.lookLine("He i
 assert(looking.lookLine(nil) == false)
 assert(looking.lookLine("<52hp 100mv>") == false, "the prompt ends it and shows")
 assert(looking.lookLine("Ruhn waves.") == false, "after the answer, lines stay in the log")
-assert(#last("view").view.look.lines == 2)
+assert(#last("view").view.look.lines == 2 and last("view").view.look.parts.desc[1] == 1)
+assert(last("view").view.look.raws[1] == "A heavyset Rodian.", "no raw line: the clean one")
+looking.command("look Bo")
+looking.lookLine("A droid.", "\27[33mA droid.\27[0m")
+assert(last("view").view.look.raws[1] == "\27[33mA droid.\27[0m", "the panel keeps the colours")
+looking.lookLine("<52hp 100mv>")
 looking.command("look Kessa")
 -- LotJ answers a look with the description, a blank line, then what they wear.
 assert(looking.lookLine("A tall Twi'lek.") == true and looking.lookLine("  ") == true, "a blank line inside stays in")

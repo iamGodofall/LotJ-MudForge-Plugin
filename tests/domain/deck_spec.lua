@@ -123,3 +123,16 @@ assert(deck.channel("ooc") == "ooc" and deck.channel("broadcast") == "all" and d
 assert(deck.tag("local") == "SAY" and deck.tag("all") == nil)
 assert(#deck.FILTERS == 6 and #deck.MODES == 4 and deck.MODES[2].prefix == "say ")
 print("PASS: deck context, keys, top bar, systems, room, places, radar and channels")
+
+do -- LOOKING AT in parts: the first paragraph, the health line, what they wear, the rest
+  local deck = dofile("src/domain/deck.lua")
+  local parts = deck.lookParts({ "A heavyset Rodian in a", "grease-stained jumpsuit.", "", "Ruhn is in perfect health.",
+    "", "Ruhn is using:", "<worn on body>    a grease-stained jumpsuit", "<held>   a hydrospanner", "Something else." })
+  assert(table.concat(parts.desc, ",") == "1,2" and parts.condition == 4)
+  assert(#parts.worn == 2 and parts.worn[1].slot == "worn on body" and parts.worn[2].item == "a hydrospanner" and parts.worn[2].index == 8)
+  assert(table.concat(parts.rest, ",") == "9")
+  local object = deck.lookParts({ "A datapad.", "It hums.", "", "A second paragraph." })
+  assert(#object.desc == 2 and object.condition == nil and object.rest[1] == 4)
+  assert(#deck.lookParts(nil).desc == 0)
+  print("PASS: LOOKING AT splits into description, condition, worn items and the rest")
+end
