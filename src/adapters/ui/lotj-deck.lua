@@ -32,6 +32,7 @@ local BODY = [==[
     <span class="helm-title" id="helm-title"></span>
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
+    <span class="top-clock" id="clock-est" title="Eastern time: LotJ's community plans by it (HELP TIME)."></span>
     <button class="theme" type="button" id="theme-btn" aria-haspopup="true">THEME NEUTRAL · ⚙</button>
     <div class="theme-menu" id="theme-menu" hidden></div>
   </header><!--/part-->
@@ -105,6 +106,8 @@ local BODY = [==[
           <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
             <button class="dk off char-btn" type="button" id="auto-continue" title="Pick up the loop where it stopped (after an interruption or a pause)."><span class="lbl">CONTINUE</span></button>
             <button class="dk red char-btn" type="button" id="auto-stop" title="Stop the loop and clear the game's bot flag (bot stop)."><span class="lbl">STOP</span></button></div>
+          <div class="char-sub">GAME SETUP</div>
+          <div class="keyrow auto-keys" id="auto-setup"></div>
           <div class="char-sub">SWITCHES · hover a switch to read what it does</div>
           <div class="auto-settings" id="auto-settings"></div>
         </div>
@@ -203,7 +206,8 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
 .conn{color:var(--green)}
 .helm-title{color:var(--amber)}.helm-title:empty{display:none}
-.top-items{display:flex;gap:14px;align-items:center}
+.top-items{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0}
+.top-clock{color:var(--note);font:10px var(--mono);white-space:nowrap}
 .top-item{display:inline-flex;gap:14px;align-items:center}
 .top-item .bar{display:inline-block;width:60px;height:6px;background:var(--stroke-lo);position:relative}
 .top-item .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
@@ -535,12 +539,21 @@ local SCRIPT = [==[<script>
     var now = new Date(), h = now.getHours(), m = now.getMinutes();
     return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
   }
+  // est(): Eastern time, the clock LotJ's community uses (HELP TIME).
+  function est() {
+    try {
+      return "EST " + new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+    } catch (e) { return ""; }
+  }
+  function tickClock() { $("clock-est").textContent = est(); }
   function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
 
   function renderTop(top) {
     $("helm-title").textContent = top.title || "";
+    tickClock();
     fill("top-items", top.items, function (item) {
       var span = el("span", "top-item" + (item.light ? " light" : ""));
+      if (item.tip) span.title = item.tip;
       span.appendChild(el("span", "", item.label));
       if (item.pct !== undefined && item.pct !== null) {
         var bar = el("span", "bar"), level = el("i");
@@ -667,6 +680,9 @@ local SCRIPT = [==[<script>
     status.className = "auto-status" + (a.bot.running ? " on" : "");
     fill("auto-loops", a.loops, function (l) {
       return key({ label: l.label, color: "amber", tip: l.tip }, function () { LotjUi.send("auto", { op: "loop", a: l.id }); });
+    });
+    fill("auto-setup", a.setup || [], function (k) {
+      return key({ label: k.label, color: "blue", tip: k.tip }, function () { LotjUi.send("auto", { op: "setup", a: k.id }); });
     });
     fill("auto-settings", a.settings, function (s) {
       return key({ label: s.name, hint: s.on ? "ON" : "OFF", color: s.on ? "amber" : "off", active: s.on, tip: s.tip },

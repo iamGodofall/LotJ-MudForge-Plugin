@@ -101,10 +101,13 @@ local function exitLine(line)
   return nil
 end
 
--- A prompt like HELP A's example `<20hp 10bp 20mv>`, or LotJ's default
--- `Health: 100%  Movement: 100%` (seen live in the Newbie Academy).
+-- A prompt like HELP A's example `<20hp 10bp 20mv>`, LotJ's default
+-- `Health: 100%  Movement: 100%` (seen live in the Newbie Academy), its
+-- other defaults (HELP PROMPT FPROMPT: "Health: 500/500 [OOC..", "HP: 500/500
+-- [OOC..", "{Tone: none } {Time..", "{Health: 500/500}..") and the deck prompt.
 local function isPromptLine(line)
-  return line:match("^<[^>]*%d+hp[^>]*>") ~= nil or line:match("^%s*Health:%s*%d+%%%s+Movement:") ~= nil
+  return line:match("^<[^>]*%d+hp[^>]*>") ~= nil or line:match("^%s*Health:%s*%d+[%%/]") ~= nil
+    or line:match("^%s*HP:%s*%d+/%d+") ~= nil or line:match("^%s*{Tone:") ~= nil or line:match("^%s*{Health:%s*%d") ~= nil
 end
 
 -- endsListing(line, kind): the room's contents end at a blank line, a

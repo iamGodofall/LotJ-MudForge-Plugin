@@ -171,6 +171,18 @@ local untimed = app.new({ rules = rules, publish = function() end, send = functi
 untimed.command("look a")
 assert(untimed.lookLine("x") == true)
 
+-- The prompt and the comlink reach the top bar; an unchanged prompt does not redraw.
+local before = #published
+deck.prompt({ tone = "none", ooc = 6 })
+assert(#published == before + 1)
+deck.prompt({ tone = "none" })
+assert(#published == before + 1, "nothing new: no redraw")
+deck.prompt("junk"); deck.comm("junk")
+deck.comm({ commChannel = 42, commEncrypt = true })
+local labels = {}
+for _, item in ipairs(last("view").view.top.items) do labels[#labels + 1] = item.label end
+assert(table.concat(labels, ","):find("TONE NONE,OOC 6,COMM 42 🔒$"))
+deck.comm({})
 -- The position port turns SIT/REST into STAND.
 local seated, seatedSent = nil, {}
 local posed = app.new({ rules = rules, publish = function(m) if m.event == "view" then seated = m end end, position = function() return "resting" end,

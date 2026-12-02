@@ -474,6 +474,7 @@ console.log("PASS: the CHARACTER panel draws every tab and sends its keys");
 // AUTO: bot loops and switches, each with a tooltip.
 const autoView = extra => view({ automation: Object.assign({ open: true, bot: { running: false, status: "idle" },
   loops: [{ id: "research", label: "RESEARCH", tip: "Researches skills under 90%" }, { id: "study", label: "STUDY ▸", tip: "Studies" }],
+  setup: [{ id: "prompt", label: "DECK PROMPT ▸", tip: "Sets the prompt" }],
   settings: [{ key: "automap", name: "AUTOMAP", tip: "Draw new rooms", on: true }, { key: "session_log", name: "SESSION LOG", tip: "Log", on: false }] }, extra) });
 env.receive({ event: "view", view: view({ automation: false }) });
 assert.equal($("auto").hidden, true, "no panel until AUTO");
@@ -491,6 +492,9 @@ $("auto-continue").click();
 $("auto-close").click();
 assert.deepEqual(take(), [["auto", { op: "loop", a: "research" }], ["auto", { op: "toggle", a: "session_log" }],
   ["auto", { op: "stop" }], ["auto", { op: "continue" }], ["auto", { op: "close" }]]);
+kids("auto-setup")[0].click();
+assert.deepEqual(take(), [["auto", { op: "setup", a: "prompt" }]]);
+assert.equal(kids("auto-setup")[0].title, "Sets the prompt");
 env.receive({ event: "view", view: autoView({ bot: { running: true, status: "ponder: ponder" } }) });
 assert.ok(deep($("auto-status")).includes("ponder: ponder") && $("auto-status").className.includes("on"));
 // The panels float: drag the head to move them; a key on the head does not drag.

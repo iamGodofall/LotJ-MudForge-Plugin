@@ -26,6 +26,15 @@ assert(ids(deck.radarKeys(docked)) == "radar proximity" and ids(deck.radarKeys(f
 assert(ids(deck.lookKeys(ground)) == "sayto tell give")
 -- The action requirements check: false hides a key; true and "unknown" keep it.
 local function deny(set) return function(id) if set[id] then return false end; return id == "follow" and "unknown" or true end end
+do -- the top bar adds what the prompt and the comlink tell
+  local items = deck.top(deck.context({}), { prompt = { time = "night", tone = "gruff", ambience = "loud", ooc = 4 },
+    comm = { channel = "1234", encrypted = true } }).items
+  local labels = {}
+  for _, item in ipairs(items) do labels[#labels + 1] = item.label; assert(item.tip, item.label) end
+  assert(table.concat(labels, ",") == "☾ NIGHT,TONE GRUFF,AMB LOUD,OOC 4,COMM 1234 🔒")
+  assert(deck.top(deck.context({}), { prompt = { time = "day" }, comm = { channel = "" } }).items[1].label == "☀ DAY")
+  assert(#deck.top(deck.context({}), { comm = { channel = "7" } }).items[1].label == #"COMM 7")
+end
 assert(ids(deck.keys(ground, deny({ scan = true, research = true, bank = true, locker = true, quit = true }))) == "search rest follow hail save")
 -- SIT/REST becomes STAND while sitting or resting, WAKE while asleep.
 local function restKey(position)

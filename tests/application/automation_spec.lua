@@ -16,7 +16,7 @@ local function make()
     get = function(key) return rec.values[key] == true end,
     set = function(key, value) rec.values[key] = value; return true end,
   }
-  rec.app = Automation.new({ bot = rec.bot, settings = rec.settings, list = settingsRules.list,
+  rec.app = Automation.new({ bot = rec.bot, settings = rec.settings, list = settingsRules.list, prompt = "prompt X",
     prefill = function(text) rec.prefills[#rec.prefills + 1] = text end,
     publish = function(view) rec.views[#rec.views + 1] = view end })
   rec.last = function() return rec.views[#rec.views] end
@@ -53,6 +53,9 @@ do -- loops start, stop and continue; STUDY and LOOP need an object, so they pre
   assert(rec.app.op("continue") == true and rec.calls[#rec.calls] == "continue")
   assert(rec.app.op("stop") == true and rec.last().bot.running == false)
   assert(rec.app.op("loop", "nope") == false and rec.app.op("nope") == false)
+  assert(rec.last().setup[1].id == "prompt" and rec.last().setup[1].tip)
+  assert(rec.app.op("setup", "prompt") == true and rec.prefills[#rec.prefills] == "prompt X")
+  assert(rec.app.op("setup", "nope") == false)
   print("PASS: loop keys start, stop, continue or prefill")
 end
 

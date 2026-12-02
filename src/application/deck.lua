@@ -126,6 +126,24 @@ local function new(ports)
   end
   -- botting(on): the game's bot flag (GMCP Char.Info.botting).
   function api.botting(on) state.botting = on == true; refresh() end
+  -- prompt(info): what the prompt told (src/domain/prompt-info.lua); redrawn only when it changed.
+  function api.prompt(info)
+    if type(info) ~= "table" then return end
+    local old, changed = state.prompt or {}, false
+    local merged = {}
+    for key, value in pairs(old) do merged[key] = value end
+    for key, value in pairs(info) do
+      if merged[key] ~= value then merged[key], changed = value, true end
+    end
+    state.prompt = merged
+    if changed then refresh() end
+  end
+  -- comm(data): GMCP Char.Chat (commChannel, commEncrypt).
+  function api.comm(data)
+    if type(data) ~= "table" then return end
+    state.comm = { channel = data.commChannel and tostring(data.commChannel) or nil, encrypted = data.commEncrypt == true }
+    refresh()
+  end
   function api.ship(shipState, hud) state.ship, state.shipHud = shipState, hud; refresh() end
   function api.enemy(enemy) state.enemy = enemy; refresh() end
   function api.flight(flight) state.flight = flight; refresh() end
