@@ -30,6 +30,15 @@ local function ship(packet, previous)
   return { aboard = true, piloting = piloting, space = packet.posX ~= nil or last.space == true }
 end
 
+-- offShip(room, state): LotJ sends no Ship.Info when you leave a ship (seen
+-- live 2026-12-02: boarding and `leave` sent none). A ship's rooms carry no
+-- planet in Room.Info, so a room with one while the state says aboard means
+-- you are off the ship.
+local function offShip(room, state)
+  if type(room) ~= "table" or type(state) ~= "table" or state.aboard ~= true then return false end
+  return type(room.planet) == "string" and room.planet ~= ""
+end
+
 local function reason(need, state)
   if not state then return nil end
   if not state.aboard then return REASONS.aboard end
@@ -53,4 +62,4 @@ end
 -- uses(station): does this station have gated keys?
 local function uses(station) return NEEDS[station] ~= nil end
 
-return { ship = ship, gates = gates, uses = uses, REASONS = REASONS }
+return { ship = ship, offShip = offShip, gates = gates, uses = uses, REASONS = REASONS }

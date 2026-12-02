@@ -727,6 +727,9 @@ function init()
   end
   groundMap.init(navigation and navigation.publishRoom, function(data)
     gmcpLog.seen("Room.Info", data)
+    -- No Ship.Info comes when you leave a ship: a room with a planet says so,
+    -- and the empty packet is what every ship reader takes as "off the ship".
+    if flightGates.offShip(data, shipState) then events.publish("gmcp:Ship.Info", {}) end
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
     if holomap then holomap.roomInfo(groundMapper.current()) end
@@ -910,6 +913,13 @@ function init()
     else botLoop.start(args) end
   end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | loop <command> = <done line> | continue | stop | status")
   events.subscribe("line", function(line) botLoop.line(line) end)
+  -- A LotJ copyover can stop GMCP until a reconnect (live 2026-12-02,
+  -- docs/lotj-questions.md #4): the RP LOG says what to do if the map freezes.
+  events.subscribe("line", function(line)
+    if type(line) == "string" and line:match("^%s*Copyover recovery complete%.") then
+      print("LOTJ · the game restarted (copyover): if the map, room card or bars stop updating, reconnect")
+    end
+  end)
   -- Logged in once the game sends character GMCP; a new connection starts over.
   for _, package in ipairs({ "Char.Info", "Char.Vitals" }) do
     events.subscribe("gmcp:" .. package, function() loggedIn = true end)
