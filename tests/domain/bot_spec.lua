@@ -35,6 +35,8 @@ do -- what a line means to a loop (exact lines from lotj-mudlet-ui triggers)
   assert(bot.reading("research", "You are interrupted and fail to finish your studies...") == "interrupted")
   assert(bot.reading("study", "After some time studying you feel you know more.") == "again")
   assert(bot.reading("study", "Copyover recovery complete.") == "again")
+  assert(bot.reading("ponder", "Copyover recovery complete.") == "again" and bot.reading("research", "Copyover recovery complete.") == "again",
+    "a copyover interrupts any skill: every loop restarts it")
   assert(bot.reading("ponder", "You ponder for some time, and things seem clearer.") == "again")
   assert(bot.reading("ponder", "You study for hours on end, but fail to gather any knowledge.") == nil, "another loop's line")
   assert(bot.reading("loop", "Botting time limit reached.") == "halt")

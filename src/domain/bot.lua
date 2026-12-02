@@ -35,17 +35,19 @@ local LINES = {
   study = {
     ["After some time studying you feel you know more."] = "again",
     ["You study it for some time, but fail to learn anything about it."] = "again",
-    ["Copyover recovery complete."] = "again",
   },
   ponder = {
     ["You ponder for some time, but fail to figure anything out."] = "again",
     ["You ponder for some time, and things seem clearer."] = "again",
   },
 }
--- Every loop: the bot time limit and its end.
+-- Every loop: the bot time limit and its end, and a copyover (the game's
+-- announcement: "If you are in the middle of a skill, just restart it after
+-- the copyover"; seen live 2026-12-02, it interrupted a ponder).
 local BOT_LINES = {
   ["Botting time limit reached."] = "halt",
   ["You may now bot again."] = "resume",
+  ["Copyover recovery complete."] = "again",
 }
 
 local function trim(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
