@@ -1055,6 +1055,28 @@ function init()
   registerCommand("lotj-repair", function(args) autorepair.command(args) end,
     "Autorepair (only while you watch): lotj-repair add <item> | list | clear | start | stop")
   events.subscribe("line", function(line) autorepair.line(line) end)
+  -- NAV-11: lotj-fly, only while the player is present (flying is not a bot skill).
+  local flightRules = loadModule("src/domain/autoflight.lua")
+  local flightApplication = loadModule("src/application/autoflight.lua")
+  local autoflight = flightApplication.new({ rules = flightRules, present = present,
+    send = function(command)
+      local session = getSession()
+      if not session or not session.connected then return false end
+      ownTerminal.app.submit(command)
+      return true
+    end,
+    report = function(text) print(text) end,
+    schedule = function(milliseconds, callback)
+      local timer = addTimer(milliseconds, callback)
+      if not timer or timer == "" then return nil end
+      return function() removeTimer(timer) end
+    end,
+    load = function() return loadTable and loadTable("lotj-fly") end,
+    save = function(config) return saveTable ~= nil and saveTable("lotj-fly", config) == true end })
+  registerCommand("lotj-fly", function(args) autoflight.command(args) end,
+    "Autoflight (only while you watch): lotj-fly <planet> | ship <name> | enter <dirs>|none | exit <dirs>|none | pad <n> | status | stop | clear")
+  -- The planet lookup (showplanet) stays off the RP LOG.
+  events.subscribe("line", function(line) if autoflight.line(line) then return false end end)
   -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
   local promptInfo = loadModule("src/domain/prompt-info.lua")
   -- AUTO panel: the bot loops and the switches as deck keys.
