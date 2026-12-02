@@ -7,7 +7,7 @@
 -- scripts do not change.
 --   skin.apply(html) -> html with the console CSS before its first </style>
 --   skin.appearance  -> createWidget appearance for the native title bar
---   skin.themed(pad, position) -> a frameless skin in a deck theme's colours,
+--   skin.themed(pad) -> a frameless skin in a deck theme's colours,
 --     with a drag strip (apply, appearance, move(id, data))
 
 -- Host port (QA-07): the DEV harness supplies recorders through LotjHost.
@@ -112,11 +112,10 @@ local function build(pad)
   return css
 end
 
--- themed(pad, position): the skin in a deck theme's pad tokens
+-- themed(pad): the skin in a deck theme's pad tokens
 -- (src/domain/deck-themes.lua), frameless, with a drag strip.
--- position(id) -> x, y gives a window's place before its first drag.
 -- skin.retheme(pad) swaps the colours (redraw the pages to show it).
-local function themed(pad, position)
+local function themed(pad)
   local css = build(pad)
   local places = {}
   local skin = {
@@ -132,17 +131,22 @@ local function themed(pad, position)
     local close = styled:find(">", at, true)
     return styled:sub(1, close) .. GRIP .. styled:sub(close + 1)
   end
+  -- place(id, x, y): put a window where its drags start from. MudForge
+  -- restores a saved spot over createWidget's position and no call reads a
+  -- widget's place, so the pad is placed on load and tracked from there.
+  function skin.place(id, x, y)
+    x, y = tonumber(x), tonumber(y)
+    if not id or not x or not y then return false end
+    places[id] = { x = x, y = y }
+    moveWidget(id, x, y)
+    return true
+  end
   -- move(id, data): a drag on the strip; never off the top or left edge.
   function skin.move(id, data)
     local dx, dy = tonumber(type(data) == "table" and data.dx), tonumber(type(data) == "table" and data.dy)
     if not dx or not dy then return false end
-    local place = places[id]
-    if not place then
-      local x, y = 0, 0
-      if position then x, y = position(id) end
-      place = { x = tonumber(x) or 0, y = tonumber(y) or 0 }
-      places[id] = place
-    end
+    local place = places[id] or { x = 0, y = 0 }
+    places[id] = place
     place.x, place.y = math.max(0, place.x + dx), math.max(0, place.y + dy)
     moveWidget(id, place.x, place.y)
     return true

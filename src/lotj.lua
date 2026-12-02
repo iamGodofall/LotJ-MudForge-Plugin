@@ -240,14 +240,11 @@ function init()
     uiKit.THEMES["deck-" .. key] = deckThemes.get(key).pad
     return "deck-" .. key
   end
-  local padKit, padSkin, padPlaces = uiKit, consoleSkin, {}
+  local padKit, padSkin = uiKit, consoleSkin
   if settings.get("deck") then
     local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
     -- Navigation and the Comms Hub predate the kit: a frameless themed skin with a drag strip.
-    padSkin = consoleSkin.themed(deckThemes.get(padTheme(savedTheme):sub(6)).pad, function(id)
-      local place = padPlaces[id] or {}
-      return place.x, place.y
-    end)
+    padSkin = consoleSkin.themed(deckThemes.get(padTheme(savedTheme):sub(6)).pad)
     -- A plain copy: MudForge plugins have no metatables (guide: setmetatable does not exist).
     padKit = {}
     for key, value in pairs(uiKit) do padKit[key] = value end
@@ -272,7 +269,7 @@ function init()
     visible  = false,
     appearance = padSkin.appearance,
   })
-  padPlaces[WIDGET_COMMS_HUB or ""] = { x = commsHubX, y = commsHubY }
+  if padSkin.place then padSkin.place(WIDGET_COMMS_HUB, commsHubX, commsHubY) end
 
   -- Ship HUD (HTML)
   WIDGET_SHIP_HUD = createWidget({
@@ -497,7 +494,7 @@ function init()
     end,
   })
   if navigation then
-    padPlaces[navigation.id] = navigation.place
+    if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
       send = sendGameCommand,

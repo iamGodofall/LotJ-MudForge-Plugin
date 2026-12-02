@@ -60,6 +60,7 @@ local env = setmetatable({
       status_ship_visible = value.visible
     end
   end,
+  moveWidget = function() end,
   resizeWidget = function(id, width, height)
     if id ~= cockpit_id then return end -- the deck fits itself to the window too
     assert(width == 650 and height == 635)

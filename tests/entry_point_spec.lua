@@ -166,6 +166,9 @@ do -- console look: Navigation, Comms Hub and status bar carry the console skin 
     local widget = host.widgets[name]
     assert(widget.config.appearance.showTitleBar == false and widget.config.appearance.borderStyle == "none", name .. " is bare")
     assert(widget.properties.content:find('id="lotj-grip"', 1, true), name .. " has a drag strip")
+    local placed
+    for _, m in ipairs(host.moves) do if m.id == name then placed = placed or m end end
+    assert(placed, name .. " is placed on load, where its drags start from")
     local moved = #host.moves
     host.events[name].luamsg({ event = "grip", data = { dx = 5, dy = -9999 } })
     local last = host.moves[#host.moves]
@@ -187,6 +190,7 @@ do -- console look: Navigation, Comms Hub and status bar carry the console skin 
   local skin = dofile("tests/support/load_env.lua")("src/adapters/ui/lotj-console-skin.lua", setmetatable({}, { __index = _G }))()
   assert(skin.apply("<p>no style</p>") == "<p>no style</p>", "a page without <style> is left alone")
   local bare = skin.themed(nil)
+  assert(bare.place(nil, 1, 2) == false and bare.place("w", "x", 2) == false)
   assert(bare.apply("<p>no style</p>") == "<p>no style</p>" and bare.apply("<style></style>"):find("lotj-grip", 1, true))
   print("PASS: console skin on the pre-kit widgets; bare and themed with the deck")
 end
