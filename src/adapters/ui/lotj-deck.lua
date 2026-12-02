@@ -377,6 +377,30 @@ html,body{margin:0;height:100%;background:var(--case);overflow:hidden}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
 .dock{grid-column:3;display:flex;gap:6px;justify-content:center}
 .dock .dk{width:58px;height:40px;min-width:0;align-items:center}
+/* Narrow windows: the side columns give way to the RP LOG. */
+@media (max-width:1100px){.main,.bottom{--col-l:clamp(200px,24vw,340px);--col-r:clamp(210px,25vw,364px)}}
+/* A narrow room column: two action keys a row, and the exit's name before its note. */
+.left{container-type:inline-size}
+@container (max-width:250px){
+  #actions .dk{flex:1 1 calc(50% - 3px)}
+  .pilot{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .exit{grid-template-columns:18px minmax(0,1fr) 48px;gap:4px}
+  .exit .o{display:none}
+  .exit .dk{width:48px}
+}
+/* A narrow RP LOG (a small window, or its own part): the time column
+   shrinks and a chat line's text goes under the speaker. */
+.center{container-type:inline-size}
+@container (max-width:460px){
+  .rp-head{flex-wrap:wrap;gap:4px 8px}
+  .filters .dk{min-width:32px;padding:0 5px}
+  .rp-body .line{padding-left:52px}
+  .rp-body .line::after{left:42px}
+  .rp-body .line.echo::after{left:40px}
+  .rp-body .line.tag{grid-template-columns:44px 6px 30px minmax(0,1fr);padding-left:0}
+  .rp-body .line .bar{grid-row:span 2}
+  .rp-body .line .txt{grid-column:3/-1}
+}
 ]==]
 
 local SCRIPT = [==[<script>
