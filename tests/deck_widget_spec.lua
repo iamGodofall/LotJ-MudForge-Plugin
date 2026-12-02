@@ -23,6 +23,8 @@ end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
 assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
+assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 2,
+  "narrow windows: the side columns give way, the room column and the RP LOG rearrange")
 
 host.post(D, "ready", {})
 assert(host.last(D, "view").view.place == "ground")
