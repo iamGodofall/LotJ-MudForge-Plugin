@@ -580,10 +580,11 @@ function init()
   })
   -- I18N-04: in pt-BR, free text (say, tell, ooc...) goes to the game in English,
   -- translated on the device by the RP LOG page; game lines show in Portuguese.
-  local speechTranslation = loadModule("src/application/speech-translation.lua")
+  -- (one local for the module and its use case: init is at Lua 5.4's 200-local limit)
+  local speech = loadModule("src/application/speech-translation.lua")
   local gamePhrases = loadModule("src/domain/game-phrases.lua")
   local protectedTerms = loadModule("src/domain/protected-terms.lua")
-  local speech = speechTranslation.new({
+  speech = speech.new({
     speech = ptWords.speech, ask = ownTerminal.ask, send = send, note = ownTerminal.app.note, t = i18n.t,
     schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
   events.ptSpeech = function(command) return i18n.locale() == "pt-BR" and speech.take(command) end
