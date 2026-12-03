@@ -35,6 +35,8 @@ local LOOK_LINES, LOOK_MS = 30, 1500
 local CASTS = 6
 -- DECK-21 · whispers: the last MAX_WHISPERS people whispered keep a tab and a mode.
 local MAX_WHISPERS = 4
+-- The top-bar items whose prompt word has a translation (deck.value.<id>.<word>).
+local VALUES = { time = true, tone = true, ambience = true }
 
 local function new(ports)
   local rules = ports.rules
@@ -74,7 +76,12 @@ local function new(ports)
     local items = {}
     for i, item in ipairs(bar.items) do
       local it = copy(item)
-      it.label = tr("deck.top." .. item.id, { value = item.value, icon = item.icon }, item.label)
+      -- I18N-02: a known prompt word (DAY, NONE, QUIET) in the language; others as sent.
+      local value = item.value
+      if VALUES[item.id] and type(value) == "string" then
+        value = tr("deck.value." .. item.id .. "." .. value:lower(), nil, value)
+      end
+      it.label = tr("deck.top." .. item.id, { value = value, icon = item.icon }, item.label)
       if item.tip then it.tip = tr("deck.top." .. item.id .. ".tip", nil, item.tip) end
       items[i] = it
     end
