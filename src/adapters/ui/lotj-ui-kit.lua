@@ -140,6 +140,8 @@ local SCROLL_CSS = [==[
   height:auto!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;
   margin-top:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
   animation:none!important;transform:none!important;isolation:auto!important;outline:none}
+/* Lenis moves the box itself: the browser's own smoothing would fight it. */
+.lotj-scroll-vp.lenis-smooth{scroll-behavior:auto!important}
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=arrange])::before,
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=noContent])::after{content:none!important}
 /* .os-scrollbar.os-theme-lotj: above the library's own .os-scrollbar defaults, which load later. */
@@ -318,23 +320,41 @@ var LotjUi = (function () {
 // library's viewport inside a host that takes its classes, so the host keeps
 // the box's place, size, padding and frame; the host follows the box's
 // classes, hidden flag and display. Offline, the boxes keep the browser's bar.
+// Smooth (UI-08): a track click glides with the library's ClickScrollPlugin
+// (without it a click did nothing, shift+click jumped); the wheel glides with
+// Lenis 1.3.30 (MIT) on every box that scrolls up and down; to(box, top) is a
+// smooth programmatic jump. A log that writes scrollTop still sticks to the
+// bottom: Lenis takes any scroll it did not make as the new place.
 var LotjScroll = (function () {
   var BASE = "https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/";
+  var GLIDE = "https://cdn.jsdelivr.net/npm/lenis@1.3.30/+esm";
   var BARS = { theme: "os-theme-lotj", autoHide: "leave", autoHideDelay: 700, clickScroll: true };
-  var make = null, views = [];
+  // naiveDimensions: the bottom is read from the box on every frame, so lines a
+  // log adds are reachable at once. autoRaf: Lenis runs frames only while it moves.
+  var WHEEL = { lerp: 0.16, autoRaf: true, naiveDimensions: true };
+  var make = null, Glide = null, views = [];
   function axes(view) {
     var on = view.getAttribute("data-scroll") || "y";
     return { x: on.indexOf("x") >= 0 ? "scroll" : "hidden", y: on.indexOf("y") >= 0 ? "scroll" : "hidden" };
   }
-  // sync(view): the host's class and hidden flag from the box (written only on a change: no mutation loop).
+  // sync(view): the host's class and hidden flag from the box (written only on
+  // a change: no mutation loop). Our viewport mark and Lenis's lenis-* stay on the box.
   function sync(view) {
     var host = view.parentNode;
-    var name = view.className.replace(/\s*\blotj-scroll-vp\b/g, "") + " lotj-scroll";
+    var name = view.className.split(/\s+/).filter(function (c) {
+      return c && c !== "lotj-scroll-vp" && !/^lenis(-|$)/.test(c);
+    }).concat("lotj-scroll").join(" ");
     if (host.className !== name) host.className = name;
     var hidden = view.hidden || getComputedStyle(view).display === "none";
     if (host.hidden !== hidden) host.hidden = hidden;
   }
   function syncAll() { views.forEach(sync); }
+  function glide(view) {
+    if (!Glide || view.lotjGlide || axes(view).y !== "scroll") return;
+    var options = { wrapper: view, content: view, eventsTarget: view };
+    for (var key in WHEEL) options[key] = WHEEL[key];
+    view.lotjGlide = new Glide(options);
+  }
   function wrap(view) {
     if (view.classList.contains("lotj-scroll-vp")) return;
     var top = view.scrollTop, host = document.createElement("div");
@@ -349,29 +369,39 @@ var LotjScroll = (function () {
     views.push(view);
     sync(view);
     make({ target: host, elements: { viewport: view } }, { overflow: axes(view), scrollbars: BARS });
+    glide(view);
   }
   function bind() {
     if (make) document.querySelectorAll("[data-scroll]").forEach(wrap);
   }
   function start(lib) {
     make = lib.OverlayScrollbars;
+    if (make.plugin && lib.ClickScrollPlugin) make.plugin(lib.ClickScrollPlugin);
     bind();
     // Any attribute may change what hides a box (a class, hidden, or a parent's data-pane).
     new MutationObserver(syncAll).observe(document.body, { attributes: true, subtree: true });
     addEventListener("resize", syncAll);
   }
-  // The stylesheet and the module both load before any box is wrapped.
+  // to(view, top): glide there (Lenis, else the browser's smooth scroll).
+  function to(view, top) {
+    if (view.lotjGlide) view.lotjGlide.scrollTo(top);
+    else if (typeof view.scrollTo === "function") view.scrollTo({ top: top, behavior: "smooth" });
+    else view.scrollTop = top;
+  }
+  // The stylesheet and the module both load before any box is wrapped; Lenis
+  // joins the boxes wrapped so far, and every box wrapped after it arrives.
   if (document.querySelectorAll("[data-scroll]").length) {
     var waiting = 2, lib = null, link = document.createElement("link");
+    var load = typeof LotjImport === "function" ? LotjImport : function (url) { return import(url); };
     var ready = function () { if (--waiting === 0) start(lib); };
     link.rel = "stylesheet";
     link.href = BASE + "styles/overlayscrollbars.min.css";
     link.onload = ready;
     document.head.appendChild(link);
-    (typeof LotjImport === "function" ? LotjImport : function (url) { return import(url); })(BASE + "+esm")
-      .then(function (module) { lib = module; ready(); }, function () {});
+    load(BASE + "+esm").then(function (module) { lib = module; ready(); }, function () {});
+    load(GLIDE).then(function (module) { Glide = module.default; views.forEach(glide); }, function () {});
   }
-  return { bind: bind };
+  return { bind: bind, to: to };
 })();
 // </LotjScroll>
 </script>]==]
