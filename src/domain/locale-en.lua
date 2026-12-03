@@ -272,6 +272,9 @@ return {
   ["deck.echo.fail"] = "Failed: the game refused it",
   ["deck.echo.answer"] = "The game answered:",
   ["deck.echo.none"] = "The game answered nothing.",
+  -- DECK-28: under a key command while ui_responses is on (src/application/terminal.lua).
+  ["term.ui.hidden"] = "↳ %{answer}",
+  ["term.ui.none"] = "↳ no answer from the game",
   ["deck.char"] = "CHARACTER",
   ["deck.refresh"] = "REFRESH",
   ["deck.char.reading"] = "reading…",

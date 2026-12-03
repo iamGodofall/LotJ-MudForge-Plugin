@@ -487,7 +487,9 @@ function init()
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
         run = function(command) (executeCommand or send)(command) end,
         -- DECK-29: each command's answer until its prompt, for its colour and hover.
-        outcome = commandOutcome, isPrompt = roomRules.isPromptLine })
+        outcome = commandOutcome, isPrompt = roomRules.isPromptLine,
+        -- DECK-28: lotj-set ui_responses on shows every key command's answer.
+        verbose = function() return settings.get("ui_responses") end, t = i18n.t })
     end,
   })
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
@@ -777,7 +779,7 @@ function init()
       send = function(command)
         local session = getSession()
         if not session or not session.connected then return false end
-        ownTerminal.app.submit(command)
+        ownTerminal.app.submit(command, "ui")
         return true
       end,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
@@ -833,11 +835,12 @@ function init()
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
           pane = function() return layoutSaved.pane end,
           savePane = function(id) saveLayout({ pane = id }) end,
-          -- A key's command runs as if typed (aliases) and the RP LOG echoes it.
+          -- A key's command runs as if typed (aliases) and the RP LOG echoes it
+          -- (DECK-28: silent ones next to each other share one line).
           send = function(command)
             local session = getSession()
             if not session or not session.connected then return false end
-            ownTerminal.app.submit(command)
+            ownTerminal.app.submit(command, "ui")
             return true
           end,
           open = function(name)
@@ -868,6 +871,7 @@ function init()
         if characterPanel then deck.app.character(characterPanel.view()) end
         if automationPanel then automationPanel.refresh() end
         deck.app.relabel()
+        deck.theme(layoutSaved.theme or "neutral")
       end)
       deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
@@ -934,7 +938,8 @@ function init()
       registerCommand("lotj-deck-theme", function(args)
         local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
         if chooseTheme(word) then
-          print(i18n.t("out.deckTheme", { name = deckThemes.get(deckThemes.id(word)).label }))
+          local key = deckThemes.id(word)
+          print(i18n.t("out.deckTheme", { name = i18n.t("theme." .. key, nil, deckThemes.get(key).label) }))
         else
           local names = {}
           for _, entry in ipairs(deckThemes.list()) do names[#names + 1] = entry.id end
@@ -976,7 +981,7 @@ function init()
         end
       end
       if addPaletteCommand then
-        for _, entry in ipairs(deckThemes.list()) do
+        for _, entry in ipairs(deckThemes.list(nil, i18n.t)) do
           addPaletteCommand({ title = i18n.t("deck.palette.theme", { name = entry.label }), subtitle = entry.lore, section = "LOTJ deck",
             id = "lotj-deck-theme-" .. entry.id, keywords = { "theme", "console", entry.id },
             run = function() chooseTheme(entry.id) end })

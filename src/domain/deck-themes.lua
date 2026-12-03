@@ -359,13 +359,16 @@ local function suggest(clan)
   return "neutral"
 end
 
--- list(clan): { { id, label, lore, swatch, suggested } } in menu order.
-local function list(clan)
+-- list(clan, t): { { id, label, lore, swatch, suggested } } in menu order; with
+-- t(key, vars, default) (I18N-02) the name and lore by key: theme.<id>, theme.<id>.lore.
+local function list(clan, t)
   local pick = clan and suggest(clan) or nil
   local out = {}
   for _, key in ipairs(ORDER) do
     local theme = THEMES[key]
-    out[#out + 1] = { id = key, label = theme.label, lore = theme.lore,
+    local label, lore = theme.label, theme.lore
+    if t then label, lore = t("theme." .. key, nil, label), t("theme." .. key .. ".lore", nil, lore) end
+    out[#out + 1] = { id = key, label = label, lore = lore,
       swatch = { theme.vars.case, theme.vars.amber, theme.vars["holo-line"] }, suggested = key == pick }
   end
   return out

@@ -149,10 +149,7 @@ var LotjTerminal = (function () {
     return items.filter(function (item) { return item !== null && item !== undefined; });
   }
   function atBottom() { return out.scrollTop + out.clientHeight >= out.scrollHeight - 4; }
-  function append(line) {
-    var row = document.createElement("div");
-    row.className = line.kind === "echo" || line.kind === "note" ? "line " + line.kind : "line";
-    row.setAttribute("data-id", line.id);
+  function fill(row, line) {
     var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), line.kind === "note" ? initial() : ansi);
     if (!line.kind) ansi = parsed.state;
     parsed.segments.forEach(function (segment) {
@@ -161,6 +158,12 @@ var LotjTerminal = (function () {
       for (var key in segment.style) span.style[key] = segment.style[key];
       row.appendChild(span);
     });
+  }
+  function append(line) {
+    var row = document.createElement("div");
+    row.className = line.kind === "echo" || line.kind === "note" ? "line " + line.kind : "line";
+    row.setAttribute("data-id", line.id);
+    fill(row, line);
     out.appendChild(row);
     byId[line.id] = row;
     if (typeof api.onAppend === "function") api.onAppend(row, line);
@@ -228,6 +231,11 @@ var LotjTerminal = (function () {
     }
     else if (message.event === "term.retract") retract(list(message.ids));
     else if (message.event === "term.outcome") { if (byId[message.id]) settle(byId[message.id], message); }
+    else if (message.event === "term.echo") {
+      // DECK-28: silent key commands merged into this echo's line.
+      var row = byId[message.id];
+      if (row) { row.textContent = ""; fill(row, { kind: "echo", text: String(message.text) }); }
+    }
     else if (message.event === "term.reset") {
       synced = true;
       out.textContent = "";
