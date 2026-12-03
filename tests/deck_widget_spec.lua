@@ -195,8 +195,51 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
     end
   end
   assert(rounded >= 6, "the check saw the rounded consoles")
-  assert(rule(".left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
-    "rounded boxes pad by their curve")
+  assert(rule(".left,.room-card,.look,.radar,.tbox,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
+    "shells and the boxes in their corners pad by their curve")
+  -- Concentric corners (user, 2026-12-03): a box inside a rounded shell takes the shell's shape.
+  -- Each shell names its inner corners: its own corner (theme r-*) less the gap to its children.
+  local inner = rule(".left,.holo,.radar,.tbox,.rp,.bottom")
+  for _, c in ipairs({ "tl", "tr", "br", "bl" }) do
+    assert(inner:find("--i-" .. c .. ":max(min(2px,var(--r-" .. c .. ",0px)),calc(var(--r-" .. c .. ",0px) - var(--gap)))", 1, true),
+      "a shell's inner " .. c .. " corner is its own less the gap")
+  end
+  assert(inner:find("--in-r:clamp(min(2px,var(--r-min,0px)),calc(var(--r-min,0px) - var(--gap)),8px)", 1, true),
+    "boxes in no corner follow the shell's smallest curve, at most 8 px")
+  assert(rule(".left,.holo,.radar,.tbox"):find("--gap:max(var(--curve-pad,0px),var(--pad-x))", 1, true), "the gap is the shell's padding")
+  assert(rule(".rp"):find("--gap:1px", 1, true) and rule(".bottom"):find("--gap:var(--curve-pad,0px)", 1, true))
+  -- Boxes in a corner round that corner; the rest round by --in-r; rows in a casing follow it.
+  local corners = {
+    [".left > .col > :first-child"] = { "border-top-left-radius:var(--i-tl)", "border-top-right-radius:var(--i-tr)" },
+    [".left > .col > :last-child"] = { "border-bottom-left-radius:var(--i-bl)", "border-bottom-right-radius:var(--i-br)" },
+    [".left > .col > .keyrow:first-child > .dk:first-child"] = { "border-top-left-radius:var(--i-tl)" },
+    [".left > .col > .keyrow:first-child > .dk:last-child"] = { "border-top-right-radius:var(--i-tr)" },
+    [".holo > .keyrow:last-child > .dk:first-child,.radar > .radar-keys:last-child > .dk:first-child"] = { "border-bottom-left-radius:var(--i-bl)" },
+    [".holo > .keyrow:last-child > .dk:last-child,.radar > .radar-keys:last-child > .dk:last-child"] = { "border-bottom-right-radius:var(--i-br)" },
+    [".tbox > .dk.fire:last-child"] = { "border-bottom-left-radius:var(--i-bl)", "border-bottom-right-radius:var(--i-br)" },
+    [".dock > .dk:last-child"] = { "border-top-right-radius:var(--i-tr)", "border-bottom-right-radius:var(--i-br)" },
+    [".rp-body"] = { "border-radius:0 0 var(--i-br) var(--i-bl)", "overflow:hidden" },
+    [".left > .col > :is(.screen,.casing,.inset),.radar > .inset,.holo-stage,.radar-stage,.bottom .cmdbar"] = { "border-radius:var(--in-r)" },
+    [".exits > .exit"] = { "border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))" },
+  }
+  for selector, wants in pairs(corners) do
+    local body = rule(selector)
+    for _, want in ipairs(wants) do assert(body:find(want, 1, true), selector .. " has " .. want) end
+  end
+  assert(content:find(".left > .col > :is(.screen,.casing,.inset),.radar > .inset", 1, true)
+    < content:find(".left > .col > :first-child{", 1, true), "corner rules come after the plain inner radius")
+  -- In numbers, on every rounded console: the room card's top corners are the panel's less its
+  -- gap, at least 2 px, and the card's own padding clears them.
+  for _, id in ipairs(themes.ORDER) do
+    local theme = themes.get(id)
+    local tl = tonumber(theme.vars["r-tl"]:match("%d+"))
+    local pad = tonumber(content:match('%[data%-hw="' .. theme.hw .. '"%]{%-%-curve%-pad:(%d+)px}') or "0")
+    local gap = math.max(pad, 6)
+    if tl >= 8 then
+      local want = math.max(math.min(2, tl), tl - gap)
+      assert(want >= 2 and want <= tl - gap + 1 and math.max(pad, 8) >= want * 0.3 + 4, id .. ": room card corner " .. want .. "px")
+    end
+  end
   assert(rule(".sub"):find("position:relative;z-index:1", 1, true)
     and rule(':is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub')
       :find("margin-left:var(--curve-pad)", 1, true),

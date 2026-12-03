@@ -379,7 +379,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
 .filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
-.rp-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--curve-pad,0px)}
+.rp-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--curve-pad,0px);border-radius:0 0 var(--i-br) var(--i-bl);overflow:hidden}
 .rp-body .lotj-term{background:transparent}
 .rp-body .lotj-term-out{padding:0 4px 4px;font:11px/15px var(--jet)}
 .rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
@@ -637,7 +637,25 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */
 [data-hw="senate"]{--curve-pad:7px}[data-hw="temple"]{--curve-pad:9px}[data-hw="droid"]{--curve-pad:12px}[data-hw="beskar"]{--curve-pad:10px}
 [data-hw="palace"]{--curve-pad:16px}[data-hw="royal"]{--curve-pad:11px}[data-hw="reef"]{--curve-pad:15px}
-.left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
+.left,.room-card,.look,.radar,.tbox,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
+.exits,.contacts,.inset:not(.tbox){padding:var(--pad-y) var(--pad-x)}
+/* Concentric corners: a box inside a rounded shell takes the shell's shape. Each shell names
+   its inner corners (--i-*), its own corner (the theme's --r-*) less the gap to its children;
+   a box in a corner rounds that corner by it, the rest by --in-r (the smallest, at most 8 px). */
+.left,.holo,.radar,.tbox{--gap:max(var(--curve-pad,0px),var(--pad-x))}
+.rp{--gap:1px}
+.left,.holo,.radar,.tbox,.rp,.bottom{--i-tl:max(min(2px,var(--r-tl,0px)),calc(var(--r-tl,0px) - var(--gap)));--i-tr:max(min(2px,var(--r-tr,0px)),calc(var(--r-tr,0px) - var(--gap)));--i-br:max(min(2px,var(--r-br,0px)),calc(var(--r-br,0px) - var(--gap)));--i-bl:max(min(2px,var(--r-bl,0px)),calc(var(--r-bl,0px) - var(--gap)));--in-r:clamp(min(2px,var(--r-min,0px)),calc(var(--r-min,0px) - var(--gap)),8px)}
+.left > .col > :is(.screen,.casing,.inset),.radar > .inset,.holo-stage,.radar-stage,.bottom .cmdbar{border-radius:var(--in-r)}
+.holo-stage,.radar-stage{overflow:hidden}
+.left > .col > :first-child{border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
+.left > .col > :last-child{border-bottom-left-radius:var(--i-bl);border-bottom-right-radius:var(--i-br)}
+.left > .col > .keyrow:first-child > .dk:first-child{border-top-left-radius:var(--i-tl)}
+.left > .col > .keyrow:first-child > .dk:last-child{border-top-right-radius:var(--i-tr)}
+.holo > .keyrow:last-child > .dk:first-child,.radar > .radar-keys:last-child > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
+.holo > .keyrow:last-child > .dk:last-child,.radar > .radar-keys:last-child > .dk:last-child{border-bottom-right-radius:var(--i-br)}
+.tbox > .dk.fire:last-child{border-bottom-left-radius:var(--i-bl);border-bottom-right-radius:var(--i-br)}
+.dock > .dk:last-child{border-top-right-radius:var(--i-tr);border-bottom-right-radius:var(--i-br)}
+.exits > .exit{border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))}
 :is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
@@ -677,7 +695,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    command bar lines up exactly under the RP LOG and the dock under the
    right column. */
 .bottom{grid-area:bottom;display:grid;grid-template-columns:var(--col-l) minmax(0,1fr) var(--col-r);gap:4px;
-  align-items:center;padding:0 var(--curve-pad,0px);border:0;background:#1F1D1A}
+  align-items:center;padding:0 var(--curve-pad,0px);border:0;background:#1F1D1A;--gap:var(--curve-pad,0px)}
 .cmdbar{grid-column:2;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
   background:#0B0805;border:1px solid var(--stroke);box-shadow:var(--inset)}
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}

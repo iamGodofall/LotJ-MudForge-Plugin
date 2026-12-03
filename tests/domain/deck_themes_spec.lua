@@ -61,3 +61,19 @@ do -- a clan gets the console whose lore its name resembles
   assert(marked == 1, "the list marks the clan's console")
   print("PASS: a clan is offered the console its lore resembles")
 end
+
+do -- each corner's radius, from box-radius, so inner boxes can follow the shell (concentric corners)
+  local want = {
+    hutt = { "40px", "40px", "4px", "4px" }, cis = { "24px", "4px", "24px", "4px" },
+    moncal = { "36px", "12px", "36px", "12px" }, jedi = { "14px", "14px", "14px", "14px" },
+    empire = { "0px", "0px", "0px", "0px" }, raiders = { "3px", "1px", "4px", "2px" },
+  }
+  for id, r in pairs(want) do
+    local vars = themes.get(id).vars
+    assert(vars["r-tl"] == r[1] and vars["r-tr"] == r[2] and vars["r-br"] == r[3] and vars["r-bl"] == r[4],
+      id .. ": corners " .. tostring(vars["r-tl"]) .. " " .. tostring(vars["r-tr"]) .. " " .. tostring(vars["r-br"]) .. " " .. tostring(vars["r-bl"]))
+  end
+  assert(themes.get("hutt").vars["r-min"] == "4px" and themes.get("jedi").vars["r-min"] == "14px", "the smallest corner too")
+  for _, id in ipairs(themes.ORDER) do assert(themes.get(id).vars["r-tl"], id .. " has its corners") end
+  print("PASS: every console names each corner's radius")
+end

@@ -20,7 +20,36 @@ decoration adapt to the content, never the other way round.
 
 ## The rules (each one is a check you can measure)
 
-### 1. Content clears the corner arc
+### 1. Inner boxes take the outer shape (concentric corners), then clear the arc
+
+A rectangle sitting inside a rounded shell looks wrong even when its text
+clears the curve (user, 2026-12-03): the inner box must follow the shape of
+the box around it.
+
+**Main fix: concentric radius.**
+
+- A child box that sits in a corner of a rounded parent rounds that same
+  corner by `parent radius − gap` (the gap between the two edges, usually
+  the parent's padding plus border), with a minimum of about 2 px. Example:
+  a 22 px corner with a 9 px gap gives a 13 px inner corner.
+- Per-corner radii follow too: a `60/20/60/20` parent with a 9 px gap gives
+  a `51/11/51/11` child.
+- Full-width children (a row, a command bar, a log body) take both corners
+  on their side. Grid cells (key rows) round only the outer corner of the
+  first or last cell of the row or column. Inner corners keep the normal
+  key radius.
+- Derive it from variables, never per-theme hand values. Each corner of the
+  shell is a variable (`--r-tl/--r-tr/--r-br/--r-bl`, from the theme's
+  `box-radius`). The shell declares its inner corners
+  `--i-tl: max(min(2px, var(--r-tl)), calc(var(--r-tl) - var(--gap)))`,
+  and its children use `var(--i-tl)`. Never redeclare a custom property
+  from itself (`--r: calc(var(--r) - …)` is a cycle). Use a new name for
+  each level.
+- A box in no corner rounds by a small inner radius (the shell's smallest
+  corner less the gap, capped near 8 px), so it echoes the shell without
+  mimicking it.
+
+**Secondary fix: content clears the arc.**
 
 A corner of radius `r` eats `r × (1 − 1/√2) ≈ 0.3r` of space at the
 diagonal, and more along the edges near the corner. Content that sits
@@ -28,16 +57,17 @@ closer than that to a rounded corner is cut or touches the curve.
 
 - Padding on a rounded box ≥ `0.3 × r + border + 4px`, on BOTH axes at
   every rounded corner. Example: `r = 22px`, border 2 px → padding ≥ 13 px,
-  use 14 px.
+  use 14 px. With concentric corners, size each box's padding from its
+  own (inner) radius.
 - With different radii per corner (`60px 20px 60px 20px`), size the
   padding from the largest radius that touches that side.
-- Do not use `overflow:hidden` to "keep children inside the curve". It
-  hides the clipping, it does not fix it. Add padding instead.
+- Do not use `overflow:hidden` to "keep children inside the curve" of a box
+  whose children are still rectangles. Clipping is right only when the
+  clipping box itself has the concentric shape (a scrolling log body or a
+  map canvas rounded by `--i-*`).
 - A header or pill that straddles the border (a "legend" style label) must
   sit on a straight stretch of the border, at least `r` away from the
   corner. Otherwise place it inside the padding.
-- Nested rounded boxes: inner radius = outer radius − padding (never
-  bigger), so the gap between the curves stays even.
 
 ### 2. Decoration never covers labels
 
@@ -95,6 +125,7 @@ it holds for every theme, on the smallest instance of each component
 
 | Symptom | Rule | Fix |
 |---|---|---|
+| Rectangle inside a rounded shell | 1 | concentric radius: corner box rounds by parent radius − gap (`--i-*` from `--r-*`) |
 | Text or header cut by a rounded border | 1 | padding ≥ 0.3r + border + 4px; pill on a straight edge |
 | Label unreadable on worn/rusty keys | 2 | label above the decoration; patch outside the text box; no patches under ~60px |
 | Corner ornament not visible | 2 | ornament layer above the children, or more padding |
@@ -104,7 +135,8 @@ it holds for every theme, on the smallest instance of each component
 
 ## Common mistakes
 
-- Using `overflow:hidden` to make content "fit" a rounded panel.
+- Using `overflow:hidden` to make rectangular content "fit" a rounded panel.
+- Fixing a curve with padding alone and leaving a rectangle inside a rounded shell.
 - Putting decoration on `::after` without lifting the label above it.
 - Sizing decoration as a percentage of the element, so a 40×18 key gets
   the same patch as a 120×30 key.
@@ -114,7 +146,8 @@ it holds for every theme, on the smallest instance of each component
 
 ## Proving it
 
-For each rule a change touches, add a spec. Assert the computed padding
+For each rule a change touches, add a spec. Assert the inner radius = parent radius − gap
+(±1 px) for each box in a rounded corner, the computed padding
 against the radius, the label's z-index above the decoration, the menu's
 top below the trigger's bottom, Escape/outside click closing it, and
 `isolation:isolate` on library label layers. Then run the live check in
