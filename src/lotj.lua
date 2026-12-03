@@ -172,6 +172,7 @@ function init()
   local keyApplication = loadModule("src/application/keybinds.lua")
   local gradientRules = loadModule("src/domain/gradient.lua")
   local terminalApplication = loadModule("src/application/terminal-tools.lua")
+  local pasteRules = loadModule("src/domain/color-paste.lua")
   local galaxyRules = loadModule("src/domain/galaxy-systems.lua")
   local galaxyApplication = loadModule("src/application/galaxy-map.lua")
   local galaxyMarkers = loadModule("src/domain/galaxy-markers.lua")
@@ -857,6 +858,7 @@ function init()
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({
     gradient = gradientRules, send = sendGameCommand,
+    paste = pasteRules, prefill = function(text) focusPrompt(text) end,
     addTrigger = addTrigger, enableTrigger = enableTrigger, disableTrigger = disableTrigger,
     setting = settings.get, onChange = settings.onChange,
   })
@@ -896,6 +898,8 @@ function init()
     'Send text with a colour gradient: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb')
   registerCommand("cgradient", function(args) printLines(terminalTools.gradient(args, true)) end,
     "Preview a colour gradient with the game's colorcheck")
+  registerCommand("lotj-paste", function(args) printLines(terminalTools.paste(args)) end,
+    "Paste into the command line: lotj-paste plain|escape|colors <text>")
 
   -- ROOM-05 numpad movement and scan, COMMS-03 Alt+1..0 (addMacro, never addAlias).
   if addMacro then

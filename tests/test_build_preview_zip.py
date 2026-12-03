@@ -55,6 +55,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/keybinds.lua": "src/domain/keybinds.lua",
             "LOTJ Companion/src/application/keybinds.lua": "src/application/keybinds.lua",
             "LOTJ Companion/src/domain/gradient.lua": "src/domain/gradient.lua",
+            "LOTJ Companion/src/domain/color-paste.lua": "src/domain/color-paste.lua",
             "LOTJ Companion/src/application/terminal-tools.lua": "src/application/terminal-tools.lua",
             "LOTJ Companion/src/domain/galaxy-systems.lua": "src/domain/galaxy-systems.lua",
             "LOTJ Companion/src/application/galaxy-map.lua": "src/application/galaxy-map.lua",
