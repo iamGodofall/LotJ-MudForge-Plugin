@@ -45,6 +45,16 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Skills hide actions (DECK-5):** a `practice` status probe at login reads the learned skills (format recorded live on LotJ); an action that needs a skill you lack is hidden. SEARCH needs `search`.
 
 ### Fixed
+- **Ground deck, live test 2026-12-03:**
+  - SIT/REST follows LotJ's own posture lines (sit, sprawl, slump, drift into slumber, wake to your feet, stand up);
+  - a room with the same name as the last one (Shadowhaven Hotel Lobby) keeps its description, HERE list and exits;
+  - the deck's HERE rows open the room menu (look, glance, consider, follow, get, kill) and a refused move jolts the ROOM column;
+  - LOOKING AT: SAYTO / TELL / GIVE only for another person, your own name when you look at yourself, no empty `Bare` slots;
+  - CM opens and closes the Comms Hub, inside the window and away from its key; the bare pads (Comms Hub, Navigation) have a ✕;
+  - datanet, changes, mail and note lines are links in the RP LOG too;
+  - `/lotj-paste` and the room menu fill the deck's command line while the deck is on;
+  - coming back from MUDFORGE to DECK keeps the RP LOG; plugin commands echo there wherever they were typed;
+  - the deck map follows your room once it leaves the centre of the view.
 - Live check on LotJ (web client): the login password is no longer echoed (#87); the full deck keeps MudForge's terminal shown, without which no game line reached the RP LOG (#88); LotJ's `Health: … Movement: …` prompt ends the room listing (#89); LOOKING AT keeps the whole answer up to the prompt and the panels join wrapped lines (#90); a reload or update replays the stored GMCP (#91); key commands echo and run as typed (#92); narrow windows keep the RP LOG readable (#93).
 
 ## [1.0.3] - 2026-11-30

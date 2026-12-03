@@ -224,6 +224,19 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **The other way round** (live, 2026-12-03): once the keyboard is inside the deck's iframe, `addMacro` shortcuts never fire, because the client doesn't see keys typed in a widget page. The page now listens for the same Alt+Shift keys itself (by `event.code`, since Alt changes `event.key` on a Mac) and posts them to Lua, which runs the same action. A plugin has to keep two copies of every shortcut, and the page's copy can't reach the client's own shortcuts. **Request:** let widget pages forward unhandled key chords to the client's macros.
 - **Request:** `focusWidget(id)` (and a `"focus"` / `"blur"` widget event), or a way to keep keyboard focus in an HTML widget the player has clicked until they press a client key such as Escape.
 
+### 4.8 A shown widget reloads its page, and messages posted before it loaded are lost (2026-12-03)
+**Seen on:** web client (play.mudvault.org), MudForge 2.0.6923; found in the live test of the deck (layout MUDFORGE → DECK).
+
+**Steps:**
+1. A plugin hides an HTML widget with `hideWidget(id)` and later shows it with `showWidget(id, true)`.
+2. Right after `showWidget`, it posts the page's content with `sendWidgetMessage(id, ...)` (here: the RP LOG's scrollback).
+
+- **Expected:** the page keeps its state while hidden, or the messages wait until the reloaded page listens.
+- **Actual:** the page loads again when shown, and what was posted before it finished loading never arrives: the deck came back with an empty RP LOG, and only lines sent later showed.
+- **Impact:** every widget with its own state must rebuild it from a message the page sends once loaded; a plugin can't tell when that is from Lua.
+- **Workaround:** the deck replays the scrollback when its page's last `ready` message arrives, and the page asks for it again if game lines reach it first (`src/adapters/ui/lotj-deck.lua`, `src/adapters/ui/lotj-terminal.lua`).
+- **Request:** keep a hidden widget's page alive (or document that it reloads), and queue `sendWidgetMessage` until the page has loaded, or add a `"load"` widget event.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
