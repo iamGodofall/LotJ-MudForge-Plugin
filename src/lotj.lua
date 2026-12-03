@@ -549,6 +549,11 @@ function init()
     schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
   events.ptSpeech = function(command) return i18n.locale() == "pt-BR" and speech.take(command) end
   events.ptAnswer = speech.answer
+  -- lotj-translate <line>: the translation of a free-text line, noted in the RP LOG, never sent.
+  registerCommand("lotj-translate", function(args)
+    if type(args) == "table" then args = table.concat(args, " ") end
+    if not speech.dry(args) then print("LOTJ " .. i18n.t("tr.dry.usage")) end
+  end, i18n.t("cmd.lotj-translate"))
   events.ptTranslating = function()
     ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases)
   end

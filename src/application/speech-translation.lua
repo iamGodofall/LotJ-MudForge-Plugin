@@ -4,7 +4,8 @@
 -- out in the order they were typed, each noted "→ say Hello" in the RP LOG.
 -- The command word and a tell's target are never translated. A failed
 -- translation sends nothing; with no translator on the device the text goes as
--- written, with a notice. "\" before a line sends it as typed.
+-- written, with a notice. "\" before a line sends it as typed. dry(line)
+-- translates without sending: the RP LOG notes what would go to the game.
 --
 -- ports:
 --   speech(line) -> { command, target, text } | nil   (src/domain/pt-commands.lua)
@@ -30,7 +31,11 @@ local function new(ports)
   local function flush()
     while queue[1] and queue[1].done do
       local entry = table.remove(queue, 1)
-      if entry.english then
+      if entry.dry then
+        local out = entry.english and line(entry, entry.english) or nil
+        ports.note(out and say("tr.dry", "Test, not sent: → %{line}", { line = out })
+          or say("tr.dry.failed", "Test, not sent: the translator answered %{reason}.", { reason = entry.error }))
+      elseif entry.english then
         local out = line(entry, entry.english)
         ports.send(out)
         ports.note(say("tr.sent", "→ %{line}", { line = out }))
@@ -64,16 +69,16 @@ local function new(ports)
     return true
   end
   -- take(line): true when the line was the translation's to send (or "\" raw).
-  local function take(command)
+  local function take(command, dry)
     if type(command) ~= "string" then return false end
-    if command:sub(1, 1) == "\\" then
+    if not dry and command:sub(1, 1) == "\\" then
       ports.send(command:sub(2))
       return true
     end
     local entry = ports.speech(command)
     if not entry then return false end
     last = last + 1
-    entry.id = last
+    entry.id, entry.dry = last, dry == true
     queue[#queue + 1] = entry
     if not ports.ask(entry.id, entry.text) then
       answer({ id = entry.id, error = "unavailable" })
@@ -83,7 +88,12 @@ local function new(ports)
     end
     return true
   end
-  return { take = take, answer = answer, waiting = function() return #queue end }
+  -- dry(line): a free-text line (plain text is a say) translated, never sent.
+  local function dry(command)
+    if type(command) ~= "string" or not command:match("%S") then return false end
+    return take(command, true) or take("say " .. command, true)
+  end
+  return { take = take, dry = dry, answer = answer, waiting = function() return #queue end }
 end
 
 return { new = new, TIMEOUT_MS = TIMEOUT_MS }

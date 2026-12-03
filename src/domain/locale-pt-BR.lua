@@ -1131,4 +1131,10 @@ return {
   ["deck.value.ambience.loud"] = "BARULHENTO",
   ["deck.value.ambience.noisy"] = "RUIDOSO",
   ["deck.value.ambience.silent"] = "SILENCIOSO",
+
+  -- Teste da tradução (I18N-04: lotj-translate)
+  ["cmd.lotj-translate"] = "Traduz uma linha para o inglês sem enviar (lotj-translate dizer Oi)",
+  ["tr.dry"] = "Teste, não enviado: → %{line}",
+  ["tr.dry.failed"] = "Teste, não enviado: o tradutor respondeu %{reason}.",
+  ["tr.dry.usage"] = "Uso: lotj-translate <texto ou comando de fala>, ex.: lotj-translate dizer Oi, tudo bem?",
 }
