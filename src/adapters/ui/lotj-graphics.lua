@@ -11,6 +11,7 @@
 --     browser repaints it whenever the element changes size, so each screen
 --     size gets its own drawing. The console theme sets how worn (--wear-*).
 --   fitty 2: a key's label shrinks to fit its key.
+--   Lucide 0.468: icons for the map's places (a room's symbol letter).
 -- The page gets window.LotjGfx; a page whose libraries fail keeps working
 -- without them (map and radar say they are offline, labels keep their size).
 
@@ -23,6 +24,7 @@ local SCRIPT = [==[<script>
     labels: CDN + "three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js/+esm",
     noise: CDN + "simplex-noise@4.0.3/+esm",
     fitty: CDN + "fitty@2.4.2/+esm",
+    icons: CDN + "lucide@0.468.0/+esm",
   };
   var cache = {};
   // lib(name): the module, imported once (window.LotjImport stands in for tests).
@@ -214,6 +216,60 @@ local SCRIPT = [==[<script>
       m.default.fitAll();
       return fitted.length;
     }, function () { return 0; });
+  }
+
+  // ---- Place icons (Lucide). ------------------------------------------------
+  // A room's map symbol is a letter (src/domain/holomap.lua LEGEND); it shows
+  // as an icon. Where a letter means several places, the room's name picks one.
+  var PLACES = {
+    H: [["", "BedDouble", "Hotel"]],
+    B: [["bacta", "HeartPulse", "Bacta tank"], ["bank", "Landmark", "Bank"], ["broadcast", "Radio", "Broadcast"]],
+    L: [["librar", "BookOpen", "Library"], ["locker", "Archive", "Locker"], ["lift", "ChevronsUpDown", "Lift landing"]],
+    T: [["", "ArrowUpDown", "Turbolift"]],
+    W: [["", "Wrench", "Workshop"]],
+    P: [["", "Package", "Package"]],
+  };
+  // places(symbol, name): a room's place (its name picks among several);
+  // without a name, every place the letter stands for (the legend).
+  function places(symbol, name) {
+    var list = PLACES[symbol] || [["", "MapPin", "Place " + symbol]], low = String(name || "").toLowerCase();
+    if (name === undefined) return list;
+    var named = list.filter(function (p) { return p[0] && low.indexOf(p[0]) >= 0; });
+    return (named.length ? named : list).slice(0, 1);
+  }
+  // icon(el, symbol, name): the place's icon in el (the letter until Lucide
+  // arrives, and offline); its title names the place.
+  function icon(el, symbol, name) {
+    var list = places(symbol, name);
+    el.textContent = symbol;
+    el.title = list.map(function (p) { return p[2]; }).join(" / ");
+    return lib("icons").then(function (m) {
+      el.textContent = "";
+      list.forEach(function (p) {
+        var svg = m.createElement(m[p[1]]);
+        svg.setAttribute("width", "1em");
+        svg.setAttribute("height", "1em");
+        svg.setAttribute("aria-hidden", "true");
+        el.appendChild(svg);
+      });
+      return true;
+    }, function () { return false; });
+  }
+  // placeLegend(el): one row per place: its icon and its name.
+  function placeLegend(el) {
+    el.textContent = "";
+    Object.keys(PLACES).forEach(function (symbol) {
+      PLACES[symbol].forEach(function (p) {
+        var row = document.createElement("span"), mark = document.createElement("i"), label = document.createElement("span");
+        row.className = "place-row";
+        mark.className = "place-icon";
+        icon(mark, symbol, p[0] || p[2]);
+        row.appendChild(mark);
+        label.textContent = p[2];
+        row.appendChild(label);
+        el.appendChild(row);
+      });
+    });
   }
 
   // ---- 3D views (three.js): the holo map and the radar. ---------------------
@@ -409,8 +465,9 @@ local SCRIPT = [==[<script>
         if (r.up) group.add(v.tag("▲", "holo-tag stair", spot(r, TALL + 1.5, gap)));
         if (r.down) group.add(v.tag("▼", "holo-tag stair", spot(r, TALL + 1.5, gap)));
         if (r.symbol) {
-          var sym = v.tag(r.symbol, "holo-tag sym" + (r.far ? " far" : ""), spot(r, TALL + 3.5, gap));
+          var sym = v.tag("", "holo-tag sym" + (r.far ? " far" : ""), spot(r, TALL + 4, gap));
           if (r.color) sym.element.style.color = r.color;
+          icon(sym.element, r.symbol, r.name);
           group.add(sym);
         }
       });
@@ -495,7 +552,7 @@ local SCRIPT = [==[<script>
     return v;
   }
 
-  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, layout: layout, holo: holo, radar: radar };
+  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, icon: icon, placeLegend: placeLegend, layout: layout, holo: holo, radar: radar };
 })();
 </script>]==]
 
@@ -504,7 +561,12 @@ local CSS = [==[
 .holo-gl,.holo-hit{position:absolute;inset:0;width:100%;height:100%}
 .holo-hit{cursor:grab;touch-action:none}
 .holo-tag{font:9px var(--mono);color:var(--holo-dim,#6FA8C8);pointer-events:none;white-space:nowrap}
-.holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}.holo-tag.sym{font-size:11px;color:var(--holo-trail,#9fe6ff)}
+.holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}.holo-tag.sym{display:flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:50%;border:1.5px solid currentColor;background:rgba(2,8,14,.78);box-shadow:0 0 7px currentColor;
+  font:bold 11px var(--mono);color:var(--holo-trail,#9fe6ff)}
+.holo-tag.sym svg{width:14px;height:14px}
+.place-row{display:flex;align-items:center;gap:6px}.place-icon{display:inline-flex;font-style:normal}
+.place-icon svg{width:13px;height:13px}
 .holo-tag.rng{color:var(--muted,#8a8a8a)}.holo-tag.blip{color:var(--amber,#F0B13A)}.holo-tag.blip.target{color:var(--red,#E5484D)}.holo-tag.blip.world{color:var(--green,#3FB950)}
 /* Wear: every panel and key paints its own corrosion at its own size
    (the lotj-wear worklet). The console sets how worn, and in what colours. */

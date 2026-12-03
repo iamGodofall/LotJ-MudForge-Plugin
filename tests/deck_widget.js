@@ -24,6 +24,7 @@ function fakeGfx(env) {
   const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
   return {
     layout: real.LotjGfx.layout,
+    placeLegend(el) { gfx.legend = el; },
     holo(stage, opts) {
       gfx.stage = stage; gfx.opts = opts;
       return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
@@ -123,6 +124,7 @@ assert.equal(kids("actions")[0].className, "dk amber");
 assert.equal($("map-title").textContent, "MOS EISLEY");
 assert.equal($("map-sub").textContent, "DECK 0");
 assert.equal(env.gfx.stage, $("map-view"), "three.js draws in the map view");
+assert.equal(env.gfx.legend, $("map-places"), "the map legend lists the place icons");
 assert.deepEqual(drawnMap(), {
   gap: 24, floors: [{ z: 0, far: false, x1: 0, x2: 1, y1: 0, y2: 0 }],
   corridors: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, far: false }], lifts: [],

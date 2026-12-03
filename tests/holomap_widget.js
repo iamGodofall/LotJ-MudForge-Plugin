@@ -15,9 +15,10 @@ const real = sandbox("<div></div>");
 real.window = real;
 real.LotjImport = () => new Promise(() => {});
 widgetScript.run("src/adapters/ui/lotj-graphics.lua", real);
-const gfx = { draws: [], homes: [], stage: null, opts: null };
+const gfx = { draws: [], homes: [], stage: null, opts: null, icons: [] };
 env.LotjGfx = {
   layout: real.LotjGfx.layout,
+  icon(el, symbol, name) { gfx.icons.push([symbol, name]); el.textContent = symbol; },
   holo(stage, opts) {
     gfx.stage = stage; gfx.opts = opts;
     return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]) };
@@ -99,6 +100,7 @@ env.receive({ event: "legend", legend: { "1": { symbol: "H", label: "Hotel", col
 const legend = $("holo-legend").children;
 assert.equal(legend.length, 1);
 assert.equal(legend[0].children[0].textContent, "H");
+assert.deepEqual(gfx.icons, [["H", undefined]], "the place icon (every place the letter means)");
 assert.equal(legend[0].children[0].style.color, "#D55E00");
 assert.equal(legend[0].children[1].textContent, "Hotel");
 assert.ok($("holo-legend-btn"), "a LEGEND button, the list shows on hover");

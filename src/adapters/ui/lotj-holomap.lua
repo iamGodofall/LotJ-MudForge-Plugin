@@ -74,7 +74,7 @@ local CSS = [==[
   background:rgba(3,18,31,.88);border:1px solid var(--ph-edge);box-shadow:0 0 10px var(--ph-glow)}
 .legend-wrap:hover .legend,.legend-wrap:focus-within .legend{display:block}
 .legend-row{display:flex;gap:6px;font-size:10px;line-height:14px}
-.legend-row b{width:10px;text-align:center}
+.legend-row b{display:inline-flex;gap:2px;min-width:12px;align-items:center}.legend-row b svg{width:12px;height:12px}
 @keyframes holo-flicker{0%,96%,100%{opacity:1}97%{opacity:.85}98%{opacity:1}99%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){.holo-stage{animation:none}}
 ]==]
@@ -134,8 +134,8 @@ local SCRIPT = [==[<script>
       row.className = "legend-row";
       row.setAttribute("role", "listitem");
       var symbol = document.createElement("b");
-      symbol.textContent = entry.symbol;
       symbol.style.color = entry.color;
+      LotjGfx.icon(symbol, entry.symbol);
       var label = document.createElement("span");
       label.textContent = entry.label;
       row.appendChild(symbol);

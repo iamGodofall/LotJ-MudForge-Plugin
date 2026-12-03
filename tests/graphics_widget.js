@@ -64,6 +64,13 @@ function fakeLabels(env) {
   };
 }
 
+// Lucide: each icon is a node; createElement makes its <svg>.
+const ICON_NAMES = ["BedDouble", "HeartPulse", "Landmark", "Radio", "BookOpen", "Archive", "ChevronsUpDown", "ArrowUpDown", "Wrench", "Package", "MapPin"];
+function fakeLucide(env) {
+  const m = { createElement(node) { const svg = env.document.createElement("svg"); svg.setAttribute("data-icon", node.icon); return svg; } };
+  ICON_NAMES.forEach(name => { m[name] = { icon: name }; });
+  return m;
+}
 function load(env, failing) {
   env.window = env;
   env.Promise = Promise;
@@ -73,6 +80,7 @@ function load(env, failing) {
     if (/three@[\d.]+\/\+esm/.test(url)) return Promise.resolve(fakeThree(env));
     if (/OrbitControls/.test(url)) return Promise.resolve(fakeOrbit());
     if (/CSS2DRenderer/.test(url)) return Promise.resolve(fakeLabels(env));
+    if (/lucide/.test(url)) return Promise.resolve(fakeLucide(env));
     if (/simplex-noise/.test(url)) return Promise.resolve({ createNoise2D: random => { env.seed = random(); return (x, y) => Math.sin(x * 12.9898 + y * 78.233); } });
     return Promise.resolve({ default: Object.assign((el, options) => {
       const f = { element: el, options, unsubscribed: false, unsubscribe() { this.unsubscribed = true; } };
@@ -217,8 +225,8 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     corridors: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, far: false }, { a: { gx: 0, gy: 0, z: 1 }, b: { gx: 0, gy: 1, z: 1 }, far: true }],
     lifts: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 1 }, far: false }, { a: { gx: 1, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 1 }, far: true }],
     rooms: [{ gx: 0, gy: 0, z: 0, num: 1, name: "Bay", here: true, far: false, up: true, down: false },
-      { gx: 0, gy: 0, z: 1, num: 4, name: "Loft", here: false, far: true, up: false, down: true, symbol: "$", color: "#FFD700" },
-      { gx: 1, gy: 0, z: 0, num: 6, name: "Shop", here: false, far: false, up: false, down: false, symbol: "S", color: null }],
+      { gx: 0, gy: 0, z: 1, num: 4, name: "Loft", here: false, far: true, up: false, down: true, symbol: "B", color: "#CC79A7" },
+      { gx: 1, gy: 0, z: 0, num: 6, name: "Locker room", here: false, far: false, up: false, down: false, symbol: "L", color: null }],
     trail: [{ a: { gx: 1, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 0 }, age: 1 }, { a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, age: 9 }],
   };
   holo.draw(layout);
@@ -248,9 +256,11 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(boxes[1].material.color.k, 0.45, "a room on another floor is darker, still solid");
   assert.deepEqual([boxes[1].position.x, boxes[1].position.y, boxes[1].position.z], [0, 30 + 2.1, 0], "a floor stands gap units up");
   const tags = items.filter(o => o.element).map(o => o.element.textContent);
-  assert.deepEqual(tags, ["DECK 0", "DECK +1", "▲", "▼", "$", "S"], "deck labels, stairs and room symbols");
+  assert.deepEqual(tags, ["DECK 0", "DECK +1", "▲", "▼", "", ""], "deck labels, stairs, and icons for the room symbols");
   const symbols = items.filter(o => o.element && o.element.className.includes("sym"));
-  assert.deepEqual(symbols.map(o => [o.element.className, o.element.style.color]), [["holo-tag sym far", "#FFD700"], ["holo-tag sym", undefined]], "a symbol in its legend colour");
+  assert.deepEqual(symbols.map(o => [o.element.className, o.element.style.color, o.element.title, o.element.children.map(c => c.getAttribute("data-icon"))]),
+    [["holo-tag sym far", "#CC79A7", "Bacta tank", ["HeartPulse"]], ["holo-tag sym", undefined, "Locker", ["Archive"]]],
+    "a place icon in its legend colour; the room's name picks which place a letter means");
   const dashed = items.filter(o => o.dashed);
   assert.equal(dashed.length, 4, "lifts and the trail are dashed lines");
   assert.deepEqual(dashed.slice(2).map(o => o.material.o.opacity), [0.9, 0.25], "the trail fades with age");
@@ -298,6 +308,27 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   log.miss = false;
   assert.ok(log.renders > 3, "each change repaints");
   console.log("PASS: the holo map zooms, turns, resizes, names rooms on hover and walks on a click");
+
+  // Place icons: the letter becomes a Lucide icon; the legend lists every place.
+  const iconOf = el => el.children.map(c => c.getAttribute("data-icon"));
+  const mark = map.document.createElement("b");
+  assert.equal(await g.icon(mark, "B", "Kafrene Bank"), true);
+  assert.deepEqual([iconOf(mark), mark.title, mark.textContent], [["Landmark"], "Bank", ""], "a bank");
+  await g.icon(mark, "B");
+  assert.deepEqual([iconOf(mark), mark.title], [["HeartPulse", "Landmark", "Radio"], "Bacta tank / Bank / Broadcast"], "without a room: every place the letter means");
+  await g.icon(mark, "?", "Odd room");
+  assert.deepEqual([iconOf(mark), mark.title], [["MapPin"], "Place ?"], "an unknown letter: a pin");
+  await g.icon(mark, "H", "Inn");
+  assert.deepEqual(iconOf(mark), ["BedDouble"], "a one-place letter whatever the name");
+  const list = map.document.createElement("span");
+  list.appendChild(map.document.createElement("i"));
+  g.placeLegend(list);
+  await tick();
+  assert.equal(list.children.length, 10, "one legend row per place");
+  assert.deepEqual([list.children[0].className, iconOf(list.children[0].children[0]), list.children[0].children[1].textContent], ["place-row", ["BedDouble"], "Hotel"]);
+  assert.deepEqual(list.children.map(r => iconOf(r.children[0])[0]),
+    ["BedDouble", "HeartPulse", "Landmark", "Radio", "BookOpen", "Archive", "ChevronsUpDown", "ArrowUpDown", "Wrench", "Package"]);
+  console.log("PASS: room symbols become place icons, and the legend lists them");
 
   // layout(view): the holomap view as the map draws it.
   const plain = v => JSON.parse(JSON.stringify(v));
@@ -362,7 +393,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
   // No network: the map says so; the page carries on.
   const off = sandbox('<div id="stage"></div>');
-  const og = load(off, /three@/);
+  const og = load(off, /three@|lucide/);
   let failed = 0;
   const offHolo = og.holo(off.document.getElementById("stage"), { colors: colours, onWalk() {}, onFail() { failed++; } });
   offHolo.draw(layout); offHolo.home({ gx: 0, gy: 0, z: 0 }, 24); offHolo.zoom(2); offHolo.turn(1);
@@ -372,6 +403,9 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(failed, 2, "map and radar both say they are offline");
   assert.equal(offHolo.failed, true);
   assert.equal(await og.fit({ querySelectorAll: () => [] }), 0, "no fitty: labels keep their size");
+  const letter = off.document.createElement("b");
+  assert.equal(await og.icon(letter, "H", "Inn"), false);
+  assert.equal(letter.textContent, "H", "no Lucide: the letter stays");
   assert.equal(await og.wear({ querySelectorAll: () => [] }), false, "no Paint API: the theme keeps its plain colours");
   const failing = sandbox('<div></div>');
   const fg = load(failing);
