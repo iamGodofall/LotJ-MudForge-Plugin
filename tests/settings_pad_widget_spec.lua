@@ -48,3 +48,33 @@ do -- widget creation can fail
   assert(host.commands["lotj-settings"] == nil)
   print("PASS: no settings pad when the widget cannot be created")
 end
+
+do -- UI-12 colours: the deck's SET key opens the pad; a key colour is stored
+  -- per world and repaints the deck at once; DEFAULT puts it back
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post("lotj-deck", "dock", { id = "settings" })
+  assert(host.widgets[P].visible == true, "the deck's SET key opens the pad")
+  host.post(P, "tab", { id = "keys" })
+  assert(host.last(P, "view").tab == "keys")
+  host.post(P, "color", { group = "keys", id = "red", value = "#ff8800" })
+  assert(host.tables["lotj-colors"].keys.red == "#FF8800", "stored per world")
+  local theme = host.last("lotj-deck", "deckTheme")
+  assert(theme.vars["key-red-2"] == "#FF8800", "the deck repaints with the new key colour")
+  host.post(P, "colorDefault", { group = "keys", id = "red" })
+  assert(host.last("lotj-deck", "deckTheme").vars["key-red-2"] == "#EB2E24", "DEFAULT: the deck's own red again")
+  host.post(P, "tab", { id = "text" })
+  host.post(P, "color", { group = "text", id = "paper", value = "#ffffff" })
+  assert(host.last("lotj-deck", "deckTheme").vars.paper == "#FFFFFF", "text colours repaint the deck too")
+  host.post("lotj-deck", "dock", { id = "settings" })
+  assert(host.widgets[P].visible == false, "a second press closes it")
+  print("PASS: key and text colours are stored and repaint the deck live")
+end
+
+do -- stored colours apply from the start
+  local host = fake_host.new({ tables = { ["lotj-colors"] = { keys = { blue = "#C080FF" } } } })
+  host.loadPlugin()
+  host.post("lotj-deck", "ready", {})
+  assert(host.last("lotj-deck", "deckTheme").vars["key-blue-2"] == "#C080FF")
+  print("PASS: saved colours apply on load")
+end
