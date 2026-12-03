@@ -762,3 +762,27 @@ do -- UI-01: the narrow deck's pane is saved per character; shortcuts reach the 
   assert(#(me.messages[D] or {}) == before, "no deck shown: no menu")
   print("PASS: UI-01 pane saved per character; Alt+Shift shortcuts and palette rows drive the deck")
 end
+
+do -- ROOM-06: HAIL opens its own screen with the destinations; a click hails there
+  local me = fake_host.new()
+  me.loadPlugin()
+  me.post(D, "ready", {})
+  me.post(D, "key", { id = "hail" })
+  assert(me.executed[#me.executed] == "hail")
+  me.env.onSend(me.session.id, "hail") -- the client tells every sent command
+  local hail = me.last(D, "view").view.hail
+  assert(hail.open and hail.loading, "the screen opens while the answer comes")
+  me.line(" LIBRARY  - Takes you to a nearby library for RESEARCH.")
+  me.line(" HOTEL    - Takes you to a nearby hotel, to quit in.")
+  me.line("Health: 100%  Movement: 100%")
+  hail = me.last(D, "view").view.hail
+  assert(not hail.loading and #hail.places == 2 and hail.places[2].name == "Hotel")
+  me.post(D, "hail", { op = "go", a = 1 })
+  assert(me.executed[#me.executed] == "hail library" and me.last(D, "view").view.hail.open == false)
+  me.post(D, "hail", { op = "open" })
+  assert(me.executed[#me.executed] == "hail" and me.last(D, "view").view.hail.open and me.last(D, "view").view.hail.loading)
+  me.post(D, "hail", { op = "close" })
+  assert(me.last(D, "view").view.hail.open == false)
+  me.post(D, "hail", { op = "dance" })
+  print("PASS: HAIL lists its destinations in a window; a click sends hail <place>")
+end

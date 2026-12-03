@@ -18,6 +18,7 @@
 --                      (optional; a key it answers false for is not shown)
 --   pane() -> id | nil, savePane(id)   the narrow deck's pane, kept per character (optional)
 --   me() -> the character's name (GMCP Char.Info; optional): looking at yourself
+--   hailOp(op, a) -> true   the HAIL screen (src/application/hail.lua): "open" | "close" | "go" index (optional)
 --   entity(choice) -> true   a HERE row's menu choice "<action>:<index>" (the room panel's menu)
 --   t(key, vars, default) -> text (src/domain/i18n.lua; optional): the view's
 --                      labels by key, the English of the catalogs as the default (I18N-02)
@@ -168,6 +169,7 @@ local function new(ports)
       look = look,
       character = state.character or false,
       automation = state.automation or false,
+      hail = state.hail or false,
       -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
       peek = not ports.allowed or ports.allowed("scan") ~= false,
       enemy = state.enemy or false,
@@ -206,6 +208,12 @@ local function new(ports)
   -- "stop" | "continue" | "toggle" key.
   function api.autoOp(op, a)
     return ports.autoOp ~= nil and ports.autoOp(op, a) == true
+  end
+  -- hail(view): the HAIL screen (ROOM-06, src/application/hail.lua).
+  function api.hail(v) state.hail = v; refresh() end
+  -- hailOp(op, a): a HAIL screen control: "open" (REFRESH) | "close" | "go" index.
+  function api.hailOp(op, a)
+    return ports.hailOp ~= nil and ports.hailOp(op, a) == true
   end
   -- botting(on): the game's bot flag (GMCP Char.Info.botting).
   function api.botting(on) state.botting = on == true; refresh() end

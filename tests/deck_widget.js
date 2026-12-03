@@ -658,6 +658,28 @@ $("auto-head").dispatch("mousedown", { clientX: 100, clientY: 100, target: $("au
 deckBody.dispatch("mousemove", { clientX: 150, clientY: 140 });
 assert.equal($("auto").style.left, "50px");
 assert.equal($("auto").style.top, "40px");
+
+// HAIL (ROOM-06): the destinations in their own window; a click hails there.
+env.receive({ event: "view", view: view({ hail: false }) });
+assert.equal($("hail").hidden, true, "no HAIL window until a hail");
+env.receive({ event: "view", view: view({ hail: { open: true, loading: true, places: [], notes: [] } }) });
+assert.equal($("hail").hidden, false);
+assert.ok(deep($("hail-status")).includes("reading"));
+env.receive({ event: "view", view: view({ hail: { open: true, loading: false, notes: ["A ride costs 20 credits."],
+  places: [{ name: "Library", go: "library", note: "for RESEARCH" }, { name: "Coronet Hospital", go: "coronet hospital" }] } }) });
+assert.equal(deep($("hail-status")), "");
+assert.equal(kids("hail-places").length, 2);
+assert.equal(kids("hail-places")[1].title, "hail coronet hospital", "the tip shows the command");
+assert.ok(deep(kids("hail-places")[0]).includes("for RESEARCH"));
+assert.ok(deep($("hail-notes")).includes("20 credits"));
+kids("hail-places")[1].click();
+$("hail-refresh").click();
+$("hail-close").click();
+assert.deepEqual(take(), [["hail", { op: "go", a: 2 }], ["hail", { op: "open" }], ["hail", { op: "close" }]]);
+env.receive({ event: "view", view: view({ hail: { open: true, loading: false, places: [] } }) });
+assert.ok(deep($("hail-status")).includes("No destinations"));
+assert.equal(kids("hail-notes").length, 0);
+console.log("PASS: the HAIL window lists destinations, notes and its keys");
 deckBody.dispatch("mousemove", { clientX: 0, clientY: 0 });
 assert.equal($("auto").style.left, "0px", "never off the left edge");
 deckBody.dispatch("mouseup");

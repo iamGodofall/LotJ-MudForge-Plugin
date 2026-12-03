@@ -122,6 +122,17 @@ local BODY = [==[
           <div class="auto-settings" id="auto-settings"></div>
         </div>
       </div>
+      <div class="char" id="hail" hidden>
+        <div class="char-head" id="hail-head" data-t-title="deck.drag"><span class="title" data-t="deck.hail"></span><span class="auto-status" id="hail-status"></span>
+          <span class="grow"></span>
+          <button class="dk blue char-btn" type="button" id="hail-refresh" data-t-tip="deck.hail.refresh.tip"><span class="lbl" data-t="deck.refresh"></span></button>
+          <button class="dk red char-btn" type="button" id="hail-close" data-t-tip="deck.hail.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
+        <div class="char-body" data-scroll>
+          <div class="char-sub" data-t="deck.hail.pick"></div>
+          <div class="hail-list" id="hail-places"></div>
+          <div id="hail-notes"></div>
+        </div>
+      </div>
     </section><!--/part-->
 <!--part:right-->    <section class="right">
       <div class="col ground-only holo">
@@ -364,6 +375,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   z-index:30;display:flex;flex-direction:column;background:var(--panel);resize:both;overflow:hidden;
   border:1px solid var(--stroke);box-shadow:var(--casing),0 12px 40px #000C}
 #auto{left:30%;top:14%}
+/* HAIL (ROOM-06): the destinations of a bare hail; a click hails there. */
+#hail{left:34%;top:18%;width:min(480px,92vw);height:min(380px,82vh)}
+.hail-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px;margin-bottom:8px}
+.hail-list .dk{height:auto;min-height:34px;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 8px}
+.hail-list .dk .hint{white-space:normal;text-align:left}
 .char-head{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex-wrap:wrap;cursor:move;
   background:var(--bar);border-bottom:1px solid var(--stroke-lo)}
 .char-tabs .dk,.char-btn{height:20px;min-width:0;align-items:center;padding:0 8px}
@@ -1046,6 +1062,17 @@ local SCRIPT = [==[<script>
         function () { LotjUi.send("auto", { op: "toggle", a: s.key }); });
     });
   }
+  // HAIL (ROOM-06): the destinations of a bare hail, each a key that hails there.
+  function renderHail(h) {
+    $("hail").hidden = !h || !h.open;
+    if (!h || !h.open) return;
+    $("hail-status").textContent = h.loading ? t("deck.char.reading") : (h.places.length ? "" : t("deck.hail.none"));
+    fill("hail-places", h.places, function (p) {
+      var index = h.places.indexOf(p) + 1;
+      return key({ label: p.name, hint: p.note, color: "blue", tip: "hail " + p.go }, function () { LotjUi.send("hail", { op: "go", a: index }); });
+    });
+    fill("hail-notes", h.notes || [], function (text) { return el("div", "char-empty", text); });
+  }
   // LOOKING AT: the answer to the last "look <name>" (it left the RP LOG).
   // coloured(raw, box): a game line as spans in its ANSI colours (plain text without the terminal).
   function coloured(raw, box) {
@@ -1303,6 +1330,7 @@ local SCRIPT = [==[<script>
     renderLook(v.look);
     renderCharacter(v.character);
     renderAutomation(v.automation);
+    renderHail(v.hail);
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", byColour(v.lookKeys), function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
@@ -1498,6 +1526,9 @@ local SCRIPT = [==[<script>
   }
   floating($("char"), $("char-head"));
   floating($("auto"), $("auto-head"));
+  floating($("hail"), $("hail-head"));
+  $("hail-close").addEventListener("click", function () { LotjUi.send("hail", { op: "close" }); });
+  $("hail-refresh").addEventListener("click", function () { LotjUi.send("hail", { op: "open" }); });
   $("look-more").addEventListener("click", function () { lookOpen = !lookOpen; renderLook(view && view.look); });
   $("auto-close").addEventListener("click", function () { LotjUi.send("auto", { op: "close" }); });
   $("auto-stop").addEventListener("click", function () { LotjUi.send("auto", { op: "stop" }); });
@@ -1777,6 +1808,7 @@ local function create(ports)
     elseif event == "key" then app.key(data.id, data.arg)
     elseif event == "char" then app.characterOp(data.op, data.a, data.b)
     elseif event == "auto" then app.autoOp(data.op, data.a)
+    elseif event == "hail" then app.hailOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "follow" then app.follow(data.id, data.index)
     elseif event == "channel" then app.selectChannel(data.name)

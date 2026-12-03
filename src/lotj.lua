@@ -754,6 +754,7 @@ function init()
   -- window. Items and places (navigation, comms, datapad, systems) open
   -- their own floating windows from it.
   local characterPanel -- CHARACTER panel (src/application/character.lua), made with the deck
+  local hailPanel -- HAIL screen (src/application/hail.lua, ROOM-06), made with the deck
   local automationPanel -- AUTO panel (src/application/automation.lua), made with the bot
   if settings.get("deck") then
     local opens = {
@@ -775,18 +776,33 @@ function init()
     -- CHARACTER panel: inventory, equipment, stats and who without typing.
     local characterOutput = loadModule("src/adapters/text/character-output.lua")
     local characterApplication = loadModule("src/application/character.lua")
+    -- A panel's command runs as if typed (the RP LOG echoes it); false while offline.
+    local function gameSend(command)
+      local session = getSession()
+      if not session or not session.connected then return false end
+      ownTerminal.app.submit(command, "ui")
+      return true
+    end
     characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
-      send = function(command)
-        local session = getSession()
-        if not session or not session.connected then return false end
-        ownTerminal.app.submit(command, "ui")
-        return true
-      end,
+      send = gameSend,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
       publish = function(view)
         dataBacklog.character(view)
         if deckApp then deckApp.character(view) end
       end,
+      isPrompt = roomRules.isPromptLine,
+      schedule = function(milliseconds, callback)
+        local timer = addTimer(milliseconds, callback)
+        if not timer or timer == "" then return nil end
+        return function() removeTimer(timer) end
+      end,
+    })
+    -- HAIL screen: a bare hail lists the destinations in their own window.
+    local hailRules = loadModule("src/domain/hail.lua")
+    local hailApplication = loadModule("src/application/hail.lua")
+    hailPanel = hailApplication.new({ rules = hailRules,
+      send = gameSend,
+      publish = function(view) if deckApp then deckApp.hail(view) end end,
       isPrompt = roomRules.isPromptLine,
       schedule = function(milliseconds, callback)
         local timer = addTimer(milliseconds, callback)
@@ -853,6 +869,12 @@ function init()
           recenter = holomap and function() holomap.app.recenter() end,
           allowed = allowed,
           autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
+          hailOp = function(op, a)
+            if op == "open" then return hailPanel.open() end
+            if op == "go" then return hailPanel.go(a) end
+            if op == "close" then hailPanel.close(); return true end
+            return false
+          end,
           position = function() return gameState.facts().position end,
           me = function() return deckLink.me end,
           entity = function(choice) return roomPanel ~= nil and roomPanel.app.menu(choice) end,
@@ -1306,6 +1328,7 @@ function init()
   events.subscribe("session:disconnected", function() loggedIn = false end)
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
+  events.subscribe("send", function(text) if hailPanel then hailPanel.command(text) end end)
   -- The flight update line ("Speed: 75  Fuel Level: 97%  Coords: x y z") is the
   -- ship's live position for the radar; with the deck on it leaves the RP LOG,
   -- which SHIP SYSTEMS already covers.
@@ -1329,6 +1352,7 @@ function init()
   events.subscribe("line", function(line, _, raw)
     if deckApp and deckApp.lookLine(line, raw) then return false end
     if characterPanel and characterPanel.line(line) then return false end
+    if hailPanel and hailPanel.line(line) then return false end
   end)
   -- The prompt's tone, time of day, ambience and OOC limit go to the top bar.
   events.subscribe("line", function(line)
