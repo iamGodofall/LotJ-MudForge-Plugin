@@ -686,8 +686,8 @@ assert.ok(deep($("char-body")).includes("you carry nothing"));
 env.receive({ event: "view", view: charView({ inventory: [{ name: "A portable datapad", key: "datapad", count: 1 }, { name: "A flashlight", key: "flashlight", count: 2 }] }) });
 assert.equal(kids("char-body").length, 2);
 assert.ok(deep(kids("char-body")[1]).includes("×2"));
-kids("char-body")[0].children[1].children[0].click();
-kids("char-body")[0].children[1].children[2].click();
+kids("char-body")[0].children[2].children[0].click();
+kids("char-body")[0].children[2].children[2].click();
 kids("char-tabs")[2].click();
 $("char-refresh").click();
 $("char-close").click();
@@ -696,7 +696,7 @@ assert.deepEqual(take(), [["char", { op: "act", a: "look", b: "datapad" }], ["ch
 env.receive({ event: "view", view: charView({ inventory: [{ name: "A datapad", key: "datapad", count: 1 }], equipment: [{ slot: "worn on head", name: "A helmet", condition: "", key: "helmet" }] }) });
 assert.equal(kids("char-body").length, 3, "carried, then WORN and the worn items");
 assert.ok(deep(kids("char-body")[1]).includes("WORN") && deep(kids("char-body")[2]).includes("worn on head"));
-kids("char-body")[2].children[1].children[1].click();
+kids("char-body")[2].children[2].children[1].click();
 assert.deepEqual(take(), [["char", { op: "act", a: "remove", b: "helmet" }]]);
 env.receive({ event: "view", view: charView({ tab: "equipment", equipment: [] }) });
 assert.ok(deep($("char-body")).includes("you wear nothing"));
@@ -712,14 +712,36 @@ env.receive({ event: "view", view: charView({ tab: "stats", stats: {} }) });
 env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Immortal Staff",
   people: [{ text: "[Co-Owner] Rojan Q'Del", name: "Rojan" }, { text: "GTA6 thread" }] }], notes: ["66 players online."] } }) });
 assert.ok(deep($("char-body")).includes("IMMORTAL STAFF") && deep($("char-body")).includes("66 players online."));
-const rojan = kids("char-body")[1].children[1].children;
+const rojan = kids("char-body")[1].children[2].children;
 assert.deepEqual([rojan.length, deep(rojan[0]), deep(rojan[1])], [2, "TELL ▸", "LOOK"], "DECK-21: a named player gets TELL ▸ and LOOK");
-assert.equal(kids("char-body")[2].children[1].children.length, 0, "a line with no name gets no keys");
+assert.equal(kids("char-body")[2].children[2].children.length, 0, "a line with no name gets no keys");
 rojan[0].click();
 rojan[1].click();
 assert.deepEqual(take(), [["char", { op: "act", a: "tell", b: "Rojan" }], ["char", { op: "act", a: "look", b: "Rojan" }]]);
 env.receive({ event: "view", view: charView({ tab: "who", who: {} }) });
 console.log("PASS: the CHARACTER panel draws every tab and sends its keys");
+
+// UI-10: each item row, stat and attribute draws its kind icon in its colour group; who lines a person.
+const icoOf = node => node.children.find(c => (c.className || "").split(" ").includes("ico"));
+env.receive({ event: "view", view: charView({ inventory: [{ name: "a DL-44 heavy blaster pistol", key: "pistol", count: 1, kind: "blaster", group: "arms" },
+  { name: "A thing", key: "thing", count: 1 }], equipment: [{ slot: "worn on head", name: "A helmet", condition: "", key: "helmet", kind: "head", group: "wear" }] }) });
+const gun = kids("char-body")[0];
+assert.ok(gun.className.includes("has-ico") && gun.className.includes("kind-arms"), "the row carries its colour group");
+assert.equal(gun.children[0].className, "ico kind-arms", "the icon leads the row");
+assert.equal(gun.children[2].children.length, 3, "the keys stay last");
+assert.equal(kids("char-body")[1].children[0].className, "ico kind-misc", "an item with no kind gets the plain box");
+assert.equal(kids("char-body")[3].children[0].className, "ico kind-wear");
+env.receive({ event: "view", view: charView({ tab: "stats", icons: { hp: ["hp", "arms"], credits: ["credits", "value"] },
+  stats: { name: "Testchar", hp: 10, maxHp: 10, credits: 5, stats: [{ name: "STR", value: "21", icon: "str", group: "arms" }, { name: "XYZ", value: "1" }] } }) });
+const cells = kids("char-body")[0].children;
+assert.equal(icoOf(cells[3].children[0]).className, "ico kind-arms", "HP has its icon in the label");
+assert.equal(icoOf(cells[0].children[0]), undefined, "a field with no icon stays bare");
+const attrs = kids("char-body")[2].children;
+assert.equal(icoOf(attrs[0].children[0]).className, "ico kind-arms");
+assert.equal(icoOf(attrs[1].children[0]), undefined);
+env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Players", people: [{ text: "Rojan", name: "Rojan" }] }] } }) });
+assert.equal(kids("char-body")[1].children[0].className, "ico kind-misc", "a who line draws a person");
+console.log("PASS: CHARACTER rows and cells draw their kind icons (UI-10)");
 
 // AUTO: bot loops and switches, each with a tooltip.
 const autoView = extra => view({ automation: Object.assign({ open: true, bot: { running: false, status: "idle" },

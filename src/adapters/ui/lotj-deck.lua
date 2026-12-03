@@ -397,6 +397,15 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .char-row .what{color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .char-row .slot{color:var(--note);font-size:9px;display:block}
 .char-row .dk{height:18px;min-width:0;padding:0 7px;align-items:center}
+/* UI-10: the kind icon leads the row; the row's left edge takes its colour group. */
+.char-row.has-ico{grid-template-columns:auto minmax(0,1fr) auto;box-shadow:var(--inset),inset 2px 0 0 var(--kind-misc,#8A7A50)}
+.char-row.kind-arms{box-shadow:var(--inset),inset 2px 0 0 var(--kind-arms,#FF5E4D)}
+.char-row.kind-wear{box-shadow:var(--inset),inset 2px 0 0 var(--kind-wear,#7FB6E6)}
+.char-row.kind-supply{box-shadow:var(--inset),inset 2px 0 0 var(--kind-supply,#7BE08F)}
+.char-row.kind-tech{box-shadow:var(--inset),inset 2px 0 0 var(--kind-tech,#5FD6E6)}
+.char-row.kind-value{box-shadow:var(--inset),inset 2px 0 0 var(--kind-value,#F7C948)}
+.char-row>.ico{font-size:14px}
+.char-cell b .ico{margin-right:4px;font-size:11px}
 .char-keys{display:flex;gap:4px}
 .char-empty{color:var(--muted);padding:10px 4px}
 .char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px;margin-bottom:8px}
@@ -1031,8 +1040,10 @@ local SCRIPT = [==[<script>
   function charKey(label, color, op, a, b) {
     return key({ label: label, color: color }, function () { LotjUi.send("char", { op: op, a: a, b: b }); });
   }
-  function charRow(text, slot, keys) {
-    var row = el("div", "char-row"), what = el("div", "what");
+  // charRow(text, slot, keys, kind, group): kind draws its icon first (UI-10).
+  function charRow(text, slot, keys, kind, group) {
+    var row = el("div", "char-row" + (kind ? " has-ico kind-" + (group || "misc") : "")), what = el("div", "what");
+    if (kind) row.appendChild(LotjIcon(kind, group));
     if (slot) what.appendChild(el("span", "slot", slot));
     what.appendChild(document.createTextNode(text));
     row.appendChild(what);
@@ -1041,9 +1052,11 @@ local SCRIPT = [==[<script>
     row.appendChild(box);
     return row;
   }
-  function cell(label, value) {
-    var c = el("div", "char-cell");
-    c.appendChild(el("b", "", label));
+  // cell(label, value, icon, group): icon draws before the label (UI-10).
+  function cell(label, value, icon, group) {
+    var c = el("div", "char-cell"), b = el("b", "", label);
+    if (icon) b.insertBefore(LotjIcon(icon, group), b.firstChild);
+    c.appendChild(b);
     c.appendChild(el("span", "", value === undefined || value === null ? "—" : String(value)));
     return c;
   }
@@ -1060,31 +1073,37 @@ local SCRIPT = [==[<script>
       if (!data.length) body.appendChild(el("div", "char-empty", t("deck.char.carry.none")));
       data.forEach(function (item) {
         body.appendChild(charRow(item.name + (item.count > 1 ? " ×" + item.count : ""), null,
-          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.wear"), "amber", "act", "wear", item.key), charKey(t("deck.char.drop"), "off", "act", "drop", item.key)]));
+          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.wear"), "amber", "act", "wear", item.key), charKey(t("deck.char.drop"), "off", "act", "drop", item.key)],
+          item.kind || "item", item.group));
       });
       if (c.equipment && c.equipment.length) {
         body.appendChild(el("div", "char-sub", t("deck.char.worn")));
         c.equipment.forEach(function (item) {
           body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
-            [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)]));
+            [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)],
+            item.kind || "item", item.group));
         });
       }
     } else if (c.tab === "equipment") {
       if (!data.length) body.appendChild(el("div", "char-empty", t("deck.char.wear.none")));
       data.forEach(function (item) {
         body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
-          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)]));
+          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)],
+          item.kind || "item", item.group));
       });
     } else if (c.tab === "stats") {
       var grid = el("div", "char-grid");
       [["name", data.name], ["race", data.race], ["align", data.align], ["hp", data.hp !== undefined ? data.hp + " / " + data.maxHp : null],
         ["mv", data.move !== undefined ? data.move + " / " + data.maxMove : null], ["credits", data.credits], ["bank", data.bank],
         ["weight", data.weight !== undefined ? data.weight + " / " + data.maxWeight : null], ["status", data.position], ["mind", data.mental],
-        ["speaking", data.speaking]].forEach(function (pair) { grid.appendChild(cell(t("deck.char.field." + pair[0]), pair[1])); });
+        ["speaking", data.speaking]].forEach(function (pair) {
+          var mark = (c.icons || {})[pair[0]] || [];
+          grid.appendChild(cell(t("deck.char.field." + pair[0]), pair[1], mark[0], mark[1]));
+        });
       body.appendChild(grid);
       body.appendChild(el("div", "char-sub", t("deck.char.attributes")));
       var stats = el("div", "char-grid");
-      (data.stats || []).forEach(function (st) { stats.appendChild(cell(st.name, st.value)); });
+      (data.stats || []).forEach(function (st) { stats.appendChild(cell(st.name, st.value, st.icon, st.group)); });
       body.appendChild(stats);
       body.appendChild(el("div", "char-sub", t("deck.char.classes")));
       var classes = el("div", "char-grid");
@@ -1094,7 +1113,8 @@ local SCRIPT = [==[<script>
       (data.sections || []).forEach(function (section) {
         body.appendChild(el("div", "char-sub", section.title.toUpperCase()));
         section.people.forEach(function (p) {
-          body.appendChild(charRow(p.text, null, p.name ? [charKey(t("deck.char.tell"), "amber", "act", "tell", p.name), charKey(t("deck.char.look"), "blue", "act", "look", p.name)] : []));
+          body.appendChild(charRow(p.text, null, p.name ? [charKey(t("deck.char.tell"), "amber", "act", "tell", p.name), charKey(t("deck.char.look"), "blue", "act", "look", p.name)] : [],
+            "person", "misc"));
         });
       });
       (data.notes || []).forEach(function (text) { body.appendChild(el("div", "char-empty", text)); });
@@ -1940,7 +1960,7 @@ local function create(ports)
   local cockpit = ports.cockpit
   local function page(body, withTerminal, withCast)
     local cast = withCast and holocast or nil
-    return ports.kit.page({ font = ports.font,
+    return ports.kit.page({ font = ports.font, icons = true,
       css = ports.graphics.css .. (terminal and terminal.css or "") .. (cast and cast.css or "")
         .. (cockpit and cockpit.css or "") .. css,
       body = body .. (cast and cast.markup or ""),
