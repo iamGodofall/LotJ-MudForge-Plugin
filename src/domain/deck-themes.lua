@@ -123,14 +123,14 @@ local THEMES = {
       "#6ef08a", "#c6ffcf", "#3a9a50", "#1e5a2a", "rgba(70,230,106,.45)", "#ffa640", "#d0701a") },
 
   mandalorian = { label = "MANDALORIAN", hw = "beskar", clans = {},
-    lore = "Mandalorian clans: beskar steel, T-visor lines, clan red, hard angles.",
+    lore = "Mandalorian clans: hand-forged beskar, Damascus grain, curved plates, clan red.",
     words = { "mandalor", "beskar", "death watch" }, hints = { "clan of", "house of", "bounty", "hunter" },
     vars = merge(BASE, {
-      case = "#1E2124", bar = "#2B2F33", panel = "#2A2E32", stroke = "#8E979F", ["stroke-lo"] = "#5B6268",
+      case = "#1A1C1F", bar = "#232629", panel = "#24272A", stroke = "#8E979F", ["stroke-lo"] = "#5B6268",
       edge = "#B8C2CA", well = "#14171A", row = "#262A2E", note = "#9AA3AB", paper = "#E6EBEF",
       cream = "#FFFFFF", amber = "#B3202A", emote = "#D0A060",
-      ["key-radius"] = "0px", ["box-radius"] = "0px",
-      hull = "linear-gradient(135deg,#2A2E32 0%,#1A1D20 50%,#2A2E32 100%)",
+      ["key-radius"] = "8px 3px 8px 3px", ["box-radius"] = "18px 6px 18px 6px",
+      hull = "radial-gradient(ellipse at 30% 20%,#2C3034 0%,#1A1C1F 55%,#121315 100%)",
       title = "\"Teko\",sans-serif", ["title-track"] = "2px" },
       screen("#2A0C0E", "#0C0304", "#7A2A30", "#FFD6D8", "#C06068", "#E04650", "#FF9AA0", "#4A1418", "#200608", "#300A0E", "#200608")),
     pad = pad("#aab3ba", "#87909a", "#646c74", "#14171a", "#2b2f33", "#2a0c0e", "#180608", "#0c0304",

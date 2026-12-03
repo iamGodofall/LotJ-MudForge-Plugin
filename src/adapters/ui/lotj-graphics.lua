@@ -10,6 +10,7 @@
 --     from the corners and edges, chipped paint, rust drips, grime. The
 --     browser repaints it whenever the element changes size, so each screen
 --     size gets its own drawing. The console theme sets how worn (--wear-*).
+--     Beskar also paints "lotj-grain": Damascus contour waves (--grain-*).
 --   fitty 2: a key's label shrinks to fit its key.
 --   Lucide 0.468: icons for the map's places (a room's symbol letter).
 -- The page gets window.LotjGfx; a page whose libraries fail keeps working
@@ -174,11 +175,45 @@ local SCRIPT = [==[<script>
       }
     };
   }
-  // The worklet module: simplex-noise, the painter, registerPaint.
+  // ---- Grain: hand-forged beskar (MANDALORIAN). ----------------------------
+  // grainPainter(createNoise2D) -> a painter for Damascus steel: contour bands
+  // of a noise field warped by itself, flowing across the face, with dark folds
+  // and bright highlights. Like wearPainter it runs inside the worklet.
+  function grainPainter(createNoise2D) {
+    var state = 11;
+    var noise = createNoise2D(function () { state = (state * 1664525 + 1013904223) % 4294967296; return state / 4294967296; });
+    function num(props, name, fallback) { var v = parseFloat(String(props.get(name) || "")); return isNaN(v) ? fallback : v; }
+    function colour(props, name, fallback) { return String(props.get(name) || "").trim() || fallback; }
+    return class {
+      static get inputProperties() { return ["--grain-amount", "--grain-dark", "--grain-light", "--grain-bands", "--wear-seed"]; }
+      paint(ctx, size, props) {
+        var w = size.width, h = size.height, amount = num(props, "--grain-amount", 0);
+        if (amount <= 0 || w < 4 || h < 4) return;
+        var s = num(props, "--wear-seed", 0) * 0.37, bands = num(props, "--grain-bands", 6);
+        var dark = colour(props, "--grain-dark", "#0E1012"), light = colour(props, "--grain-light", "#C9D2D8");
+        var step = w * h > 200000 ? 3 : 2; // a big casing gets coarser cells, so a repaint stays quick
+        for (var y = 0; y < h; y += step) {
+          for (var x = 0; x < w; x += step) {
+            var u = x / 90, v = y / 60, warp = noise(u * 0.7 + s, v * 0.7 - s) * 1.4;
+            var f = (noise(u * 0.35 + warp * 0.5, v + warp) + 1) * bands + u * 0.8;
+            var d = Math.abs(f - Math.floor(f) - 0.5) * 2; // 1 on a contour, 0 between two
+            if (d > 0.82) { ctx.fillStyle = light; ctx.globalAlpha = (d - 0.82) / 0.18 * amount; }
+            else if (d < 0.25) { ctx.fillStyle = dark; ctx.globalAlpha = (0.25 - d) / 0.25 * amount * 0.8; }
+            else continue;
+            ctx.fillRect(x, y, step, step);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
+  }
+  // The worklet module: simplex-noise, the painters, registerPaint.
   function wearModule() {
     return 'import { createNoise2D } from "' + URLS.noise + '";\n' +
       "var wearPainter = " + wearPainter.toString() + ";\n" +
-      'registerPaint("lotj-wear", wearPainter(createNoise2D));\n';
+      'registerPaint("lotj-wear", wearPainter(createNoise2D));\n' +
+      "var grainPainter = " + grainPainter.toString() + ";\n" +
+      'registerPaint("lotj-grain", grainPainter(createNoise2D));\n';
   }
   var worklet = null;
   // wear(root): loads the worklet once and gives each panel and key a seed of
@@ -552,7 +587,7 @@ local SCRIPT = [==[<script>
     return v;
   }
 
-  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, icon: icon, placeLegend: placeLegend, layout: layout, holo: holo, radar: radar };
+  window.LotjGfx = { lib: lib, wearPainter: wearPainter, grainPainter: grainPainter, wearModule: wearModule, wear: wear, fit: fit, icon: icon, placeLegend: placeLegend, layout: layout, holo: holo, radar: radar };
 })();
 </script>]==]
 
@@ -581,7 +616,8 @@ local CSS = [==[
 [data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3}
 [data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC}
 [data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
-[data-hw="beskar"]{--wear-amount:.3;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
+[data-hw="beskar"]{--wear-amount:.22;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
+[data-hw="beskar"]{--grain-amount:.24;--grain-dark:#08090A;--grain-light:#AEB8C0;--grain-bands:6}
 [data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2}
 [data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C}
 [data-hw="syndicate"]{--wear-amount:.15;--wear-edge:8;--wear-rust:#1A1A1E;--wear-pit:#050506;--wear-chip:#D4AF37}

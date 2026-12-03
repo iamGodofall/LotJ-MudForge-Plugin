@@ -43,7 +43,7 @@ local BODY = [==[
         <span class="dim">Keys of one colour sit side by side.</span></span></span>
     <button class="theme" type="button" id="deck-off" title="Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.">◱ MUDFORGE</button>
     <button class="theme" type="button" id="theme-btn" aria-haspopup="true">THEME NEUTRAL · ⚙</button>
-    <div class="theme-menu" id="theme-menu" hidden></div>
+    <div class="theme-menu" id="theme-menu" tabindex="-1" hidden></div>
   </header><!--/part-->
   <main class="main">
 <!--part:left-->    <section class="left panel">
@@ -214,6 +214,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;align-items:center;white-space:normal}
 .theme-menu .sw{grid-row:span 2;display:flex;height:22px;border:1px solid #000}.theme-menu .sw i{flex:1}
 .theme-menu .lore{font-size:8px;line-height:10px;color:var(--muted)}
+.theme-menu .close{grid-column:1 / -1;text-align:center;color:var(--muted)}
 .theme-menu .tip{grid-column:1 / -1;font-size:9px;color:var(--note);padding:2px 4px}
 .theme-menu button.suggested{border-color:var(--amber)}
 .theme-menu button:hover,.theme-menu button[aria-pressed="true"]{background:var(--row);color:var(--amber)}
@@ -495,13 +496,25 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
 [data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
 
-/* MANDALORIAN · beskar: brushed steel, T-visor notches, clan-red bars, forged keys. */
-[data-hw="beskar"] .panel,[data-hw="beskar"] .casing{background-image:repeating-linear-gradient(90deg,#FFFFFF08 0 1px,transparent 1px 3px)}
-[data-hw="beskar"] .casing,[data-hw="beskar"] .panel{clip-path:polygon(0 0,calc(50% - 30px) 0,calc(50% - 24px) 5px,calc(50% + 24px) 5px,calc(50% + 30px) 0,100% 0,100% 100%,0 100%)}
-[data-hw="beskar"] .sub{border-bottom:2px solid #B3202A;padding-bottom:2px;text-transform:uppercase;font-size:12px}
-[data-hw="beskar"] .box-head{border-top:3px solid #B3202A;padding-top:4px}
-[data-hw="beskar"] .dk{background:repeating-linear-gradient(90deg,#FFFFFF10 0 1px,transparent 1px 3px),linear-gradient(180deg,#D7DEE3,#8A939B);
-  color:#14171A;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2)}
+/* MANDALORIAN · beskar: hand-forged, not ruled. Charcoal plates with curved corners and
+   Damascus grain (the lotj-grain worklet, under the wear), thin salmon-red pinstripes that
+   follow the curves, a T-visor mark and amber light grids by each label, a forge-sigil badge. */
+[data-hw="beskar"] .panel{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--inset)}
+[data-hw="beskar"] .casing{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--casing)}
+[data-hw="beskar"] .panel::before,[data-hw="beskar"] .casing::before{background-image:paint(lotj-wear),paint(lotj-grain)}
+[data-hw="beskar"] .sub{text-transform:uppercase;font-size:12px;color:#E6EBEF}
+[data-hw="beskar"] .sub::before{content:"";display:inline-block;width:9px;height:8px;margin-right:5px;vertical-align:0;border-radius:2px;
+  background:linear-gradient(#B3202A,#B3202A) top/100% 3px no-repeat,linear-gradient(#B3202A,#B3202A) center top/3px 100% no-repeat}
+[data-hw="beskar"] .sub::after{content:"";display:inline-block;width:22px;height:7px;margin-left:7px;vertical-align:1px;
+  background:linear-gradient(#E8E0CC,#E8E0CC) right top/3px 3px no-repeat,linear-gradient(#E0303A,#E0303A) right bottom/3px 3px no-repeat,
+  radial-gradient(circle,#F0B040 0 1.2px,transparent 1.7px) left top/4px 3.5px}
+[data-hw="beskar"] .top::before{content:"";flex:0 0 22px;height:22px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230B0B0C' stroke='%23B3202A' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23E0A030' stroke-width='2.5'/%3E%3Cpath d='M17 25Q32 49 47 25Q32 39 17 25Z' fill='%23E8E0CC'/%3E%3Cpath d='M32 13L36 29L32 42L28 29Z' fill='%23E8E0CC'/%3E%3Crect x='23' y='45' width='18' height='4' rx='2' fill='%23E8E0CC'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-hw="beskar"] .top::after{content:"";flex:0 0 28px;height:9px;border-radius:4px;opacity:.75;
+  background:repeating-linear-gradient(90deg,#E0A030 0 2px,#3A2A10 2px 4px)}
+[data-hw="beskar"] .dk{background:radial-gradient(ellipse at 30% 20%,#EEF2F4 0%,#B9C1C7 45%,#7E868D 100%);
+  color:#14171A;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2);--grain-amount:.3;--grain-dark:#5A6168;--grain-light:#FFFFFF}
+[data-hw="beskar"] .dk::after{background-image:paint(lotj-wear),paint(lotj-grain)}
 [data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
 
@@ -529,6 +542,12 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
   radial-gradient(circle at 14px calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
   radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"] .screen{position:relative;isolation:isolate}
+[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(circle at 5px 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
+  radial-gradient(circle at calc(100% - 5px) 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
+  radial-gradient(circle at 5px calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
+  radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px)}
 [data-hw="syndicate"] .sub{color:#39FF88;text-shadow:0 0 5px #39FF88;border-bottom:1px solid #39FF8866}
 [data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
 [data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
@@ -611,10 +630,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 
 /* Rounded consoles (box radius >= 8 px): text keeps out of the corner arcs, padding >= radius x .3 + 4 px,
    and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */
-[data-hw="senate"]{--curve-pad:7px}[data-hw="temple"]{--curve-pad:9px}[data-hw="droid"]{--curve-pad:12px}
+[data-hw="senate"]{--curve-pad:7px}[data-hw="temple"]{--curve-pad:9px}[data-hw="droid"]{--curve-pad:12px}[data-hw="beskar"]{--curve-pad:10px}
 [data-hw="palace"]{--curve-pad:16px}[data-hw="royal"]{--curve-pad:11px}[data-hw="reef"]{--curve-pad:15px}
 .left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
-:is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
+:is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid var(--holo-edge,#3B6F92);background:var(--holo-glass,#061624D9);color:var(--holo-dim,#6FA8C8);cursor:pointer;font:9px var(--mono)}
@@ -660,7 +679,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
 .dock{grid-column:3;display:flex;gap:6px;justify-content:center}
-.dock .dk{width:58px;height:40px;min-width:0;align-items:center}
+.dock .dk{width:auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
+[data-hw="temple"]{--key-pad:11px}[data-hw="royal"]{--key-pad:11px}[data-hw="reef"]{--key-pad:10px}
 /* Narrow windows: the side columns give way to the RP LOG. */
 @media (max-width:1100px){.main,.bottom{--col-l:clamp(200px,24vw,340px);--col-r:clamp(210px,25vw,364px)}}
 /* A narrow room column: two action keys a row, and the exit's name before its note. */
@@ -1058,6 +1078,10 @@ local SCRIPT = [==[<script>
       b.addEventListener("click", function () { $("theme-menu").hidden = true; LotjUi.send("theme", { id: t.id }); });
       return b;
     });
+    var close = el("button", "close", "✕ CLOSE");
+    close.type = "button";
+    close.addEventListener("click", function () { $("theme-menu").hidden = true; });
+    $("theme-menu").appendChild(close);
   }
   // The 3D map (three.js, through LotjGfx.holo): rooms are closed boxes on a
   // grid; floors stack on deck plates a third of the widest floor apart.
@@ -1208,12 +1232,21 @@ local SCRIPT = [==[<script>
   $("map-turn-left").addEventListener("click", function () { holoMap().turn(-Math.PI / 4); });
   $("map-turn-right").addEventListener("click", function () { holoMap().turn(Math.PI / 4); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
-  $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
-  // The menu closes on Escape and on a click anywhere but the menu and its own button.
-  document.addEventListener("keydown", function (event) { if (event.key === "Escape") $("theme-menu").hidden = true; });
-  document.addEventListener("click", function (event) {
-    if (!event.target.closest('.theme-menu,[id="theme-btn"]')) $("theme-menu").hidden = true;
+  $("theme-btn").addEventListener("click", function () {
+    var menu = $("theme-menu");
+    menu.hidden = !menu.hidden;
+    if (!menu.hidden) menu.focus(); // the keyboard follows, so Escape reaches the page
   });
+  // The menu closes on Escape and on a press or click anywhere but the menu and
+  // its own button. Capture phase: the deck's own handlers stop some clicks, and
+  // MudForge pulls focus back to its prompt (docs/mudforge-feedback.md 4.6).
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") $("theme-menu").hidden = true; }, true);
+  function outside(event) {
+    var t = event.target;
+    if (!(t && t.closest && t.closest('.theme-menu,[id="theme-btn"]'))) $("theme-menu").hidden = true;
+  }
+  document.addEventListener("pointerdown", outside, true);
+  document.addEventListener("click", outside, true);
   $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
   // floating(box, head): drag a panel by its head (not by its keys).

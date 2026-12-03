@@ -71,8 +71,12 @@ function parseAttributes(text) {
 
 function createDocument(markup) {
   const document = {
-    all: [], activeElement: null, listeners: {},
-    addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    all: [], activeElement: null, listeners: {}, captured: [],
+    // capture: the listener runs before any element's own handler can stop the event.
+    addEventListener(type, fn, capture) {
+      (this.listeners[type] = this.listeners[type] || []).push(fn);
+      if (capture === true) this.captured.push(type);
+    },
     dispatch(type, event = {}) { (this.listeners[type] || []).forEach(fn => fn({ target: this.body, ...event })); },
     documentElement: null, body: null,
     getElementById(id) { return this.all.find(el => el.id === id) || null; },

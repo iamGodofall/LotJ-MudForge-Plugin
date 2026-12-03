@@ -193,6 +193,20 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
   The full-screen deck hit it too (2026-12-02): its top-bar keys (KEY COLOURS, ◱ MUDFORGE, THEME) answered only on their bottom 2 px. The bar now starts 20 px lower and keeps 64 px free on the right, where the band's ⚙ *Widget Settings* button sits (32–56 px from the edge) (`src/adapters/ui/lotj-deck.lua`).
 - **Request:** don't lay the top-edge handle over the page when the widget is not movable, or document the 20 px band.
 
+### 4.6 A widget page can't count on Escape, and a plugin can't bind it (2026-12-03)
+**Seen on:** desktop client, full-screen deck widget (`lotj-deck`).
+
+**Steps:**
+1. Open the deck's THEME menu (a plain `<div>` the page shows and hides).
+2. The page listens on `document` for `keydown` (Escape) and for clicks outside the menu.
+3. Press Escape, or click elsewhere on the deck.
+
+- **Expected:** the page gets the key and the click, as it does in a browser.
+- **Actual:** the menu stays open. The client returns keyboard focus to its prompt, so the page's `keydown` never fires. A plugin macro can't stand in: `addMacro` refuses Escape on its own (without Ctrl, Alt or Cmd only F1–F24 and the numpad can be bound), and `registerWidgetEvent(id, "keydown")` fires only while the widget has focus.
+- **Impact:** a popup inside a widget has no reliable keyboard dismissal.
+- **Workaround:** the menu takes focus when it opens, listens in the capture phase for `pointerdown`, `click` and `keydown`, and ends with its own ✕ CLOSE key (`src/adapters/ui/lotj-deck.lua`).
+- **Request:** deliver Escape to the focused or topmost widget page before the prompt takes it, or let `addMacro` bind Escape for a widget while it is shown.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
