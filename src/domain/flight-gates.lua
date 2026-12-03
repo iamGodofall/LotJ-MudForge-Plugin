@@ -45,22 +45,23 @@ local function signal(event, state)
   return nil
 end
 
-local function reason(need, state)
+-- missing(need, state): the REASONS key the state lacks for the need, or nil.
+local function missing(need, state)
   if not state then return nil end
-  if not state.aboard then return REASONS.aboard end
+  if not state.aboard then return "aboard" end
   if need == "aboard" then return nil end
-  if not state.piloting then return REASONS.piloting end
-  if need == "space" and not state.space then return REASONS.space end
+  if not state.piloting then return "piloting" end
+  if need == "space" and not state.space then return "space" end
   return nil
 end
 
--- gates(station, keys, state): { { index = i, reason = "..." } } for the blocked keys.
+-- gates(station, keys, state): { { index = i, reason = "...", need = REASONS key } } for the blocked keys.
 local function gates(station, keys, state)
   local needs, out = NEEDS[station] or {}, {}
   for index, key in ipairs(keys or {}) do
-    local why = needs[key.label] and reason(needs[key.label], state) or nil
+    local why = needs[key.label] and missing(needs[key.label], state) or nil
     -- Never append nil: MudForge's Lua can keep the hole, which reaches a widget as null.
-    if why then out[#out + 1] = { index = index, reason = why } end
+    if why then out[#out + 1] = { index = index, reason = REASONS[why], need = why } end
   end
   return out
 end

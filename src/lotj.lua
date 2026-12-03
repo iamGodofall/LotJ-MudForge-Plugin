@@ -426,7 +426,7 @@ function init()
       datapad.show()
     end,
     newApp = function(publish)
-      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish,
+      return consoleApplication.new({ catalog = consoleCatalog, rules = commandForm, send = sendGameCommand, publish = publish, t = i18n.t,
         gates = function(id, keys) return flightGates.gates(id, keys, shipState) end })
     end,
     newLive = function(publish)

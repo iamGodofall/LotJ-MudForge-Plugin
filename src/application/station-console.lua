@@ -6,7 +6,10 @@
 --   rules   = src/domain/command-form.lua
 --   send(command) -> true when the game received it, false when offline
 --   publish(message) -> tells the view what happened ({ event = ... })
---   gates(station, keys) -> { { index, reason } } keys the game state rules out (NAV-10, optional)
+--   gates(station, keys) -> { { index, reason, need } } keys the game state rules out (NAV-10, optional)
+--   t(key, vars, default) (I18N-02, optional): station titles and about, group labels
+--   and gate reasons by key (console.station.<id>[.about], console.group.<group>,
+--   console.gate.<need>), the catalog's English as default. Ids and groups stay.
 
 local function new(ports)
   local catalog, rules, send, publish = ports.catalog, ports.rules, ports.send, ports.publish
@@ -14,8 +17,14 @@ local function new(ports)
   for _, station in ipairs(catalog.stations) do stations[station.id] = station end
   local current = catalog.stations[1].id
   local armed = nil
+  local function tr(key, default) return ports.t and ports.t(key, nil, default) or default end
   local function gatesFor(id)
-    return ports.gates and ports.gates(id, catalog.keys[id] or {}) or {}
+    local out = {}
+    for _, gate in ipairs(ports.gates and ports.gates(id, catalog.keys[id] or {}) or {}) do
+      out[#out + 1] = { index = gate.index, need = gate.need,
+        reason = gate.need and tr("console.gate." .. gate.need, gate.reason) or gate.reason }
+    end
+    return out
   end
   local function blocked(id, index)
     local why
@@ -28,8 +37,8 @@ local function new(ports)
   local function list()
     local out = {}
     for _, station in ipairs(catalog.stations) do
-      out[#out + 1] = { id = station.id, title = station.title, group = station.group,
-        count = #(catalog.keys[station.id] or {}) }
+      out[#out + 1] = { id = station.id, title = tr("console.station." .. station.id, station.title), group = station.group,
+        groupLabel = tr("console.group." .. station.group, station.group), count = #(catalog.keys[station.id] or {}) }
     end
     publish({ event = "stations", list = out, current = current })
   end
@@ -39,7 +48,9 @@ local function new(ports)
     if not stations[id] then return false end
     current, armed = id, nil
     local station = stations[id]
-    publish({ event = "station", id = id, title = station.title, group = station.group, about = station.about,
+    publish({ event = "station", id = id, title = tr("console.station." .. id, station.title), group = station.group,
+      groupLabel = tr("console.group." .. station.group, station.group),
+      about = tr("console.station." .. id .. ".about", station.about),
       keys = catalog.keys[id] or {}, passive = catalog.passive[id] or {}, gates = gatesFor(id) })
     return true
   end

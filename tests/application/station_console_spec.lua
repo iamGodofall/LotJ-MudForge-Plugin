@@ -101,3 +101,29 @@ do -- NAV-10: gated keys publish their reason and send nothing
   assert(published[#published].gates[1].reason == "ONLY PILOTING")
   print("PASS: gated keys say why and send nothing")
 end
+
+do -- I18N-02: with t, station titles, about, group labels and gate reasons in pt-BR; the ids stay
+  local i18n = dofile("src/domain/i18n.lua")
+  local tr = i18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  tr.setLocale("pt-BR")
+  local real = dofile("src/domain/console-catalog.lua")
+  local gates = dofile("src/domain/flight-gates.lua")
+  local out = {}
+  local app = Console.new({ catalog = real, rules = rules, t = tr.t, send = function() return true end,
+    publish = function(m) out[#out + 1] = m end,
+    gates = function(id, keys) return gates.gates(id, keys, { aboard = false }) end })
+  app.list()
+  local first = out[#out].list[1]
+  assert(first.id == "pilot" and first.group == "SHIP" and first.groupLabel == "NAVE" and first.title == "PILOTO", first.title)
+  app.open("pilot")
+  local station = out[#out]
+  assert(station.title == "PILOTO" and station.groupLabel == "NAVE" and station.about:find("^Piloto: decolar"), station.about)
+  assert(station.gates[1].reason == "SÓ A BORDO DE UMA NAVE" and station.gates[1].need == "aboard", station.gates[1].reason)
+  local PT = dofile("src/domain/locale-pt-BR.lua")
+  for _, s in ipairs(real.stations) do
+    assert(PT["console.station." .. s.id] and PT["console.station." .. s.id .. ".about"] and PT["console.group." .. s.group], s.id)
+  end
+  for need in pairs(gates.REASONS) do assert(PT["console.gate." .. need], need) end
+  print("PASS: the station console speaks pt-BR with t")
+end

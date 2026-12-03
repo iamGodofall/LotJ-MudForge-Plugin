@@ -130,3 +130,6 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | frame (console) | moldura | |
 | gradient | degradê | |
 | autorepair / autoflight / autocargo | conserto / voo / carga automática | |
+| station (console) | estação | |
+| SHIP / ROOM / CHARACTER / TRADES / WORLD / SYSTEM | NAVE / SALA / PERSONAGEM / OFÍCIOS / MUNDO / SISTEMA | grupos de estações |
+| sheet | ficha | estação de personagem |
