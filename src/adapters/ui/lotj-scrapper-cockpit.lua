@@ -79,31 +79,31 @@ local HTML = [=[
 <body>
 <header>
   <div class="tabs" role="tablist" data-t-aria="nav.tabs">
-    <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map" tabindex="-1" data-t="nav.tab.map"></button>
-    <button id="tab-system" class="tab" type="button" role="tab" aria-selected="true" aria-controls="system" data-t="nav.tab.system"></button>
-    <button id="tab-galaxy" class="tab" type="button" role="tab" aria-selected="false" aria-controls="galaxy" tabindex="-1" data-t="nav.tab.galaxy"></button>
+    <button id="tab-map" data-t-tip="nav.tab.map.tip" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map" tabindex="-1" data-t="nav.tab.map"></button>
+    <button id="tab-system" data-t-tip="nav.tab.system.tip" class="tab" type="button" role="tab" aria-selected="true" aria-controls="system" data-t="nav.tab.system"></button>
+    <button id="tab-galaxy" data-t-tip="nav.tab.galaxy.tip" class="tab" type="button" role="tab" aria-selected="false" aria-controls="galaxy" tabindex="-1" data-t="nav.tab.galaxy"></button>
   </div>
   <div class="actions">
-    <button id="open-comms" class="tool" type="button" data-t="nav.comms"></button>
+    <button id="open-comms" data-t-tip="nav.comms.tip" class="tool" type="button" data-t="nav.comms"></button>
     <button id="fit-panel" class="tool" type="button" data-t-aria="nav.fit.tip" data-t-title="nav.fit.tip" data-t="nav.fit"></button>
   </div>
 </header>
 <section id="map" class="panel" role="tabpanel" aria-labelledby="tab-map" hidden>
   <div class="map-info"><p id="room" data-t="nav.room.waiting"></p>
-    <button id="open-map" class="tool primary" type="button" data-t="nav.openMap"></button></div>
+    <button id="open-map" data-t-tip="nav.openMap.tip" class="tool primary" type="button" data-t="nav.openMap"></button></div>
 </section>
 <section id="system" class="panel" role="tabpanel" aria-labelledby="tab-system">
   <div class="bar">
     <div class="actions">
-      <button id="radar" class="tool primary" type="button" data-t="nav.radar"></button>
-      <button id="proximity" class="tool" type="button" data-t="nav.proximity"></button>
+      <button id="radar" data-t-tip="nav.radar.tip" class="tool primary" type="button" data-t="nav.radar"></button>
+      <button id="proximity" data-t-tip="nav.proximity.tip" class="tool" type="button" data-t="nav.proximity"></button>
       <button id="hyper" class="tool" type="button" disabled data-t-title="nav.hyper.tip" data-t="nav.hyper"></button>
       <span id="chaff" class="badge chaff" role="status" hidden data-t="nav.chaff"></span>
     </div>
     <div class="actions">
-      <button id="zoom-out" class="tool" type="button" data-t-aria="nav.range.up">−</button>
+      <button id="zoom-out" data-t-tip="nav.range.up.tip" class="tool" type="button" data-t-aria="nav.range.up">−</button>
       <output id="range" class="range" aria-live="polite"></output>
-      <button id="zoom-in" class="tool" type="button" data-t-aria="nav.range.down">+</button>
+      <button id="zoom-in" data-t-tip="nav.range.down.tip" class="tool" type="button" data-t-aria="nav.range.down">+</button>
     </div>
   </div>
   <div id="position" class="readout" data-t="nav.position.waiting"></div>
@@ -119,18 +119,18 @@ local HTML = [=[
     <h3><span id="target-name"></span><span id="target-status" class="badge"></span></h3>
     <div id="target-geo" class="readout" aria-live="polite"></div>
     <div class="actions" style="margin-top:8px">
-      <button id="target-aim" class="tool primary" type="button" data-t="nav.aim"></button>
-      <button id="target-face" class="tool" type="button" data-t="nav.face"></button>
-      <select id="target-weapon" class="tool" data-t-aria="nav.weapon"><option value="" data-t="nav.weapon.best"></option><option value="turbolaser" data-t="nav.weapon.turbolaser"></option><option value="laser" data-t="nav.weapon.laser"></option><option value="ion" data-t="nav.weapon.ion"></option><option value="autoblaster" data-t="nav.weapon.autoblaster"></option><option value="missile" data-t="nav.weapon.missile"></option><option value="torpedo" data-t="nav.weapon.torpedo"></option><option value="rocket" data-t="nav.weapon.rocket"></option><option value="burst" data-t="nav.weapon.burst"></option></select>
-      <button id="target-fire" class="tool" type="button" data-t="nav.fire"></button>
-      <button id="target-clear" class="tool" type="button" data-t="nav.clear"></button>
+      <button id="target-aim" data-t-tip="nav.aim.tip" class="tool primary" type="button" data-t="nav.aim"></button>
+      <button id="target-face" data-t-tip="nav.face.tip" class="tool" type="button" data-t="nav.face"></button>
+      <select id="target-weapon" data-t-tip="nav.weapon.tip" class="tool" data-t-aria="nav.weapon"><option value="" data-t="nav.weapon.best"></option><option value="turbolaser" data-t="nav.weapon.turbolaser"></option><option value="laser" data-t="nav.weapon.laser"></option><option value="ion" data-t="nav.weapon.ion"></option><option value="autoblaster" data-t="nav.weapon.autoblaster"></option><option value="missile" data-t="nav.weapon.missile"></option><option value="torpedo" data-t="nav.weapon.torpedo"></option><option value="rocket" data-t="nav.weapon.rocket"></option><option value="burst" data-t="nav.weapon.burst"></option></select>
+      <button id="target-fire" data-t-tip="nav.fire.tip" class="tool" type="button" data-t="nav.fire"></button>
+      <button id="target-clear" data-t-tip="nav.clear.tip" class="tool" type="button" data-t="nav.clear"></button>
     </div>
     <p id="target-warning" role="alert" hidden data-t="nav.aim.warning"></p>
   </section>
 </section>
 <section id="galaxy" class="panel" role="tabpanel" aria-labelledby="tab-galaxy" hidden>
   <div class="bar"><span class="readout" data-t="nav.galaxy.head"></span>
-    <a href="https://www.legendsofthejedi.com/galaxy-map" target="_blank" rel="noopener noreferrer" style="color:var(--mint)" data-t="nav.galaxy.source"></a></div>
+    <a href="https://www.legendsofthejedi.com/galaxy-map" data-t-tip="nav.galaxy.source.tip" target="_blank" rel="noopener noreferrer" style="color:var(--mint)" data-t="nav.galaxy.source"></a></div>
   <div id="galaxy-chart" class="sky" data-t-aria="nav.galaxy.aria"></div>
   <p id="sector-detail" class="detail" aria-live="polite" data-t="nav.galaxy.pick"></p>
 </section>
@@ -281,6 +281,7 @@ function LotjOnMessage(fn) {
       const button = document.createElement("button");
       button.type = "button"; button.className = "contact " + c.category;
       button.setAttribute("aria-pressed", String(c.id === selected));
+      button.setAttribute("data-tip", tr("nav.contact.tip"));
       button.textContent = c.name + " · " + Math.round(c.distance);
       button.addEventListener("click", () => selectContact(c.id, true));
       fragment.appendChild(button);
