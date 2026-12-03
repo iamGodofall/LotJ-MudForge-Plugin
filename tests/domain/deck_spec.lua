@@ -279,6 +279,8 @@ do -- ROOM-08: a HERE row is tinted only by the skin its text names (the user, 2
     "A tall man with green skin is sitting here.", "A woman in a red jacket is here.", "A grey-furred Wookiee roars." },
     entityRaws = { "A blue-skinned Twi'lek is standing here.", "[33mA crate.[0m" } })
   local here = room.here
+  assert(room.mapless == true, "no vnum: a room read from its text, no map data")
+  assert(deck.room({ vnum = 5, name = "Cantina" }).mapless == false)
   assert(#here == 5 and here[1].text == "A blue-skinned Twi'lek is standing here.")
   assert(here[1].tint == deck.SKIN.blue, "skin word: tinted")
   assert(here[2].raw == nil and here[2].tint == nil, "a coloured row with no skin word stays the console's colour")

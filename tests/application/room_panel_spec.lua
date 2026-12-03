@@ -410,3 +410,24 @@ do -- ROOM-09: no room yet, or the room text still being read: nothing changes
   assert(#published[#published].entities == 0, "while the room text is read, the look's own listing decides")
   print("PASS: presence lines need a known room")
 end
+
+do -- live 2026-12-03: after a reload, a bare `look` in a room with no Room.Info names it by its title
+  local app, published = make(true)
+  app.observeRoom({ vnum = 540, name = "Entering The Newbie Academy", planet = "Ring of Kafrene", exits = { north = 0, south = 0 } })
+  assert(app.command("look north") == false and app.command(nil) == false, "only a bare look")
+  assert(app.command("look") == true)
+  app.readLine("")
+  app.readLine("TRAINING: Basic Commands  ")
+  app.readLine("LOOK lets you see the room you are in.")
+  app.readLine("")
+  assert(app.readLine("Obvious exits:") == true)
+  local snap = published[#published]
+  assert(snap.name == "TRAINING: Basic Commands" and snap.description[1] == "LOOK lets you see the room you are in.")
+  -- A look in the card's own room keeps it.
+  app.command("l")
+  app.readLine("TRAINING: Basic Commands  ")
+  app.readLine("Still here.")
+  app.readLine("Obvious exits:")
+  assert(published[#published].name == "TRAINING: Basic Commands" and published[#published].description[1] == "Still here.")
+  print("PASS: a bare look names a room the game sent no Room.Info for")
+end

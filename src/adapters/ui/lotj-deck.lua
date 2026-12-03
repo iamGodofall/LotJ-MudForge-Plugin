@@ -150,7 +150,7 @@ local BODY = [==[
         </div>
         <div class="holo-stage">
           <div id="map-view" class="holo-view" role="img" data-t-aria="deck.map.aria"></div>
-          <div id="map-empty" class="holo-empty" data-t="deck.map.walk"></div><div id="map-offline" class="holo-empty" hidden data-t="deck.map.offline"></div>
+          <div id="map-empty" class="holo-empty" data-t="deck.map.walk"></div><div id="map-offline" class="holo-empty" hidden data-t="deck.map.offline"></div><div id="map-nodata" class="holo-note" hidden data-t="deck.map.nodata"></div>
           <div id="map-floors" class="holo-floors"></div>
           <div class="places" id="places-menu" data-scroll hidden>
             <div class="box-head"><span class="holo-hi" data-t="deck.places"></span><span class="meta holo-dim" data-t="deck.places.meta"></span></div>
@@ -730,6 +730,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .radar > .box-head .legend-btn{border-top-right-radius:max(min(2px,var(--i-tr)),calc(var(--i-tr) - 1px))}
 .exits > .exit{border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))}
 :is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
+.holo-note{position:absolute;top:6px;left:8px;right:8px;text-align:center;font-size:9px;color:var(--holo-dim,#6FA8C8);letter-spacing:1px;pointer-events:none}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid var(--holo-edge,#3B6F92);background:var(--holo-glass,#061624D9);color:var(--holo-dim,#6FA8C8);cursor:pointer;font:9px var(--mono)}
@@ -1036,6 +1037,7 @@ local SCRIPT = [==[<script>
   function renderRoom(room) {
     $("room-name").textContent = room ? room.name : t("deck.room.empty");
     $("room-area").textContent = room ? room.area : "";
+    $("map-nodata").hidden = !(room && room.mapless); // the game sent no map data for this room
     fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
     var hints = room && room.hints || [];
     $("room-hints").hidden = !hints.length;
