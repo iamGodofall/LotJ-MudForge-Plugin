@@ -414,6 +414,7 @@ return {
   ["deck.key.weapon"] = "ARMA ▾",
   ["deck.weapon"] = "ARMA",
   ["deck.fire"] = "DISPARAR %{weapon}",
+  ["deck.filter.with.tip"] = "Tells com %{name}: clique para sussurrar",
   ["deck.cmd.aria"] = "Comando",
   ["deck.panes.aria"] = "Painéis do deck",
 

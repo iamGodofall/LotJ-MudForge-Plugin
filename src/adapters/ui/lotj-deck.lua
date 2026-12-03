@@ -1804,7 +1804,8 @@ local SCRIPT = [==[<script>
     else if (message.event === "link") link(message);
     else if (message.event === "mode") {
       var at = modeIndex(message.id);
-      if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); }
+      // Focus again a moment later, as a prefill does: the click's own focus may land after ours.
+      if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     }
     else if (message.event === "tip") showTip(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }

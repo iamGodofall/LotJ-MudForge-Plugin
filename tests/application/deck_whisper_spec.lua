@@ -36,6 +36,7 @@ do
   assert(#view.modes == base + 1 and mode.label == "TELL ROJAN" and mode.prefix == "tell Rojan ")
   local tab = find(view.filters, "tell:rojan")
   assert(tab.label == "@ROJAN" and tab.active and view.channel == "tell:rojan" and tab.color == "blue")
+  assert(tab.tip == "Tells with Rojan: click to whisper", "the tab says what it is")
   assert(last("mode").id == "tell:rojan", "the TELL ROJAN mode is chosen")
   assert(deck.whisper("rojan") == true and #last("view").view.modes == base + 1, "one mode per person")
   assert(deck.whisper("a tall Twi'lek") == false and deck.whisper(nil) == false)
@@ -90,4 +91,17 @@ do -- the LOOKING AT panel's TELL ▸ whispers to the person looked at
   assert(last("view").view.channel == "tell:telestrial" and last("mode").id == "tell:telestrial" and #sent == 0)
   assert(deck.key("tell") == true and last("prefill").text == "tell ", "no name: the bare prefill")
   print("PASS: TELL ▸ on LOOKING AT whispers too")
+end
+
+do -- the @NAME tab's tip in pt-BR
+  local i18n = dofile("src/domain/i18n.lua")
+  local tr = i18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  tr.setLocale("pt-BR")
+  local views = {}
+  local d = app.new({ rules = rules, t = tr.t, publish = function(m) if m.event == "view" then views[#views + 1] = m.view end end,
+    send = function() return true end })
+  d.whisper("Rojan")
+  assert(find(views[#views].filters, "tell:rojan").tip == "Tells com Rojan: clique para sussurrar")
+  print("PASS: the @NAME tab's tip speaks pt-BR")
 end
