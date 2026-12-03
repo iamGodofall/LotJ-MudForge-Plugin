@@ -306,7 +306,13 @@ do -- I18N-02: with t, the view's labels by key (pt-BR), the English as default;
   assert(v.dock[4].tip:find("^O Holocron"))
   local labels = {}
   for _, item in ipairs(v.top.items) do labels[#labels + 1] = item.label end
-  assert(table.concat(labels, "|") == "HP 10/20|MV 5/9|☾ NIGHT|TOM CALM|OOC 3|COM 123 🔒", table.concat(labels, "|"))
+  assert(table.concat(labels, "|") == "HP 10/20|MV 5/9|☾ NOITE|TOM CALMO|OOC 3|COM 123 🔒", table.concat(labels, "|"))
+  -- live check 2026-12-03: known prompt words in Portuguese, unknown ones as sent
+  d.prompt({ time = "dusk", tone = "sarcastic", ambience = "quiet", ooc = 3 })
+  labels = {}
+  for _, item in ipairs(view().top.items) do labels[#labels + 1] = item.label end
+  assert(table.concat(labels, "|"):find("CREPÚSCULO|TOM SARCASTIC|AMB CALMO", 1, true), table.concat(labels, "|"))
+  d.prompt({ time = "night", tone = "calm", ooc = 3 })
   assert(v.top.items[6].tip:find("criptografada"))
   local tag
   for _, m in ipairs(out) do if m.event == "tag" then tag = m.tag end end

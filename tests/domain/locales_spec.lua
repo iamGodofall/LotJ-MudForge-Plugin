@@ -26,7 +26,7 @@ local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tu
   -- The bot and the automations (src/application/bot.lua, autorepair.lua, autoflight.lua, autocargo.lua).
   "^bot%.", "^repair%.", "^fly%.", "^cargo%.",
   -- The other terminal answers (settings, event feed, comlinks, gmap, combatstats, session log, tools).
-  "^set%.", "^feed%.terminal%.", "^comlinks%.", "^gmap%.", "^combat%.", "^log%.", "^tools%." }
+  "^set%.", "^feed%.terminal%.", "^comlinks%.", "^gmap%.", "^combat%.", "^log%.", "^tools%.", "^deck%.value%." }
 local extra = {}
 for _, key in ipairs(I18n.missing(PT, EN)) do
   local catalog = false
@@ -68,3 +68,13 @@ for key, entry in pairs(EN) do
   end
 end
 print("PASS: every en key is in pt-BR with the same placeholders")
+
+do -- live check 2026-12-03: hail on the ground calls a car, from a ship it contacts; never "saudar"
+  assert(PT["deck.act.hail"] == "CARRO" and PT["room.taxi"] == "CARRO" and PT["deck.hail"] == "CARRO · DESTINOS")
+  assert(PT["deck.hail.close.tip"] == "Fechar a janela do CARRO")
+  assert(PT["deck.contactmenu.hail"] == "CONTATAR ▸")
+  for key, entry in pairs(PT) do
+    for _, text in ipairs(values(entry)) do assert(not text:lower():find("saud"), key .. ": no \"saudar\" for hail") end
+  end
+  print("PASS: hail reads CARRO on the ground and CONTATAR from a ship")
+end
