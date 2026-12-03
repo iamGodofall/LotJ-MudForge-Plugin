@@ -101,6 +101,7 @@ local BODY = [==[
     </section><!--/part-->
 <!--part:log-->    <section class="center screen rp">@COCKPIT@<!-- i18n-ok: the cockpit goes here -->
       <div class="rp-head"><span class="title" data-t="deck.rp"></span><span class="keyrow filters" id="filters"></span></div>
+      <style id="rp-with"></style><!-- i18n-ok: DECK-21, the @NAME tab's own filter -->
       <div class="rp-body" id="rp" data-filter="all"><!-- i18n-ok: the terminal goes here -->@TERMINAL@</div>
       <div class="char" id="char" hidden>
         <div class="char-head" id="char-head" data-t-title="deck.drag"><span class="title" data-t="deck.char"></span><span class="keyrow char-tabs" id="char-tabs"></span>
@@ -443,6 +444,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body[data-filter="local"] .line:not(.ch-local),.rp-body[data-filter="tell"] .line:not(.ch-tell),
 .rp-body[data-filter="clan"] .line:not(.ch-clan),.rp-body[data-filter="commnet"] .line:not(.ch-commnet),
 .rp-body[data-filter="ooc"] .line:not(.ch-ooc){display:none}
+/* DECK-21: an @NAME tab shows the tells with that person (#rp-with names them). */
+.rp-body[data-filter="with"] .line:not(.ch-tell){display:none}
 .right{grid-area:right;display:flex;flex-direction:column;min-height:0;gap:4px}
 .holo{flex:1;gap:8px;--pad-y:8px;--pad-x:6px;background:radial-gradient(ellipse at 50% 40%,var(--holo-bg1,#0D2238) 0%,var(--holo-bg2,#03070C) 80%);
   border:1px solid var(--holo-edge,#3B6F92);box-shadow:var(--inset)}
@@ -1230,11 +1233,21 @@ local SCRIPT = [==[<script>
   }
   function renderBottom(v) {
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
-    $("rp").setAttribute("data-filter", v.channel);
+    // DECK-21: "tell:<name>" is a person's tab: their tells only.
+    var person = /^tell:(.+)$/.exec(v.channel);
+    $("rp").setAttribute("data-filter", person ? "with" : v.channel);
+    $("rp").setAttribute("data-with", person ? person[1] : "");
+    $("rp-with").textContent = person ? '.rp-body[data-filter="with"] .line:not([data-with="' + person[1] + '"]){display:none}' : "";
     fill("dock", byColour(v.dock), function (d) { return key(d, function () { LotjUi.send("dock", { id: d.id }); }); });
+    // The chosen mode holds by id when the list changes (a whisper adds TELL <NAME>).
+    var chosen = modes[mode] && modes[mode].id;
     modes = v.modes;
-    if (mode >= modes.length) mode = 0;
+    mode = Math.max(0, modeIndex(chosen));
     $("mode").textContent = modes[mode].label + " ▾";
+  }
+  function modeIndex(id) {
+    for (var i = 0; i < modes.length; i++) if (modes[i].id === id) return i;
+    return -1;
   }
   // UI-01 · narrow deck: under the breakpoint (the deck's container query) one pane
   // shows at a time; the tab bar picks it at once and Lua keeps the choice.
@@ -1361,6 +1374,7 @@ local SCRIPT = [==[<script>
   // its channel bar, tag and speaker (the tag may arrive before the line).
   function decorate(row, t) {
     row.className = "line tag ch-" + t.channel;
+    if (t.with) row.setAttribute("data-with", t.with);
     row.textContent = "";
     row.appendChild(el("span", "bar"));
     row.appendChild(el("span", "tg", t.tag));
@@ -1420,6 +1434,8 @@ local SCRIPT = [==[<script>
   $("slot").addEventListener("submit", function (event) {
     event.preventDefault();
     var input = $("cmd"), text = input.value, prefix = text.trim() ? modes[mode].prefix : "";
+    // DECK-21: a blank line in a TELL <NAME> mode is never sent as a tell.
+    if (!text.trim() && /^tell:/.test(modes[mode].id)) return;
     // Cleared first: MudForge runs the command inside the send, and a prefill
     // it makes (/lotj-paste) must stay in the line (live 2026-12-03).
     input.value = "";
@@ -1648,6 +1664,10 @@ local SCRIPT = [==[<script>
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
     else if (message.event === "link") link(message);
+    else if (message.event === "mode") {
+      var at = modeIndex(message.id);
+      if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); }
+    }
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();

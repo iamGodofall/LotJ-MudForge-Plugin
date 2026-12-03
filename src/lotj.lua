@@ -789,6 +789,7 @@ function init()
     characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
       send = gameSend,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
+      whisper = function(name) return deckApp ~= nil and deckApp.whisper(name) end,
       publish = function(view)
         dataBacklog.character(view)
         if deckApp then deckApp.character(view) end

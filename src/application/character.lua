@@ -4,9 +4,10 @@
 -- that answer: parsed for the panel and kept off the RP LOG.
 -- Item keys: LOOK / WEAR / REMOVE send at once; DROP prefills the command
 -- bar, so nothing is lost by a stray click. WHO names: LOOK sends, TELL
--- prefills "tell <name> " for the message.
+-- opens a whisper to the name (the deck's TELL <NAME> mode) or, without
+-- one, prefills "tell <name> " for the message.
 -- ports: rules (src/adapters/text/character-output.lua), send(command) -> bool,
--- prefill(text), publish(view), isPrompt(line) -> bool,
+-- prefill(text), whisper(name) -> bool (optional), publish(view), isPrompt(line) -> bool,
 -- schedule(ms, fn) -> cancel function or nil; t(key, vars, default) (I18N-02,
 -- optional): tab labels by key (char.tab.<id>), the English here as default.
 
@@ -85,6 +86,7 @@ local function new(ports)
   -- act(kind, key): an item key. Wearing or removing changes both lists.
   function api.act(kind, key)
     if type(key) ~= "string" or key == "" then return false end
+    if kind == "tell" and ports.whisper then return ports.whisper(key) == true end
     if PREFILLS[kind] then ports.prefill(PREFILLS[kind] .. " " .. key .. " "); return true end
     local verb = SENDS[kind]
     if not verb or not ports.send(verb .. " " .. key) then return false end
