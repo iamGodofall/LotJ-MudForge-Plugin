@@ -27,6 +27,9 @@ jobs:
       - name: Build a preview ZIP and verify its layout and contents
         run: python3 tests/test_build_preview_zip.py -v
 
+      - name: The deck preview opens every faction console (DECK-20)
+        run: python3 tests/test_build_preview.py -v
+
       - name: Sync the plugin into a MudForge plugins folder for hot reload (dev loop)
         run: python3 tests/test_sync_plugin.py -v
 

@@ -2,6 +2,7 @@
 --   page      the deck widget's real HTML (kit page + own terminal + deck)
 --   fixtures  per scenario, the messages the real deck use case publishes
 --             (view, tags) plus the terminal lines, in order.
+--   themes    per console (deck-themes.lua), the deck's own deckTheme message.
 -- Run from the repository root: lua scripts/dev/preview/build.lua <fixture>...
 -- scripts/dev/build_preview.py wraps it into a page you open in a browser.
 
@@ -31,18 +32,20 @@ local function encode(value)
 end
 
 -- The page: the real widgets with MudForge's widget calls recorded.
-local content
+local content, sent
 LotjHost = {
   createWidget = function(config) return config.name end,
   registerWidgetEvent = function() end,
-  sendWidgetMessage = function() end,
+  sendWidgetMessage = function(id, message) if id == "lotj-deck" then sent = message end end,
   setWidgetProperty = function(id, _, value) if id == "lotj-deck" then content = value end end,
   moveWidget = function() end, resizeWidget = function() end, setWidgetAppearance = function() end,
 }
 local kit = dofile("src/adapters/ui/lotj-ui-kit.lua")
 local font = dofile("src/adapters/ui/lotj-ui-font.lua")
 local terminal = dofile("src/adapters/ui/lotj-terminal.lua").create({ newApp = function() return {} end })
-dofile("src/adapters/ui/lotj-deck.lua").create({
+local deckThemes = dofile("src/domain/deck-themes.lua")
+local deck = dofile("src/adapters/ui/lotj-deck.lua").create({
+  themes = deckThemes,
   kit = kit, font = font, aurebesh = true, terminal = terminal, graphics = dofile("src/adapters/ui/lotj-graphics.lua"),
   size = function() return { width = 1440, height = 900 } end,
   newApp = function() return {} end,
@@ -78,4 +81,11 @@ for _, name in ipairs(arg) do
   fixtures[name] = { title = fixture.title, messages = out }
 end
 
-io.write(encode({ page = content, fixtures = fixtures }))
+-- The consoles: the message the deck itself sends when a player picks one.
+local themes = {}
+for _, name in ipairs(deckThemes.ORDER) do
+  deck.theme(name)
+  themes[name] = sent
+end
+
+io.write(encode({ page = content, fixtures = fixtures, themes = themes }))
