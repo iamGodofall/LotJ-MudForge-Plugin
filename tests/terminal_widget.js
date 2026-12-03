@@ -326,4 +326,42 @@ console.log("PASS: plugin notes show in the RP LOG");
     assert.equal(sentOf(w, "term.trState").length, 0, "dropped lines are not an error");
     console.log("PASS: translator failures and bursts");
   }
+  { // live 2026-12-03 (Electron): availability() never answers; a translate may hang too
+    const timers = [];
+    const fake = { availability: () => new Promise(() => {}), create: () => Promise.reject(new Error("no")) };
+    const w = sandbox(markup);
+    w.Translator = fake;
+    w.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+    w.clearTimeout = id => { timers[id - 1].cleared = true; };
+    widgetScript.run(LUA, w);
+    w.posted.splice(0);
+    w.LotjTerminal.receive({ event: "term.tr", on: true });
+    w.LotjTerminal.receive({ event: "term.translate", id: 1, text: "Oi" });
+    await drain();
+    assert.equal(timers[0].ms, 5000);
+    timers[0].fn();
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, error: "unavailable" }], "a hung engine counts as none");
+    // an engine that answers, then a translate that hangs: the line fails, the queue goes on
+    const later = [];
+    const v = sandbox(markup);
+    v.Translator = { availability: () => "available",
+      create: () => Promise.resolve({ translate: text => text === "hang" ? new Promise(() => {})
+        : text === "bad" ? Promise.reject(new Error("bad")) : Promise.resolve("EN:" + text) }) };
+    v.setTimeout = (fn, ms) => { later.push({ fn, ms }); return later.length; };
+    v.clearTimeout = id => { later[id - 1].cleared = true; };
+    widgetScript.run(LUA, v);
+    v.posted.splice(0);
+    v.LotjTerminal.receive({ event: "term.translate", id: 2, text: "hang" });
+    v.LotjTerminal.receive({ event: "term.translate", id: 3, text: "Oi" });
+    await drain();
+    assert.ok(later[0].cleared, "an engine that answers clears its timer");
+    later.find(each => each.ms === 10000).fn();
+    await drain();
+    assert.deepEqual(sentOf(v, "term.translated"), [{ id: 2, error: "failed" }, { id: 3, text: "EN:Oi" }]);
+    v.LotjTerminal.receive({ event: "term.translate", id: 4, text: "bad" });
+    await drain();
+    assert.deepEqual(sentOf(v, "term.translated")[2], { id: 4, error: "failed" });
+    console.log("PASS: a hung translator times out and the queue goes on");
+  }
 })().catch(error => { console.error(error); process.exit(1); });
