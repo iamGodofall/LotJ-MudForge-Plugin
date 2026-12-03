@@ -1117,7 +1117,10 @@ local SCRIPT = [==[<script>
     holoMap().draw(lastLayout);
     // A new area (or the first map) puts the camera on your room.
     var area = map ? map.area : null;
+    // A move inside it: the camera follows once your room leaves the centre (MAP-03).
     if (area !== camArea) { home(map); camArea = area; }
+    else if (map && map.current !== camRoom) follow(map);
+    camRoom = map ? map.current : null;
     $("map-empty").hidden = nodes.length > 0;
     fill("map-floors", (map && map.floors) || [], function (z) {
       var b = el("button", "", z > 0 ? "+" + z : String(z));
@@ -1228,7 +1231,7 @@ local SCRIPT = [==[<script>
   }
   // The 3D map (three.js, through LotjGfx.holo): rooms are closed boxes on a
   // grid; floors stack on deck plates a third of the widest floor apart.
-  var camArea, lastLayout = null, holo = null;
+  var camArea, camRoom = null, lastLayout = null, holo = null;
   function here(map) {
     var found = null;
     ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) found = n; });
@@ -1267,6 +1270,10 @@ local SCRIPT = [==[<script>
   }
   if ($("map-places")) LotjGfx.placeLegend($("map-places"));
   // home(map): the RECENTER view, on your room.
+  function follow(map) {
+    var h = here(map);
+    if (h) holoMap().follow({ gx: h.gx, gy: h.gy, z: h.z !== undefined && h.z !== null ? h.z : map.floor || 0 }, lastLayout.gap);
+  }
   function home(map) {
     var h = here(map);
     holoMap().home(h ? { gx: h.gx, gy: h.gy, z: h.z !== undefined && h.z !== null ? h.z : map.floor || 0 } : { gx: 0, gy: 0, z: map && map.floor || 0 },
@@ -1714,6 +1721,11 @@ local function create(ports)
     if terminal and terminal.handle(message.event, data) then return end
     local event = message.event
     if event == "ready" then
+      -- The page (re)loaded: MudForge reloads a hidden widget's page when it is
+      -- shown again, and what was posted before it loaded is lost (live
+      -- 2026-12-03: MUDFORGE -> DECK left the RP LOG empty). Its ready is sent
+      -- last, once every listener is set, so the scrollback goes again here.
+      if terminal then terminal.handle("term.ready", {}) end
       app.ready()
       app.relink()
       sendTheme(theme)

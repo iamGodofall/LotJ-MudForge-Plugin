@@ -189,3 +189,52 @@ do -- 7 · ONB-04 in the deck RP LOG: a changes / datanet line is a link that se
   assert(#host.executed == count, "only a link's own commands")
   print("PASS: 7 · changes and datanet lines are links in the deck RP LOG")
 end
+
+do -- 9 · MUDFORGE → DECK: the shown deck page reloads; its ready replays the RP LOG scrollback
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Char.Vitals", { hp = 1 })
+  host.line("Earlier line one."); host.line("Earlier line two.")
+  host.fireTimers()
+  host.commands["lotj-layout"]("off")
+  host.line("While MudForge's layout was on.")
+  host.fireTimers()
+  host.commands["lotj-layout"]("full")
+  host.messages[D] = {} -- the page reloads when shown: anything posted before it loaded is lost
+  host.post(D, "ready", {})
+  local reset = host.last(D, "term.reset")
+  assert(reset, "the reloaded page gets the scrollback")
+  local texts = {}
+  for _, entry in ipairs(reset.lines) do texts[#texts + 1] = entry.text end
+  local all = table.concat(texts, "|")
+  assert(all:find("Earlier line one.", 1, true) and all:find("While MudForge's layout was on.", 1, true), all)
+  print("PASS: 9 · coming back to the deck replays the RP LOG")
+end
+
+do -- 10 · slash commands echo once in the RP LOG, from the deck bar or from MudForge's own prompt
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Char.Vitals", { hp = 1 })
+  local function echoes()
+    local out = {}
+    for _, m in ipairs(host.messages[D] or {}) do
+      if m.event == "term.lines" then
+        for _, entry in ipairs(m.lines) do if entry.kind == "echo" then out[#out + 1] = entry.text end end
+      end
+    end
+    return out
+  end
+  -- The deck bar: submit echoes, then MudForge runs the plugin command (executeCommand).
+  host.post(D, "command", { text = '/cgradient "Hello there" #ff0000 #0000ff' })
+  host.commands["cgradient"]('"Hello there" #ff0000 #0000ff')
+  host.fireTimers()
+  assert(#echoes() == 1 and echoes()[1] == '/cgradient "Hello there" #ff0000 #0000ff', "deck bar: one echo")
+  -- MudForge's own prompt: only the plugin command runs.
+  host.commands["lotj-paste"]("escape &Rred")
+  host.fireTimers()
+  local list = echoes()
+  assert(#list == 2 and list[2] == "/lotj-paste escape &Rred", tostring(list[2]))
+  print("PASS: 10 · slash commands echo once, wherever they were typed")
+end

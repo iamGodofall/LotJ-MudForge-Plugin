@@ -21,13 +21,13 @@ real.window = real;
 real.LotjImport = () => new Promise(() => {});
 widgetScript.run("src/adapters/ui/lotj-graphics.lua", real);
 function fakeGfx(env) {
-  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
+  const gfx = env.gfx = { draws: [], homes: [], follows: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
   return {
     layout: real.LotjGfx.layout,
     placeLegend(el) { gfx.legend = el; },
     holo(stage, opts) {
       gfx.stage = stage; gfx.opts = opts;
-      return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
+      return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), follow: (p, gap) => gfx.follows.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
     },
     radar(stage, opts) {
       gfx.radar = { stage, opts };
@@ -852,4 +852,21 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   row(8).click();
   assert.deepEqual(w.posted.splice(0), [["follow", { id: 8, index: 1 }]], "the new row is a link too");
   console.log("PASS: links come back on a reset RP LOG");
+}
+
+{ // MAP-03: a move inside the same area asks the map to follow your room (it pans only off-centre).
+  const w = page(true);
+  const map = current => ({ area: "Hotel | Shadowhaven", floor: 0, floors: [0], current, links: [], trail: [],
+    nodes: [{ num: 1, name: "Lobby", gx: 0, gy: 0 }, { num: 2, name: "Lobby", gx: -1, gy: 0, z: 0 }] });
+  w.receive({ event: "view", view: view({ map: map(1) }) });
+  assert.equal(w.gfx.homes.length, 1, "a new area homes the camera");
+  assert.equal(w.gfx.follows.length, 0);
+  w.receive({ event: "view", view: view({ map: map(1) }) });
+  assert.equal(w.gfx.follows.length, 0, "the same room: nothing");
+  w.receive({ event: "view", view: view({ map: map(2) }) });
+  assert.deepEqual(JSON.parse(JSON.stringify(w.gfx.follows)), [[{ gx: -1, gy: 0, z: 0 }, 24]], "a move: follow the new room");
+  assert.equal(w.gfx.homes.length, 1, "no jump back to RECENTER's view");
+  w.receive({ event: "view", view: view({ map: Object.assign(map(9), {}) }) });
+  assert.equal(w.gfx.follows.length, 1, "a room not on the map: nothing to follow");
+  console.log("PASS: the deck map follows your room after a move");
 }

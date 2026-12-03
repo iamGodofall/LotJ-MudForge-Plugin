@@ -68,6 +68,16 @@ local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 local ownTerminal -- own terminal component: game lines for the deck's centre panel
 local loggedIn = false -- character GMCP seen on this connection (echo typed commands)
+-- Every plugin command registered here shows in the RP LOG the same way:
+-- the deck bar's submit already echoed it, one typed in MudForge's own prompt
+-- is echoed when it runs (live 2026-12-03: /cgradient and /lotj-paste were not).
+local hostRegisterCommand = registerCommand
+registerCommand = function(name, handler, description)
+  return hostRegisterCommand(name, function(args)
+    if ownTerminal then ownTerminal.app.command(name, args) end
+    return handler(args)
+  end, description)
+end
 -- What the deck shares with the rest of init (one upvalue: Lua 5.1 allows 60):
 --   shown() -> true while the deck (full or parts) is the player's screen
 --   me      GMCP Char.Info name: LOOKING AT yourself shows it (DECK-11)

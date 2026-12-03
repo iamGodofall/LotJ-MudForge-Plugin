@@ -17,6 +17,8 @@ class Vector3 {
   sub(v) { return this.set(this.x - v.x, this.y - v.y, this.z - v.z); }
   multiplyScalar(k) { return this.set(this.x * k, this.y * k, this.z * k); }
   distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
+  // project(camera): where the point lands on screen (-1..1); a spec sets camera.screen.
+  project(camera) { const p = camera.screen ? camera.screen(this) : { x: 0, y: 0 }; return this.set(p.x, p.y, 0); }
   applyAxisAngle(axis, a) {
     const c = Math.cos(a), s = Math.sin(a);
     return this.set(this.x * c + this.z * s, this.y, -this.x * s + this.z * c);
@@ -317,6 +319,18 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(drawn().children.find(o => o.element).element.textContent, "DECK -1");
   console.log("PASS: the holo map loads three.js, homes on your room and draws closed boxes");
 
+  // MAP-03 (live 2026-12-03): after a move the camera follows your room only once it leaves the centre.
+  holo.home({ gx: 0, gy: 0, z: 0 }, 30);
+  const cam = controls.camera;
+  cam.screen = () => ({ x: 0.3, y: -0.2 });
+  assert.equal(holo.follow({ gx: 1, gy: 0, z: 0 }, 30), false, "still near the centre: the camera stays");
+  assert.deepEqual([controls.target.x, cam.position.x], [0, 48]);
+  cam.screen = () => ({ x: -0.92, y: 0 });
+  assert.equal(holo.follow({ gx: -1, gy: 2, z: 0 }, 30), true, "at the edge: it follows");
+  assert.deepEqual([controls.target.x, controls.target.y, controls.target.z], [-10, 0, 20], "onto your room");
+  assert.deepEqual([cam.position.x, cam.position.y, cam.position.z], [38, 62, 68], "same zoom and turn: the camera slides with it");
+  holo.home({ gx: 0, gy: 0, z: 0 }, 30);
+
   // Zoom and turn keep the target and move the camera.
   const before = controls.camera.position.clone();
   holo.zoom(0.5);
@@ -440,6 +454,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   let failed = 0;
   const offHolo = og.holo(off.document.getElementById("stage"), { colors: colours, onWalk() {}, onFail() { failed++; } });
   offHolo.draw(layout); offHolo.home({ gx: 0, gy: 0, z: 0 }, 24); offHolo.zoom(2); offHolo.turn(1);
+  assert.equal(offHolo.follow({ gx: 0, gy: 0, z: 0 }, 24), false, "no map yet: nothing to follow");
   const offRadar = og.radar(off.document.getElementById("stage"), { colors: radarColours, onLock() {}, onFail() { failed++; } });
   offRadar.draw(contacts, 1000);
   await tick(); await tick();
