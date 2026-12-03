@@ -10,13 +10,13 @@ const KIT = "src/adapters/ui/lotj-ui-kit.lua";
 
 const env = sandbox('<button id="go" title="Travel to the next room"><span id="inner">GO</span></button>'
   + '<button id="hold" data-t-tip="tip.hold">H</button><input id="say" data-tip="Type what you say">'
-  + '<p id="plain">plain</p>');
+  + '<p id="plain">plain</p><div id="log"><p id="line" title="Echo of your command">look</p></div>');
 const timers = [];
 env.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
 env.clearTimeout = id => { if (timers[id - 1]) timers[id - 1].cleared = true; };
 env.innerWidth = 400;
 env.innerHeight = 300;
-env.getComputedStyle = () => ({ textOverflow: "clip", webkitLineClamp: "none" });
+env.getComputedStyle = el => ({ textOverflow: "clip", webkitLineClamp: "none", overflowY: el.id === "log" ? "auto" : "visible" });
 env.LotjStrings = { "tip.hold": "Hold position" };
 widgetScript.run(KIT, env);
 const { document } = env;
@@ -88,3 +88,16 @@ assert.equal(box.hidden, true, "a press closes it");
 document.dispatch("focusin", { target: $("plain") });
 assert.equal(box.hidden, true, "focus on an element without a tip shows nothing");
 console.log("PASS: focus shows it at once, flips above, clamps, and closes on blur, Escape and press");
+
+// A line at the foot of a scrolling box (the RP LOG over the CMD bar): the
+// box's bottom is the floor, so the tip flips above instead of being covered.
+const log = $("log"), line = $("line");
+log.rect = { left: 0, top: 100, right: 400, bottom: 200, width: 400, height: 100 };
+line.rect = { left: 10, top: 180, right: 60, bottom: 196, width: 50, height: 16 };
+document.dispatch("focusin", { target: line });
+assert.equal(box.style.top, "154px", "above the line: no room before the log's bottom");
+document.dispatch("focusout", { target: line });
+line.rect = { left: 10, top: 110, right: 60, bottom: 126, width: 50, height: 16 };
+document.dispatch("focusin", { target: line });
+assert.equal(box.style.top, "132px", "room inside the log: below as usual");
+console.log("PASS: a tip at the foot of a scrolling box flips above it");
