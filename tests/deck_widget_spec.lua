@@ -41,6 +41,8 @@ do -- what the live check in the web client found (DECK-22)
   assert(not content:find("--tx", 1, true) and not content:find("feTurbulence", 1, true), "no texture images")
   assert(content:find(".panel::before,.casing::before{", 1, true) and content:find("paint(lotj-wear)", 1, true), "panels paint their wear")
   assert(content:find("window.LotjGfx", 1, true) < content:find("RP LOG rows", 1, true), "the graphics come before the deck script")
+  -- three.js CSS2D labels set their own z-index; their layer keeps them under the deck's menus.
+  assert((rule(".holo-hit") or ""):find("isolation:isolate", 1, true), "map icons stay under menus and windows")
   for hw in content:gmatch('%[data%-hw="(%w+)"%] %.dk{') do
     assert(content:find('[data-hw="' .. hw .. '"]{--wear-amount:', 1, true), hw .. " sets how worn it is")
   end
