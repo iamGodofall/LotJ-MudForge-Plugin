@@ -50,11 +50,18 @@ in the clan's name, then generic ones such as "house of" or "corp".
   - **Big shipyards** such as Kuat Drive Yards are industrial-scale and clean:
     white plasteel panels, seams and safety markings ([CultureSlate](https://cultureslate.com/news/the-star-wars-shipyard-that-built-the-republic-and-imperial-navy)).
 
-Each console paints its own material with simplex-noise (`RECIPES` in
-`src/adapters/ui/lotj-graphics.lua`): brushed gunmetal for the bridge,
-sandstone strata for the temple, rust drips for salvage, and so on. The sheet
-is painted once at the window's size and fixed to the window (`--tx`), so
-every panel shows its own part of it and nothing repeats as a tile.
+Every panel and key draws its own wear with a CSS Paint API worklet
+(`lotj-wear` in `src/adapters/ui/lotj-graphics.lua`, shaped with
+simplex-noise). Corrosion bites in at every corner and at spots along the
+edges: a rust stain, a ring of bare metal where the paint flaked, rust with a
+dark pitted core, flecks, paint worn thin along the edges, faint scratches,
+rust drips from the top and grime at the bottom. The browser repaints it at
+the element's own size, so a wider window or a resized panel gets a new
+drawing; nothing is an image and nothing repeats as a tile. Each element has
+its own seed (from its id, or a key's words). The console sets how worn
+(`--wear-amount`), how deep (`--wear-edge`), the colours (`--wear-rust`,
+`--wear-pit`, `--wear-chip`), drips and grime: salvage and scrap are eaten
+through, the Senate and the Jedi Order are nearly clean.
 
 ## The consoles
 

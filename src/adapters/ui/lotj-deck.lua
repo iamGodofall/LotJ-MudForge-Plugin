@@ -440,7 +440,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="freighter"] .sub{display:inline-block;align-self:flex-start;padding:2px 7px;margin:2px 0 -2px;background:#1A1815;border:1px solid #5C574E;
   box-shadow:inset 0 1px 0 #FFFFFF14,0 1px 0 #000}
 [data-hw="freighter"] .dk{border:2px solid #0D0C0A;box-shadow:inset 0 2px 0 #FFFFFF66,inset 0 -4px 0 #00000066,0 3px 0 1px #0D0C0A}
-[data-hw="freighter"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.5;mix-blend-mode:multiply}
 [data-hw="freighter"] .holo::after{background:repeating-linear-gradient(0deg,#00000038 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 60%,#000000AA 100%)}
 
 /* REPUBLIC · Clone Wars cruisers: white bezels, Republic-red tabs, white keys on a coloured band, blue holograms. */
@@ -560,7 +559,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="scrap"] .sub{display:inline-block;align-self:flex-start;padding:1px 8px;background:#8A1E14;color:#F2D8C8;transform:rotate(-2deg)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
-[data-hw="scrap"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.7;mix-blend-mode:multiply}
 
 /* SHIPYARD · big engineering: white plasteel with panel seams, dark screens in white bezels, orange safety marks. */
 [data-hw="plasteel"] .top{color:#1C2126;border-bottom:2px solid #E5671A}
@@ -590,9 +588,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   border-left:10px solid transparent;border-image:repeating-linear-gradient(45deg,#E8A53A 0 4px,#16100B 4px 8px) 0 0 0 10;text-transform:uppercase}
 [data-hw="mining"] .dk{height:32px;background:linear-gradient(180deg,#5A4632,#3A2A1C);color:#F2DEC0;border:2px solid #120C08;
   box-shadow:inset 0 2px 0 #FFFFFF22,inset 0 -4px 0 #00000088,0 2px 0 #000;border-top:4px solid var(--k2)}
-[data-hw="mining"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.8;mix-blend-mode:multiply}
 [data-hw="mining"] .dk .lbl{color:#F2DEC0;text-shadow:0 1px 0 #000}
-[data-hw="mining"] .holo::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.5;box-shadow:inset 0 0 60px #000000CC}
+[data-hw="mining"] .holo::after{box-shadow:inset 0 0 60px #000000CC}
 [data-hw="mining"] .title,[data-hw="mining"] .room-name{text-transform:uppercase}
 
 /* SALVAGE · shipbreakers (Bracca) and back-alley engineers: corroded steel, rain streaks, tape labels, yellow work lights. */
@@ -602,7 +599,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   box-shadow:1px 2px 0 #00000066;text-transform:uppercase}
 [data-hw="salvage"] .dk{background:linear-gradient(180deg,#6E7A72,#3E4842);color:#EEF4EF;border:1px solid #121614;border-bottom:3px solid var(--k2)}
 [data-hw="salvage"] .dk::before{content:"";position:absolute;left:-3px;top:2px;width:14px;height:6px;background:#E8D24ACC;transform:rotate(-20deg)}
-[data-hw="salvage"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.8;mix-blend-mode:multiply}
 [data-hw="salvage"] .dk .lbl{color:#EEF4EF;text-shadow:0 1px 0 #000}
 [data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px);opacity:.7}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
@@ -1053,7 +1049,7 @@ local SCRIPT = [==[<script>
     var vars = message.vars || {}, root = document.documentElement;
     Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
     root.setAttribute("data-hw", message.hw || "freighter");
-    LotjGfx.skin(root, message.hw || "freighter");
+    LotjGfx.wear($("deck"));
     if (holo && lastLayout) holo.draw(lastLayout);
     themeId = message.id || themeId;
     $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
@@ -1145,6 +1141,7 @@ local SCRIPT = [==[<script>
     renderMap(v.map, v.places);
     renderRadar(v);
     renderBottom(v);
+    LotjGfx.wear($("deck"));
     LotjGfx.fit($("deck"));
   }
 

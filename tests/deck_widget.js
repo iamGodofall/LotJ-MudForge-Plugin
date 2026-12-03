@@ -17,13 +17,13 @@ function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m 
 // The graphics (lotj-graphics: three.js, simplex-noise, fitty) are recorded;
 // tests/graphics_widget.js covers them.
 function fakeGfx(env) {
-  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], skins: [], fits: 0, stage: null, opts: null };
+  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null };
   return {
     holo(stage, opts) {
       gfx.stage = stage; gfx.opts = opts;
       return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
     },
-    skin(root, hw) { gfx.skins.push(hw); },
+    wear(root) { gfx.wears += root ? 1 : 0; },
     fit(root) { gfx.fits += root ? 1 : 0; },
   };
 }
@@ -463,7 +463,7 @@ assert.deepEqual(take(), [["theme", { id: "neutral" }]]);
 env.receive({ event: "deckTheme" });
 assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty message falls back to neutral");
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "freighter");
-assert.deepEqual(env.gfx.skins.slice(-2), ["temple", "freighter"], "each console gets its own painted material");
+assert.ok(env.gfx.wears > 1, "panels and keys get their wear after each view and theme change");
 assert.ok(env.gfx.draws.length > 0, "a theme change redraws the map in its colours");
 console.log("PASS: the theme picker recolours the deck and asks for a theme");
 
