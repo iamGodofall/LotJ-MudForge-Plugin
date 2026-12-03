@@ -1,4 +1,4 @@
--- Fixed deck rules (src/domain/deck.lua), Figma 19:1870.
+-- Fixed deck rules (src/domain/deck.lua), FIG-03 full screen.
 local deck = dofile("src/domain/deck.lua")
 
 -- Context: ground by default, the helm screen aboard a ship, combat with an opponent.

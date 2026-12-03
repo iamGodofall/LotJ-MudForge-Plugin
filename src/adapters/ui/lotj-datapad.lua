@@ -1,5 +1,5 @@
 -- lotj-datapad.lua
--- Datapad device (DATA-01, Figma "Datapad · arquivos (aparelho)"): a physical
+-- Datapad device (DATA-01, design "Datapad · files (device)"): a physical
 -- datapad window drawn with the UI kit. Every key sends one datamem/datastat
 -- command through the datapad use case. Game replies stay in the main window:
 -- their format is not known without a live session, so nothing is faked here.

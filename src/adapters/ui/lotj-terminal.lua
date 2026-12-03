@@ -12,7 +12,7 @@
 -- Lines come from the use case (src/application/terminal.lua) in batches;
 -- each has an id so the room panel can take back a description it
 -- recognises only after Room.Info. Lines a "line" subscriber hides never
--- reach it. Theme: the neutral console (Figma 15:687): amber on #0a0804.
+-- reach it. Theme: the neutral console: amber on #0a0804.
 
 local MARKUP = [==[
 <div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" role="log" aria-live="off"></div></div>

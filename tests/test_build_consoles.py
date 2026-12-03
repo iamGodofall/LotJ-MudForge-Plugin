@@ -6,7 +6,7 @@ import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "scripts/ui"), str(ROOT / "scripts/ui/figma")]
+sys.path[:0] = [str(ROOT / "scripts/ui"), str(ROOT / "scripts/ui/cards")]
 
 import build_consoles  # noqa: E402
 

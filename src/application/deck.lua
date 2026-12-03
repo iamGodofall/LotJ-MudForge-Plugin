@@ -1,6 +1,6 @@
 -- Fixed deck use case: gathers what the rest of the plugin already knows
 -- (vitals, ship, opponent, flight state, target, radar, room, holomap, chat)
--- and publishes the deck view (Figma 19:1870); turns the deck's keys into
+-- and publishes the deck view (preview: scripts/dev/build_preview.py); turns the deck's keys into
 -- game commands, command-bar prefills and floating windows. Game lines are
 -- the own terminal's (src/application/terminal.lua): the deck only tags the
 -- chat lines it shows in the RP LOG.

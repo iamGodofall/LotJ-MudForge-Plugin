@@ -1,18 +1,16 @@
 import json
 import os
-from svgkit import Svg, card, PAL
+from svgkit import Svg, card, PAL, ROOT
+from svgkit import save as write
 
-OUT = os.path.join(os.path.dirname(__file__), "out")
-os.makedirs(OUT, exist_ok=True)
-NODES = os.path.join(os.path.dirname(__file__), "..", "..", "..", "docs", "ui", "figma-nodes.json")
-COMPLEMENTS_NODE = "27:2704"
+NODES = os.path.join(ROOT, "docs", "ui", "design-nodes.json")
+COMPLEMENTS_NODE = "extras-ship-and-combat"
 # Topics drawn on earlier screens; the Complementos card's own entry is left out so it can be regenerated.
 DESIGNED = {t for n in json.load(open(NODES, encoding="utf-8"))["nodes"] if n["id"] != COMPLEMENTS_NODE for t in n["topics"]}
 
 
 def save(name, s):
-    open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8").write(s.svg())
-    print(name, s.w, s.h)
+    write(name, s.svg(), f"{s.w} {s.h}")
 
 
 def build(name, title, sub, station, w, cols, extra, notes, top=None, filt=None, lights=()):

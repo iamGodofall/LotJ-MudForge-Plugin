@@ -628,7 +628,7 @@ function init()
     print("LOTJ · reading score, inventory and equipment to know what to show")
   end, "Re-read score, inventory and equipment so the deck shows only usable actions")
 
-  -- The fixed deck (base UI, Figma 19:1870): one locked widget over the
+  -- The fixed deck (base UI, FIG-03 full screen): one locked widget over the
   -- window. Items and places (navigation, comms, datapad, systems) open
   -- their own floating windows from it.
   local characterPanel -- CHARACTER panel (src/application/character.lua), made with the deck

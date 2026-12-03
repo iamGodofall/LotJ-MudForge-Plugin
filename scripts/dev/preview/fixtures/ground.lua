@@ -1,4 +1,4 @@
--- On the ground in a spaceport bay, with company and chat (Figma 19:1871).
+-- On the ground in a spaceport bay, with company and chat (deck.html#ground).
 return {
   title = "Ground · Docking Bay 94",
   calls = {

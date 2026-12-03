@@ -3,11 +3,11 @@
 Inputs (all committed, so CI can check the catalog is current):
   docs/reference/lotj-commands.json  help metadata (scripts/reference/extract_help.py)
   docs/ui/overrides.json             hand decisions by topic: status, pattern, area, kind, note
-  docs/ui/figma-nodes.json           Figma frames and the topics each one draws
+  docs/ui/design-nodes.json          the design's screens and the topics each one draws
 
 Every topic gets a kind (command, passive or reference), an area, an interaction
 pattern and, per syntax variant, typed arguments. A topic is "designed" once a
-Figma frame claims it; until then it is "planned".
+screen of the design claims it; until then it is "planned".
 
 Usage: python scripts/ui/build_catalog.py
 """
@@ -20,7 +20,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = ROOT / "docs/reference/lotj-commands.json"
 OVERRIDES = ROOT / "docs/ui/overrides.json"
-NODES = ROOT / "docs/ui/figma-nodes.json"
+NODES = ROOT / "docs/ui/design-nodes.json"
 OUTPUT = ROOT / "docs/ui/command-ui.json"
 
 PATTERNS = {
@@ -309,11 +309,11 @@ def entry(t):
         "notes": notes,
         "station": None,
         "status": "planned",
-        "figma_node": None,
+        "design_node": None,
     }
 
 
-def figma_links(nodes):
+def design_links(nodes):
     links = {}
     for node in nodes.get("nodes", []):
         for name in node.get("topics", []):
@@ -338,7 +338,7 @@ def build(topics, overrides, links=None, pattern_nodes=None):
     for t in sorted(topics, key=lambda t: (t["topic"], t["url"])):
         e = entry(t)
         if t["topic"] in links:
-            e["figma_node"] = links[t["topic"]]
+            e["design_node"] = links[t["topic"]]
             e["status"] = "designed"
         override = overrides.get(t["topic"], {})
         bad = set(override) - OVERRIDE_FIELDS
@@ -364,7 +364,7 @@ def main():
     topics = json.loads(REFERENCE.read_text(encoding="utf-8"))["topics"]
     overrides = json.loads(OVERRIDES.read_text(encoding="utf-8"))
     nodes = json.loads(NODES.read_text(encoding="utf-8"))
-    catalog = build(topics, overrides, figma_links(nodes), pattern_frames(nodes))
+    catalog = build(topics, overrides, design_links(nodes), pattern_frames(nodes))
     OUTPUT.write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(catalog['entries'])} topics -> {OUTPUT.relative_to(ROOT)} {catalog['counts']}")
     return 0

@@ -4,12 +4,14 @@ from pathlib import Path
 import json
 import re
 import subprocess
+import os
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-GEN = ROOT / "scripts/ui/figma"
-OUT = GEN / "out"
+GEN = ROOT / "scripts/ui/cards"
+OUT = Path(tempfile.mkdtemp(prefix="lotj-se-"))
 W, H, KB_Y = 375, 667, 667 - 260
 TYPING = ("se_rp_digitando", "se_combate_digitando", "se_fluxo_digitando")
 
@@ -27,7 +29,8 @@ def screen_part(svg):
 class MobileSeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        subprocess.run([sys.executable, "-W", "ignore", "mobile_se.py"], cwd=GEN, check=True, capture_output=True)
+        subprocess.run([sys.executable, "-W", "ignore", "mobile_se.py"], cwd=GEN, check=True, capture_output=True,
+                       env=dict(os.environ, LOTJ_CARDS_OUT=str(OUT)))
         cls.svgs = screens()
 
     def test_every_station_has_a_phone_screen(self):

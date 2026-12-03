@@ -1,8 +1,8 @@
 -- lotj-deck.lua
--- The fixed deck: the player's whole screen as the accepted Figma screen
--- "FIG-03 · Full screen 1440 (ground and helm)" (node 19:1870), neutral
--- theme. Ground (19:1871): status bar, room / exits / actions / looking at,
--- RP LOG, holo map and places, command bar and window dock. Helm (19:2044):
+-- The fixed deck: the player's whole screen as the accepted design
+-- "FIG-03 · Full screen 1440 (ground and helm)", neutral theme; the local
+-- preview is this page (scripts/dev/build_preview.py). Ground: status bar, room / exits / actions / looking at,
+-- RP LOG, holo map and places, command bar and window dock. Helm:
 -- ship bar, station keys / calculate / ship systems / crew / autopilot
 -- config, the same RP LOG, radar 3D and target, command bar.
 -- One locked HTML widget over the window, re-laid out on windowResize;

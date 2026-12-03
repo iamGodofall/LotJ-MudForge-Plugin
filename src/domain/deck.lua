@@ -1,10 +1,10 @@
 -- The fixed deck (base UI): what the player's screen shows right now. Pure.
--- Follows the accepted Figma screen "FIG-03 · Full screen 1440 (ground and
--- helm)" (node 19:1870), neutral theme:
---   ground (19:1871): top status bar, left room card / exits / actions /
+-- Follows the accepted design "FIG-03 · Full screen 1440 (ground and helm)",
+-- neutral theme; the local preview draws it (scripts/dev/build_preview.py):
+--   ground (deck.html#ground): top status bar, left room card / exits / actions /
 --     looking at, centre RP LOG, right holo map + places, bottom command bar
 --     with the window dock;
---   helm (19:2044): top ship bar, left station tabs / pilot keys / calculate /
+--   helm (deck.html#helm): top ship bar, left station tabs / pilot keys / calculate /
 --     ship systems / crew / autopilot config, centre RP LOG (same place),
 --     right radar 3D + target and weapons, bottom command bar.
 -- Only data the game gives is drawn: a panel without a source shows its
@@ -13,7 +13,7 @@
 -- Each value has one place: the top bar holds the character (vitals), the
 -- SHIP SYSTEMS panel the ship (hull, shields, fuel, speed, hyperdrive).
 --
--- Key colours follow the Figma key caps: amber (act), blue (toggle/info),
+-- Key colours follow the design's key caps: amber (act), blue (toggle/info),
 -- green (clan/ok), red (weapons/danger), off (unlit).
 -- A key with `prefill` puts "<command> " in the command bar for its
 -- argument (the ▸ keys); a key with `command` sends it at once.
@@ -55,12 +55,12 @@ local PILOT = {
   { id = "aconfig", label = "ACONFIG ▸", hint = "11 options", command = "aconfig", color = "amber" },
 }
 
--- Helm extras outside the pilot key grid: the CALCULATE box (20:2073).
+-- Helm extras outside the pilot key grid: the CALCULATE box.
 local HELM = {
   { id = "calculate", label = "CALCULATE ▸", prefill = "calculate", color = "amber", needs = "piloting" },
 }
 
--- Radar row keys under the contacts (20:2244).
+-- Radar row keys under the contacts.
 local RADAR = {
   { id = "radar", label = "RADAR", command = "radar", color = "amber" },
   { id = "proximity", label = "PROX", command = "proximity", color = "amber" },
@@ -71,7 +71,7 @@ local WEAPONS = { "laser", "missile", "torpedo" }
 local DIRECTIONS = { north = "N", northeast = "NE", northwest = "NW", east = "E", west = "W", south = "S",
   southeast = "SE", southwest = "SW", up = "UP", down = "DOWN" }
 
--- RP LOG filter keys (Figma 19:1931). `channel` is the chat-line channel a
+-- RP LOG filter keys. `channel` is the chat-line channel a
 -- key shows. Channels without a source yet (emote, ship) have no key.
 local FILTERS = {
   { id = "all", label = "ALL", color = "amber" },
@@ -234,7 +234,7 @@ local function top(now, state)
   return { title = now.place == "ship" and "AT HELM" or nil, items = items }
 end
 
--- systems(state): SHIP SYSTEMS (20:2385) from GMCP Ship.Info and the flight
+-- systems(state): SHIP SYSTEMS from GMCP Ship.Info and the flight
 -- state: segmented readouts for hull, shields and fuel, the speed for the
 -- throttle ({ value, max } or nil) and the hyperdrive light.
 local function systems(state)
@@ -301,7 +301,7 @@ local function split(text)
   return name, area ~= "" and area or nil
 end
 
--- room(snapshot): the room card (19:1887) and the exit rows (20:2721) from
+-- room(snapshot): the room card and the exit rows from
 -- the room panel snapshot (src/application/room-panel.lua).
 local function room(snapshot)
   if type(snapshot) ~= "table" or type(snapshot.name) ~= "string" or snapshot.name == "" then return false end
@@ -379,7 +379,7 @@ local function exit(dir, peek)
   return peek and ("scan " .. dir) or dir
 end
 
--- places(map): PLACES ON THIS DECK (20:2625) from the holomap view: one row
+-- places(map): PLACES ON THIS DECK from the holomap view: one row
 -- per room name on this floor, the player's first, each with a room to walk to.
 local function places(map)
   local out, byName = {}, {}
