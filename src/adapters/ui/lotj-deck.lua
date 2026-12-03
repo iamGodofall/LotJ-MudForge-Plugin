@@ -48,7 +48,7 @@ local BODY = [==[
   </header><!--/part-->
   <main class="main">
 <!--part:left-->    <section class="left panel">
-      <div class="col ground-only">
+      <div class="col ground-only" id="room-col">
         <div class="screen room-card">
           <div class="room-name" id="room-name">NO ROOM DATA</div>
           <div class="room-area" id="room-area"></div>
@@ -267,7 +267,14 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .room-desc{color:var(--paper);margin-top:12px}
 .room-desc div{line-height:14px}
 #here-label{margin:14px 0 6px}
-.here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:context-menu}
+.here div:hover{color:var(--amber)}
+.lotj-term-out .glink{cursor:pointer;text-decoration:underline dotted}
+.lotj-term-out .glink:hover{text-decoration:underline}
+/* ROOM-04: a refused move jolts the ROOM column, as on the room panel. */
+@keyframes deck-bump{0%{transform:translateX(0);box-shadow:inset 0 0 0 2px #ff4d3b}
+25%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(0);box-shadow:none}}
+#room-col.bump-a,#room-col.bump-b{animation:deck-bump .35s ease-out}
 .exits{--pad-y:4px;--pad-x:4px;display:flex;flex-direction:column;gap:3px}
 .exit{display:grid;grid-template-columns:22px minmax(0,1fr) auto 62px;gap:6px;align-items:center;height:24px;padding:0 6px;
   background:var(--row);box-shadow:var(--inset);cursor:pointer;border:0;color:var(--paper);font:inherit;text-align:left}
@@ -888,7 +895,25 @@ local SCRIPT = [==[<script>
     $("room-name").textContent = room ? room.name : "NO ROOM DATA";
     $("room-area").textContent = room ? room.area : "";
     fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
-    fill("room-here", room ? room.entities : [], function (line) { return el("div", "", "☰ " + line); });
+    // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
+    var actions = room && room.actions || [];
+    fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
+      var row = el("div", "", "☰ " + pair[0]);
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      function open(event) {
+        event.preventDefault();
+        var items = [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
+          return { type: "item", id: a.id + ":" + pair[1], text: a.command + " …  (" + a.syntax + ")" };
+        }));
+        var r = !event.clientX && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
+        if (r) mudforge.showMenu(items, r.left + 8, r.bottom); else mudforge.showMenu(items, event);
+      }
+      row.addEventListener("contextmenu", open);
+      row.addEventListener("click", open);
+      return row;
+    });
+    bump(room && room.effect);
     $("here-label").hidden = !room || !room.entities.length;
     var exits = room ? room.exits : [];
     fill("exits", exits, function (exit) {
@@ -907,6 +932,16 @@ local SCRIPT = [==[<script>
       return row;
     });
     if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
+  }
+  // bump(effect): ROOM-04, once per refused move (the effect's seq).
+  var bumped = 0;
+  function bump(effect) {
+    if (!effect || effect.seq === bumped) return;
+    bumped = effect.seq;
+    var col = $("room-col"), next = col.classList.contains("bump-a") ? "bump-b" : "bump-a";
+    col.classList.remove("bump-a"); col.classList.remove("bump-b");
+    col.classList.add(next);
+    col.setAttribute("title", effect.reason || "");
   }
   // CHARACTER: the panel the dock's INV key opens (src/application/character.lua).
   function charKey(label, color, op, a, b) {
@@ -1082,7 +1117,10 @@ local SCRIPT = [==[<script>
     holoMap().draw(lastLayout);
     // A new area (or the first map) puts the camera on your room.
     var area = map ? map.area : null;
+    // A move inside it: the camera follows once your room leaves the centre (MAP-03).
     if (area !== camArea) { home(map); camArea = area; }
+    else if (map && map.current !== camRoom) follow(map);
+    camRoom = map ? map.current : null;
     $("map-empty").hidden = nodes.length > 0;
     fill("map-floors", (map && map.floors) || [], function (z) {
       var b = el("button", "", z > 0 ? "+" + z : String(z));
@@ -1193,7 +1231,7 @@ local SCRIPT = [==[<script>
   }
   // The 3D map (three.js, through LotjGfx.holo): rooms are closed boxes on a
   // grid; floors stack on deck plates a third of the widest floor apart.
-  var camArea, lastLayout = null, holo = null;
+  var camArea, camRoom = null, lastLayout = null, holo = null;
   function here(map) {
     var found = null;
     ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) found = n; });
@@ -1232,6 +1270,10 @@ local SCRIPT = [==[<script>
   }
   if ($("map-places")) LotjGfx.placeLegend($("map-places"));
   // home(map): the RECENTER view, on your room.
+  function follow(map) {
+    var h = here(map);
+    if (h) holoMap().follow({ gx: h.gx, gy: h.gy, z: h.z !== undefined && h.z !== null ? h.z : map.floor || 0 }, lastLayout.gap);
+  }
   function home(map) {
     var h = here(map);
     holoMap().home(h ? { gx: h.gx, gy: h.gy, z: h.z !== undefined && h.z !== null ? h.z : map.floor || 0 } : { gx: 0, gy: 0, z: map && map.floor || 0 },
@@ -1271,10 +1313,35 @@ local SCRIPT = [==[<script>
     row.appendChild(el("span", "who", t.sender || "·"));
     row.appendChild(el("span", "txt", t.text));
   }
+  // ONB-04: a row the game-links reader tagged is a link: one command is
+  // sent on a click, several open a menu (answered as menuselect "link:<id>:<n>").
+  var linkCommands = {}, pendingLinks = {};
+  function linkify(row, message) {
+    var id = message.id, first = !row.getAttribute("data-link");
+    linkCommands[id] = message.commands || [];
+    row.setAttribute("data-link", "1");
+    row.classList.add("glink");
+    row.setAttribute("role", "link");
+    row.setAttribute("title", linkCommands[id].join(" · "));
+    if (!first) return;
+    row.addEventListener("click", function (event) {
+      var list = linkCommands[id];
+      if (list.length < 2) { LotjUi.send("follow", { id: id, index: 1 }); return; }
+      mudforge.showMenu([{ type: "label", text: "LINK" }, { type: "separator" }].concat(list.map(function (command, i) {
+        return { type: "item", id: "link:" + id + ":" + (i + 1), text: command };
+      })), event);
+    });
+  }
+  function link(message) {
+    var row = term && term.row(message.id);
+    if (row) linkify(row, message);
+    else pendingLinks[message.id] = message;
+  }
   if (term) {
     term.onAppend = function (row, line) {
       row.setAttribute("data-time", clock());
       if (pending[line.id]) { decorate(row, pending[line.id]); delete pending[line.id]; }
+      if (pendingLinks[line.id]) { linkify(row, pendingLinks[line.id]); delete pendingLinks[line.id]; }
     };
     term.onSecret = function (on) { $("cmd").type = on ? "password" : "text"; };
   }
@@ -1512,6 +1579,7 @@ local SCRIPT = [==[<script>
     if (message.event === "view") render(message.view);
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
+    else if (message.event === "link") link(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();
@@ -1653,7 +1721,13 @@ local function create(ports)
     if terminal and terminal.handle(message.event, data) then return end
     local event = message.event
     if event == "ready" then
+      -- The page (re)loaded: MudForge reloads a hidden widget's page when it is
+      -- shown again, and what was posted before it loaded is lost (live
+      -- 2026-12-03: MUDFORGE -> DECK left the RP LOG empty). Its ready is sent
+      -- last, once every listener is set, so the scrollback goes again here.
+      if terminal then terminal.handle("term.ready", {}) end
       app.ready()
+      app.relink()
       sendTheme(theme)
       post({ event = "shortcuts", keys = shortcutKeys })
     elseif event == "shortcut" then
@@ -1667,6 +1741,7 @@ local function create(ports)
     elseif event == "char" then app.characterOp(data.op, data.a, data.b)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
+    elseif event == "follow" then app.follow(data.id, data.index)
     elseif event == "channel" then app.selectChannel(data.name)
     elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
@@ -1693,9 +1768,18 @@ local function create(ports)
   end
   local markup = terminal and terminal.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)
+  -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
+  -- A link's menu (ONB-04) answers "link:<line id>:<n>"; a HERE row's "<action>:<n>".
+  local function onMenu(data)
+    local choice = type(data) == "table" and data.id or nil
+    local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
+    if line then app.follow(line, index) elseif not tostring(choice):match("^link:") then app.entity(choice) end
+  end
+  registerWidgetEvent(id, "menuselect", onMenu)
   setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true))
   for _, part in ipairs(parts) do
     registerWidgetEvent(part.id, "luamsg", onMessage)
+    registerWidgetEvent(part.id, "menuselect", onMenu)
     setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log"))
   end
 

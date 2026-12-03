@@ -63,8 +63,8 @@ local env = setmetatable({
   moveWidget = function() end,
   resizeWidget = function(id, width, height)
     if id ~= cockpit_id then return end -- the deck fits itself to the window too
-    assert(width == 650 and height == 635)
-    fitted_panel = true
+    -- The first show places it inside the window (QA-05); fit-panel then asks for its full size.
+    if width == 650 and height == 635 then fitted_panel = true end
   end,
   getCurrentRoom = function() return { name = "Main Thoroughfare", zone = "Ring of Kafrene" } end,
   addTimer = function(interval, callback)
@@ -149,6 +149,7 @@ assert(latest().event == "room" and latest().name == "Charlie Block" and latest(
   "moving between rooms must update the displayed room without opening the tab again")
 post("open-map", {})
 post("open-comms", {})
+fitted_panel = false
 post("fit-panel", {})
 assert(fitted_panel)
 assert(local_widgets[1] == "lotj-ground-map" and local_widgets[2] == "lotj-comms")

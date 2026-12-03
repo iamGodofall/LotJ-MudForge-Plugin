@@ -533,6 +533,21 @@ local SCRIPT = [==[<script>
       v.camera.position.copy(target).add(new v.T.Vector3(48, 62, 48));
       v.controls.update();
     };
+    // follow(point, gap) -> true when it moved: after a move, the camera slides
+    // (same zoom and turn) onto your room, but only once the room has left the
+    // central part of the view (MAP-03, live 2026-12-03). Before three.js
+    // arrives, the map will start on that room.
+    var CENTRE = 0.5;
+    v.follow = function (point, gap) {
+      if (!v.ready) { want.home = { point: point, gap: gap }; return false; }
+      var target = spot(point, 0, gap), seen = target.clone().project(v.camera);
+      if (Math.abs(seen.x) <= CENTRE && Math.abs(seen.y) <= CENTRE) return false;
+      var shift = target.sub(v.controls.target);
+      v.controls.target.add(shift);
+      v.camera.position.add(shift);
+      v.controls.update();
+      return true;
+    };
     return v;
   }
 

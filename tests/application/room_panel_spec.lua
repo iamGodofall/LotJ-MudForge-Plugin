@@ -311,3 +311,14 @@ do -- own terminal: Room.Info after the text retracts the description lines alre
   assert(#calls == 0, "nothing claimed, nothing retracted")
   print("PASS: lines claimed after the fact are retracted from our terminal")
 end
+
+do -- a second room with the same name, its text before Room.Info (live 2026-12-03, Shadowhaven Hotel Lobby)
+  local app, published = make(true)
+  app.observeRoom({ vnum = 100, name = "Lobby" })
+  for _, line in ipairs({ "Lobby", "Plush carpet.", "Obvious exits:", "West  - Lobby", "A clerk is here.", "" }) do app.readLine(line) end
+  for _, line in ipairs({ "Lobby", "Tall windows.", "Obvious exits:", "East  - Lobby", "A bellhop is here.", "" }) do app.readLine(line) end
+  app.observeRoom({ vnum = 101, name = "Lobby", exits = { "east" } })
+  local snap = published[#published]
+  assert(snap.description[1] == "Tall windows." and snap.entities[1] == "A bellhop is here." and snap.exits[1].name == "Lobby")
+  print("PASS: a room sharing the last room's name keeps its text when Room.Info comes after it")
+end

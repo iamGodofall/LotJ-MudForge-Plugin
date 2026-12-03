@@ -22,8 +22,9 @@ local menuselect = assert(host.events["lotj-room-panel"].menuselect, "menuselect
 local before = #host.calls
 menuselect({ id = "consider:2" })
 local prefilled
-for i = before + 1, #host.calls do
-  if host.calls[i][1] == "focusPrompt" then prefilled = host.calls[i][2] end
+-- The deck is on: its CMD line is the command line the player sees.
+for _, m in ipairs(host.messages["lotj-deck"] or {}) do
+  if m.event == "prefill" then prefilled = m.text end
 end
 assert(prefilled == "consider ", "the command is prefilled for the player to finish")
 assert(#host.sends == 0, "nothing is sent from the menu")

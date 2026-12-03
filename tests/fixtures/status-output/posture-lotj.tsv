@@ -1,0 +1,12 @@
+# LotJ posture lines recorded live on 2026-12-03 (play.mudvault.org, MudForge 2.0.6923).
+# line<TAB>position after it (- = no change)
+You sit down.	sitting
+You sprawl out haphazardly.	resting
+You lie back and sprawl out to rest.	resting
+You slump over and fall dead asleep.	sleeping
+You close your eyes and drift into slumber.	sleeping
+You wake and climb quickly to your feet.	standing
+You gather yourself and stand up.	standing
+You move quickly to your feet.	standing
+You are already standing.	standing
+If you want to go to sleep, try laying down first.	-

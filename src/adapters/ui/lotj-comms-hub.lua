@@ -36,6 +36,8 @@ function initCommsHub(id, skin)
       if comlinkRows then sendWidgetMessage(id, { event = "comlinks", rows = comlinkRows }) end
     elseif m.event == "grip" and pageSkin and pageSkin.move then
       pageSkin.move(id, m.data)
+    elseif m.event == "close" then
+      hideWidget(id) -- the strip's ✕ (QA-05); CM opens it again
     elseif m.event == "tabClick" then
       focusPrompt()
     end

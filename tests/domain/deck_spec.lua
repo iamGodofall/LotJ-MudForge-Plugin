@@ -188,3 +188,45 @@ do -- UI-01 keyboard: MudForge keeps the focus in its own prompt, so the plugin 
   assert(table.concat(actions, " ") == "pane:-1 pane:1 pane:left pane:center pane:right theme keys", table.concat(actions, " "))
   print("PASS: deck shortcuts: panes, the THEME menu and the keys, on keys MudForge allows")
 end
+
+do -- fix batch 2026-12-03: the room card carries the entity menu (ROOM-02) and the invalid-move effect (ROOM-04)
+  local deck = dofile("src/domain/deck.lua")
+  local actions = { { id = "look", command = "look", syntax = "look <character>" } }
+  local effect = { kind = "invalidMove", reason = "Alas, you cannot go that way.", seq = 3 }
+  local room = deck.room({ name = "Lobby", entities = { "A clerk." }, actions = actions, effect = effect })
+  assert(room.actions[1].id == "look" and room.effect.seq == 3 and room.effect.reason == effect.reason)
+  room = deck.room({ name = "Lobby" })
+  assert(#room.actions == 0 and room.effect == false)
+  print("PASS: the deck room card carries the entity menu and the invalid-move effect")
+end
+
+do -- DECK-11 nits: who LOOKING AT shows, and empty "Bare" slots
+  local deck = dofile("src/domain/deck.lua")
+  local person = deck.lookParts({ "A Rodian.", "", "Ruhn is in perfect health.", "", "Ruhn is using:",
+    "<worn on body>    a jumpsuit", "<worn on hands>   Bare", "<held>  &wBare&d" })
+  assert(#person.worn == 1 and person.worn[1].item == "a jumpsuit" and #person.rest == 0, "Bare slots are left out")
+  local thing = deck.lookParts({ "A datapad.", "It hums." })
+  assert(deck.lookWho("Ruhn", person, "Kessa") == "person")
+  assert(deck.lookWho("datapad", thing, "Kessa") == "thing")
+  assert(deck.lookWho("self", person, "Kessa") == "self" and deck.lookWho("ME", person, nil) == "self")
+  assert(deck.lookWho("kessa", person, "Kessa") == "self", "your own name is you")
+  assert(deck.lookWho("Ruhn", deck.lookParts({}), "Kessa") == nil, "no answer yet: not known")
+  print("PASS: LOOKING AT knows a person from a thing and from yourself, and hides Bare slots")
+end
+
+do -- QA-05 / Comms Hub (2026-12-03): a pad opened from the dock fits the window, clear of the bars
+  local deck = dofile("src/domain/deck.lua")
+  local function check(win, size, inset)
+    local p = deck.padPlace(win, size, inset)
+    assert(p.x >= 0 and p.y >= deck.PAD_TOP and p.x + p.width <= win.width, "inside, sideways")
+    assert(p.y + p.height <= win.height - inset - deck.PAD_BOTTOM, "above the command bar and its dock keys")
+    return p
+  end
+  local live = check({ width = 1072, height = 837 }, { width = 360, height = 420 }, 92) -- the live test's viewport
+  assert(live.width == 360 and live.height == 420 and live.x == 1072 - 360 - 16, "full size, at the right")
+  local phone = check({ width = 375, height = 812 }, { width = 360, height = 420 }, 160)
+  assert(phone.width == 375 - 16 and phone.x == 8)
+  local short = check({ width = 900, height = 420 }, { width = 360, height = 420 }, 92)
+  assert(short.height < 420 and short.height >= 120, "shrinks to the room left, never below 120")
+  print("PASS: a dock pad opens inside the window and away from its dock key")
+end

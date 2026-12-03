@@ -125,3 +125,17 @@ assert.equal(out.children[1].children[0].textContent, "LOTJ layout · the whole 
 assert.ok(!out.children[1].children[0].style.color, "a note has no game colour");
 assert.equal(out.children[2].children[0].style.color, out.children[0].children[0].style.color, "the game colour carries past it");
 console.log("PASS: plugin notes show in the RP LOG");
+
+{ // Lines with no scrollback first (the page loaded after Lua posted it): ask for it once.
+  const w = sandbox(markup);
+  widgetScript.run(LUA, w);
+  w.posted.splice(0);
+  w.LotjTerminal.receive({ event: "term.lines", lines: [{ id: 331, text: "late" }] });
+  assert.deepEqual(w.posted.splice(0), [["term.ready", {}]], "the scrollback is asked for again");
+  w.LotjTerminal.receive({ event: "term.lines", lines: [{ id: 332, text: "later" }] });
+  assert.deepEqual(w.posted.splice(0), [], "only once");
+  w.LotjTerminal.receive({ event: "term.reset", lines: [{ id: 1, text: "old" }], secret: false });
+  w.LotjTerminal.receive({ event: "term.lines", lines: [{ id: 333, text: "next" }] });
+  assert.deepEqual(w.posted.splice(0), [], "after a reset nothing is missing");
+  console.log("PASS: an RP LOG that missed its scrollback asks for it");
+}

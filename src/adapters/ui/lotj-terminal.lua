@@ -198,11 +198,18 @@ var LotjTerminal = (function () {
   // row(id): the row of game line id, or null when it is gone or not shown yet.
   api.row = function (id) { return byId[id] || null; };
   // receive(message): a page message the deck forwards; true when it was ours.
+  // synced: a scrollback (term.reset) arrived. New lines before one mean the
+  // page loaded after Lua posted it (a shown widget reloads): ask once more.
+  var synced = false, asked = false;
   api.receive = function (message) {
     if (!message) return false;
-    if (message.event === "term.lines") show(list(message.lines), false);
+    if (message.event === "term.lines") {
+      if (!synced && !asked) { asked = true; mudforge.send("term.ready", {}); }
+      show(list(message.lines), false);
+    }
     else if (message.event === "term.retract") retract(list(message.ids));
     else if (message.event === "term.reset") {
+      synced = true;
       out.textContent = "";
       byId = {};
       ansi = initial();

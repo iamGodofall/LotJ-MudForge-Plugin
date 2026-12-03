@@ -56,8 +56,9 @@ assert(host.last(W, "step").step.actions[1].tried == true, "a tried action is ti
 host.post(W, "next", {})
 host.post(W, "act", { index = 1 })
 local prefilled
-for _, call in ipairs(host.calls) do
-  if call[1] == "focusPrompt" and call[2] == "north" then prefilled = true end
+-- The deck is on: its CMD line is the command line the player sees.
+for _, m in ipairs(host.messages["lotj-deck"] or {}) do
+  if m.event == "prefill" and m.text == "north" then prefilled = true end
 end
 assert(prefilled, "DIRECTION prefills the command line")
 host.post(W, "act", { index = 2 })

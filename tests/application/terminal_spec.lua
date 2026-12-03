@@ -144,3 +144,25 @@ do -- note(text): the plugin's own message, marked as a note
   assert(#published == 1 and published[1].lines[1].kind == "note" and published[1].lines[1].text:find("^LOTJ layout"))
   print("PASS: plugin notes reach the RP LOG")
 end
+
+do -- plugin commands echo the same way wherever they were typed (live 2026-12-03: /cgradient, /lotj-paste)
+  local app, published = make(false)
+  local function echoes()
+    local out = {}
+    for _, m in ipairs(published) do
+      for _, entry in ipairs(m.lines or {}) do if entry.kind == "echo" then out[#out + 1] = entry.text end end
+    end
+    return out
+  end
+  app.submit('/cgradient "Hi there" #ff0000 #0000ff')
+  assert(app.command("cgradient", '"Hi there"  #ff0000 #0000ff') == false, "typed in the deck bar: already echoed")
+  assert(#echoes() == 1)
+  assert(app.command("lotj-paste", " escape &Rred ") == true, "typed in MudForge's own prompt: echoed now")
+  local list = echoes()
+  assert(#list == 2 and list[2] == "/lotj-paste escape &Rred", list[2])
+  assert(app.command("lotj-layout", "") == true and echoes()[3] == "/lotj-layout")
+  app.submit("LOTJ-REFRESH")
+  assert(app.command("lotj-refresh", "") == false, "the name is not case-sensitive")
+  assert(app.command("lotj-refresh", "") == true, "each submit answers one run")
+  print("PASS: plugin commands echo once, typed in the deck bar or in MudForge's prompt")
+end

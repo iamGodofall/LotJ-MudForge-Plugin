@@ -9,6 +9,10 @@
 --   ready()                   a page opened: the whole scrollback
 --   submit(text)              a typed command: echoed (unless secret) and run
 --   note(text)                a message from the plugin itself (kind "note")
+--   command(name, args) -> true when it echoed: a plugin command ran; one the
+--                             deck bar sent was echoed by submit, one typed in
+--                             MudForge's own prompt is echoed here, so every
+--                             command shows the same way (live 2026-12-03)
 -- ports:
 --   rules     src/domain/terminal-buffer.lua
 --   limit     scrollback cap (default rules.LIMIT)
@@ -81,23 +85,48 @@ local function new(ports)
     ports.publish({ event = "reset", lines = buffer.list(), secret = secret })
   end
 
+  -- The commands submit echoed, as "<name> <args>" (lower-case name, single
+  -- spaces), until their plugin command runs; the last TYPED are kept.
+  local TYPED, typed = 20, {}
+  local function key(name, args)
+    return (tostring(name):gsub("^/", ""):lower() .. " " .. tostring(args or "")):gsub("%s+", " "):gsub("%s+$", "")
+  end
+  local function echoes() return not ports.echo or ports.echo() end
+  local function echo(text)
+    local entry = { id = reserve(), text = text }
+    entry.kind = "echo"
+    queue(entry)
+  end
+
   local function submit(text)
     text = type(text) == "string" and text or ""
     if secret then
       setSecret(false)
-    elseif text ~= "" and (not ports.echo or ports.echo()) then
-      local entry = { id = reserve(), text = text }
-      entry.kind = "echo"
-      queue(entry)
+    elseif text ~= "" and echoes() then
+      echo(text)
+      typed[#typed + 1] = key(text:match("^%s*(%S*)%s*(.-)%s*$"))
+      if #typed > TYPED then table.remove(typed, 1) end
     end
     ports.run(text)
+  end
+
+  local function command(name, args)
+    local wanted = key(name, (tostring(args or ""):gsub("^%s+", "")))
+    for index, entry in ipairs(typed) do
+      if entry == wanted then table.remove(typed, index); return false end
+    end
+    if secret or not echoes() then return false end
+    args = tostring(args or ""):match("^%s*(.-)%s*$")
+    echo("/" .. name .. (args ~= "" and (" " .. args) or ""))
+    return true
   end
 
   local function note(text)
     if type(text) == "string" and text ~= "" then queue({ id = reserve(), text = text, kind = "note" }) end
   end
 
-  return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit, note = note }
+  return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit, note = note,
+    command = command }
 end
 
 return { new = new }

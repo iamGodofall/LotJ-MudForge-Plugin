@@ -17,6 +17,8 @@
 --   allowed(id) -> true | false | "unknown"   the action requirements check
 --                      (optional; a key it answers false for is not shown)
 --   pane() -> id | nil, savePane(id)   the narrow deck's pane, kept per character (optional)
+--   me() -> the character's name (GMCP Char.Info; optional): looking at yourself
+--   entity(choice) -> true   a HERE row's menu choice "<action>:<index>" (the room panel's menu)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
 
@@ -71,23 +73,36 @@ local function new(ports)
     return out
   end
 
+  -- LOOKING AT: the parts, who it is (src/domain/deck.lua lookWho) and the
+  -- title: your own name when you look at yourself.
+  local function lookView()
+    local look = state.look
+    if not look then return false end
+    local parts = rules.lookParts(look.lines)
+    local me = ports.me and ports.me()
+    local who = rules.lookWho(look.name, parts, me)
+    return { name = who == "self" and me or look.name, lines = look.lines, raws = look.raws, parts = parts, who = who or false }
+  end
+
   local function view()
     local context = now()
+    local look = lookView()
     local target = state.target
     local targetName = target and (target.status == "selected" or target.status == "sent") and target.name or nil
     return {
       place = context.place, combat = context.combat,
       top = rules.top(context, state),
       keys = rules.keys(context, ports.allowed), helmKeys = rules.helmKeys(context, ports.allowed),
-      lookKeys = rules.lookKeys(context, ports.allowed), radarKeys = rules.radarKeys(context, ports.allowed),
+      -- SAYTO / TELL / GIVE: only for another person (DECK-11).
+      lookKeys = look and look.who == "person" and rules.lookKeys(context, ports.allowed) or {},
+      radarKeys = rules.radarKeys(context, ports.allowed),
       stations = stations(),
       room = rules.room(state.room),
       map = state.map or false, places = rules.places(state.map),
       systems = rules.systems(state), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
-      look = state.look and { name = state.look.name, lines = state.look.lines, raws = state.look.raws,
-        parts = rules.lookParts(state.look.lines) } or false,
+      look = look,
       character = state.character or false,
       automation = state.automation or false,
       -- PEEK on an exit is `scan <dir>`: a skill (live: "Huh?" without it).
@@ -168,6 +183,29 @@ local function new(ports)
         sender = message.sender or "", text = message.text or "" })
     end
     refresh()
+  end
+
+  -- ONB-04 in the RP LOG: link(id, commands) makes game line id a link
+  -- (datanet, changes, mail, note; src/application/game-links.lua);
+  -- follow(id, index) sends one of that line's own commands, nothing else.
+  -- The last LINKS links are kept, and relink() posts them again for a
+  -- reloaded RP LOG.
+  local LINKS = 200
+  local links, linkOrder = {}, {}
+  function api.link(id, commands)
+    if id == nil or type(commands) ~= "table" or #commands == 0 then return end
+    if not links[id] then linkOrder[#linkOrder + 1] = id end
+    links[id] = commands
+    while #linkOrder > LINKS do links[table.remove(linkOrder, 1)] = nil end
+    ports.publish({ event = "link", id = id, commands = commands })
+  end
+  function api.follow(id, index)
+    local list = links[tonumber(id)]
+    local command = list and list[tonumber(index) or 1]
+    return command ~= nil and ports.send(command) == true
+  end
+  function api.relink()
+    for _, id in ipairs(linkOrder) do ports.publish({ event = "link", id = id, commands = links[id] }) end
   end
 
   function api.selectChannel(name)
@@ -263,6 +301,9 @@ local function new(ports)
     local command = rules.exit(dir, peek)
     return command ~= nil and ports.send(command) == true
   end
+
+  -- entity(choice): a HERE row's menu choice (ROOM-02), handled by the room panel.
+  function api.entity(choice) return ports.entity ~= nil and ports.entity(choice) == true end
 
   function api.walk(vnum) if ports.walk then ports.walk(vnum) end end
   function api.floor(z) if ports.floor then ports.floor(z) end end

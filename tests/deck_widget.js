@@ -21,13 +21,13 @@ real.window = real;
 real.LotjImport = () => new Promise(() => {});
 widgetScript.run("src/adapters/ui/lotj-graphics.lua", real);
 function fakeGfx(env) {
-  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
+  const gfx = env.gfx = { draws: [], homes: [], follows: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
   return {
     layout: real.LotjGfx.layout,
     placeLegend(el) { gfx.legend = el; },
     holo(stage, opts) {
       gfx.stage = stage; gfx.opts = opts;
-      return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
+      return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), follow: (p, gap) => gfx.follows.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
     },
     radar(stage, opts) {
       gfx.radar = { stage, opts };
@@ -779,4 +779,94 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.deepEqual(w.posted.splice(0), [], "other keys and chords are left alone");
   assert.equal(held, 3);
   console.log("PASS: plugin shortcuts focus the deck keys and open the THEME menu; the menu works by keyboard");
+}
+
+{ // Fix batch 2026-12-03: HERE rows open the room panel's menu (ROOM-02); a refused move jolts the ROOM column (ROOM-04).
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  const actions = [{ id: "look", command: "look", syntax: "look <character>" }, { id: "kill", command: "kill", syntax: "kill <victim>" }];
+  const roomView = extra => view({ room: Object.assign({ name: "Lobby", area: "", description: [], entities: ["A clerk.", "A crate."],
+    exits: [], actions, effect: false }, extra) });
+  w.receive({ event: "view", view: roomView() });
+  const rows = $w("room-here").children;
+  assert.equal(rows[1].textContent, "☰ A crate.");
+  assert.equal(rows[1].getAttribute("role"), "button", "the keyboard reaches a HERE row");
+  const opened = rows[1].dispatch("contextmenu", { clientX: 5, clientY: 6 });
+  assert.ok(opened.prevented, "the browser's own menu is replaced");
+  assert.equal(menus[0].items[0].text, "A crate.");
+  assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "look:2,kill:2");
+  assert.equal(menus[0].items[3].text, "kill …  (kill <victim>)");
+  assert.equal(menus[0].a.clientX, 5, "at the pointer");
+  rows[0].click();
+  assert.equal(menus[1].items[2].id, "look:1", "a click (or Enter) opens it too");
+  w.posted.splice(0);
+  // The jolt: once per refused move.
+  const col = $w("room-col");
+  assert.ok(!col.classList.contains("bump-a") && !col.classList.contains("bump-b"));
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", reason: "Alas, you cannot go that way.", seq: 1 } }) });
+  assert.ok(col.classList.contains("bump-a"));
+  assert.equal(col.getAttribute("title"), "Alas, you cannot go that way.");
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", reason: "Alas, you cannot go that way.", seq: 1 } }) });
+  assert.ok(col.classList.contains("bump-a"), "the same effect does not replay");
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", seq: 2 } }) });
+  assert.ok(col.classList.contains("bump-b") && !col.classList.contains("bump-a"));
+  assert.equal(col.getAttribute("title"), "");
+  assert.deepEqual(w.posted.splice(0), [], "the menu answers as menuselect; the jolt sends nothing");
+  console.log("PASS: HERE rows open the entity menu and a refused move jolts the ROOM column");
+}
+
+{ // ONB-04 in the RP LOG: a row the game-links reader tagged is a link (the tag may come first).
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a) => { menus.push({ items, a }); return true; };
+  const row = id => $w("lotj-term-out").children.find(r => r.getAttribute("data-id") === String(id));
+  w.receive({ event: "link", id: 5, commands: ["changes 12"] });
+  w.receive({ event: "term.lines", lines: [{ id: 5, text: "( 12) Fixed hyperdrive on Kuat by Admin" }, { id: 6, text: "Visit a:/x/ b:/y/" }] });
+  assert.ok(row(5).classList.contains("glink") && row(5).getAttribute("title") === "changes 12", "the tag waited for its row");
+  assert.equal(row(5).getAttribute("role"), "link");
+  w.posted.splice(0);
+  row(5).click();
+  assert.deepEqual(w.posted.splice(0), [["follow", { id: 5, index: 1 }]]);
+  w.receive({ event: "link", id: 6, commands: ["datanet a:/x/", "datanet b:/y/"] });
+  row(6).dispatch("click", { clientX: 3, clientY: 4 });
+  assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "link:6:1,link:6:2", "several commands: a menu");
+  assert.equal(menus[0].items[3].text, "datanet b:/y/");
+  w.receive({ event: "link", id: 6, commands: ["datanet a:/x/", "datanet b:/y/"] });
+  row(6).click();
+  assert.equal(menus.length, 2, "tagged twice: one handler");
+  assert.deepEqual(w.posted.splice(0), [], "the menu answers as menuselect");
+  console.log("PASS: RP LOG rows tagged as links send their command or open a menu");
+}
+
+{ // A reset RP LOG (the page reloaded, or DECK came back) gets its links again on new rows.
+  const w = page(true);
+  const row = id => w.document.getElementById("lotj-term-out").children.find(r => r.getAttribute("data-id") === String(id));
+  w.receive({ event: "term.lines", lines: [{ id: 8, text: "( 1) a by b on c" }] });
+  w.receive({ event: "link", id: 8, commands: ["changes 1"] });
+  w.receive({ event: "term.reset", lines: [{ id: 8, text: "( 1) a by b on c" }], secret: false });
+  w.receive({ event: "link", id: 8, commands: ["changes 1"] });
+  w.posted.splice(0);
+  row(8).click();
+  assert.deepEqual(w.posted.splice(0), [["follow", { id: 8, index: 1 }]], "the new row is a link too");
+  console.log("PASS: links come back on a reset RP LOG");
+}
+
+{ // MAP-03: a move inside the same area asks the map to follow your room (it pans only off-centre).
+  const w = page(true);
+  const map = current => ({ area: "Hotel | Shadowhaven", floor: 0, floors: [0], current, links: [], trail: [],
+    nodes: [{ num: 1, name: "Lobby", gx: 0, gy: 0 }, { num: 2, name: "Lobby", gx: -1, gy: 0, z: 0 }] });
+  w.receive({ event: "view", view: view({ map: map(1) }) });
+  assert.equal(w.gfx.homes.length, 1, "a new area homes the camera");
+  assert.equal(w.gfx.follows.length, 0);
+  w.receive({ event: "view", view: view({ map: map(1) }) });
+  assert.equal(w.gfx.follows.length, 0, "the same room: nothing");
+  w.receive({ event: "view", view: view({ map: map(2) }) });
+  assert.deepEqual(JSON.parse(JSON.stringify(w.gfx.follows)), [[{ gx: -1, gy: 0, z: 0 }, 24]], "a move: follow the new room");
+  assert.equal(w.gfx.homes.length, 1, "no jump back to RECENTER's view");
+  w.receive({ event: "view", view: view({ map: Object.assign(map(9), {}) }) });
+  assert.equal(w.gfx.follows.length, 1, "a room not on the map: nothing to follow");
+  console.log("PASS: the deck map follows your room after a move");
 }

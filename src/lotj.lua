@@ -68,6 +68,21 @@ local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 local ownTerminal -- own terminal component: game lines for the deck's centre panel
 local loggedIn = false -- character GMCP seen on this connection (echo typed commands)
+-- Every plugin command registered here shows in the RP LOG the same way:
+-- the deck bar's submit already echoed it, one typed in MudForge's own prompt
+-- is echoed when it runs (live 2026-12-03: /cgradient and /lotj-paste were not).
+local hostRegisterCommand = registerCommand
+registerCommand = function(name, handler, description)
+  return hostRegisterCommand(name, function(args)
+    if ownTerminal then ownTerminal.app.command(name, args) end
+    return handler(args)
+  end, description)
+end
+-- What the deck shares with the rest of init (one upvalue: Lua 5.1 allows 60):
+--   shown() -> true while the deck (full or parts) is the player's screen
+--   me      GMCP Char.Info name: LOOKING AT yourself shows it (DECK-11)
+--   prefill(text) puts text in the command line the player sees
+local deckLink = { shown = function() return false end }
 
 -- The plugin's own messages: MudForge's terminal is under the deck, so each
 -- one is also a note in the RP LOG.
@@ -86,6 +101,12 @@ local function setShipState(state)
   local a, b = old or {}, state or {}
   local changed = (old == nil) ~= (state == nil) or a.aboard ~= b.aboard or a.piloting ~= b.piloting or a.space ~= b.space
   if changed and stationConsole then stationConsole.regate() end
+end
+
+-- deckLink.prefill(text): the deck's CMD line while the deck is on (it hides
+-- MudForge's prompt), else MudForge's own prompt.
+function deckLink.prefill(text)
+  if deckApp and deckLink.shown() then deckApp.prefill(text) else focusPrompt(text) end
 end
 
 local function sendGameCommand(command)
@@ -282,6 +303,31 @@ function init()
     appearance = padSkin.appearance,
   })
   if padSkin.place then padSkin.place(WIDGET_COMMS_HUB, commsHubX, commsHubY) end
+  -- QA-05 (live 2026-12-03): a pad the dock opens first shows inside the
+  -- window, under the top bar and clear of the command bar with its own key
+  -- (deckRules.padPlace); later opens keep where the player moved it.
+  local function placePad(id, width, height)
+    local win = getWindowSize()
+    local inset = deckRules.inset(win.width, loadTable and loadTable("lotj-layout") or nil)
+    local spot = deckRules.padPlace(win, { width = width, height = height }, inset)
+    resizeWidget(id, spot.width, spot.height)
+    if padSkin.place then padSkin.place(id, spot.x, spot.y) else moveWidget(id, spot.x, spot.y) end
+    return spot
+  end
+  local commsPlaced = false
+  local function showComms()
+    if not WIDGET_COMMS_HUB then return end
+    if not commsPlaced then commsPlaced = placePad(WIDGET_COMMS_HUB, 360, 420) ~= nil end
+    showWidget(WIDGET_COMMS_HUB, true)
+  end
+  -- The CM key (and COMMS on the launcher) is a toggle: a second press closes it.
+  local function toggleComms()
+    if WIDGET_COMMS_HUB and getWidgetProperty(WIDGET_COMMS_HUB, "visible") == true then
+      hideWidget(WIDGET_COMMS_HUB)
+    else
+      showComms()
+    end
+  end
 
   -- Ship HUD (HTML)
   WIDGET_SHIP_HUD = createWidget({
@@ -415,7 +461,7 @@ function init()
           if gameState then gameState.roomFlags(snapshot.flags) end
           if deckApp then deckApp.room(snapshot) end
         end,
-        send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        send = sendGameCommand, gag = gag, prefill = deckLink.prefill,
         retract = ownTerminal.app.retract })
     end,
   })
@@ -437,7 +483,7 @@ function init()
         load = function() return loadTable and loadTable("lotj-tutorial") end,
         save = function(progress) return saveTable and saveTable("lotj-tutorial", progress) end,
         send = sendGameCommand,
-        prefill = function(text) focusPrompt(text) end,
+        prefill = deckLink.prefill,
         holocron = function(topic) if holocron then holocron.open(topic) end end,
         open = function(target) if windows[target] then windows[target]() end end,
       }
@@ -501,9 +547,8 @@ function init()
     skin = padSkin,
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
-    openComms = function()
-      if WIDGET_COMMS_HUB then showWidget(WIDGET_COMMS_HUB, true) end
-    end,
+    openComms = showComms,
+    place = placePad,
   })
   if navigation then
     if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
@@ -598,7 +643,7 @@ function init()
         open = holomap and holomap.open or groundMap.open },
       { id = "room", label = "ROOM", color = "green", title = "Room panel", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
-        open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },
+        open = WIDGET_COMMS_HUB and toggleComms },
       { id = "console", label = "STATION", color = "amber", title = "Station console", open = undock(console) },
       { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
       { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
@@ -647,7 +692,7 @@ function init()
   if settings.get("deck") then
     local opens = {
       nav = navigation and navigation.show,
-      comms = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end,
+      comms = WIDGET_COMMS_HUB and toggleComms,
       datapad = undock(datapad),
       systems = undock(console),
       map = holomap and holomap.open or groundMap.open,
@@ -739,6 +784,8 @@ function init()
           allowed = allowed,
           autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
           position = function() return gameState.facts().position end,
+          me = function() return deckLink.me end,
+          entity = function(choice) return roomPanel ~= nil and roomPanel.app.menu(choice) end,
           isPrompt = roomRules.isPromptLine,
           schedule = function(milliseconds, callback)
             local timer = addTimer(milliseconds, callback)
@@ -749,6 +796,7 @@ function init()
     })
     if deck then
       deckApp = deck.app
+      deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       -- Item and place windows (datapad, console, Holocron, tutorial, comms,
@@ -894,7 +942,7 @@ function init()
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({
     gradient = gradientRules, send = sendGameCommand,
-    paste = pasteRules, prefill = function(text) focusPrompt(text) end,
+    paste = pasteRules, prefill = deckLink.prefill,
     addTrigger = addTrigger, enableTrigger = enableTrigger, disableTrigger = disableTrigger,
     setting = settings.get, onChange = settings.onChange,
   })
@@ -906,6 +954,8 @@ function init()
     show = textLinks.show({ hyperlink = hyperlink }),
   })
   textLinks.install({ addTrigger = addTrigger, hyperlink = hyperlink }, gameLinks.read)
+  -- The deck's RP LOG shows the same lines from onLine: its own reader tags each row as a link.
+  local deckLinks = linkApplication.new({ rules = linkRules, setting = settings.get, show = function() end })
   -- UTIL-08: one plugin file per day (per world), only while session_log is on.
   sessionLog = logApplication.new({
     rules = logRules, setting = settings.get, date = os.date,
@@ -1164,6 +1214,9 @@ function init()
   end
   events.subscribe("session:connected", function() loggedIn = false end)
   events.subscribe("gmcp:Char.Info", function(data)
+    if type(data) == "table" and type(data.name) == "string" and data.name ~= "" then deckLink.me = data.name end
+  end)
+  events.subscribe("gmcp:Char.Info", function(data)
     if deckApp and type(data) == "table" and data.botting ~= nil then deckApp.botting(data.botting) end
   end)
   events.subscribe("session:disconnected", function() loggedIn = false end)
@@ -1221,6 +1274,10 @@ function init()
       end
     end
     if groundMapper then groundMapper.readLine(line) end
+    if deckApp then
+      local commands = deckLinks.commands(line)
+      if commands then deckApp.link(id, commands) end
+    end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
     if roomPanel and roomPanel.readLine(line, id) then return false end
     -- What the deck already shows leaves the RP LOG: the prompt (top bar) and
