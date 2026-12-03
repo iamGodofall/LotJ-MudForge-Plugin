@@ -8,6 +8,8 @@ return {
         { id = "energy", label = "EN", text = "61/100", pct = 61 } }, speed = "Sp: 120/250", piloting = true } },
     { "flight", { hyperReady = true } },
     { "target", { status = "sent", name = "Junker 24" } },
+    -- The ship moved toward Junker 24: the cockpit's heading (SHIP-02).
+    { "radar", { x = -50, y = -20, z = -20 }, {} },
     { "radar", { x = 0, y = 0, z = 0 }, {
       { name = "Junker 24", category = "ship", x = 300, y = 120, z = 120 },
       { name = "Kuat Station", category = "station", x = -500, y = -300, z = -40 },

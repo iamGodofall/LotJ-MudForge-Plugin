@@ -25,6 +25,7 @@
 --   entity(choice) -> true   a HERE row's menu choice "<action>:<index>" (the room panel's menu)
 --   t(key, vars, default) -> text (src/domain/i18n.lua; optional): the view's
 --                      labels by key, the English of the catalogs as the default (I18N-02)
+--   cockpit  src/domain/cockpit.lua (optional, SHIP-02): the canopy view in the pilot seat
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
 -- COMMS-04: the broadcasts kept as projector chips until dismissed.
@@ -154,6 +155,18 @@ local function new(ports)
     return { name = who == "self" and me or look.name, lines = look.lines, raws = look.raws, parts = parts, who = who or false }
   end
 
+  -- SHIP-02 · the cockpit: the heading comes from the ship's moves (radar
+  -- positions) or a FACE, and is forgotten off the seat or out of space.
+  local function cockpitView(context)
+    local rules2 = ports.cockpit
+    if not rules2 or context.place ~= "ship" then return false end
+    local target = state.target
+    local name = target and (target.status == "selected" or target.status == "sent") and target.name or nil
+    return rules2.view({ piloting = context.piloting, space = context.space, heading = state.heading,
+      source = state.headingSource, blips = rules.radar(state.position, state.contacts, name),
+      speed = rules.systems(state).speed })
+  end
+
   local function view()
     local context = now()
     local look = lookView()
@@ -172,6 +185,7 @@ local function new(ports)
       systems = systemsView(), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
+      cockpit = cockpitView(context),
       look = look,
       character = state.character or false,
       automation = state.automation or false,
@@ -241,11 +255,28 @@ local function new(ports)
     state.comm = { channel = data.commChannel and tostring(data.commChannel) or nil, encrypted = data.commEncrypt == true }
     refresh()
   end
-  function api.ship(shipState, hud) state.ship, state.shipHud = shipState, hud; refresh() end
+  function api.ship(shipState, hud)
+    state.ship, state.shipHud = shipState, hud
+    if not (shipState and shipState.piloting and shipState.space) then
+      state.heading, state.headingSource, state.lastPosition = nil, nil, nil
+    end
+    refresh()
+  end
   function api.enemy(enemy) state.enemy = enemy; refresh() end
   function api.flight(flight) state.flight = flight; refresh() end
   function api.target(target) state.target = target; refresh() end
-  function api.radar(position, contacts) state.position, state.contacts = position, contacts; refresh() end
+  function api.radar(position, contacts)
+    state.position, state.contacts = position, contacts
+    local rules2 = ports.cockpit
+    if rules2 and type(position) == "table" then
+      local moved = rules2.heading(state.lastPosition, position)
+      if moved then state.heading, state.headingSource = moved, "move" end
+      if moved or not state.lastPosition then
+        state.lastPosition = { x = position.x, y = position.y, z = position.z }
+      end
+    end
+    refresh()
+  end
   function api.room(snapshot) state.room = snapshot; refresh() end
   function api.map(mapView) state.map = mapView; refresh() end
 
@@ -372,7 +403,30 @@ local function new(ports)
   end
   function api.face()
     local name = targetName()
-    return name ~= nil and ports.send("face " .. name) == true
+    if not (name ~= nil and ports.send("face " .. name) == true) then return false end
+    -- The canopy turns to it (SHIP-02), when the radar has it.
+    for _, blip in ipairs(ports.cockpit and rules.radar(state.position, state.contacts, name) or {}) do
+      local h = blip.target and ports.cockpit.toward(blip.dx, blip.dy, blip.dz)
+      if h then state.heading, state.headingSource = h, "face" end
+    end
+    refresh()
+    return true
+  end
+  -- cockpitMenu(choice): the canopy's right-click menu: "<id>", or
+  -- "<id>:<n>" for the n-th contact of the canopy. Only what the menu offers now.
+  function api.cockpitMenu(choice)
+    local c = cockpitView(now())
+    local id, index = tostring(choice):match("^([%w_]+):?(%d*)$")
+    if not c or not id then return false end
+    local offered = false
+    for _, item in ipairs(index ~= "" and c.contactMenu or c.menu) do offered = offered or item.id == id end
+    local blip = c.blips[tonumber(index) or 0]
+    if not offered or (index ~= "" and not blip) then return false end
+    local action = ports.cockpit.choose(id, blip and blip.name)
+    if not action then return false end
+    if action.send then return ports.send(action.send) == true end
+    ports.publish({ event = "prefill", text = action.prefill })
+    return true
   end
   function api.weapon(name)
     if not rules.fire(name) then return false end
