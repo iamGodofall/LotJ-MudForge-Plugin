@@ -180,6 +180,8 @@ function init()
   local tutorialRules = loadModule("src/domain/tutorial.lua")
   local tutorialApplication = loadModule("src/application/tutorial.lua")
   local tutorialWidget = loadModule("src/adapters/ui/lotj-tutorial.lua")
+  local settingsPadApplication = loadModule("src/application/settings-pad.lua")
+  local settingsPadWidget = loadModule("src/adapters/ui/lotj-settings-pad.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -598,6 +600,15 @@ function init()
       return tutorialApplication.new(ports)
     end,
   })
+  -- UI-12: the SETTINGS pad; the SET launcher key and `lotj-settings` open it.
+  local settingsPad = settingsPadWidget.create({
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = datapadX + 140, y = datapadY + 10 },
+    newApp = function(view)
+      return settingsPadApplication.new({ settings = settings, rules = settingsRules, t = i18n.t,
+        publish = view.publish, show = view.show })
+    end,
+  })
   -- The tutorial never opens by itself: the GUIDE launcher key and `lotj-tutorial` open it.
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
@@ -605,6 +616,7 @@ function init()
     if holocron then holocron.script(on) end
     if roomPanel then roomPanel.script(on) end
     if tutorial then tutorial.script(on) end
+    if settingsPad then settingsPad.script(on) end
   end)
 
   -- Set initial active widget for canvas drawing
@@ -776,6 +788,7 @@ function init()
       { id = "datapad", color = "green", open = toggle(datapad, undock(datapad)) },
       { id = "holocron", color = "blue", open = toggle(holocron, openHolocron) },
       { id = "guide", color = "white", open = tutorial and tutorial.open },
+      { id = "settings", color = "white", open = settingsPad and settingsPad.open },
     },
   })
   if holomap then
@@ -984,7 +997,7 @@ function init()
       if hideWidget then
         if deck.layout() == "full" then builtIns(true) end
         local own = { WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_COMMS_HUB }
-        for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, navigation, holomap }) do
+        for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, settingsPad, navigation, holomap }) do
           own[#own + 1] = window.id
         end
         for _, id in pairs(own) do widgets.hideWidget(id) end
