@@ -776,7 +776,9 @@ function init()
       end,
     })
     -- HAIL screen: a bare hail lists the destinations in their own window.
-    hailPanel = loadModule("src/application/hail.lua").new({ rules = loadModule("src/domain/hail.lua"),
+    local hailRules = loadModule("src/domain/hail.lua")
+    local hailApplication = loadModule("src/application/hail.lua")
+    hailPanel = hailApplication.new({ rules = hailRules,
       send = gameSend,
       publish = function(view) if deckApp then deckApp.hail(view) end end,
       isPrompt = roomRules.isPromptLine,
