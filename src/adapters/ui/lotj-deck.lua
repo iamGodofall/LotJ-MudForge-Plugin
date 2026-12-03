@@ -417,6 +417,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body .lotj-term{background:transparent}
 .rp-body .lotj-term-out{padding:0 4px 4px;font:11px/15px var(--jet)}
 .rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
+/* A game table row (lotj-terminal.lua .pre): fit 80 columns beside the time gutter. */
+.rp-body .line.pre{--pre-gutter:124px;--pre-max:11px;word-break:normal}
 .rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
 .rp-body .line::after{content:"·";position:absolute;left:90px;top:5px;color:var(--edge)}
 .rp-body .line.echo{color:var(--cream)}
@@ -772,6 +774,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   .rp-head{flex-wrap:wrap;gap:4px 8px}
   .filters .dk{min-width:32px;padding:0 5px}
   .rp-body .line{padding-left:52px}
+  .rp-body .line.pre{--pre-gutter:60px}
   .rp-body .line::after{left:42px}
   .rp-body .line.echo::after{left:40px}
   .rp-body .line.tag{grid-template-columns:44px 6px 30px minmax(0,1fr);padding-left:0}
