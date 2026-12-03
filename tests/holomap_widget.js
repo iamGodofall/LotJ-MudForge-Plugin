@@ -69,8 +69,9 @@ assert.equal(map.lifts.length, 1);
 assert.deepEqual(map.trail, [{ a: { gx: 1, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 0 }, age: 1 }]);
 assert.deepEqual(homed(), [{ gx: 0, gy: 0, z: 0 }, 24], "the camera starts on your room");
 assert.ok($("holo-empty").hidden);
-const colours = gfx.opts.colors();
-assert.equal(colours.here, "#D4F6FF", "the hologram keeps its own blues");
+assert.deepEqual(plain(gfx.opts.colors()),
+  { room: "#0E4560", edge: "#6FD8FF", here: "#D4F6FF", hereEdge: "#FFFFFF", line: "#4FB8E8", plate: "#6FD8FF", trail: "#D4F6FF" },
+  "no theme tokens (no deck): the hologram's own blues");
 console.log("PASS: the view becomes the 3D map: rooms, links, lifts, trail and symbols");
 
 const floors = $("holo-floors").children;
@@ -114,8 +115,28 @@ assert.equal($("holo-floors").children.length, 0);
 env.receive({ event: "view" });
 env.receive({ event: "view", view: { area: "Ship" } });
 assert.equal($("holo-meta").textContent, "SHIP");
-env.receive({ event: "theme", vars: {} });
 env.receive(null);
 env.receive({ event: "other" });
 assert.deepEqual(take(), []);
 console.log("PASS: an empty view says so; other messages are ignored");
+
+// The deck theme's holo tokens colour the map (8-digit hex loses its alpha);
+// a theme change redraws the last view in the new colours.
+const tokens = { "--map-top": " #3A0A0ACC ", "--map-edge": "#FF5A45", "--map-here": "#FFB22E", "--holo-line": "rgb(1, 2, 3)",
+  "--holo-hi": "#FFC2B8", "--holo-trail": "#FFE0DA" };
+const styles = [];
+env.getComputedStyle = el => { styles.push(el); return { getPropertyValue: name => tokens[name] }; };
+assert.deepEqual(plain(gfx.opts.colors()),
+  { room: "#3A0A0A", edge: "#FF5A45", here: "#FFB22E", hereEdge: "#FFFFFF", line: "rgb(1, 2, 3)", plate: "#FFC2B8", trail: "#FFE0DA" },
+  "the map takes the theme's holo colours");
+assert.equal(styles[0], document.documentElement, "read from the page root, where the theme lands");
+delete tokens["--holo-trail"];
+assert.equal(gfx.opts.colors().trail, "#D4F6FF", "a missing token keeps its blue");
+const draws = gfx.draws.length;
+env.receive({ event: "theme", vars: { "map-top": "#3A0A0A" } });
+assert.equal(gfx.draws.length, draws + 1, "a theme change redraws the map");
+assert.deepEqual(plain(gfx.draws[draws]), plain(gfx.draws[draws - 1]), "the same view, in the new colours");
+assert.equal(document.documentElement.style.props["--map-top"], "#3A0A0A", "the kit applied the theme first");
+assert.deepEqual(take(), []);
+delete env.getComputedStyle;
+console.log("PASS: the map follows the theme's holo colours and redraws when it changes");

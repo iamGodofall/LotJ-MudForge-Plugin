@@ -293,6 +293,14 @@ local THEMES = {
       "#6ff09a", "#d2ffe0", "#3a9a5e", "#1e5a34", "rgba(95,224,138,.45)", "#f0c030", "#a88010") },
 }
 
+-- The pads carry their console's holo map screen too (holo-*, map-*): the
+-- floating holomap window (src/adapters/ui/lotj-holomap.lua) draws in it.
+for _, theme in pairs(THEMES) do
+  for key, value in pairs(theme.vars) do
+    if key:match("^holo%-") or key:match("^map%-") then theme.pad[key] = value end
+  end
+end
+
 local ORDER = { "neutral", "republic", "jedi", "cis", "empire", "rebel", "mandalorian", "hutt", "sith",
   "blacksun", "naboo", "moncal", "firstorder", "raiders", "durafly", "merrsonn", "mining", "salvage" }
 

@@ -19,6 +19,11 @@ do
     for _, token in ipairs({ "hull-1", "hull-ink", "bezel", "scr-1", "ph", "ph-hi", "ph-glow", "soft-1" }) do
       assert(theme.pad[token], entry.id .. " pads set " .. token)
     end
+    -- The pads carry the console's holo map screen too: the floating holomap draws in it.
+    for _, token in ipairs({ "holo-bg1", "holo-bg2", "holo-edge", "holo-ink", "holo-dim", "holo-line", "holo-hi", "holo-trail",
+      "map-top", "map-edge", "map-here" }) do
+      assert(theme.pad[token] == theme.vars[token], entry.id .. " pads carry " .. token)
+    end
     assert(not hardware[theme.hw], entry.id .. " has its own console hardware")
     hardware[theme.hw] = true
     fonts[theme.vars.title] = true
