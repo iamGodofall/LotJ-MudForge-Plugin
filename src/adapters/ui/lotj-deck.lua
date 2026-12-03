@@ -1561,7 +1561,8 @@ local SCRIPT = [==[<script>
     var answer = row.getAttribute("data-answer") || "";
     var outcome = ["ok", "incomplete", "fail"].filter(function (name) { return row.classList.contains("out-" + name); })[0];
     if (!outcome) return;
-    row.setAttribute("title", [t("deck.echo." + outcome)].concat(answer ? [t("deck.echo.answer"), answer] : [t("deck.echo.none")]).join("\n"));
+    // A shown tip moved the title to data-tip (LotjTip): a relabel writes there too.
+    row.setAttribute(row.getAttribute("data-tip") ? "data-tip" : "title", [t("deck.echo." + outcome)].concat(answer ? [t("deck.echo.answer"), answer] : [t("deck.echo.none")]).join("\n"));
   }
   // COMMS-05: a tip pops up over the RP LOG for TIP_MS (a click closes it);
   // at most TIPS at once, the oldest goes first. The line stays in the log.

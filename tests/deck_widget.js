@@ -547,8 +547,13 @@ console.log("PASS: command bar modes, history, prefill and the password prompt")
   env.receive({ event: "term.outcome", id: 51, outcome: "ok", answer: "" });
   assert.equal(row(51).getAttribute("title"), "Worked\nThe game answered nothing.");
   row(52).setAttribute("data-answer", "");
+  // live 2026-12-03: a tip already shown moved row 50's title to data-tip
+  row(50).setAttribute("data-tip", row(50).getAttribute("title"));
+  row(50).removeAttribute("title");
   env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
   assert.equal(row(51).getAttribute("title"), "Funcionou\nO jogo não respondeu nada.", "a language change relabels the hover");
+  assert.equal(row(50).getAttribute("data-tip"), "Falhou: o jogo recusou\nO jogo respondeu:\nThey aren't here.",
+    "and a tip already shown");
   assert.equal(row(52).getAttribute("title"), null, "a row with no outcome gets no hover");
   env.receive({ event: "i18n", lang: "en", strings: locale.strings("en") });
   console.log("PASS: sent commands are coloured by outcome with the answer as hover");

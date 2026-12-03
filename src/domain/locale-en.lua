@@ -652,4 +652,10 @@ return {
   ["tr.state.unavailable"] = "No translator on this device: game lines stay in English and what you write goes as written (desktop Chrome has one).",
   ["tr.state.download"] = "Click the RP LOG once to download the translator's Portuguese pack.",
   ["tr.state.failed"] = "The translator failed: game lines stay in English.",
+
+  -- Translation test (I18N-04: lotj-translate)
+  ["cmd.lotj-translate"] = "Translate a line to English without sending it (lotj-translate dizer Oi)",
+  ["tr.dry"] = "Test, not sent: → %{line}",
+  ["tr.dry.failed"] = "Test, not sent: the translator answered %{reason}.",
+  ["tr.dry.usage"] = "Usage: lotj-translate <text or free-text command>, e.g. lotj-translate dizer Oi, tudo bem?",
 }

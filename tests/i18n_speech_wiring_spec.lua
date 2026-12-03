@@ -43,6 +43,13 @@ do -- typed in Portuguese, sent in English after the page answers
   host.commands["lotj-lang"]("en")
   assert(last(posted, "term.tr").on == false)
   assert(host.env.onCommand(host.session.id, "say Oi") == nil, "en: as typed")
+  -- lotj-translate: a test that never reaches the game
+  before = #host.sends
+  host.commands["lotj-translate"]("dizer Oi")
+  ask = last(posted, "term.translate")
+  terminal.handle("term.translated", { id = ask.id, text = "Hi" })
+  host.commands["lotj-translate"]("")
+  assert(#host.sends == before, "a test sends nothing")
   print("PASS: Portuguese free text reaches the game in English, through the page")
 end
 
