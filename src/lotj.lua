@@ -257,10 +257,13 @@ function init()
   local listIcons = loadModule("src/adapters/ui/lotj-icons.lua")
   uiKit.icons(listIcons)
   -- UI-14 clean mode and UI-13 reading aid on every kit page and the deck, now and on each change.
-  local function look() uiKit.look({ clean = settings.get("clean_mode"), read = settings.get("reading_aid") }) end
-  look()
-  settings.onChange("clean_mode", look)
-  settings.onChange("reading_aid", look)
+  -- In a block: init() is at Lua 5.4's 200-local limit.
+  do
+    local function look() uiKit.look({ clean = settings.get("clean_mode"), read = settings.get("reading_aid") }) end
+    look()
+    settings.onChange("clean_mode", look)
+    settings.onChange("reading_aid", look)
+  end
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
