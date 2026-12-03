@@ -1420,6 +1420,8 @@ function init()
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
   events.subscribe("send", function(text) if hailPanel then hailPanel.command(text) end end)
+  -- A bare look names a room the game sends no Room.Info for (live 2026-12-03).
+  events.subscribe("send", function(text) if roomPanel then roomPanel.app.command(text) end end)
   -- The flight update line ("Speed: 75  Fuel Level: 97%  Coords: x y z") is the
   -- ship's live position for the radar; with the deck on it leaves the RP LOG,
   -- which SHIP SYSTEMS already covers.
