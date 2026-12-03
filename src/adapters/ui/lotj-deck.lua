@@ -156,10 +156,8 @@ local BODY = [==[
                 <span>stem = altitude relative to us (Δz)</span><span>arrow = our ship</span>
                 <span>red ring = current target</span><span>green = planet / station</span>
                 <span>click = target · TARGET / FACE / FIRE below</span></span></span></div>
-          <svg id="radar-svg" class="radar-svg" viewBox="0 0 336 230" role="img" aria-label="Radar">
-            <ellipse cx="168" cy="122" rx="160" ry="62" class="ring"/><ellipse cx="168" cy="122" rx="100" ry="38" class="ring dim-ring"/>
-            <text x="318" y="126" class="rng" id="radar-rng">1000</text>
-            <path d="M160 128 L168 116 L176 128 Z" class="us"/><g id="radar-blips"></g></svg>
+          <div class="radar-stage"><div id="radar-view" class="holo-view" role="img" aria-label="Radar"></div>
+            <div id="radar-offline" class="holo-empty" hidden>3D RADAR OFFLINE · NO NETWORK FOR THREE.JS</div></div>
           <div class="inset contacts">
             <div class="box-head"><span id="contacts-title" class="ink">CONTACTS · 0</span><span class="meta">dist Δz</span></div>
             <div id="contacts"></div>
@@ -614,13 +612,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   color:#CFE9F7;font:inherit;cursor:pointer;text-align:left}
 .place:hover{color:#FFFFFF}.place .c{color:var(--holo-dim,#6FA8C8)}.place.here .c{color:#FFB22E}
 .radar{flex:0 0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.radar-svg{width:100%;height:auto;max-height:240px}
-.ring{fill:none;stroke:var(--amber);stroke-width:1}.dim-ring{stroke:#F0B13A80}
-.rng{font:8px var(--mono);fill:var(--muted)}
-.us{fill:var(--cream);stroke:var(--cream)}
-.blip{cursor:pointer}.blip line{stroke:var(--c);stroke-width:1}.blip rect,.blip circle{fill:none;stroke:var(--c)}
-.blip text{font:9px var(--mono);fill:var(--c)}.blip.target .mark{fill:var(--c)}
-.blip{--c:var(--amber)}.blip.target{--c:var(--red)}.blip.world{--c:var(--green)}
+.radar-stage{position:relative;height:210px}
 .contacts{padding:8px 10px}
 .contact{display:grid;grid-template-columns:minmax(0,1fr) 70px;width:100%;border:0;background:none;padding:0;margin-bottom:7px;
   color:var(--ink);font:inherit;text-align:left;cursor:pointer}
@@ -687,7 +679,6 @@ local SCRIPT = [==[<script>
   var $ = function (id) {
     return document.getElementById(id) || absent[id] || (absent[id] = document.createElement("div"));
   };
-  var SVG = "http://www.w3.org/2000/svg";
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
   var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
   // Without the terminal on this page (the command bar as its own part), the
@@ -698,12 +689,6 @@ local SCRIPT = [==[<script>
     var node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-  }
-  function svg(tag, attrs, text) {
-    var node = document.createElementNS(SVG, tag);
-    for (var key in attrs) node.setAttribute(key, attrs[key]);
-    if (text !== undefined) node.textContent = text;
     return node;
   }
   function key(item, onPress) {
@@ -961,7 +946,7 @@ local SCRIPT = [==[<script>
     $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
     $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
     var nodes = map && map.nodes ? map.nodes : [];
-    lastLayout = layout(map);
+    lastLayout = LotjGfx.layout(map);
     holoMap().draw(lastLayout);
     // A new area (or the first map) puts the camera on your room.
     var area = map ? map.area : null;
@@ -986,24 +971,13 @@ local SCRIPT = [==[<script>
   function renderRadar(v) {
     var contacts = v.contacts, range = 1000;
     contacts.forEach(function (c) { if (c.dist > range) range = c.dist; });
-    $("radar-rng").textContent = String(range);
     $("radar-meta").textContent = contacts.length ? "RNG " + range : "no scan yet";
     $("contacts-title").textContent = "CONTACTS · " + contacts.length;
-    var blips = $("radar-blips");
-    blips.textContent = "";
-    contacts.forEach(function (c) {
-      var x = 168 + c.dx / range * 160, y = 122 - c.dy / range * 62;
-      var top = y - Math.max(-80, Math.min(80, c.dz / range * 80));
-      var world = c.category === "planet" || c.category === "star" || /station/i.test(c.name);
-      var g = svg("g", { "class": "blip" + (c.target ? " target" : world ? " world" : "") });
-      g.appendChild(svg("line", { x1: x, y1: y, x2: x, y2: top }));
-      g.appendChild(c.target ? svg("rect", { "class": "mark", x: x - 6, y: top - 5, width: 12, height: 10 })
-        : svg("circle", { cx: x, cy: top, r: 5 }));
-      if (c.target) g.appendChild(svg("circle", { cx: x, cy: top, r: 14 }));
-      g.appendChild(svg("text", { x: x + 10, y: top - 6 }, c.name.toUpperCase() + " " + signed(c.dz)));
-      g.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
-      blips.appendChild(g);
-    });
+    lastRadar = { range: range, contacts: contacts.map(function (c) {
+      return { name: c.name, label: c.name.toUpperCase() + " " + signed(c.dz), dx: c.dx, dy: c.dy, dz: c.dz, target: c.target === true,
+        world: c.category === "planet" || c.category === "star" || /station/i.test(c.name) };
+    }) };
+    radarView().draw(lastRadar.contacts, range);
     fill("contacts", contacts, function (c) {
       var b = el("button", "contact" + (c.target ? " target" : ""));
       b.type = "button";
@@ -1051,6 +1025,7 @@ local SCRIPT = [==[<script>
     root.setAttribute("data-hw", message.hw || "freighter");
     LotjGfx.wear($("deck"));
     if (holo && lastLayout) holo.draw(lastLayout);
+    if (radar && lastRadar) radar.draw(lastRadar.contacts, lastRadar.range);
     themeId = message.id || themeId;
     $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
     fill("theme-menu", message.list || [], function (t) {
@@ -1074,39 +1049,16 @@ local SCRIPT = [==[<script>
     ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) found = n; });
     return found;
   }
-  // layout(map): what the map draws, as grid points { gx, gy, z }.
-  function layout(map) {
-    var nodes = (map && map.nodes) || [], byNum = {}, floors = {}, z0 = map && map.floor || 0, gap = 24;
-    var zOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : z0; };
-    var at = function (n) { return { gx: n.gx, gy: n.gy, z: zOf(n) }; };
-    nodes.forEach(function (n) {
-      byNum[n.num] = n;
-      var z = zOf(n), f = floors[z] || (floors[z] = { z: z, far: z !== z0, x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
-      f.x1 = Math.min(f.x1, n.gx); f.x2 = Math.max(f.x2, n.gx); f.y1 = Math.min(f.y1, n.gy); f.y2 = Math.max(f.y2, n.gy);
-    });
-    var list = Object.keys(floors).map(function (z) { return floors[z]; }).sort(function (a, b) { return a.z - b.z; });
-    list.forEach(function (f) { gap = Math.max(gap, Math.max(f.x2 - f.x1, f.y2 - f.y1) * 10 / 3); });
-    var corridors = [], lifts = [];
-    ((map && map.links) || []).forEach(function (l) {
-      var a = byNum[l.from], b = byNum[l.to];
-      if (a && b) (l.vertical ? lifts : corridors).push({ a: at(a), b: at(b), far: l.far === true || zOf(a) !== z0 });
-    });
-    return { gap: gap, floors: list, corridors: corridors, lifts: lifts,
-      rooms: nodes.map(function (n) {
-        var r = at(n);
-        r.num = n.num; r.name = n.name; r.here = n.num === map.current; r.far = r.z !== z0; r.up = n.up === true; r.down = n.down === true;
-        return r;
-      }),
-      trail: ((map && map.trail) || []).filter(function (t) { return byNum[t.from] && byNum[t.to]; })
-        .map(function (t) { return { a: at(byNum[t.from]), b: at(byNum[t.to]), age: t.age }; }) };
-  }
   // The map's colours come from the theme (8-digit hex loses its alpha).
-  function holoColours() {
+  function themeColours() {
     var cs = typeof getComputedStyle === "function" ? getComputedStyle($("deck")) : null;
-    var v = function (name, fallback) {
+    return function (name, fallback) {
       var x = cs ? String(cs.getPropertyValue(name) || "").trim() : "";
       return /^#[0-9a-f]{8}$/i.test(x) ? x.slice(0, 7) : x || fallback;
     };
+  }
+  function holoColours() {
+    var v = themeColours();
     return { room: v("--map-top", "#0E4560"), edge: v("--map-edge", "#6FD8FF"), here: v("--map-here", "#FFB22E"), hereEdge: "#FFFFFF",
       line: v("--holo-line", "#4FB8E8"), plate: v("--holo-hi", "#6FD8FF"), trail: v("--holo-trail", "#D4F6FF") };
   }
@@ -1115,6 +1067,18 @@ local SCRIPT = [==[<script>
       onWalk: function (vnum) { LotjUi.send("walk", { vnum: vnum }); },
       onFail: function () { $("map-offline").hidden = false; } });
     return holo;
+  }
+  // The radar (three.js, through LotjGfx.radar), in the console's own colours.
+  var radar = null, lastRadar = null;
+  function radarView() {
+    if (!radar) radar = LotjGfx.radar($("radar-view"), {
+      colors: function () {
+        var v = themeColours();
+        return { ring: v("--amber", "#F0B13A"), us: v("--cream", "#F2E6C9"), ship: v("--amber", "#F0B13A"), world: v("--green", "#3FB950"), target: v("--red", "#E5484D") };
+      },
+      onLock: function (name) { LotjUi.send("lock", { name: name }); },
+      onFail: function () { $("radar-offline").hidden = false; } });
+    return radar;
   }
   // home(map): the RECENTER view, on your room.
   function home(map) {

@@ -8,7 +8,8 @@ do -- a hidden kit window; the starter map merges on the map's first load
   local host = fake_host.new()
   host.loadPlugin()
   local widget = assert(host.widgets["lotj-holomap"], "the holomap window exists")
-  assert(widget.visible == false and widget.properties.content:find("holo-svg", 1, true))
+  assert(widget.visible == false and widget.properties.content:find("holo-view", 1, true)
+    and widget.properties.content:find("window.LotjGfx", 1, true), "the 3D map (three.js through LotjGfx)")
   local look = widget.config.appearance
   assert(look.showTitleBar == false and look.movable == false and look.resizable == true,
     "a floating window: no native drag (it docks), resizable")

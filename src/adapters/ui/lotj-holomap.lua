@@ -1,6 +1,8 @@
 -- lotj-holomap.lua
--- Holomap (HOLOMAP): our own map window, a blue isometric hologram drawn in
--- SVG inside a kit console window. It reads the current area and floor
+-- Holomap (HOLOMAP): our own map window, a blue 3D hologram drawn by
+-- three.js (LotjGfx.holo, src/adapters/ui/lotj-graphics.lua: the same map as
+-- the deck's) inside a kit console window: closed room boxes on stacked
+-- floors; drag pans, right-drag turns, the wheel zooms. It reads the current area and floor
 -- through the Mapper API (getAreaRooms, getMapRoom, getRoomSymbol), merges the
 -- upstream starter map into MudForge's map on the map's first load
 -- (importMapJson with merge), and walks on click through the ground mapper.
@@ -26,17 +28,12 @@ local BODY = [==[
   <div id="holo-head" class="head" data-grip><span>HOLOMAP</span><span class="grip-lines"></span>
     <span id="holo-meta" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt holo"><div class="holo-stage">
-    <svg id="holo-svg" class="holo-svg" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Area map">
-      <defs><filter id="holo-glow"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <g id="holo-links" class="links"></g>
-      <g id="holo-trail"></g>
-      <g id="holo-rooms" filter="url(#holo-glow)"></g>
-    </svg>
+    <div id="holo-view" class="holo-view" role="img" aria-label="Area map"></div>
     <div id="holo-empty" class="holo-empty" hidden>NO MAP DATA · WALK TO MAP THIS AREA</div>
+    <div id="holo-offline" class="holo-empty" hidden>3D MAP OFFLINE · NO NETWORK FOR THREE.JS</div>
     <div id="holo-floors" class="holo-floors" role="group" aria-label="Floor"></div>
     <div class="legend-wrap"><button id="holo-legend-btn" class="legend-btn" type="button">LEGEND</button>
       <div id="holo-legend" class="legend" role="list"></div></div>
-    <div id="holo-tip" class="holo-tip" role="tooltip" hidden></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
@@ -60,19 +57,8 @@ local CSS = [==[
     repeating-linear-gradient(150deg,rgba(111,216,255,.07) 0 1px,transparent 1px 18px),
     radial-gradient(ellipse at 50% 60%,rgba(111,216,255,.18),transparent 70%);
   animation:holo-flicker 6s infinite}
-.holo-svg{position:absolute;inset:6px 34px 22px 6px;width:calc(100% - 40px);height:calc(100% - 28px)}
-.links line{stroke:#4fb8e8;stroke-width:1.1;opacity:.75}
-.trail{stroke:#d4f6ff;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round;fill:none}
-.trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
-.room{cursor:pointer}
-.room polygon{fill:rgba(111,216,255,.22);stroke:#6fd8ff;stroke-width:.9}
-.room:hover polygon{fill:rgba(212,246,255,.5);stroke:#fff}
-.room.here polygon{fill:#d4f6ff;stroke:#fff}
-.room.far polygon{opacity:.35}.links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
-.room text{font:7px "Share Tech Mono",Consolas,monospace;text-anchor:middle;pointer-events:none}
-.room .stair{fill:#9fe6ff;font-size:5px}
-.pulse{fill:none;stroke:#fff;stroke-width:.8;animation:holo-pulse 1.6s ease-out infinite;transform-box:fill-box;
-  transform-origin:center}
+.holo-view{position:absolute;inset:0}
+.holo .holo-tag{color:var(--ph-dim)}.holo .holo-tag.stair,.holo .holo-tag.sym{color:var(--ph-hi)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ph-dim);
   letter-spacing:1px}
 .holo-floors{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:3px}
@@ -89,57 +75,33 @@ local CSS = [==[
 .legend-wrap:hover .legend,.legend-wrap:focus-within .legend{display:block}
 .legend-row{display:flex;gap:6px;font-size:10px;line-height:14px}
 .legend-row b{width:10px;text-align:center}
-.holo-tip{position:fixed;z-index:3;padding:1px 6px;pointer-events:none;white-space:nowrap;color:var(--ph-hi);
-  background:rgba(3,18,31,.9);border:1px solid var(--ph-edge);box-shadow:0 0 8px var(--ph-glow)}
-@keyframes holo-pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.8);opacity:0}}
 @keyframes holo-flicker{0%,96%,100%{opacity:1}97%{opacity:.85}98%{opacity:1}99%{opacity:.9}}
-@media (prefers-reduced-motion:reduce){.holo-stage,.pulse{animation:none}}
+@media (prefers-reduced-motion:reduce){.holo-stage{animation:none}}
 ]==]
 
 local SCRIPT = [==[<script>
 (function () {
-  var SVG = "http://www.w3.org/2000/svg";
-  var BASE = "#6fd8ff";
-  var svgEl = document.getElementById("holo-svg");
+  // The hologram's own blues (the room you are in glows white).
+  var COLOURS = { room: "#0E4560", edge: "#6FD8FF", here: "#D4F6FF", hereEdge: "#FFFFFF", line: "#4FB8E8", plate: "#6FD8FF", trail: "#D4F6FF" };
   var metaEl = document.getElementById("holo-meta");
-  var linksEl = document.getElementById("holo-links");
-  var trailEl = document.getElementById("holo-trail");
-  var roomsEl = document.getElementById("holo-rooms");
   var emptyEl = document.getElementById("holo-empty");
+  var offlineEl = document.getElementById("holo-offline");
   var floorsEl = document.getElementById("holo-floors");
   var legendEl = document.getElementById("holo-legend");
-  var tipEl = document.getElementById("holo-tip");
+  var shown = null;
+  var map = LotjGfx.holo(document.getElementById("holo-view"), {
+    colors: function () { return COLOURS; },
+    onWalk: function (vnum) { LotjUi.send("walk", { vnum: vnum }); },
+    onFail: function () { offlineEl.hidden = false; },
+  });
 
-  function el(tag, attrs) {
-    var node = document.createElementNS(SVG, tag);
-    for (var key in attrs) node.setAttribute(key, attrs[key]);
-    return node;
-  }
-  function glyph(x, y, text, cls, fill) {
-    var node = el("text", { x: x, y: y, "class": cls, fill: fill });
-    node.textContent = text;
-    return node;
-  }
-  function tip(text, event) {
-    tipEl.textContent = text;
-    tipEl.style.left = (event.clientX + 12) + "px";
-    tipEl.style.top = (event.clientY + 12) + "px";
-    tipEl.hidden = false;
-  }
-  function room(node, current) {
-    var x = node.sx, y = node.sy;
-    var g = el("g", { "class": "room" + (node.num === current ? " here" : "") + (node.far ? " far" : ""), "data-vnum": node.num });
-    g.appendChild(el("polygon", { points: (x - 7) + "," + y + " " + x + "," + (y - 4) + " " + (x + 7) + "," + y + " " + x + "," + (y + 4) }));
-    if (node.num === current) g.appendChild(el("ellipse", { "class": "pulse", cx: x, cy: y, rx: 9, ry: 5 }));
-    if (node.symbol) g.appendChild(glyph(x, y - 6, node.symbol, "sym", node.color || BASE));
-    if (node.up) g.appendChild(glyph(x + 8, y - 2, "▲", "stair", BASE));
-    if (node.down) g.appendChild(glyph(x + 8, y + 5, "▼", "stair", BASE));
-    var label = node.name + " · #" + node.num;
-    g.addEventListener("pointerenter", function (event) { tip(label, event); });
-    g.addEventListener("pointermove", function (event) { tip(label, event); });
-    g.addEventListener("pointerleave", function () { tipEl.hidden = true; });
-    g.addEventListener("click", function () { LotjUi.send("walk", { vnum: node.num }); });
-    return g;
+  // centre(view, shape): where the camera looks: your room on the floor
+  // shown, else the middle of that floor.
+  function centre(view, shape) {
+    var z = view.floor || 0, point = { gx: 0, gy: 0, z: z };
+    shape.floors.forEach(function (f) { if (f.z === z) point = { gx: (f.x1 + f.x2) / 2, gy: (f.y1 + f.y2) / 2, z: z }; });
+    shape.rooms.forEach(function (r) { if (r.here && r.z === z) point = { gx: r.gx, gy: r.gy, z: z }; });
+    return point;
   }
 
   function render(view) {
@@ -147,18 +109,13 @@ local SCRIPT = [==[<script>
     if (view.area) meta.push(String(view.area).toUpperCase());
     if (view.current !== undefined && view.current !== null) meta.push("#" + view.current);
     metaEl.textContent = meta.length ? meta.join(" · ") : "-";
-    svgEl.setAttribute("viewBox", "0 0 " + (view.width || 48) + " " + (view.height || 48));
-    linksEl.textContent = ""; trailEl.textContent = ""; roomsEl.textContent = ""; floorsEl.textContent = "";
-    tipEl.hidden = true;
-    (view.links || []).forEach(function (link) {
-      linksEl.appendChild(el("line", { "class": (link.far ? "far" : "") + (link.vertical ? " v" : ""), x1: link.x1, y1: link.y1, x2: link.x2, y2: link.y2 }));
-    });
-    (view.trail || []).forEach(function (step) {
-      trailEl.appendChild(el("line", { "class": "trail age-" + step.age, x1: step.x1, y1: step.y1, x2: step.x2, y2: step.y2 }));
-    });
-    var nodes = view.nodes || [];
-    nodes.forEach(function (node) { roomsEl.appendChild(room(node, view.current)); });
-    emptyEl.hidden = nodes.length > 0;
+    var shape = LotjGfx.layout(view);
+    map.draw(shape);
+    emptyEl.hidden = shape.rooms.length > 0;
+    // Another area or floor: the camera goes there; otherwise it stays where you left it.
+    var at = String(view.area) + ":" + (view.floor || 0);
+    if (at !== shown) { shown = at; map.home(centre(view, shape), shape.gap); }
+    floorsEl.textContent = "";
     (view.floors || []).forEach(function (z) {
       var button = document.createElement("button");
       button.setAttribute("type", "button");
@@ -222,6 +179,7 @@ local port = {
 }
 
 -- ports: kit, font, theme, dock, aurebesh, position, legend (domain LEGEND),
+-- graphics (src/adapters/ui/lotj-graphics.lua: { css, script }),
 -- native() opens MudForge's own map widget, newApp(map, publish) → holomap use case.
 local function create(ports)
   local window, last
@@ -233,7 +191,9 @@ local function create(ports)
     name = "lotj-holomap", title = "LOTJ Holomap", label = "MAP",
     position = ports.position or { x = 20, y = 60 }, size = { width = 440, height = 360 },
     zIndex = 17, visible = false, floating = true,
-    font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
+    font = ports.font, theme = ports.theme, dock = ports.dock,
+    css = (ports.graphics and ports.graphics.css or "") .. CSS, body = BODY,
+    script = (ports.graphics and ports.graphics.script or "") .. SCRIPT,
     aurebesh = ports.aurebesh,
     onMessage = function(event, data)
       if event == "ready" then

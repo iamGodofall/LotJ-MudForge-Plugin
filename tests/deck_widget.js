@@ -15,13 +15,22 @@ const time = { h: 9, m: 5 };
 function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m }; }
 
 // The graphics (lotj-graphics: three.js, simplex-noise, fitty) are recorded;
-// tests/graphics_widget.js covers them.
+// tests/graphics_widget.js covers them. The map layout is the real one.
+const real = sandbox("<div></div>");
+real.window = real;
+real.LotjImport = () => new Promise(() => {});
+widgetScript.run("src/adapters/ui/lotj-graphics.lua", real);
 function fakeGfx(env) {
-  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null };
+  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], wears: 0, fits: 0, stage: null, opts: null, radars: [], radar: null };
   return {
+    layout: real.LotjGfx.layout,
     holo(stage, opts) {
       gfx.stage = stage; gfx.opts = opts;
       return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
+    },
+    radar(stage, opts) {
+      gfx.radar = { stage, opts };
+      return { draw: (contacts, range) => gfx.radars.push({ contacts, range }) };
     },
     wear(root) { gfx.wears += root ? 1 : 0; },
     fit(root) { gfx.fits += root ? 1 : 0; },
@@ -287,13 +296,20 @@ assert.equal($("speed").value, "120");
 assert.equal($("speed-v").textContent, "120");
 assert.equal($("speed").disabled, false);
 assert.equal($("sys-hyper").className, "on");
-assert.equal($("radar-rng").textContent, "5000");
 assert.equal($("radar-meta").textContent, "RNG 5000");
 assert.equal($("contacts-title").textContent, "CONTACTS · 4");
-assert.deepEqual(kids("radar-blips").map(g => g.className), ["blip target", "blip world", "blip world", "blip world"]);
-assert.equal(kids("radar-blips")[0].children[3].textContent, "JUNKER 24 +120");
-assert.equal(kids("radar-blips")[1].children[2].textContent, "KUAT STATION −40");
-assert.equal(kids("radar-blips")[2].children[2].textContent, "TATOOINE 0");
+assert.equal(env.gfx.radar.stage, $("radar-view"), "three.js draws the radar in its view");
+const swept = plain(env.gfx.radars[env.gfx.radars.length - 1]);
+assert.equal(swept.range, 5000, "the range reaches the farthest contact");
+assert.deepEqual(swept.contacts.map(c => [c.label, c.target, c.world]),
+  [["JUNKER 24 +120", true, false], ["KUAT STATION −40", false, true], ["TATOOINE 0", false, true], ["SUNS +5000", false, true]],
+  "each contact with its height; target, planets, stars and stations told apart");
+assert.deepEqual([swept.contacts[0].dx, swept.contacts[0].dy, swept.contacts[0].dz], [300, 120, 120]);
+const radarColours = env.gfx.radar.opts.colors();
+assert.deepEqual(plain(radarColours), { ring: "#F0B13A", us: "#F2E6C9", ship: "#F0B13A", world: "#3FB950", target: "#E5484D" }, "the console's colours, or the defaults");
+assert.equal($("radar-offline").hidden, true);
+env.gfx.radar.opts.onFail();
+assert.equal($("radar-offline").hidden, false, "no three.js (offline): the radar says so; CONTACTS still lists them");
 assert.deepEqual(texts(kids("contacts")[0]), ["▸ JUNKER 24 TARGET", "354 +120"]);
 assert.equal($("target-status").textContent, "TARGET · SENT");
 assert.equal($("target-name").textContent, "JUNKER 24");
@@ -309,7 +325,7 @@ kids("stations")[2].click();
 kids("pilot")[0].click();
 $("calc").click();
 $("hyper").click();
-kids("radar-blips")[1].dispatch("click");
+env.gfx.radar.opts.onLock("Kuat Station");
 kids("contacts")[0].click();
 kids("radar-keys")[0].click();
 kids("radar-keys")[1].click();
@@ -465,6 +481,7 @@ assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty messa
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "freighter");
 assert.ok(env.gfx.wears > 1, "panels and keys get their wear after each view and theme change");
 assert.ok(env.gfx.draws.length > 0, "a theme change redraws the map in its colours");
+assert.ok(env.gfx.radars.length > 1, "and the radar");
 console.log("PASS: the theme picker recolours the deck and asks for a theme");
 
 // CHARACTER panel: tabs, rows with keys, stats cells, who sections, loading and empty states.
