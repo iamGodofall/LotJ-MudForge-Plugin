@@ -34,6 +34,9 @@ do -- what the live check in the web client found (DECK-22)
   -- MudForge lays a 20 px drag band over a widget's top edge and its ⚙ 32-56 px from the right.
   assert((rule(".top") or ""):find("padding:20px 64px 0 12px", 1, true),
     "the top bar's keys sit under MudForge's drag band and clear of its ⚙")
+  assert(not (rule(".top") or ""):find("overflow:hidden", 1, true)
+    and (rule(".top-items") or ""):find("overflow:hidden", 1, true),
+    "the KEY COLOURS card drops out of the top bar; only the status items are clipped")
   for _, name in ipairs({ "rust", "dirt", "streak" }) do
     local texture = content:match("%-%-tx%-" .. name .. ':url%("(.-)"%)') or ""
     local slope = tonumber(texture:match("feFuncA type='linear' slope='([%d.]+)'"))

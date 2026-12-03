@@ -223,11 +223,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .top{flex:0 0 52px;display:flex;align-items:center;gap:14px;padding:20px 64px 0 12px;
   background:linear-gradient(180deg,var(--case) 0 20px,var(--bar) 20px);box-shadow:var(--inset);
   position:relative;z-index:12;
-  font:10px/13px var(--jet);white-space:nowrap;overflow:hidden}
+  font:10px/13px var(--jet);white-space:nowrap;overflow:visible}
 .led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
 .conn{color:var(--green)}
 .helm-title{color:var(--amber)}.helm-title:empty{display:none}
-.top-items{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0}
+.top-items{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0;align-self:stretch;overflow:hidden}
 .top-clock{color:var(--note);font:10px var(--mono);white-space:nowrap}
 .keys-legend .legend-tip{width:330px;white-space:normal}
 .sw{display:inline-block;width:10px;height:10px;margin-right:6px;border:1px solid #000;vertical-align:-1px}
