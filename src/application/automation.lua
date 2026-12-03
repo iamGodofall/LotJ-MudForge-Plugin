@@ -4,7 +4,9 @@
 -- STUDY and LOOP need an object or a command, so they prefill the command bar.
 -- ports: bot { start(args), stop(), continue(), state() -> { kind, paused, step } | nil },
 -- settings { get(key), set(key, value) }, list (settings rules list),
--- prefill(text), publish(view).
+-- prefill(text), publish(view); t(key, vars, default) (I18N-02, optional): names
+-- and tips by key (auto.loop.<id>, auto.setup.<id>, setting.<key>, each with
+-- .tip), the English here as default.
 
 local LOOPS = {
   { id = "research", label = "RESEARCH", start = "research",
@@ -26,11 +28,12 @@ local SETUP = {
 local function new(ports)
   local open = false
   local api = {}
+  local function tr(key, default, vars) return ports.t and ports.t(key, vars, default) or default end
 
   local function status()
     local run = ports.bot.state()
-    if not run then return false, "idle" end
-    local text = run.kind .. (run.paused and " (paused)" or "")
+    if not run then return false, tr("auto.idle", "idle") end
+    local text = run.kind .. (run.paused and " " .. tr("auto.paused", "(paused)") or "")
     if run.step then text = text .. ": " .. run.step end
     return true, text
   end
@@ -40,13 +43,16 @@ local function new(ports)
     local running, text = status()
     shown = text
     local loops, settings = {}, {}
-    for _, loop in ipairs(LOOPS) do loops[#loops + 1] = { id = loop.id, label = loop.label, tip = loop.tip } end
+    for _, loop in ipairs(LOOPS) do loops[#loops + 1] = { id = loop.id, label = tr("auto.loop." .. loop.id, loop.label),
+      tip = tr("auto.loop." .. loop.id .. ".tip", loop.tip) } end
     for _, item in ipairs(ports.list) do
-      settings[#settings + 1] = { key = item.key, name = item.name or item.key, tip = item.tip or item.label,
+      settings[#settings + 1] = { key = item.key, name = tr("setting." .. item.key, item.name or item.key),
+        tip = tr("setting." .. item.key .. ".tip", item.tip or item.label),
         on = ports.settings.get(item.key) == true }
     end
     local setup = {}
-    for _, key in ipairs(SETUP) do setup[#setup + 1] = { id = key.id, label = key.label, tip = key.tip } end
+    for _, key in ipairs(SETUP) do setup[#setup + 1] = { id = key.id, label = tr("auto.setup." .. key.id, key.label),
+      tip = tr("auto.setup." .. key.id .. ".tip", key.tip) } end
     return { open = open, bot = { running = running, status = text }, loops = loops, settings = settings, setup = setup }
   end
   local function publish() ports.publish(view()) end
@@ -97,4 +103,4 @@ local function new(ports)
   return api
 end
 
-return { new = new, LOOPS = LOOPS }
+return { new = new, LOOPS = LOOPS, SETUP = SETUP }

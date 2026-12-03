@@ -754,7 +754,7 @@ function init()
     -- CHARACTER panel: inventory, equipment, stats and who without typing.
     local characterOutput = loadModule("src/adapters/text/character-output.lua")
     local characterApplication = loadModule("src/application/character.lua")
-    characterPanel = characterApplication.new({ rules = characterOutput,
+    characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
       send = function(command)
         local session = getSession()
         if not session or not session.connected then return false end
@@ -842,7 +842,11 @@ function init()
     if deck then
       deckApp = deck.app
       -- I18N-02: the view's labels come from Lua; a new language sends it again.
-      language.onChange(function() deck.app.relabel() end)
+      language.onChange(function()
+        if characterPanel then deck.app.character(characterPanel.view()) end
+        if automationPanel then automationPanel.refresh() end
+        deck.app.relabel()
+      end)
       deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
@@ -1248,7 +1252,7 @@ function init()
   -- AUTO panel: the bot loops and the switches as deck keys.
   if deckApp then
     local automationApplication = loadModule("src/application/automation.lua")
-    automationPanel = automationApplication.new({ bot = botLoop, settings = settings,
+    automationPanel = automationApplication.new({ bot = botLoop, settings = settings, t = i18n.t,
       list = settingsRules.list, prompt = promptInfo.DECK_PROMPT,
       prefill = function(text) deckApp.prefill(text) end,
       publish = function(view) deckApp.automation(view) end })

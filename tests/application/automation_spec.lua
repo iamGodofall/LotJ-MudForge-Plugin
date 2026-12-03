@@ -70,3 +70,33 @@ do -- a switch flips its setting; an unknown one does nothing
   assert(rec.last().bot.status == "ponder (paused)")
   print("PASS: switches flip their setting; the status follows the bot")
 end
+
+do -- I18N-02: with t, loops, setup keys, switches and the bot status in pt-BR (the English is the default)
+  local i18n = dofile("src/domain/i18n.lua")
+  local tr = i18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  tr.setLocale("pt-BR")
+  local views = {}
+  local paused = { kind = "ponder", paused = true, step = "a holocron" }
+  local app = Automation.new({ t = tr.t, list = settingsRules.list, prompt = "prompt X",
+    bot = { state = function() return paused end }, settings = { get = function() return false end },
+    prefill = function() end, publish = function(view) views[#views + 1] = view end })
+  local v = app.view()
+  assert(v.loops[1].label == "PESQUISAR" and v.loops[1].tip:find("^Lê"), v.loops[1].label)
+  assert(v.loops[3].label == "ESTUDAR ▸" and v.setup[1].label == "PROMPT DO DECK ▸")
+  assert(v.settings[1].name == "RADAR AUTOMÁTICO" and v.settings[1].tip:find("radar"), v.settings[1].name)
+  assert(v.bot.status == "ponder (pausado): a holocron", v.bot.status)
+  paused = nil
+  assert(app.view().bot.status == "parado")
+  print("PASS: the AUTO panel speaks pt-BR with t")
+end
+
+do -- every loop, setup key and switch has its pt-BR name and tip
+  local PT = dofile("src/domain/locale-pt-BR.lua")
+  for _, loop in ipairs(Automation.LOOPS) do assert(PT["auto.loop." .. loop.id] and PT["auto.loop." .. loop.id .. ".tip"], loop.id) end
+  for _, key in ipairs(Automation.SETUP) do assert(PT["auto.setup." .. key.id] and PT["auto.setup." .. key.id .. ".tip"], key.id) end
+  for _, item in ipairs(settingsRules.list) do
+    assert(PT["setting." .. item.key] and PT["setting." .. item.key .. ".tip"], item.key)
+  end
+  print("PASS: AUTO catalogs have their pt-BR entries")
+end

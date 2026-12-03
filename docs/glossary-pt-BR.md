@@ -123,3 +123,6 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | proximity | proximidade | |
 | radar readout / scan | leitura do radar / varredura | |
 | chaff | CHAFF | nome do comando, não se traduz |
+| inventory / equipment / who | inventário / equipamento / quem | abas do PERSONAGEM |
+| ponder / study / build | refletir / estudar / construir | loops de bot; o comando continua em inglês |
+| idle / paused | parado / pausado | |

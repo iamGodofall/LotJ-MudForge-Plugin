@@ -83,3 +83,15 @@ do -- offline or without timers
   assert(untimed.app.line("You are carrying:") == true)
   print("PASS: offline nothing is captured; no timer, the prompt still closes it")
 end
+
+do -- I18N-02: with t, the tab labels in pt-BR; without, the catalog's English
+  local i18n = dofile("src/domain/i18n.lua")
+  local tr = i18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  tr.setLocale("pt-BR")
+  local app = Character.new({ rules = rules, t = tr.t, send = function() return true end, publish = function() end })
+  local tabs = app.view().tabs
+  assert(tabs[1].label == "INVENTÁRIO" and tabs[2].label == "EQUIPAMENTO" and tabs[3].label == "STATUS" and tabs[4].label == "QUEM")
+  assert(make().app.view().tabs[1].label == "INVENTORY")
+  print("PASS: the CHARACTER tabs speak pt-BR with t")
+end
