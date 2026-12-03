@@ -1,3 +1,0 @@
-20 src/adapters/ui/lotj-deck.lua
-1 src/adapters/ui/lotj-event-feed.lua
-2 src/adapters/ui/lotj-room-panel.lua

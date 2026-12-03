@@ -48,7 +48,7 @@ local PAGE = [[
 <div id="flash"></div>
 <div id="numbers" aria-hidden="true"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
-<button id="terminal-toggle" type="button" aria-pressed="false" data-t="feed.hide"></button>
+<button id="terminal-toggle" type="button" aria-pressed="false" data-t="feed.hide" data-t-tip="feed.toggle.tip"></button>
 <script>
 // Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
 // or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;

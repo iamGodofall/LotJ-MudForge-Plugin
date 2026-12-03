@@ -144,7 +144,8 @@ local function keyList(list, now, allowed)
     local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
     local item = ok and { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
-      active = key.active, posture = key.posture }
+      active = key.active, posture = key.posture, tip = key.tip,
+      does = key.command and { send = key.command } or key.prefill and { prefill = key.prefill } or nil }
     if item and listed.more then menu[#menu + 1] = item elseif item then out[#out + 1] = item end
   end
   if #menu > 0 then out[#out + 1] = { id = MORE.id, label = MORE.label, color = MORE.color, wide = false, menu = menu } end
