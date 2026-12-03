@@ -9,7 +9,7 @@
 --
 -- ports:
 --   speech(line) -> { command, target, text } | nil   (src/domain/pt-commands.lua)
---   ask(id, text) -> true when an RP LOG page took the request
+--   ask(id, text, command) -> true when an RP LOG page took the request
 --   send(line)                                          the line to the game
 --   note(text)                                          a plugin line in the RP LOG
 --   schedule(ms, fn)                                    optional: the timeout
@@ -80,7 +80,7 @@ local function new(ports)
     last = last + 1
     entry.id, entry.dry = last, dry == true
     queue[#queue + 1] = entry
-    if not ports.ask(entry.id, entry.text) then
+    if not ports.ask(entry.id, entry.text, entry.command) then
       answer({ id = entry.id, error = "unavailable" })
     elseif ports.schedule then
       local id = entry.id

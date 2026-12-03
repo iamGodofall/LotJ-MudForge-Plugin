@@ -1,0 +1,45 @@
+# I18N-04 translation quality set: LotJ-style text a pt-BR player writes.
+# Only the text after the command (and a tell's target) goes to the translator.
+# Columns: id <TAB> command <TAB> pt text <TAB> reference English <TAB> what it probes
+# Graded per engine: right (meaning and tone), awkward (meaning kept, odd English),
+# wrong (meaning lost or changed, a protected term or name broken).
+01	say	Oi, tudo bem?	Hi, how are you?	greeting
+02	say	Alguém sabe onde fica o hangar?	Does anyone know where the hangar is?	question
+03	say	Vamos decolar em cinco minutos.	We take off in five minutes.	plan
+04	say	A nave está pronta para partir.	The ship is ready to leave.	plain statement
+05	say	Preciso de créditos para consertar o hiperpropulsor.	I need credits to fix the hyperdrive.	Star Wars term in Portuguese
+06	say	O Jedi pegou o blaster da mesa.	The Jedi took the blaster from the table.	protected terms
+07	say	Ana, cuidado com o Wookiee!	Ana, watch out for the Wookiee!	name + protected term
+08	say	Eu nunca confiei em contrabandistas.	I never trusted smugglers.	past tense
+09	say	Se você me pagar, eu te levo até Coruscant.	If you pay me, I'll take you to Coruscant.	conditional + place
+10	say	Não atire! Somos amigos.	Don't shoot! We're friends.	imperative
+11	say	Valeu, mano, te devo uma.	Thanks, bro, I owe you one.	slang
+12	say	Tô morrendo de fome, bora pra cantina?	I'm starving, shall we go to the cantina?	slang + colloquial spelling
+13	say	Que nave linda, hein!	What a beautiful ship, huh!	exclamation
+14	say	Ele saiu faz uma hora e ainda não voltou.	He left an hour ago and still hasn't come back.	time expression
+15	say	Fica frio, eu resolvo isso.	Chill, I'll handle this.	idiom
+16	say	A República não vai gostar disso.	The Republic won't like this.	protected term
+17	say	Meu comlink está sem sinal aqui embaixo.	My comlink has no signal down here.	protected term + place word
+18	say	Quanto custa um speeder usado?	How much is a used speeder?	price question
+19	say	Pode deixar que eu pilotar.	Let me fly.	ungrammatical input (typo)
+20	say	kkkkk boa	lol nice	internet laugh
+21	tell	vamos nos encontrar no espaçoporto de Mos Eisley	let's meet at the Mos Eisley spaceport	place + no capital start
+22	tell	tô sem grana, me empresta 500 créditos?	I'm broke, can you lend me 500 credits?	slang + number
+23	tell	desculpa, caí da conexão	sorry, I got disconnected	OOC-ish apology
+24	tell	o Han Solo apareceu no bar agora	Han Solo just showed up at the bar	two-word name
+25	tell	consegue me dar uma carona até a estação?	can you give me a ride to the station?	request
+26	tell	cuidado, tem caçador de recompensas atrás de você	careful, there's a bounty hunter after you	warning
+27	tell	obrigado pela ajuda ontem	thanks for the help yesterday	thanks
+28	tell	me chama quando estiver pronto	call me when you're ready	request
+29	emote	sorri e acena para o droide.	smiles and waves at the droid.	emote third person
+30	emote	puxa o blaster devagar, sem tirar os olhos do Trandoshan.	slowly draws the blaster, never taking his eyes off the Trandoshan.	emote + protected terms
+31	emote	senta no balcão e pede uma bebida.	sits at the counter and orders a drink.	emote
+32	emote	suspira, cansada da viagem.	sighs, tired from the trip.	feminine agreement
+33	emote	ri alto e dá um tapinha nas costas dele.	laughs loudly and pats him on the back.	idiom
+34	ooc	alguém sabe como funciona o comando de hail?	does anyone know how the hail command works?	game talk
+35	ooc	sou novo aqui, alguma dica?	I'm new here, any tips?	newcomer
+36	ooc	o servidor caiu de novo?	is the server down again?	tech
+37	ooc	preciso sair, até amanhã pessoal	I have to go, see you tomorrow everyone	farewell
+38	yell	Socorro! Piratas no hangar!	Help! Pirates in the hangar!	urgent
+39	yell	Todos para as naves, agora!	Everyone to the ships, now!	command
+40	say	A Força está com você, jovem Padawan.	The Force is with you, young Padawan.	Star Wars phrase
