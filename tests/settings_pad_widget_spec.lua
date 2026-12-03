@@ -43,7 +43,7 @@ do -- with the deck on, the pad starts closed and the command opens it
 end
 
 do -- widget creation can fail
-  local host = fake_host.new({ failWidget = { [P] = true } })
+  local host = fake_host.new({ failWidget = { [P] = true }, tables = { ["lotj-settings"] = { deck = false } } })
   host.loadPlugin()
   assert(host.commands["lotj-settings"] == nil)
   print("PASS: no settings pad when the widget cannot be created")
