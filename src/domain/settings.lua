@@ -20,6 +20,7 @@ local LIST = {
   { key = "ui_responses", default = false, label = "show every key command's answer in the RP LOG (noisy)", name = "SHOW KEY ANSWERS", tip = "Noisy: under each command a key or button sends, the game's answer (also what the deck keeps off the RP LOG), and key commands no longer share one line. Turn it on when a click seems to do nothing." },
   { key = "deck_hide_known", default = true, label = "the RP LOG hides what the deck already shows (prompt, radar)", name = "HIDE KNOWN LINES", tip = "The RP LOG hides what the deck already shows (prompt, radar rows)." },
   { key = "clean_mode", default = false, label = "clean screen: no wear, rivets, glows or scanlines; the theme's colours stay (UI-14)", name = "CLEAN SCREEN", tip = "Take every decoration off the screen (wear, rivets, ornaments, scanlines, glows) and keep the theme's colours." },
+  { key = "reading_aid", default = false, label = "reading aid for dyslexia and ADHD: legible font, wider spacing, no motion, softer text (UI-13)", name = "READING AID", tip = "Easier reading: Atkinson Hyperlegible, wider letter and line spacing, no italics, nothing moving or flickering, less clutter, softer text colours." },
   { key = "data_reports", default = false, label = "note unknown items and ship models to report them yourself (DATA-02)", name = "DATA REPORTS", tip = "Note items and ship models the plugin does not know yet, to send them yourself as a GitHub issue (lotj-data)." },
 }
 

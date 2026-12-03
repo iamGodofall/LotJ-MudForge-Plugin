@@ -256,9 +256,11 @@ function init()
   -- UI-10: list icons (game-icons.net subset) for pages built with icons = true.
   local listIcons = loadModule("src/adapters/ui/lotj-icons.lua")
   uiKit.icons(listIcons)
-  -- UI-14: clean mode on every kit page and the deck, now and on each change.
-  uiKit.look({ clean = settings.get("clean_mode") })
-  settings.onChange("clean_mode", function(on) uiKit.look({ clean = on }) end)
+  -- UI-14 clean mode and UI-13 reading aid on every kit page and the deck, now and on each change.
+  local function look() uiKit.look({ clean = settings.get("clean_mode"), read = settings.get("reading_aid") }) end
+  look()
+  settings.onChange("clean_mode", look)
+  settings.onChange("reading_aid", look)
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
@@ -333,7 +335,7 @@ function init()
   colorThemes.get = function(name)
     local theme, out = deckThemes.get(name), {}
     for key, value in pairs(theme) do out[key] = value end
-    out.vars = colorRules.vars(theme.vars, colors.get())
+    out.vars = colorRules.vars(theme.vars, colors.get(), { soft = settings.get("reading_aid") })
     return out
   end
   local pads = {}
@@ -1015,6 +1017,8 @@ function init()
       deckLink.shown = function() return deck.layout() ~= "off" end
       -- UI-12: a new key or text colour repaints the deck at once.
       colors.onChange(function() deck.theme(layoutSaved.theme or "neutral") end)
+      -- UI-13: the reading aid softens the deck's text colours.
+      settings.onChange("reading_aid", function() deck.theme(layoutSaved.theme or "neutral") end)
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       -- Item and place windows (datapad, console, Holocron, tutorial, comms,
