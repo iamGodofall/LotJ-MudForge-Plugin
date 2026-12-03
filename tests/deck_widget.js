@@ -757,5 +757,26 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal($w("theme-menu").hidden, true);
   assert.ok(w.document.activeElement === $w("theme-btn"), "Escape gives the keyboard back to THEME");
   assert.equal(stopped, 1, "and goes no further");
+  // Inside the page MudForge's macros never see the keys: the page sends the deck's own
+  // shortcuts (the list comes from Lua on ready) by where the key is, so Alt on a Mac works too.
+  w.receive({ event: "shortcuts", keys: { "Alt+Shift+T": true, "Alt+Shift+K": true, "Alt+Shift+Left": true } });
+  w.posted.splice(0);
+  let held = 0;
+  const chord = (code, mods, target) => w.document.dispatch("keydown", Object.assign({ code, key: "x", target, preventDefault() { held++; } }, mods));
+  const alt = { altKey: true, shiftKey: true };
+  chord("KeyT", alt, $w("theme-btn"));
+  chord("ArrowLeft", Object.assign({ key: "ArrowLeft" }, alt), grid[1]);
+  assert.ok(w.document.activeElement === $w("theme-btn"), "Alt+Shift+Left switches the panel, it does not walk the grid");
+  chord("KeyK", alt, $w("cmd"));
+  assert.deepEqual(w.posted.splice(0), [["shortcut", { key: "Alt+Shift+T" }], ["shortcut", { key: "Alt+Shift+Left" }], ["shortcut", { key: "Alt+Shift+K" }]]);
+  assert.equal(held, 3, "the page keeps the chord (no Mac letter typed into the command bar)");
+  chord("KeyD", alt, $w("theme-btn"));
+  chord("KeyT", { altKey: true, shiftKey: true, ctrlKey: true }, $w("theme-btn"));
+  chord("KeyT", { altKey: true, shiftKey: true, metaKey: true }, $w("theme-btn"));
+  chord("KeyT", { shiftKey: true }, $w("theme-btn"));
+  chord("Digit1", alt, $w("theme-btn"));
+  chord(undefined, alt, $w("theme-btn"));
+  assert.deepEqual(w.posted.splice(0), [], "other keys and chords are left alone");
+  assert.equal(held, 3);
   console.log("PASS: plugin shortcuts focus the deck keys and open the THEME menu; the menu works by keyboard");
 }

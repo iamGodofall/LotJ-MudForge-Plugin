@@ -711,7 +711,7 @@ function init()
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       graphics = uiGraphics,
       layout = function() return layoutSaved.layout end,
-      narrow = deckRules.NARROW,
+      narrow = deckRules.NARROW, shortcuts = deckRules.SHORTCUTS,
       inset = function(width) return deckRules.inset(width or getWindowSize().width, layoutSaved) end,
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).

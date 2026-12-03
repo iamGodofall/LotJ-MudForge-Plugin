@@ -720,6 +720,18 @@ do -- UI-01: the narrow deck's pane is saved per character; shortcuts reach the 
   assert(me.press("Alt+Shift+L") and me.press("Alt+Shift+R") and me.tables["lotj-layout"].pane == "left")
   assert(me.press("Alt+Shift+T") and me.last(D).event == "themeMenu", "the THEME menu opens on the deck")
   assert(me.press("Alt+Shift+K") and me.last(D).event == "keys", "the keyboard goes to the deck's keys")
+  -- While the keyboard is inside the deck's page MudForge's macros never see a key: the page
+  -- learns the shortcut keys on ready and sends them back, and they run the same actions.
+  me.post(D, "ready", {})
+  local keys = me.last(D, "shortcuts").keys
+  assert(keys["Alt+Shift+T"] and keys["Alt+Shift+Left"] and not keys["Alt+Shift+D"], "the page learns the deck's keys")
+  me.post(D, "shortcut", { key = "Alt+Shift+M" })
+  assert(me.tables["lotj-layout"].pane == "right", "a shortcut typed in the page runs the same action")
+  me.post(D, "shortcut", { key = "Alt+Shift+T" })
+  assert(me.last(D).event == "themeMenu")
+  local sent = #me.messages[D]
+  me.post(D, "shortcut", { key = "Alt+Shift+D" })
+  assert(#me.messages[D] == sent, "not a deck shortcut: nothing")
   local named = {}
   for _, macro in ipairs(me.macros) do if macro.key:match("^Alt%+Shift") then named[#named + 1] = macro.options and macro.options.name end end
   assert(#named == 7 and named[1]:find("^LOTJ deck"), "seven named deck shortcuts")
