@@ -128,6 +128,12 @@ for _, vnum in ipairs(getAreaRooms(area)) do local room = getMapRoom(vnum) ... e
 - **Impact:** about 170 reads per redraw in the Ring of Kafrene. Fine today; it grows with big areas.
 - **Request:** `getAreaRoomsDetailed(area, z?)` returning the room tables of one area (and floor) in one call.
 
+### 3.5 A plugin or package can't bring its own ground tiles (2026-12-03)
+- **What happens:** Graphical RPG mode draws the ground from three built-in tilesets (Emberfall, Greenwood, Gravemoor), served as `/map-art/<id>/pack.json` plus a 16 x 16 `tiles.png`. A package's `map-art/pack.json` can add creature and race figures, but the Client.Package spec says "Not yet: your own classes (colours and weapons), and your own ground tiles". The plugin API has no call for it either: a plugin can set a room's colour (`setRoomColor`, `setCustomEnvColor`) and a flag icon (`defineMapFlag`), not a terrain's tiles.
+- **Impact:** we drew a Star Wars tileset in the built-in format (`assets/map-art/lotj/`: every terrain name the built-in tilesets know, plus spaceport, hangar, cantina, ship, cockpit, space and the Newbie Academy), but no player can use it. Legends of the Jedi is drawn as autumn woods and stone towns.
+- **Workaround:** none for the ground. The place signs in the same sheet could become `defineMapFlag` icons for hotels, banks, bacta tanks and the like.
+- **Request:** let a package (and, ideally, a plugin) ship a ground tileset in the built-in format: a `tiles` sheet and a `terrains` table keyed by terrain name, with `floor`, `top`, `front`, `liquid` and `light` as the built-in packs have them, shown in the RPG tab's tileset list. And: may a game's tileset follow the built-in `pack.json` as it is, or is that format private and likely to change?
+
 ## 5. Distribution
 
 ### 5.1 No documented repository format for multi-file plugins (2026-11-29)

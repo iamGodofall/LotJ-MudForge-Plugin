@@ -1,0 +1,831 @@
+{
+  "fallback": "notset",
+  "format": 1,
+  "id": "lotj",
+  "lotj": {
+    "places": {
+      "academy": {
+        "label": "Newbie Academy",
+        "tile": 220
+      },
+      "bacta": {
+        "label": "Bacta tank",
+        "tile": 221
+      },
+      "bank": {
+        "label": "Bank",
+        "tile": 222
+      },
+      "cantina": {
+        "label": "Cantina",
+        "tile": 223
+      },
+      "hangar": {
+        "label": "Hangar",
+        "tile": 224
+      },
+      "hotel": {
+        "label": "Hotel",
+        "tile": 225
+      },
+      "library": {
+        "label": "Library",
+        "tile": 226
+      },
+      "locker": {
+        "label": "Locker",
+        "tile": 227
+      },
+      "shop": {
+        "label": "Shop",
+        "tile": 228
+      },
+      "spaceport": {
+        "label": "Spaceport",
+        "tile": 229
+      },
+      "workshop": {
+        "label": "Workshop",
+        "tile": 230
+      }
+    },
+    "source": "Drawn by scripts/map/sw_tileset.py: code-drawn pixel art, no AI image generation.",
+    "terrains": {
+      "academy": "metal",
+      "cantina": "inside",
+      "cockpit": "metal",
+      "hangar": "metal",
+      "ship": "metal",
+      "space": "air",
+      "spaceport": "city"
+    }
+  },
+  "name": "Legends of the Jedi",
+  "terrains": {
+    "academy": {
+      "floor": [
+        179,
+        3
+      ],
+      "front": [
+        184,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        182,
+        2
+      ]
+    },
+    "air": {
+      "floor": [
+        0,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "beach": {
+      "floor": [
+        3,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "building": {
+      "floor": [
+        6,
+        3
+      ],
+      "front": [
+        11,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        9,
+        2
+      ]
+    },
+    "cantina": {
+      "floor": [
+        186,
+        3
+      ],
+      "front": [
+        191,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        189,
+        2
+      ]
+    },
+    "catacomb": {
+      "floor": [
+        13,
+        3
+      ],
+      "front": [
+        18,
+        2
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        16,
+        2
+      ]
+    },
+    "cave": {
+      "floor": [
+        20,
+        3
+      ],
+      "front": [
+        25,
+        2
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        23,
+        2
+      ]
+    },
+    "city": {
+      "floor": [
+        27,
+        3
+      ],
+      "front": [
+        32,
+        2
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        30,
+        2
+      ]
+    },
+    "cloud": {
+      "floor": [
+        34,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "cockpit": {
+      "floor": [
+        193,
+        3
+      ],
+      "front": [
+        198,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        196,
+        2
+      ]
+    },
+    "crystal": {
+      "floor": [
+        37,
+        3
+      ],
+      "light": {
+        "ambient": 4,
+        "glow": [
+          0.2,
+          0.45,
+          0.6
+        ],
+        "wall": 0.5
+      },
+      "liquid": false
+    },
+    "darkforest": {
+      "floor": [
+        40,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.6
+      },
+      "liquid": false
+    },
+    "desert": {
+      "floor": [
+        43,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "dunes": {
+      "floor": [
+        46,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "field": {
+      "floor": [
+        49,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "forest": {
+      "floor": [
+        52,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.42
+      },
+      "liquid": false
+    },
+    "hangar": {
+      "floor": [
+        200,
+        3
+      ],
+      "front": [
+        205,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        203,
+        2
+      ]
+    },
+    "hill": {
+      "floor": [
+        55,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.25
+      },
+      "liquid": false
+    },
+    "hills": {
+      "floor": [
+        58,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.25
+      },
+      "liquid": false
+    },
+    "ice": {
+      "floor": [
+        61,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.3
+      },
+      "liquid": false
+    },
+    "inside": {
+      "floor": [
+        64,
+        3
+      ],
+      "front": [
+        69,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        67,
+        2
+      ]
+    },
+    "jungle": {
+      "floor": [
+        71,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.6
+      },
+      "liquid": false
+    },
+    "lava": {
+      "floor": [
+        74,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": [
+          1,
+          0.5,
+          0.16
+        ],
+        "wall": 0.3
+      },
+      "liquid": true
+    },
+    "lightforest": {
+      "floor": [
+        77,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.3
+      },
+      "liquid": false
+    },
+    "marsh": {
+      "floor": [
+        80,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.2
+      },
+      "liquid": false
+    },
+    "metal": {
+      "floor": [
+        83,
+        3
+      ],
+      "front": [
+        88,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        86,
+        2
+      ]
+    },
+    "mire": {
+      "floor": [
+        90,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.2
+      },
+      "liquid": false
+    },
+    "mountain": {
+      "floor": [
+        93,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false
+    },
+    "noswim": {
+      "floor": [
+        96,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    },
+    "notset": {
+      "floor": [
+        99,
+        3
+      ],
+      "front": [
+        104,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        102,
+        2
+      ]
+    },
+    "ocean": {
+      "floor": [
+        106,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    },
+    "plateau": {
+      "floor": [
+        109,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.25
+      },
+      "liquid": false
+    },
+    "river": {
+      "floor": [
+        112,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    },
+    "rock": {
+      "floor": [
+        115,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false
+    },
+    "ruins": {
+      "floor": [
+        118,
+        3
+      ],
+      "front": [
+        123,
+        2
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        121,
+        2
+      ]
+    },
+    "sandy": {
+      "floor": [
+        125,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.3
+      },
+      "liquid": false
+    },
+    "sewer": {
+      "floor": [
+        128,
+        3
+      ],
+      "front": [
+        133,
+        2
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        131,
+        2
+      ]
+    },
+    "shadow": {
+      "floor": [
+        135,
+        3
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 0.6
+      },
+      "liquid": false
+    },
+    "ship": {
+      "floor": [
+        207,
+        3
+      ],
+      "front": [
+        212,
+        2
+      ],
+      "light": {
+        "ambient": 1,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        210,
+        2
+      ]
+    },
+    "space": {
+      "floor": [
+        214,
+        3
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "spaceport": {
+      "floor": [
+        217,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "stream": {
+      "floor": [
+        138,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    },
+    "swamp": {
+      "floor": [
+        141,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.2
+      },
+      "liquid": false
+    },
+    "swim": {
+      "floor": [
+        144,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    },
+    "taiga": {
+      "floor": [
+        147,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.5
+      },
+      "liquid": false
+    },
+    "thickforest": {
+      "floor": [
+        150,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.6
+      },
+      "liquid": false
+    },
+    "town": {
+      "floor": [
+        153,
+        3
+      ],
+      "front": [
+        158,
+        2
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        156,
+        2
+      ]
+    },
+    "tundra": {
+      "floor": [
+        160,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.25
+      },
+      "liquid": false
+    },
+    "underground": {
+      "floor": [
+        163,
+        3
+      ],
+      "front": [
+        168,
+        2
+      ],
+      "light": {
+        "ambient": 2,
+        "glow": null,
+        "wall": 1
+      },
+      "liquid": false,
+      "top": [
+        166,
+        2
+      ]
+    },
+    "underwater": {
+      "floor": [
+        170,
+        3
+      ],
+      "light": {
+        "ambient": 3,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": false
+    },
+    "wasteland": {
+      "floor": [
+        173,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0.2
+      },
+      "liquid": false
+    },
+    "water": {
+      "floor": [
+        176,
+        3
+      ],
+      "light": {
+        "ambient": 0,
+        "glow": null,
+        "wall": 0
+      },
+      "liquid": true
+    }
+  },
+  "tiles": {
+    "columns": 32,
+    "count": 231,
+    "image": "tiles.png"
+  }
+}
