@@ -447,7 +447,7 @@ local SCRIPT = [==[<script>
       onPick: function (blip) { opts.onLock(blip.name); },
       name: function (blip) { return blip.name; },
       onReady: function () {
-        v.camera.position.set(0, 62, 96);
+        v.camera.position.set(0, 74, 120);
         v.controls.update();
         if (want) v.draw(want.contacts, want.range);
       } });

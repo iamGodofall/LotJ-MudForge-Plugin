@@ -335,7 +335,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   await tick(); await tick();
   assert.equal(scope.ready, true);
   const radarControls = log.controls;
-  assert.deepEqual([radarControls.camera.position.x, radarControls.camera.position.y, radarControls.camera.position.z], [0, 62, 96], "seen from behind and above");
+  assert.deepEqual([radarControls.camera.position.x, radarControls.camera.position.y, radarControls.camera.position.z], [0, 74, 120], "seen from behind and above, the whole disc in view");
   const sweep = log.scene.children[log.scene.children.length - 1].children;
   const blips = sweep.filter(o => o.userData.name);
   assert.deepEqual(blips.map(o => o.userData.name), ["Junker 24", "Kuat Station", "Raider"], "one blip per contact");
