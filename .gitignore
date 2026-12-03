@@ -13,3 +13,4 @@ scratch/
 .pending-specs
 .coverage-js/
 dist/
+scripts/ui/figma/out/
