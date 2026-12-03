@@ -61,5 +61,8 @@ do -- kikito's interpolate, vendored verbatim: the forms it supports
   assert(interpolate("%<n>.d left", { n = 3 }) == "3 left" and interpolate("%%<n>.d", { n = 3 }) == "%<n>.d")
   assert(interpolate("%s and %s", { "x", "y" }) == "x and y")
   assert(interpolate("50%") == "50%" and interpolate("5%%s", {}) == "5%s")
+  local P2, P4 = string.rep("%", 2), string.rep("%", 4)
+  assert(interpolate("a" .. P4 .. "b") == "a" .. P2 .. "b" and interpolate("a" .. P4 .. "d") == "a%d",
+    "doubled percents come back from format")
   print("PASS: vendored interpolate")
 end
