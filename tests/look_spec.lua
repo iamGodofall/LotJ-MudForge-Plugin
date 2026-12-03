@@ -22,10 +22,20 @@ local page = kit.page({ body = "" })
 assert(page:find("html[data-clean] *{--wear-amount:0!important;--grain-amount:0!important", 1, true), "no wear, no grain")
 assert(page:find("html[data-clean] .crt::after", 1, true), "no scanlines on the pads")
 local deck = io.open("src/adapters/ui/lotj-deck.lua"):read("*a")
-for _, rule in ipairs({ "html[data-clean] .holo::after", "html[data-clean] [data-hw] .dk::before",
-  "html[data-clean] [data-hw] .sub::before", "html[data-clean] [data-hw] .sub::after" }) do
+-- data-hw sits on <html> with data-clean, so the theme rules need the compound
+-- html[data-clean][data-hw]; a descendant "html[data-clean] [data-hw]" never matches.
+for _, rule in ipairs({ "html[data-clean] .holo::after", "html[data-clean][data-hw] .dk::before",
+  "html[data-clean][data-hw] .sub::before", "html[data-clean][data-hw] .sub::after",
+  "html[data-clean][data-hw] .top::before", "html[data-clean] .cp-sky::after",
+  "html[data-clean][data-hw=\"beskar\"] .deck{background-image:none!important}",
+  "html[data-clean][data-hw=\"beskar\"] .top{background-image:linear-gradient(",
+  "html[data-clean] .dk{box-shadow:none!important}" }) do
   assert(deck:find(rule, 1, true), "deck clean rule: " .. rule)
 end
+assert(not deck:find("html%[data%-clean%] %[data%-hw") and not deck:find("html%[data%-read%] %[data%-hw"),
+  "no descendant [data-hw] under html: it never matches")
+assert(page:find("html[data-clean] .os-scrollbar-handle{background-image:none!important}", 1, true),
+  "no stripes on the scrollbar handles")
 print("PASS: the kit and deck CSS strip the decoration in clean mode")
 
 do -- through the fake host: the switch is stored per world and reaches the deck and the pads live

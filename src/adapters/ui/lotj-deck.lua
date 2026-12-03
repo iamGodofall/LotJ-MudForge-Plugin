@@ -706,13 +706,22 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    theme's colours stay. */
 html[data-read] .holo::after,html[data-read] .holo::before,html[data-read] .casing::before,html[data-read] .casing::after,
 html[data-read] .panel::before,html[data-read] .panel::after,html[data-read] .screen::before,html[data-read] .screen::after,
-html[data-read] [data-hw] .dk::before,html[data-read] .dk::after,html[data-read] [data-hw] .sub::before,html[data-read] [data-hw] .sub::after,
+html[data-read][data-hw] .dk::before,html[data-read] .dk::after,html[data-read][data-hw] .sub::before,html[data-read][data-hw] .sub::after,
 html[data-clean] .holo::after,html[data-clean] .holo::before,
 html[data-clean] .casing::before,html[data-clean] .casing::after,
 html[data-clean] .panel::before,html[data-clean] .panel::after,
 html[data-clean] .screen::before,html[data-clean] .screen::after,
-html[data-clean] [data-hw] .dk::before,html[data-clean] .dk::after,
-html[data-clean] [data-hw] .sub::before,html[data-clean] [data-hw] .sub::after{content:none!important;background:none!important}
+html[data-clean][data-hw] .dk::before,html[data-clean] .dk::after,
+html[data-clean][data-hw] .sub::before,html[data-clean][data-hw] .sub::after,
+html[data-read][data-hw] .top::before,html[data-read][data-hw] .top::after,html[data-read] .cp-sky::after,
+html[data-clean][data-hw] .top::before,html[data-clean][data-hw] .top::after,
+html[data-clean] .cp-sky::after{content:none!important;background:none!important}
+/* data-hw sits on the html element too: the theme rules use html[data-clean][data-hw], never a descendant.
+   Beskar's Damascus grain is a paint() image of its own; the key's under-glow strip goes with the glows. */
+html[data-read][data-hw="beskar"] .deck,html[data-clean][data-hw="beskar"] .deck{background-image:none!important}
+html[data-read][data-hw="beskar"] .top,
+html[data-clean][data-hw="beskar"] .top{background-image:linear-gradient(180deg,var(--case) 0 20px,#3A3F44 20px,#26292C)!important}
+html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
 
 /* Rounded consoles (box radius >= 8 px): text keeps out of the corner arcs, padding >= radius x .3 + 4 px,
    and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */

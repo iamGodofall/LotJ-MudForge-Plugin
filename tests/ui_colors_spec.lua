@@ -59,3 +59,23 @@ for _, row in ipairs(view.text) do if row.id == "note" then note = row end end
 assert(note.value == "#FFFFFF" and note.default == base.note and note.changed)
 assert(view.changed == 2)
 print("PASS: the colour view lists every colour")
+
+do -- every theme's own text colours reach 4.5:1 on its rows and wells (live 2026-12-03: --note in neutral was 3.5:1)
+  for _, id in ipairs(themes.ORDER) do
+    local base = themes.get(id).vars
+    local out = colors.vars(base, colors.merge(nil))
+    for _, item in ipairs(colors.TEXT) do
+      local colour = out[item.id]
+      if colour then
+        for _, bg in ipairs({ "row", "well" }) do
+          local ratio = themes.contrast(colour, base[bg])
+          assert(ratio >= 4.5, ("%s --%s %s on %s %s: %.2f:1"):format(id, item.id, colour, bg, base[bg], ratio))
+        end
+      end
+    end
+    if themes.contrast(base.paper, base.row) >= 4.5 and themes.contrast(base.paper, base.well) >= 4.5 then
+      assert(out.paper == base.paper, id .. ": a readable theme colour is kept as it is")
+    end
+  end
+  print("PASS: every theme's text colours reach 4.5:1 on rows and wells")
+end
