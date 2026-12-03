@@ -311,6 +311,8 @@ return {
   ["deck.echo.fail"] = "Falhou: o jogo recusou",
   ["deck.echo.answer"] = "O jogo respondeu:",
   ["deck.echo.none"] = "O jogo não respondeu nada.",
+  ["deck.tip.tag"] = "DICA",
+  ["deck.tip.close"] = "Uma dica do jogo: some sozinha, ou clique nela. Ela fica no REGISTRO RP.",
   ["holo.cast.title"] = "TRANSMISSÃO DA HOLONET · %{from}",
   ["holo.cast.private"] = "SINAL PRIVADO",
   ["holo.cast.unknown"] = "origem desconhecida",
