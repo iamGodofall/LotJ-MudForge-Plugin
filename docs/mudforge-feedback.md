@@ -237,6 +237,19 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Workaround:** the deck replays the scrollback when its page's last `ready` message arrives, and the page asks for it again if game lines reach it first (`src/adapters/ui/lotj-deck.lua`, `src/adapters/ui/lotj-terminal.lua`).
 - **Request:** keep a hidden widget's page alive (or document that it reloads), and queue `sendWidgetMessage` until the page has loaded, or add a `"load"` widget event.
 
+### 4.9 `focusPrompt(text)` from a typed plugin command is wiped when the prompt clears (2026-12-03)
+**Seen on:** web client (play.mudvault.org), MudForge 2.0.6923; LotJ prompt `textarea[placeholder="Enter command..."]`.
+
+**Steps:**
+1. A plugin command calls `focusPrompt("x")` to put text in the command line (here `/lotj-paste plain x`).
+2. The player types that command in MudForge's own prompt and presses Enter.
+
+- **Expected:** the prompt holds `x` after the command ran, as the guide describes for `focusPrompt(text)`.
+- **Actual:** the command runs inside the prompt's submit, and the prompt clears itself afterwards, so it is empty.
+- **Impact:** a command that prepares the next line for the player (paste, templates) cannot prefill when it is typed; it works only from a widget button or a timer.
+- **Workaround:** the plugin defers that prefill with `addTimer(60, …)`, after the clear (`deckLink.prefill` in `src/lotj.lua`). The deck's own command bar clears its line before it sends.
+- **Request:** clear the prompt before running the command (or skip the clear when the command called `focusPrompt(text)`), or document the order.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
