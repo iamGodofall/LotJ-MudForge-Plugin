@@ -901,10 +901,13 @@ local SCRIPT = [==[<script>
   // UI-09: menuOn(node, items): one menu on a right click, a long press (500 ms;
   // a move or a lift cancels it) and the ContextMenu key or Shift+F10. items()
   // builds the mudforge.showMenu list when it opens; the keyboard opens it under the node.
+  // items(at) may read at.target (what was pressed); an empty list opens nothing.
   function showAt(node, items, at) {
-    if (at && at.clientX) return mudforge.showMenu(items(), at);
+    var list = items(at);
+    if (!list || !list.length) return false;
+    if (at && at.clientX) return mudforge.showMenu(list, at);
     var r = node.getBoundingClientRect();
-    return mudforge.showMenu(items(), r.left + 8, r.bottom);
+    return mudforge.showMenu(list, r.left + 8, r.bottom);
   }
   function menuOn(node, items) {
     var timer = null, pressedAt = 0;
@@ -921,7 +924,7 @@ local SCRIPT = [==[<script>
       timer = setTimeout(function () {
         timer = null;
         pressedAt = Date.now();
-        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY });
+        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY, target: event.target });
       }, 500);
     });
     node.addEventListener("touchmove", cancel);
@@ -935,6 +938,8 @@ local SCRIPT = [==[<script>
       showAt(node, items, null);
     });
   }
+  // SHIP-02: the cockpit canopy's flight menu (the canopy, or the contact pressed).
+  if (cockpit && document.getElementById("cp-canopy")) menuOn(document.getElementById("cp-canopy"), cockpit.items);
   // A key with a menu (MORE ▾) opens it on a press as well.
   function deckKey(k) {
     if (!k.menu) return key(k, function () { LotjUi.send("key", { id: k.id }); });

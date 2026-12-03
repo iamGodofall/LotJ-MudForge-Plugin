@@ -9,6 +9,7 @@ const locale = require("./support/locale.js");
 
 const DECK = "src/adapters/ui/lotj-deck.lua";
 const TERM = "src/adapters/ui/lotj-terminal.lua";
+const COCKPIT = "src/adapters/ui/lotj-cockpit.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DECK, "utf8"))[1];
 const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(TERM, "utf8"))[1];
 
@@ -39,12 +40,13 @@ function fakeGfx(env) {
   };
 }
 
-function page(withTerminal, only) {
+function page(withTerminal, only, withCockpit) {
   // only: one marked part, as lotj-layout parts shows it.
   const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
   const back = /local BACK = '([^']*)'/.exec(fs.readFileSync(DECK, "utf8"))[1];
   const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main>" + back + "</div>" : body;
-  const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "")));
+  const cockpitMarkup = withCockpit ? /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(COCKPIT, "utf8"))[1] : "";
+  const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "").replace("@COCKPIT@", cockpitMarkup)));
   env.Date = function () { return FakeDate(); };
   env.Date.now = () => env.clock;
   // Timers run only when a test calls env.tick() (UI-09's long press).
@@ -54,6 +56,7 @@ function page(withTerminal, only) {
   env.tick = () => { const due = env.timers.splice(0); due.forEach(t => { if (t) t.fn(); }); };
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
+  if (withCockpit) widgetScript.run(COCKPIT, env);
   env.LotjGfx = fakeGfx(env);
   widgetScript.run(DECK, env);
   return env;
@@ -1149,4 +1152,27 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   $w("contacts").children[0].dispatch("keydown", { key: "ContextMenu" });
   assert.equal(menus[6].items.length, 2, "no commands known: the name only");
   console.log("PASS: MORE ▾ and CONTACTS menus open by right click, long press and the keyboard");
+}
+{ // SHIP-02 + UI-09: the cockpit canopy's flight menu opens through menuOn.
+  const w = page(true, null, true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  const canopy = $w("cp-canopy");
+  assert.ok(canopy.dispatch("contextmenu", { clientX: 3, clientY: 4 }).prevented);
+  assert.equal(menus.length, 0, "no cockpit yet: an empty list opens nothing");
+  w.receive({ event: "view", view: view({ place: "ship", cockpit: { space: true, hdg: { yaw: 0, pitch: 0 }, source: "move", streak: 0,
+    blips: [{ name: "Junker 24", category: "ship", dist: 9, ahead: true, inView: true, u: 0, v: 0 }],
+    menu: [{ id: "autotrack", label: "AUTOTRACK" }], contactMenu: [{ id: "matchvector", label: "MATCHVECTOR" }] } }) });
+  canopy.dispatch("contextmenu", { clientX: 3, clientY: 4, target: $w("cp-sky") });
+  assert.equal(menus[0].items.map(i => i.id || i.text || "-").join(), "COCKPIT,-,cockpit:autotrack");
+  canopy.dispatch("touchstart", { touches: [{ clientX: 6, clientY: 7 }], target: $w("cp-blips").children[0] });
+  w.tick();
+  assert.equal(menus[1].items.slice(2).map(i => i.id).join(), "cockpit:matchvector:1", "a long press on a contact names it");
+  assert.equal(menus[1].a.clientX, 6);
+  canopy.rect = { left: 20, bottom: 50 };
+  canopy.dispatch("keydown", { key: "ContextMenu" });
+  assert.equal(menus[2].items[0].text, "COCKPIT", "the keyboard opens the canopy's menu under it");
+  assert.equal(menus[2].a, 28);
+  console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
 }
