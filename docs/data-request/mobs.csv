@@ -1,0 +1,2 @@
+vnum,name,keywords,race,sex,level,role,act_flags,shop_types,area,worn_items,room_description,look_description,public,icon_hint,body_type,color_primary,color_secondary,notes
+?,a protocol droid,protocol droid,droid,neutral,5,shopkeeper,sentinel,datapad,Coronet City,?,A protocol droid stands here.,A golden protocol droid.,yes,protocol droid,humanoid droid,#d4af37,#8c6d1f,EXAMPLE row: replace or delete

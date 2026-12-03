@@ -1,0 +1,2 @@
+name,type,class,level,command_syntax,targets,position,cost,lag,bottable,description,public,icon_hint,notes
+pistols,weapon,combat,1,(passive),,fighting,,,no,Skill with blaster pistols.,yes,pistol,EXAMPLE row: replace or delete

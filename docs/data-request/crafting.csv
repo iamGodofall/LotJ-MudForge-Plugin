@@ -1,0 +1,2 @@
+product,product_type,skill,tools,components,workshop_flag,result_stats,public,icon_hint,notes
+a blaster pistol,weapon,makeblaster,toolkit,"battery x1,circuit x1,durasteel x1",factory,damage from skill %,yes,blaster pistol,EXAMPLE row: replace or delete

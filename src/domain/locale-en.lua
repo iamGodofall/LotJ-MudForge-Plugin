@@ -488,6 +488,7 @@ return {
   ["cmd.lotj-debug"] = "Diagnostics for bug reports: lotj-debug room | gmcp | echo",
   ["cmd.lotj-theme"] = "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off",
   ["cmd.lotj-log"] = "Daily session log: show today's file (lotj-set session_log on|off)",
+  ["cmd.lotj-data"] = "Opt-in reports of unknown items and ships (lotj-data on|off|list|send|clear)",
   ["cmd.gradient"] = "Send text with a colour gradient: gradient \"text\" [n] [rgb|hsv|lab] #rrggbb #rrggbb",
   ["cmd.cgradient"] = "Preview a colour gradient with the game's colorcheck",
   ["cmd.lotj-paste"] = "Paste into the command line: lotj-paste plain|escape|colors <text>",

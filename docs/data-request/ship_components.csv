@@ -1,0 +1,2 @@
+vnum,name,keywords,component_type,ship_classes,stat,stat_change,crafting_skill,public,icon_hint,color_primary,notes
+?,a hyperdrive motivator,hyperdrive motivator,hyperdrive,"fighter,midship",hyperspeed,+1,shipdesign,yes,hyperdrive part,#6c7a89,EXAMPLE row: replace or delete

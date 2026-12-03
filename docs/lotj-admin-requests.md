@@ -101,3 +101,23 @@ What the score, prompt and status commands show today, as fields:
   often), and whether a client may set the player's `prompt` when the player
   presses a button for it. The plugin only prefills the prompt today; the
   player sends it.
+
+## 9. Game data for graphics (2026-12-03)
+
+To draw the game by hand (a character wearing their real equipment, a fight
+screen, ship silhouettes on the radar, rooms as map tiles), the plugin needs
+to know what exists and how it looks.
+
+- **A.** Fill in the sheet in [data-request/](data-request/README.md): items,
+  wear slots, ship models and components, areas, rooms, planets, systems,
+  mobs, skills per class, races, clans, crafting and slicing. Every column is
+  optional; rows marked `public = no` stay out of the plugin.
+- **A.** Or, better for the server: a one-time offline export of the data
+  files to JSON, run by staff off the game process and published as a
+  versioned static file the plugin downloads once per version.
+- **B.** Later, for what an export can't hold: `LotJ.Item.Info` sent only
+  when the character looks at or picks up an item.
+
+Players may also opt in to reporting items and ship models the plugin doesn't
+know yet: they click a link to a pre-filled public GitHub issue and submit
+it themselves. Nothing private is included and nothing is sent automatically.

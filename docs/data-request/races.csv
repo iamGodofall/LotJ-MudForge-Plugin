@@ -1,0 +1,2 @@
+name,playable,language,str,dex,con,int,wis,cha,lck,frc,class_bonus,class_limits,height_range,weight_range,skin_colors,hair_colors,eye_colors,body_type,size,description,public,icon_hint,notes
+Human,yes,basic,0,0,0,0,0,0,0,0,,,1.5-2.0 m,50-100 kg,"fair,tan,brown,dark","black,brown,blond,red,grey","brown,blue,green,grey",humanoid,medium,Adaptable and everywhere.,yes,human,EXAMPLE row: replace or delete

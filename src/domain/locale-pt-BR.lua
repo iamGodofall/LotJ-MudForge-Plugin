@@ -675,6 +675,8 @@ return {
   ["setting.deck.tip"] = "O console de tela cheia no lugar das janelas do próprio MudForge (recarregue para aplicar).",
   ["setting.deck_hide_known"] = "ESCONDER O QUE JÁ APARECE",
   ["setting.deck_hide_known.tip"] = "O REGISTRO RP esconde o que o deck já mostra (prompt, linhas do radar).",
+  ["setting.data_reports"] = "RELATOS DE DADOS",
+  ["setting.data_reports.tip"] = "Anota itens e modelos de nave que o plugin ainda não conhece, para você mesmo enviar numa issue do GitHub (lotj-data).",
   ["setting.ui_responses"] = "MOSTRAR RESPOSTAS DAS TECLAS",
   ["setting.ui_responses.tip"] = "Barulhento: embaixo de cada comando enviado por tecla ou botão, a resposta do jogo (também o que o deck tira do REGISTRO RP), e os comandos de tecla deixam de se juntar numa linha. Ligue quando um clique parece não fazer nada.",
 
@@ -718,6 +720,7 @@ return {
   ["out.theme.framed"] = "LOTJ tema · moldura de console em: %{list}",
   ["out.theme.none"] = "nenhum widget",
   ["out.theme.more"] = "LOTJ tema · outro widget: lotj-theme widget <id> · desfazer: lotj-theme off",
+  ["cmd.lotj-data"] = "Relatos opcionais de itens e naves desconhecidos (lotj-data on|off|list|send|clear)",
   -- UI-11 hover tips (data-t-tip)
   ["datapad.tab.files.tip"] = "Arquivos do slot escolhido: ler, editar, enviar, mostrar, copiar.",
   ["datapad.tab.inbox.tip"] = "Pegar um arquivo que alguém transmitiu para o seu datapad.",

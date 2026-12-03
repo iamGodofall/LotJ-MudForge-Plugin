@@ -47,6 +47,8 @@ jobs:
 
       - name: Opponent quick actions are direct combat commands of the help (HUD-04)
         run: python3 tests/test_opponent_actions.py -v
+      - name: Data request sheet (DATA-02)
+        run: python3 tests/test_data_request_sheet.py -v
 
       - name: Phone screens fit the iPhone SE
         run: python3 tests/test_mobile_se.py -v

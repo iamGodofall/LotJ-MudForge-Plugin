@@ -249,6 +249,25 @@ function init()
   registerCommand("lotj-set", function(args)
     for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
   end, i18n.t("cmd.lotj-set"))
+  -- DATA-02: with the player's consent (data_reports), items and ship models
+  -- the plugin does not know are noted per world; lotj-data send makes the
+  -- pre-filled GitHub issue links the player opens and submits by hand.
+  local dataBacklogRules = loadModule("src/domain/data-backlog.lua")
+  local dataBacklogApplication = loadModule("src/application/data-backlog.lua")
+  local dataBacklog = dataBacklogApplication.new({
+    rules = dataBacklogRules, version = plugin.version,
+    load = function() return loadTable and loadTable("lotj-data-backlog") end,
+    save = function(state) return saveTable and saveTable("lotj-data-backlog", state) end,
+    consent = function() return settings.get("data_reports") end,
+    setConsent = function(on) settings.set("data_reports", on) end,
+    locale = i18n.locale,
+    print = function(text) print("LOTJ data · " .. text) end,
+    link = function(label, action, hint) return hyperlink and hyperlink(label, action, { hint = hint }) end,
+  })
+  settings.onChange("data_reports", dataBacklog.consentChanged)
+  registerCommand("lotj-data", dataBacklog.command, i18n.t("cmd.lotj-data"))
+  -- Asked once, after the character is in game (not lost in the login text).
+  events.subscribe("gmcp:Char.Info", function() dataBacklog.start() end)
   -- FND-04: ask for Ship and Galaxy once per connection.
   gmcpSupport = gmcpSupportApplication.new({
     sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
@@ -764,7 +783,10 @@ function init()
         return true
       end,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
-      publish = function(view) if deckApp then deckApp.character(view) end end,
+      publish = function(view)
+        dataBacklog.character(view)
+        if deckApp then deckApp.character(view) end
+      end,
       isPrompt = roomRules.isPromptLine,
       schedule = function(milliseconds, callback)
         local timer = addTimer(milliseconds, callback)
@@ -991,6 +1013,7 @@ function init()
     gmcpLog.seen("Room.Info", data)
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
+    dataBacklog.room(data)
     if holomap then holomap.roomInfo(groundMapper.current()) end
   end, groundMapper, i18n.t("map.window"))
 
@@ -1318,6 +1341,7 @@ function init()
   end)
   events.subscribe("line", function(line, id)
     local radarRow = scrapperCockpit and scrapperCockpit.readLine(line)
+    if radarRow then dataBacklog.line(line) end
     if flightStatus then flightStatus.readLine(line) end
     if eventFeed then eventFeed.readLine(line) end
     if comlinks then comlinks.readLine(line) end
