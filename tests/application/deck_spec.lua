@@ -183,12 +183,12 @@ local labels = {}
 for _, item in ipairs(last("view").view.top.items) do labels[#labels + 1] = item.label end
 assert(table.concat(labels, ","):find("TONE NONE,OOC 6,COMM 42 🔒$"))
 deck.comm({})
--- The position port turns SIT/REST into STAND.
+-- The position port turns REST into a lit WAKE (DECK-26).
 local seated, seatedSent = nil, {}
 local posed = app.new({ rules = rules, publish = function(m) if m.event == "view" then seated = m end end, position = function() return "resting" end,
   send = function(command) seatedSent[#seatedSent + 1] = command; return true end })
 posed.ready()
-assert(seated.view.keys[3].label == "STAND" and posed.key("rest") == true and seatedSent[1] == "stand")
+assert(seated.view.keys[3].label == "WAKE" and seated.view.keys[3].active == true and posed.key("rest") == true and seatedSent[1] == "stand")
 -- Without a CHARACTER panel the dock's INV still reads the inventory.
 assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
@@ -292,7 +292,7 @@ do -- I18N-02: with t, the view's labels by key (pt-BR), the English as default;
   d.selectChannel("tell")
   d.chat({ channel = "clan", sender = "Kyle", text = "hi" }, 7)
   local v = view()
-  assert(v.keys[1].label == "PROCURAR" and v.keys[3].label == "LEVANTAR", "keys, and SIT/REST's swap by its own key")
+  assert(v.keys[1].label == "PROCURAR" and v.keys[3].label == "ACORDAR", "keys, and REST's WAKE state by its own key")
   assert(v.room.exits[1].label == "N" and v.room.exits[2].label == "SOBE")
   assert(v.filters[1].label == "TODOS" and v.filters[4].label == "CLÃ·1", "a filter keeps its unread count")
   assert(v.stations[1].label == "PILOTO" and v.modes[3].label == "EMOTE" and v.modes[2].label == "FALAR")

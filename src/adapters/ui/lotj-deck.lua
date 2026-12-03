@@ -312,6 +312,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk.kbd-focus:focus .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
   font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
+#actions .dk.active{outline:1px solid var(--cream);outline-offset:1px}
 .look{--pad-y:8px;--pad-x:10px}
 .look-name{font:13px/15px var(--title);color:var(--cyan);margin-bottom:6px;text-transform:uppercase}.look-name:empty{display:none}
 .look-cond{display:inline-block;font-size:9px;color:var(--amber);border:1px solid var(--stroke-lo);padding:1px 6px;margin-bottom:6px}

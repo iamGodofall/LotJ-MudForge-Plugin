@@ -422,7 +422,6 @@ return {
   ["deck.act.radar"] = "RADAR",
   ["deck.act.proximity"] = "PROX.",
   ["deck.act.chaff"] = "CHAFF",
-  ["deck.posture.stand"] = "LEVANTAR",
   ["deck.posture.wake"] = "ACORDAR",
   ["deck.station.pilot"] = "PILOTO",
   ["deck.station.nav"] = "NAV",

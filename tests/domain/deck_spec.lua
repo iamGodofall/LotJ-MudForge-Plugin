@@ -36,15 +36,23 @@ do -- the top bar adds what the prompt and the comlink tell
   assert(#deck.top(deck.context({}), { comm = { channel = "7" } }).items[1].label == #"COMM 7")
 end
 assert(ids(deck.keys(ground, deny({ scan = true, research = true, bank = true, locker = true, quit = true }))) == "search rest follow hail save")
--- SIT/REST becomes STAND while sitting or resting, WAKE while asleep.
+-- DECK-26: one REST/WAKE toggle. REST while up, WAKE (lit) while resting or asleep;
+-- it keeps its slot and its blue cap, so the colour-sorted grid never moves.
 local function restKey(position)
   for _, key in ipairs(deck.keys(deck.context({ position = position }))) do if key.id == "rest" then return key end end
 end
-assert(restKey(nil).label == "SIT/REST" and restKey("standing").label == "SIT/REST")
-assert(restKey("resting").label == "STAND" and restKey("sitting").label == "STAND" and restKey("sleeping").label == "WAKE")
-assert(deck.press(deck.context({ position = "resting" }), "rest").send == "stand")
+for _, position in ipairs({ "standing", "sitting", "resting", "sleeping" }) do
+  local list = deck.keys(deck.context({ position = position }))
+  assert(ids(list) == ids(keys), position)
+  for i, key in ipairs(list) do assert(key.color == keys[i].color, position .. " " .. key.id) end
+end
+assert(restKey(nil).label == "REST" and restKey("standing").label == "REST" and restKey("sitting").label == "REST")
+assert(restKey("resting").label == "WAKE" and restKey("sleeping").label == "WAKE")
+assert(restKey("standing").active == false and restKey("resting").active == true and restKey("sleeping").active == true)
+assert(deck.press(deck.context({ position = "resting" }), "rest").send == "stand", "WAKE from a rest stands you up")
 assert(deck.press(deck.context({ position = "sleeping" }), "rest").send == "wake")
 assert(deck.press(deck.context({ position = "standing" }), "rest").send == "rest")
+assert(deck.press(deck.context({ position = "sitting" }), "rest").send == "rest")
 assert(ids(deck.lookKeys(ground, deny({ give = true }))) == "sayto tell")
 assert(ids(deck.radarKeys(flying, deny({ chaff = true }))) == "radar proximity")
 assert(ids(deck.helmKeys(flying, deny({ calculate = true }))) == "")
