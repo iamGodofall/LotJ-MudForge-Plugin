@@ -1461,9 +1461,25 @@ local SCRIPT = [==[<script>
     return best || (across ? near : null);
   }
   var ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  // The deck's plugin shortcuts (src/domain/deck.lua SHORTCUTS, sent on ready): while the
+  // keyboard is inside this page MudForge's macros never see a key, so the page sends them
+  // to Lua, which runs the same action. By event.code: Alt on a Mac changes event.key.
+  var shortcutKeys = {};
+  function chord(event) {
+    if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return null;
+    var code = String(event.code || ""), letter = /^Key([A-Z])$/.exec(code);
+    var name = letter ? letter[1] : ({ ArrowLeft: "Left", ArrowRight: "Right" })[code];
+    return name ? "Alt+Shift+" + name : null;
+  }
+  document.addEventListener("keydown", function (event) {
+    var key = chord(event);
+    if (!key || !shortcutKeys[key]) return;
+    if (event.preventDefault) event.preventDefault();
+    LotjUi.send("shortcut", { key: key });
+  }, true);
   document.addEventListener("keydown", function (event) {
     var t = event.target;
-    if (!t || !t.closest) return;
+    if (!t || !t.closest || event.altKey) return;
     if ((event.key === "Enter" || event.key === " ") && t.tagName !== "BUTTON" && isKey(t)) {
       t.click();
       if (event.preventDefault) event.preventDefault();
@@ -1499,6 +1515,7 @@ local SCRIPT = [==[<script>
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();
+    else if (message.event === "shortcuts") shortcutKeys = message.keys || {};
     else if (message.event === "themeMenu") themeMenu($("theme-menu").hidden, !$("theme-menu").hidden, true);
   });
   // Keys keep one width whether the label shows Aurebesh or the bolder
@@ -1612,6 +1629,24 @@ local function create(ports)
     if target then sendWidgetMessage(target, message) end
   end) end
 
+  -- shortcut(action, arg): a plugin shortcut (src/domain/deck.lua SHORTCUTS), from
+  -- MudForge's prompt (addMacro) or typed inside the page: "pane" n | id, "theme"
+  -- (the THEME menu), "keys" (the keyboard to the deck's keys). Nothing while the deck is off.
+  local shortcuts, shortcutKeys = {}, {}
+  for _, each in ipairs(ports.shortcuts or {}) do
+    shortcuts[each.key] = each
+    shortcutKeys[each.key] = true
+  end
+  local function shortcut(action, arg)
+    if layout == "off" then return false end
+    if action == "pane" then
+      if type(arg) == "number" then return app.stepPane(arg) end
+      return app.pane(arg)
+    end
+    post({ event = action == "theme" and "themeMenu" or "keys" })
+    return true
+  end
+
   local function onMessage(message)
     if type(message) ~= "table" then return end
     local data = type(message.data) == "table" and message.data or {}
@@ -1620,6 +1655,10 @@ local function create(ports)
     if event == "ready" then
       app.ready()
       sendTheme(theme)
+      post({ event = "shortcuts", keys = shortcutKeys })
+    elseif event == "shortcut" then
+      local chosen = shortcuts[data.key]
+      if chosen then shortcut(chosen.action, chosen.arg) end
     elseif event == "theme" then
       if ports.onTheme then ports.onTheme(data.id) end
     elseif event == "command" then
@@ -1691,18 +1730,7 @@ local function create(ports)
     if terminal then terminal.handle("term.ready", {}) end
     return true
   end
-  -- shortcut(action, arg): a plugin shortcut (src/domain/deck.lua SHORTCUTS)
-  -- from MudForge's prompt: "pane" n | id, "theme" (the THEME menu), "keys"
-  -- (the keyboard to the deck's keys; the actions are SHORTCUTS'). Nothing while the deck is off.
-  function api.shortcut(action, arg)
-    if layout == "off" then return false end
-    if action == "pane" then
-      if type(arg) == "number" then return app.stepPane(arg) end
-      return app.pane(arg)
-    end
-    post({ event = action == "theme" and "themeMenu" or "keys" })
-    return true
-  end
+  api.shortcut = shortcut
   api.BUILT_IN = BUILT_IN
   return api
 end
