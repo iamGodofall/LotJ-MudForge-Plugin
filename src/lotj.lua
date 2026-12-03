@@ -236,6 +236,7 @@ function init()
   -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
   local deckThemes = loadModule("src/domain/deck-themes.lua")
   local pads = {}
+  local padConsole = {} -- padConsole.id: the deck theme the pads show now
   local function padTheme(name)
     local key = deckThemes.id(name) or "neutral"
     uiKit.THEMES["deck-" .. key] = deckThemes.get(key).pad
@@ -249,9 +250,21 @@ function init()
     -- A plain copy: MudForge plugins have no metatables (guide: setmetatable does not exist).
     padKit = {}
     for key, value in pairs(uiKit) do padKit[key] = value end
+    padConsole.id = savedTheme
     padKit.window = function(config)
       config.floating, config.theme = true, padTheme(savedTheme)
-      local made = uiKit.window(config)
+      -- A hidden pad's page loads (again) when shown, in the console it was
+      -- made with, and misses the theme posts made meanwhile: its ready gets
+      -- the current console (DECK-19 client check).
+      local made
+      local onMessage = config.onMessage
+      config.onMessage = function(event, data)
+        if event == "ready" and made then
+          made.post({ event = "theme", vars = deckThemes.get(deckThemes.id(padConsole.id) or "neutral").pad })
+        end
+        if onMessage then onMessage(event, data) end
+      end
+      made = uiKit.window(config)
       pads[#pads + 1] = made
       return made
     end
@@ -682,6 +695,7 @@ function init()
       local id = deckThemes.id(name)
       if not id then return false end
       saveLayout({ theme = id })
+      padConsole.id = id
       if deck then deck.theme(id) end
       for _, made in ipairs(pads) do if made then made.post({ event = "theme", vars = deckThemes.get(id).pad }) end end
       if padSkin.retheme then
