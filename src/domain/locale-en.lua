@@ -266,6 +266,12 @@ return {
   ["deck.aconfig"] = "AUTOPILOT CONFIG",
   ["deck.aconfig.note"] = "ACONFIG ▸ reads the 11 options",
   ["deck.rp"] = "RP LOG",
+  -- DECK-29: the hover of a sent command in the RP LOG.
+  ["deck.echo.ok"] = "Worked",
+  ["deck.echo.incomplete"] = "Incomplete: the command needs more (see the game's hint)",
+  ["deck.echo.fail"] = "Failed: the game refused it",
+  ["deck.echo.answer"] = "The game answered:",
+  ["deck.echo.none"] = "The game answered nothing.",
   ["deck.char"] = "CHARACTER",
   ["deck.refresh"] = "REFRESH",
   ["deck.char.reading"] = "reading…",

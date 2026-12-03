@@ -1,0 +1,55 @@
+# DECK-29 command outcomes: outcome<TAB>source<TAB>command<TAB>answer lines (" | " between lines, "-" for none)
+# outcome: ok (worked), incomplete (missing argument, a usage hint), fail (the game refused it).
+# source: live = seen in a LotJ session (docs/lotj-questions.md, the live checks);
+#         mudlet = an upstream LotJ/lotj-mudlet-ui trigger line (tests/fixtures/game_lines.tsv);
+#         swr = the SWR 1.0 / SMAUG text LotJ grew from, to confirm live (DECK-29 asks for captures).
+# Only the lines between the echo and the next prompt are the answer.
+fail	live	scan north	Huh?
+fail	live	search	Huh?
+fail	live	afk	You must turn off AFK first! Type AFK to toggle it off.
+fail	mudlet	north	Alas, you cannot go that way.
+fail	mudlet	east	The door is closed.
+fail	mudlet	up	You can't go that way, the hull is in the way.
+fail	mudlet	north	You can't do that sitting down.
+fail	mudlet	north	Nah... You feel too relaxed...
+fail	mudlet	north	In your dreams, or what?
+fail	mudlet	north	You are too exhausted.
+fail	mudlet	west	That room is private right now.
+fail	swr	tell bob hi	They aren't here.
+fail	swr	kill bob	They aren't here.
+fail	swr	give sword bob	You do not have that item.
+fail	swr	drop sword	You do not have that item.
+fail	swr	wear helmet	You do not have that item.
+fail	swr	get sword	I see no sword here.
+fail	swr	look statue	You do not see that here.
+fail	swr	open north	You see no door there.
+fail	swr	follow bob	They aren't here.
+fail	swr	pilot	You must be in the pilot's seat of a ship to do that!
+fail	swr	launch	You don't seem to be in a ship.
+fail	swr	buy rifle	There is no shopkeeper here.
+fail	swr	practice blaster	You can't do that here.
+fail	swr	cast	You can't do that.
+incomplete	swr	tell	Tell whom what?
+incomplete	swr	get	Get what?
+incomplete	swr	drop	Drop what?
+incomplete	swr	give	Give what to whom?
+incomplete	swr	wear	Wear, wield, or hold what?
+incomplete	swr	kill	Kill whom?
+incomplete	swr	say	Say what?
+incomplete	swr	look in	Look in what?
+incomplete	swr	follow	Follow whom?
+incomplete	swr	ooc	OOC what?
+incomplete	swr	search drawer	Syntax: search <container>
+incomplete	swr	setstat	Usage: setstat <field> <value>
+incomplete	swr	land	Land where? | Usage: land <planet>
+ok	live	ponder	You ponder for some time, and things seem clearer.
+ok	live	afk	You are now afk.
+ok	mudlet	follow kyle	You now follow Kyle Katarn.
+ok	mudlet	launch	The ship leaves the platform far behind as it flies into space.
+ok	swr	say hello	You say 'hello'
+ok	swr	tell leia hi	You tell Leia 'hi'
+ok	swr	north	Mos Eisley Street | A dusty street winds between low buildings. | Exits: north south.
+ok	swr	save	-
+ok	swr	wear helmet	You wear a helmet on your head.
+ok	swr	inventory	You are carrying: | a comlink
+ok	swr	look	Han Solo says 'You can't go that way, kid.'
