@@ -26,20 +26,20 @@ local importMapJson = host.importMapJson or importMapJson
 
 local BODY = [==[
 <div class="case">
-  <div id="holo-head" class="head" data-grip><span>HOLOMAP</span><span class="grip-lines"></span>
+  <div id="holo-head" class="head" data-grip><span data-t="holomap.head"></span><span class="grip-lines"></span>
     <span id="holo-meta" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt holo"><div class="holo-stage">
-    <div id="holo-view" class="holo-view" role="img" aria-label="Area map"></div>
-    <div id="holo-empty" class="holo-empty" hidden>NO MAP DATA · WALK TO MAP THIS AREA</div>
-    <div id="holo-offline" class="holo-empty" hidden>3D MAP OFFLINE · NO NETWORK FOR THREE.JS</div>
-    <div id="holo-floors" class="holo-floors" role="group" aria-label="Floor"></div>
-    <div class="legend-wrap"><button id="holo-legend-btn" class="legend-btn" type="button">LEGEND</button>
+    <div id="holo-view" class="holo-view" role="img" data-t-aria="deck.map.aria"></div>
+    <div id="holo-empty" class="holo-empty" hidden data-t="holomap.empty"></div>
+    <div id="holo-offline" class="holo-empty" hidden data-t="deck.map.offline"></div>
+    <div id="holo-floors" class="holo-floors" role="group" data-t-aria="holomap.floors"></div>
+    <div class="legend-wrap"><button id="holo-legend-btn" class="legend-btn" type="button" data-t="deck.legend"></button>
       <div id="holo-legend" class="legend" role="list"></div></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -133,7 +133,7 @@ local SCRIPT = [==[<script>
       var button = document.createElement("button");
       button.setAttribute("type", "button");
       button.setAttribute("aria-pressed", z === view.floor ? "true" : "false");
-      button.setAttribute("title", "Floor " + z);
+      button.setAttribute("title", LotjI18n.t("holomap.floor", { floor: z }));
       button.textContent = z > 0 ? "+" + z : String(z);
       button.addEventListener("click", function () { LotjUi.send("floor", { z: z }); });
       floorsEl.appendChild(button);
@@ -168,6 +168,8 @@ local SCRIPT = [==[<script>
     else if (message.event === "legend") renderLegend(message.legend || []);
   });
   LotjUi.grip(document.getElementById("holo-head"));
+  // A new language: Lua sends the legend and the map again.
+  LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -206,7 +208,7 @@ local function create(ports)
     if window then window.post({ event = "view", view = view }) end
   end)
   window = ports.kit.window({
-    name = "lotj-holomap", title = "LOTJ Holomap", label = "MAP",
+    name = "lotj-holomap", title = ports.kit.t("holomap.window"), label = ports.kit.t("holomap.label"),
     position = ports.position or { x = 20, y = 60 }, size = { width = 440, height = 360 },
     zIndex = 17, visible = false, floating = true,
     font = ports.font, theme = ports.theme, dock = ports.dock,
@@ -215,7 +217,11 @@ local function create(ports)
     aurebesh = ports.aurebesh,
     onMessage = function(event, data)
       if event == "ready" then
-        window.post({ event = "legend", legend = ports.legend })
+        local legend = {}
+        for i, entry in ipairs(ports.legend or {}) do
+          legend[i] = { symbol = entry.symbol, color = entry.color, label = ports.kit.t("map.legend." .. entry.symbol, nil, entry.label) }
+        end
+        window.post({ event = "legend", legend = legend })
         window.post({ event = "view", view = last or app.snapshot() })
       elseif event == "floor" then
         app.floor(data.z)
@@ -242,7 +248,7 @@ local function create(ports)
     else
       open()
     end
-  end, "Open the LOTJ holomap (lotj-map) or MudForge's own map (lotj-map native)")
+  end, ports.kit.t("holomap.command"))
   return { id = window.id, app = app, script = window.script, open = open, show = open, roomInfo = app.roomInfo }
 end
 
