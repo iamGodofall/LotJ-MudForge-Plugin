@@ -142,3 +142,51 @@ do -- refused colour saves show on the pad
   assert(sent[#sent].note == "Not saved: it lasts until MudForge closes.")
   print("PASS: refused colour saves are reported")
 end
+
+do -- UI-12 CHAT: the RP LOG tabs, named and with their channels, added, edited, removed, reset
+  local tabRules = dofile("src/domain/chat-tabs.lua")
+  local saveOk = true
+  local chatTabs = dofile("src/application/chat-tabs.lua").new({ rules = tabRules,
+    load = function() return nil end, save = function() return saveOk end })
+  local settings = Settings.new({ rules = rules, load = function() return nil end, save = function() return true end })
+  local sent = {}
+  local pad = Pad.new({ settings = settings, rules = rules, chatTabs = chatTabs, chatTabRules = tabRules,
+    publish = function(message) sent[#sent + 1] = message end })
+  local function last() return sent[#sent] end
+  pad.ready()
+  local view = last()
+  assert(view.tabs[2].id == "chat" and view.tabs[2].label == "CHAT" and #view.chat == 5 and not view.chatFull)
+  local say = view.chat[1]
+  assert(say.id == "local" and say.label == "SAY" and say.name == "" and #say.channels == 5)
+  assert(say.channels[1].label == "SAY" and say.channels[1].on and not say.channels[2].on and say.channels[4].label == "CN")
+  pad.tab("chat")
+  assert(last().tab == "chat" and last().changed == 0)
+  pad.chatAdd()
+  assert(#last().chat == 6 and last().chat[6].label == "T1" and last().changed == 1)
+  local before = #sent
+  pad.chatToggle("t1", "tell")
+  assert(#sent == before + 1, "one redraw for the pad's own change")
+  assert(last().chat[6].channels[2].on)
+  pad.chatRename("t1", "RP")
+  assert(last().chat[6].name == "RP")
+  pad.chatToggle("t1", "local"); pad.chatToggle("t1", "tell")
+  assert(last().note == "A tab shows at least one channel.")
+  for _ = 1, 2 do pad.chatAdd() end
+  assert(last().chatFull)
+  pad.chatAdd()
+  assert(last().note == "At most 8 tabs.")
+  pad.chatRemove("t1")
+  assert(#last().chat == 7)
+  saveOk = false
+  pad.chatRename("t2", "x")
+  assert(last().note == "Not saved: it lasts until MudForge closes.")
+  pad.reset()
+  assert(last().note == "Not saved: it lasts until MudForge closes." and #last().chat == 5)
+  saveOk = true
+  pad.reset()
+  assert(last().note == "The chat tabs already are the deck's own.")
+  chatTabs.remove("ooc")
+  pad.reset()
+  assert(last().note == "Chat tabs back to the deck's own." and #last().chat == 5)
+  print("PASS: CHAT adds, names, edits, removes and resets the RP LOG tabs")
+end

@@ -78,3 +78,26 @@ do -- stored colours apply from the start
   assert(host.last("lotj-deck", "deckTheme").vars["key-blue-2"] == "#C080FF")
   print("PASS: saved colours apply on load")
 end
+
+do -- UI-12 chat tabs: the pad's CHAT tab edits the RP LOG tabs, stored per world, and the deck redraws them
+  local host = fake_host.new({ tables = { ["lotj-chat-tabs"] = { tabs = {
+    { id = "local", channels = { "local" } }, { id = "ooc", channels = { "ooc" } } } } } })
+  host.loadPlugin()
+  host.post("lotj-deck", "ready", {})
+  local function filters() return host.last("lotj-deck", "view").view.filters end
+  assert(#filters() == 3 and filters()[3].id == "ooc", "saved tabs apply on load")
+  host.post(P, "ready", {})
+  host.post(P, "tab", { id = "chat" })
+  host.post(P, "chatAdd", {})
+  host.post(P, "chatRename", { id = "t1", name = "RP" })
+  host.post(P, "chatToggle", { id = "t1", channel = "tell" })
+  local saved = host.tables["lotj-chat-tabs"].tabs
+  assert(#saved == 3 and saved[3].name == "RP" and table.concat(saved[3].channels, ",") == "local,tell", "stored per world")
+  local tab = filters()[4]
+  assert(tab.label == "RP" and table.concat(tab.channels, ",") == "local,tell", "the deck redraws its tabs at once")
+  host.post(P, "chatRemove", { id = "ooc" })
+  assert(#filters() == 3 and #host.last(P, "view").chat == 2)
+  host.post(P, "reset", {})
+  assert(#filters() == 6, "RESTORE DEFAULTS: the deck's own tabs")
+  print("PASS: CHAT tabs are stored per world and redraw the RP LOG tabs live")
+end

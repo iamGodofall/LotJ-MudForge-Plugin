@@ -156,15 +156,44 @@ local function new(ports)
     return list
   end
 
-  local function filters()
+  -- UI-12: the RP LOG tabs after ALL, each { id, name?, channels }: the
+  -- player's (ports.chatTabs, src/application/chat-tabs.lua), else the deck's own.
+  local builtIn = {}
+  for _, filter in ipairs(rules.FILTERS) do builtIn[filter.id] = filter end
+  local function tabList()
+    if ports.chatTabs then return ports.chatTabs.list() end
     local out = {}
     for _, filter in ipairs(rules.FILTERS) do
-      local count = state.unread[filter.id]
-      local label = tr("deck.filter." .. filter.id, nil, filter.label)
-      local tip = filter.id == "all" and tr("deck.filter.all.tip", nil, "Show every line in the RP LOG.")
-        or tr("deck.filter.tip", { name = label }, "Show only %{name} lines in the RP LOG.")
-      out[#out + 1] = { id = filter.id, label = count and (label .. "·" .. count) or label,
-        color = filter.color, active = state.channel == filter.id, tip = tip }
+      if filter.id ~= "all" then out[#out + 1] = { id = filter.id, channels = { filter.id } } end
+    end
+    return out
+  end
+  local function tabOf(id)
+    for _, tab in ipairs(tabList()) do
+      if tab.id == id then return tab end
+    end
+    return nil
+  end
+  local function holds(tab, channel)
+    for _, each in ipairs(tab.channels) do
+      if each == channel then return true end
+    end
+    return false
+  end
+
+  local function filters()
+    local all = builtIn.all
+    local out = { { id = "all", label = tr("deck.filter.all", nil, all.label), color = all.color,
+      active = state.channel == "all", tip = tr("deck.filter.all.tip", nil, "Show every line in the RP LOG.") } }
+    for _, tab in ipairs(tabList()) do
+      local own = builtIn[tab.id]
+      local count = state.unread[tab.id]
+      -- A player's name is plain text; a tab without one keeps the deck's label.
+      local label = tab.name or tr("deck.filter." .. tab.id, nil, own and own.label or tab.id:upper())
+      out[#out + 1] = { id = tab.id, label = count and (label .. "·" .. count) or label,
+        color = ports.chatTabRules and ports.chatTabRules.color(tab) or own and own.color or "blue",
+        active = state.channel == tab.id, channels = tab.channels,
+        tip = tr("deck.filter.tip", { name = label }, "Show only %{name} lines in the RP LOG.") }
     end
     for _, person in ipairs(state.whispers) do
       local count, label = state.unread[person.id], "@" .. person.name:upper()
@@ -349,8 +378,11 @@ local function new(ports)
   function api.chat(message, id)
     if type(message) ~= "table" then return end
     local name = rules.channel(message.channel)
-    if name ~= "all" and state.channel ~= name and state.channel ~= "all" then
-      state.unread[name] = (state.unread[name] or 0) + 1
+    -- Every tab that shows the channel counts it, unless it is the one open.
+    if name ~= "all" and state.channel ~= "all" then
+      for _, tab in ipairs(tabList()) do
+        if state.channel ~= tab.id and holds(tab, name) then state.unread[tab.id] = (state.unread[tab.id] or 0) + 1 end
+      end
     end
     if message.channel == "broadcast" then api.holocast(message) end
     local person = name == "tell" and rules.partner(message.sender) or nil
@@ -415,13 +447,23 @@ local function new(ports)
   end
 
   function api.selectChannel(name)
-    name = rules.channel(name)
-    if name:find("^tell:") and not whispered(name) then name = "all" end
+    name = tostring(name or "all")
+    if name ~= "all" and not tabOf(name) and not whispered(name) then name = "all" end
     state.channel = name
     state.unread[name] = nil
     refresh()
     -- A person's tab speaks to them: their TELL <NAME> mode.
     if whispered(name) then ports.publish({ event = "mode", id = name }) end
+  end
+
+  -- tabs(): UI-12, the player changed the chat tabs. A tab gone loses its
+  -- count, and if it was open the RP LOG goes back to ALL.
+  function api.tabs()
+    for id in pairs(state.unread) do
+      if not tabOf(id) and not whispered(id) then state.unread[id] = nil end
+    end
+    if state.channel ~= "all" and not tabOf(state.channel) and not whispered(state.channel) then state.channel = "all" end
+    refresh()
   end
 
   -- whisper(name): TELL ▸ on a person (WHO, LOOKING AT): their TELL <NAME>

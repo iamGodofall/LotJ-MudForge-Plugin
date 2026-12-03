@@ -73,6 +73,31 @@ picks[1].children[3].click();
 assert.deepEqual(take(), [["color", { group: "keys", id: "red", value: "#00ff00" }], ["colorDefault", { group: "keys", id: "red" }]]);
 console.log("PASS: KEYS rows pick a colour and put back the default");
 
+// UI-12 CHAT: each RP LOG tab is a name, a chip per channel and ✕; ADD TAB shows on this tab only.
+assert.equal($("add").hidden, true, "ADD TAB belongs to CHAT");
+env.receive(view({ tab: "chat", changed: 1, chatFull: false, chat: [{ id: "t1", name: "RP", label: "T1",
+  channels: [{ id: "local", label: "SAY", on: true }, { id: "tell", label: "TELL", on: false }] }] }));
+assert.equal($("add").hidden, false);
+const chatRow = $("rows").children[0];
+assert.equal(chatRow.className, "chat");
+const nameBox = chatRow.children[0];
+assert.equal(nameBox.value, "RP");
+assert.equal(nameBox.getAttribute("placeholder"), "T1");
+const chips = chatRow.children[1].children;
+assert.deepEqual(chips.map(c => [c.textContent, c.className, c.getAttribute("aria-pressed")]),
+  [["SAY", "chip on", "true"], ["TELL", "chip", "false"]]);
+assert.ok(chips[1].getAttribute("data-tip") && chatRow.children[2].getAttribute("data-tip"), "every chat key has a tip");
+nameBox.value = "Roleplay";
+nameBox.dispatch("change");
+chips[1].click();
+chatRow.children[2].click();
+$("add").click();
+assert.deepEqual(take(), [["chatRename", { id: "t1", name: "Roleplay" }], ["chatToggle", { id: "t1", channel: "tell" }],
+  ["chatRemove", { id: "t1" }], ["chatAdd", {}]]);
+env.receive(view({ tab: "chat", chatFull: true, chat: [] }));
+assert.equal($("add").disabled, true, "eight tabs: no more");
+console.log("PASS: CHAT rows rename, pick channels, remove, and ADD TAB adds");
+
 env.LotjI18n.set("pt-BR");
 assert.deepEqual(take(), [["ready", {}]], "a new language asks for the view again");
 console.log("PASS: a language change redraws");

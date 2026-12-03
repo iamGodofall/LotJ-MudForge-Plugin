@@ -468,9 +468,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body .line.ch-commnet,.rp-body .line.ch-ooc{--c:var(--blue)}
 .rp-body .line.ch-tell .who,.rp-body .line.ch-clan .who{color:#FFFFFF}
 .rp-body .line.ch-tell .txt,.rp-body .line.ch-clan .txt{color:var(--ink)}
-.rp-body[data-filter="local"] .line:not(.ch-local),.rp-body[data-filter="tell"] .line:not(.ch-tell),
-.rp-body[data-filter="clan"] .line:not(.ch-clan),.rp-body[data-filter="commnet"] .line:not(.ch-commnet),
-.rp-body[data-filter="ooc"] .line:not(.ch-ooc){display:none}
+/* UI-12: a chat tab shows its own channels; #rp-with holds that rule, built from the tab. */
 /* DECK-21: an @NAME tab shows the tells with that person (#rp-with names them). */
 .rp-body[data-filter="with"] .line:not(.ch-tell){display:none}
 .right{grid-area:right;display:flex;flex-direction:column;min-height:0;gap:4px}
@@ -1393,10 +1391,13 @@ local SCRIPT = [==[<script>
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
     // DECK-21: "tell:<name>" is a person's tab: their tells only.
     channel = v.channel;
-    var person = /^tell:(.+)$/.exec(v.channel);
-    $("rp").setAttribute("data-filter", person ? "with" : v.channel);
+    var person = /^tell:(.+)$/.exec(v.channel), shown = null;
+    // UI-12: a chat tab shows one or more channels: hide the lines of none of them.
+    (v.filters || []).forEach(function (f) { if (f.id === v.channel && f.channels && f.channels.length) shown = f.channels; });
+    $("rp").setAttribute("data-filter", person ? "with" : shown ? "tab" : "all");
     $("rp").setAttribute("data-with", person ? person[1] : "");
-    $("rp-with").textContent = person ? '.rp-body[data-filter="with"] .line:not([data-with="' + person[1] + '"]){display:none}' : "";
+    $("rp-with").textContent = person ? '.rp-body[data-filter="with"] .line:not([data-with="' + person[1] + '"]){display:none}'
+      : shown ? '.rp-body[data-filter="tab"] .line' + shown.map(function (c) { return ":not(.ch-" + c + ")"; }).join("") + "{display:none}" : "";
     fill("dock", byColour(v.dock), function (d) { return key(d, function () { LotjUi.send("dock", { id: d.id }); }); });
     // The chosen mode holds by id when the list changes (a whisper adds TELL <NAME>).
     var chosen = modes[mode] && modes[mode].id;

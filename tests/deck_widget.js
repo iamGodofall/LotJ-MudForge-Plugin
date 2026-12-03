@@ -115,7 +115,7 @@ env.receive({ event: "view", view: view({
     links: [{ from: 1, to: 2 }, { from: 1, to: 77 }], trail: [{ age: 1, from: 2, to: 1 }, { age: 2, from: 1, to: 77 }],
     nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0, up: true }, { num: 2, name: "Hall", gx: 1, gy: 0, down: true }] },
   places: [{ name: "Bay", vnum: 1, rooms: 1, here: true }, { name: "Hall", vnum: 2, rooms: 1 }, { name: "Cantina", vnum: 3, rooms: 4 }],
-  filters: [{ id: "all", label: "ALL", color: "amber", active: true }, { id: "tell", label: "TELL·1", color: "blue" }],
+  filters: [{ id: "all", label: "ALL", color: "amber", active: true }, { id: "tell", label: "TELL·1", color: "blue", channels: ["tell"] }],
   dock: [{ id: "datapad", label: "DP", hint: "datapad", color: "amber" }, { id: "inventory", label: "INV", color: "off" }],
 }) });
 assert.equal($("helm-title").textContent, "");
@@ -300,7 +300,7 @@ kids("room-hints")[1].click();
 assert.deepEqual(take(), [["hint", { index: 2 }]]);
 // Helm screen: stations, pilot keys, calculate, systems, radar, target.
 env.receive({ event: "view", view: view({
-  place: "ship", combat: true, channel: "tell",
+  place: "ship", combat: true, channel: "tell", filters: [{ id: "tell", label: "TELL", color: "blue", channels: ["tell"] }],
   top: { title: "AT HELM", items: [{ label: "● HYPER READY", color: "amber", light: true }] },
   stations: [{ id: "pilot", label: "PILOT", active: true }, { id: "eng", label: "ENG" }, { id: "nav", label: "NAV" }],
   keys: [{ id: "course", label: "COURSE ▸", hint: "x y z", color: "amber", wide: true }],
@@ -361,7 +361,8 @@ assert.equal($("target-name").textContent, "JUNKER 24");
 assert.equal($("target-info").textContent, "354 u · Δz +120");
 assert.equal(kids("weapons")[1].className, "weapon on");
 assert.equal($("fire-label").textContent, "FIRE MISSILE");
-assert.equal($("rp").getAttribute("data-filter"), "tell");
+assert.equal($("rp").getAttribute("data-filter"), "tab");
+assert.equal($("rp-with").textContent, '.rp-body[data-filter="tab"] .line:not(.ch-tell){display:none}');
 assert.equal(kids("radar-keys")[1].className, "rk");
 console.log("PASS: the helm screen draws stations, systems, radar, contacts and the target");
 
@@ -467,6 +468,14 @@ assert.equal($("rp").getAttribute("data-filter"), "all");
 assert.equal($("rp-with").textContent, "");
 env.receive({ event: "mode", id: "gone" });
 assert.equal($("mode").textContent, "TELL ROJAN ▾", "an unknown mode changes nothing");
+// UI-12: a player's tab with SAY and TELL hides every line of neither.
+env.receive({ event: "view", view: view({ channel: "t1", filters: [{ id: "all", label: "ALL", color: "amber" },
+  { id: "t1", label: "RP", color: "amber", channels: ["local", "tell"], active: true }] }) });
+assert.equal($("rp").getAttribute("data-filter"), "tab");
+assert.equal($("rp-with").textContent, '.rp-body[data-filter="tab"] .line:not(.ch-local):not(.ch-tell){display:none}');
+env.receive({ event: "view", view: view({ channel: "gone" }) });
+assert.equal($("rp").getAttribute("data-filter"), "all", "an unknown tab shows everything");
+env.receive({ event: "view", view: view({ modes: [tellMode].concat(modes), channel: "all" }) });
 env.receive({ event: "term.lines", lines: [{ id: 40, text: "Rojan tells you 'hi'" }] });
 env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Rojan", text: "hi", with: "rojan" });
 const told = out.children[out.children.length - 1];

@@ -17,6 +17,7 @@ local BODY = [==[
     <div id="rows" class="rows" data-scroll></div>
     <div id="readout" class="readout" aria-live="polite"></div>
     <div class="nav">
+      <button class="soft" type="button" id="add" hidden data-t-tip="settings.chat.add.tip" data-t="settings.chat.add"></button>
       <span class="grow"></span>
       <button class="soft danger" type="button" id="reset" data-t-tip="settings.reset.tip" data-t="settings.reset"></button>
     </div>
@@ -53,6 +54,17 @@ local CSS = [==[
 .pick .hex{font-size:11px;color:var(--ph-dim)}
 .pick .soft{padding:1px 7px;font-size:10px}
 .pick .soft:disabled{opacity:.35;cursor:default}
+/* CHAT: NAME | a chip per channel | remove. */
+.chat{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;
+  border:1px solid var(--ph-edge);border-radius:3px;background:rgba(0,0,0,.35);padding:3px 6px}
+.chat input{min-width:0;font:inherit;font-size:11px;color:var(--ph);background:rgba(0,0,0,.4);
+  border:1px solid var(--ph-edge);border-radius:2px;padding:1px 4px}
+.chat input::placeholder{color:var(--ph-dim)}
+.chat .chips{display:flex;gap:3px;flex-wrap:wrap}
+.chip{font:inherit;font-size:10px;padding:1px 5px;border:1px solid var(--ph-edge);border-radius:2px;
+  background:none;color:var(--ph-dim);cursor:pointer}
+.chip.on{background:var(--ph);color:var(--scr-3)}
+.chat .soft{padding:1px 6px;font-size:10px}
 .readout{border-top:1px solid var(--ph-edge);padding-top:4px;color:var(--ph-dim);font-size:11px;min-height:14px}
 .nav{display:flex;gap:6px;align-items:center;margin-top:4px}
 .grow{flex:1}
@@ -102,6 +114,35 @@ local SCRIPT = [==[<script>
     return box;
   }
 
+  // chatRow(item): CHAT (UI-12), an RP LOG tab: its name, its channels, remove.
+  function chatRow(item) {
+    var box = el("div", "chat");
+    var name = el("input");
+    name.setAttribute("type", "text");
+    name.setAttribute("maxlength", "12");
+    name.setAttribute("aria-label", t("settings.chat.name"));
+    name.setAttribute("data-tip", t("settings.chat.name.tip"));
+    name.setAttribute("placeholder", item.label);
+    name.value = item.name;
+    name.addEventListener("change", function () { LotjUi.send("chatRename", { id: item.id, name: name.value }); });
+    box.appendChild(name);
+    var chips = el("span", "chips");
+    item.channels.forEach(function (c) {
+      var chip = el("button", "chip" + (c.on ? " on" : ""), c.label);
+      chip.setAttribute("aria-pressed", c.on ? "true" : "false");
+      chip.setAttribute("data-tip", t("settings.chat.channel.tip"));
+      chip.addEventListener("click", function () { LotjUi.send("chatToggle", { id: item.id, channel: c.id }); });
+      chips.appendChild(chip);
+    });
+    box.appendChild(chips);
+    var drop = el("button", "soft danger", "✕");
+    drop.setAttribute("aria-label", t("settings.chat.remove"));
+    drop.setAttribute("data-tip", t("settings.chat.remove.tip"));
+    drop.addEventListener("click", function () { LotjUi.send("chatRemove", { id: item.id }); });
+    box.appendChild(drop);
+    return box;
+  }
+
   function render(view) {
     var tabs = $("tabs");
     tabs.textContent = "";
@@ -115,7 +156,10 @@ local SCRIPT = [==[<script>
     var rows = $("rows");
     rows.textContent = "";
     if (view.tab === "general") view.general.forEach(function (item) { rows.appendChild(row(item)); });
+    else if (view.tab === "chat") view.chat.forEach(function (item) { rows.appendChild(chatRow(item)); });
     else view[view.tab].forEach(function (item) { rows.appendChild(pick(view.tab, item)); });
+    $("add").hidden = view.tab !== "chat";
+    $("add").disabled = view.chatFull === true;
     $("changed").textContent = String(view.changed);
     $("reset").disabled = view.changed === 0;
     $("readout").textContent = view.note || "";
@@ -126,6 +170,7 @@ local SCRIPT = [==[<script>
     if (message.event === "view") render(message);
   });
   $("reset").addEventListener("click", function () { LotjUi.send("reset", {}); });
+  $("add").addEventListener("click", function () { LotjUi.send("chatAdd", {}); });
   // A new language: Lua sends the view again, in it.
   LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
@@ -164,6 +209,14 @@ local function create(ports)
         app.color(data.group, data.id, data.value)
       elseif event == "colorDefault" then
         app.colorDefault(data.group, data.id)
+      elseif event == "chatAdd" then
+        app.chatAdd()
+      elseif event == "chatRename" then
+        app.chatRename(data.id, data.name)
+      elseif event == "chatToggle" then
+        app.chatToggle(data.id, data.channel)
+      elseif event == "chatRemove" then
+        app.chatRemove(data.id)
       end
     end,
   })
