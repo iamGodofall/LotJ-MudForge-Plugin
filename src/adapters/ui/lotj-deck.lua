@@ -433,6 +433,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .title,.room-name,.holo-title,.look-name,.sub{letter-spacing:var(--title-track,0)}
 .title,.sub,.holo-title{font-family:var(--title)}
 .dk::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.dk .lbl,.dk .hint{position:relative;z-index:1}
 
 /* NEUTRAL · Corellian freighter: worn warm metal, rivets, stamped label plates, chunky caps, amber CRT. */
 [data-hw="freighter"] .panel,[data-hw="freighter"] .casing{background-image:radial-gradient(circle at 6px 6px,#8A846F 0 1.6px,transparent 2px),
@@ -523,7 +524,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
 
 /* BLACK SUN · syndicate: black glass, a gold sun in each corner, neon outline keys and labels. */
-[data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel{background-image:radial-gradient(circle at 14px 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
+[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(circle at 14px 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
   radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
   radial-gradient(circle at 14px calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
   radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
@@ -563,7 +565,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="scrap"] .sub{display:inline-block;align-self:flex-start;padding:1px 8px;background:#8A1E14;color:#F2D8C8;transform:rotate(-2deg)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
-[data-hw="scrap"] .dk::before{content:"";position:absolute;right:3px;bottom:3px;width:10px;height:7px;background:#5A3A2ACC;border:1px dashed #B89A86;transform:rotate(4deg)}
+[data-hw="scrap"] .dk::before{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:6px;background:#5A3A2ACC;border:1px dashed #B89A86;transform:rotate(4deg)}
 
 /* SHIPYARD · big engineering: white plasteel with panel seams, dark screens in white bezels, orange safety marks. */
 [data-hw="plasteel"] .top{color:#1C2126;border-bottom:2px solid #E5671A}
