@@ -29,8 +29,8 @@ local BODY = [==[
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]

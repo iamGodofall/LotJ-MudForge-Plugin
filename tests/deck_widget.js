@@ -1196,3 +1196,14 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(menus[2].a, 28);
   console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
 }
+
+// UI-11: every control the deck drew in this run (static or made by the
+// script, buttons and role="button" rows) carries a hover tip.
+{
+  env.LotjI18n.apply();
+  const bare = document.all.filter(n => (n.tagName === "BUTTON" || n.getAttribute("role") === "button")
+    && !n.getAttribute("data-tip") && !n.getAttribute("title") && !n.title);
+  assert.deepEqual(bare.map(n => (n.getAttribute("id") || n.className) + " " + (n.textContent || "").trim()), [],
+    "every deck control has a hover tip");
+  console.log("PASS: every deck control has a hover tip (UI-11)");
+}
