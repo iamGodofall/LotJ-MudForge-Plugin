@@ -272,6 +272,12 @@ return {
   ["deck.echo.fail"] = "Failed: the game refused it",
   ["deck.echo.answer"] = "The game answered:",
   ["deck.echo.none"] = "The game answered nothing.",
+  -- COMMS-04: broadcast projections (src/adapters/ui/lotj-holocast.lua).
+  ["holo.cast.title"] = "HOLONET BROADCAST · %{from}",
+  ["holo.cast.private"] = "PRIVATE SIGNAL",
+  ["holo.cast.unknown"] = "unknown source",
+  ["holo.cast.replay"] = "Project the broadcast from %{from} again",
+  ["holo.cast.dismiss"] = "Dismiss this broadcast",
   -- DECK-28: under a key command while ui_responses is on (src/application/terminal.lua).
   ["term.ui.hidden"] = "↳ %{answer}",
   ["term.ui.none"] = "↳ no answer from the game",

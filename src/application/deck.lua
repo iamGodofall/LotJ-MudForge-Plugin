@@ -7,6 +7,7 @@
 -- ports:
 --   rules    src/domain/deck.lua
 --   publish(message)   { event = "view", view } | { event = "tag", ... } | { event = "prefill", text }
+--                      | { event = "holocast", cast } | { event = "holocasts", casts } (COMMS-04)
 --   send(command) -> true when sent
 --   open(window) -> true when a window opened: "nav" | "systems" | "datapad" | "comms" | "map"
 --   walk(vnum)         a holomap room clicked: walk there
@@ -23,6 +24,8 @@
 --                      labels by key, the English of the catalogs as the default (I18N-02)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
+-- COMMS-04: the broadcasts kept as projector chips until dismissed.
+local CASTS = 6
 
 local function new(ports)
   local rules = ports.rules
@@ -243,6 +246,7 @@ local function new(ports)
     if name ~= "all" and state.channel ~= name and state.channel ~= "all" then
       state.unread[name] = (state.unread[name] or 0) + 1
     end
+    if message.channel == "broadcast" then api.holocast(message) end
     if id ~= nil then
       local short = rules.tag(name)
       ports.publish({ event = "tag", id = id, channel = name, tag = short and tr("deck.tag." .. name, nil, short) or "",
@@ -273,6 +277,25 @@ local function new(ports)
   function api.relink()
     for _, id in ipairs(linkOrder) do ports.publish({ event = "link", id = id, commands = links[id] }) end
   end
+
+  -- COMMS-04: a broadcast projects from the top of the deck, then waits as a
+  -- projector chip until the player dismisses it (uncast). The last CASTS
+  -- are kept, newest first, and recast() posts them again for a reloaded page.
+  local casts, castId = {}, 0
+  function api.holocast(message)
+    castId = castId + 1
+    local cast = { id = castId, from = message.sender or "", text = message.text or "", private = message.private == true }
+    table.insert(casts, 1, cast)
+    if #casts > CASTS then table.remove(casts) end
+    ports.publish({ event = "holocast", cast = cast })
+  end
+  function api.uncast(id)
+    for index, cast in ipairs(casts) do
+      if cast.id == tonumber(id) then table.remove(casts, index); return true end
+    end
+    return false
+  end
+  function api.recast() ports.publish({ event = "holocasts", casts = casts }) end
 
   function api.selectChannel(name)
     name = rules.channel(name)

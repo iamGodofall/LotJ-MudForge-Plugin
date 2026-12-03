@@ -453,6 +453,7 @@ function init()
   local terminalRules = loadModule("src/domain/terminal-buffer.lua")
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
   local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  local holocast = loadModule("src/adapters/ui/lotj-holocast.lua")
   local commandOutcome = loadModule("src/domain/command-outcome.lua")
   local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
@@ -808,6 +809,7 @@ function init()
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
+      holocast = holocast, -- COMMS-04: broadcasts as holo projections
       newApp = function(publish)
         return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel, t = i18n.t,
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.

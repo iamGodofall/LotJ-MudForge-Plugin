@@ -1599,6 +1599,7 @@ local SCRIPT = [==[<script>
   LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (term && term.receive(message)) return;
+    if (typeof LotjHolocast === "object" && LotjHolocast.receive(message)) return;
     if (message.event === "view") render(message.view);
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
@@ -1765,6 +1766,7 @@ local function create(ports)
       if terminal then terminal.handle("term.ready", {}) end
       app.ready()
       app.relink()
+      app.recast()
       sendTheme(theme)
       post({ event = "shortcuts", keys = shortcutKeys })
     elseif event == "shortcut" then
@@ -1779,6 +1781,7 @@ local function create(ports)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "follow" then app.follow(data.id, data.index)
+    elseif event == "uncast" then app.uncast(data.id)
     elseif event == "channel" then app.selectChannel(data.name)
     elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
@@ -1798,10 +1801,15 @@ local function create(ports)
 
   -- The narrow deck's breakpoint (src/domain/deck.lua NARROW) goes into its container query.
   local css = CSS:gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
-  local function page(body, withTerminal)
+  -- COMMS-04: broadcasts project on the full deck and on the top part only.
+  local holocast = ports.holocast
+  local function page(body, withTerminal, withCast)
+    local cast = withCast and holocast or nil
     return ports.kit.page({ font = ports.font,
-      css = ports.graphics.css .. (terminal and terminal.css or "") .. css, body = body,
-      script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh })
+      css = ports.graphics.css .. (terminal and terminal.css or "") .. (cast and cast.css or "") .. css,
+      body = body .. (cast and cast.markup or ""),
+      script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. (cast and cast.script or "") .. SCRIPT,
+      aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)
@@ -1813,11 +1821,11 @@ local function create(ports)
     if line then app.follow(line, index) elseif not tostring(choice):match("^link:") then app.entity(choice) end
   end
   registerWidgetEvent(id, "menuselect", onMenu)
-  setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true))
+  setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true, true))
   for _, part in ipairs(parts) do
     registerWidgetEvent(part.id, "luamsg", onMessage)
     registerWidgetEvent(part.id, "menuselect", onMenu)
-    setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log"))
+    setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log", part.name == "top"))
   end
 
   local api = { id = id, app = app, parts = parts }

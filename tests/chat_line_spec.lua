@@ -10,7 +10,11 @@ local examples = {
   {"A comlink buzzes '(Translating channel 42) Clear'", "commnet", "CommNet 42", "Clear"},
   {"Guild{Flight}<Officer>[Pilot] ( calm ): All clear", "clan", "Pilot", "All clear"},
   {"[Incoming Transmission from Deck]", "clan", nil, "[Incoming Transmission from Deck]"},
-  {"Broadcasting Network [News]: Bulletin", "broadcast", nil, "Broadcasting Network [News]: Bulletin"},
+  {"Broadcasting Network [News]: Bulletin", "broadcast", "News", "Bulletin"},
+  {"Broadcasting Network [Tatoo News Service]: [*] Breaking News [*]", "broadcast", "Tatoo News Service", "[*] Breaking News [*]"},
+  {"[Broadcast from Kashyyyk] Rojan campaigns for Senate.", "broadcast", "Kashyyyk", "Rojan campaigns for Senate."},
+  {"(Private Signal) [Broadcast from Nar Shaddaa] Cheap spice!", "broadcast", "Nar Shaddaa", "Cheap spice!"},
+  {"Broadcasting Network [Coruscant] (Private Signal): Rally at noon", "broadcast", "Coruscant", "Rally at noon"},
   {"(OOC) Pilot: Have a good one", "ooc", "Pilot", "Have a good one"},
   {"(OOC) @Pilot [Team]: Have a good one", "ooc", "@Pilot [Team]", "Have a good one"},
   {"(OOC) Pilot tells you (Cadet) 'Ready?'", "tell", "Pilot", "Ready?"},
@@ -31,6 +35,15 @@ for _, line in ipairs({
 end
 assert(chat.read(nil) == nil)
 print("PASS: LotJ chat lines route to a single channel and terminal noise stays unclassified")
+
+-- COMMS-04: a broadcast names where it comes from; a pirated or skill
+-- broadcast carries "(Private Signal)" (HELP LEADPLANET).
+assert(chat.read("(Private Signal) [Broadcast from Nar Shaddaa] Cheap spice!").private == true)
+assert(chat.read("Broadcasting Network [Coruscant] (Private Signal): Rally at noon").private == true)
+assert(chat.read("[Broadcast from Kashyyyk] Rojan campaigns.").private == false)
+local bare = chat.read("Broadcasting Network [News]")
+assert(bare.channel == "broadcast" and bare.sender == "News" and bare.text == "", "a header with no text yet")
+print("PASS: broadcasts carry their source and the private-signal flag")
 
 for _, line in ipairs({
   "[Hail from Red Fury] Approach vector clear",
