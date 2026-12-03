@@ -90,6 +90,12 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   -- HUTT's 40 px RP LOG corner: the log's head and text keep off it.
   -- REPUBLIC's filter tabs cleared its 10 px corner by 1.5 px (re-test): 3 px more than the curve.
   assert(rule(".rp-head"):find("padding:8px max(13px,calc(var(--curve-pad,0px) + 3px)) 6px", 1, true), "the RP LOG head clears its curve")
+  -- REPUBLIC's keys stand on a 5 px coloured foot: on an 18 px filter tab it left 12 px for the
+  -- words, set 1.5 px from the top and 6.5 px from the bottom (re-test). Short tabs keep a 2 px
+  -- foot on every console, so the words sit in the middle.
+  local tab = rule(".rp-head .filters .dk")
+  assert(tab:find("border-top-width:1px", 1, true) and tab:find("border-bottom-width:2px", 1, true), "filter tab words sit in the middle")
+  assert(content:find(".rp-head .filters .dk{", 1, true) > content:find('[data-hw="senate"] .dk{', 1, true), "after the consoles' own keys")
   assert(rule(".rp-body"):find("padding:0 var(--curve-pad,0px)", 1, true), "the RP LOG text clears its curve")
   -- The dock's hints ("automations") touched a 12 px key corner (re-test): the key grows
   -- to its words and keeps 0.3 r + 5 px from each side (a 40 px key is at most 20 px round).
