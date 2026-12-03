@@ -116,7 +116,7 @@ local POSTURE = {
 local function posed(key, now)
   local swap = key.id == "rest" and POSTURE[now.position]
   if not swap then return key end
-  return { id = key.id, label = swap.label, command = swap.command, color = swap.color }
+  return { id = key.id, label = swap.label, command = swap.command, color = swap.color, posture = swap.command }
 end
 
 local function available(key, now)
@@ -139,7 +139,8 @@ local function keyList(list, now, allowed)
   for _, listed in ipairs(list) do
     local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
-    if ok then out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true } end
+    local item = ok and { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true }
+    if item then item.posture = key.posture; out[#out + 1] = item end
   end
   return out
 end
@@ -212,23 +213,25 @@ local function top(now, state)
   for _, spec in ipairs({ { "hp", "HP", "green" }, { "move", "MV", "amber" }, { "force", "FORCE", "blue" } }) do
     local gauge = vitals[spec[1]]
     local text = gauge and gauge.text ~= "" and gauge.text
-    if text then items[#items + 1] = { label = spec[2] .. " " .. text, pct = gauge.pct or 0, color = spec[3] } end
+    if text then items[#items + 1] = { id = spec[1], value = text, label = spec[2] .. " " .. text, pct = gauge.pct or 0, color = spec[3] } end
   end
   -- The game's bot flag (Char.Info.botting): no AFK protection while it is on.
-  if state.botting then items[#items + 1] = { label = "BOTTING", light = true } end
+  if state.botting then items[#items + 1] = { id = "botting", label = "BOTTING", light = true } end
   -- What the prompt tells (src/domain/prompt-info.lua) and the comlink (GMCP Char.Chat).
   local prompt = state.prompt or {}
-  if prompt.time then items[#items + 1] = { label = (prompt.time == "night" and "☾ " or "☀ ") .. prompt.time:upper(),
+  if prompt.time then items[#items + 1] = { id = "time", value = prompt.time:upper(),
+    label = (prompt.time == "night" and "☾ " or "☀ ") .. prompt.time:upper(), icon = prompt.time == "night" and "☾" or "☀",
     tip = "Time of day on this planet (HELP TIME)." } end
-  if prompt.tone then items[#items + 1] = { label = "TONE " .. prompt.tone:upper(),
+  if prompt.tone then items[#items + 1] = { id = "tone", value = prompt.tone:upper(), label = "TONE " .. prompt.tone:upper(),
     tip = "Your speaking tone on IC channels: TONE LIST shows the choices." } end
-  if prompt.ambience then items[#items + 1] = { label = "AMB " .. prompt.ambience:upper(),
+  if prompt.ambience then items[#items + 1] = { id = "ambience", value = prompt.ambience:upper(), label = "AMB " .. prompt.ambience:upper(),
     tip = "How loud this area is: how far yells and comlinks carry (HELP AMBIENCE)." } end
-  if prompt.ooc then items[#items + 1] = { label = "OOC " .. prompt.ooc,
+  if prompt.ooc then items[#items + 1] = { id = "ooc", value = prompt.ooc, label = "OOC " .. prompt.ooc,
     tip = "OOC points left: each OOC message spends one; they refill over time." } end
   local comm = state.comm
   if comm and comm.channel and comm.channel ~= "" then
-    items[#items + 1] = { label = "COMM " .. comm.channel .. (comm.encrypted and " 🔒" or ""),
+    items[#items + 1] = { id = comm.encrypted and "commLocked" or "comm", value = comm.channel,
+      label = "COMM " .. comm.channel .. (comm.encrypted and " 🔒" or ""),
       tip = "Your comlink frequency" .. (comm.encrypted and ", encrypted" or "") .. " (HELP COMMFREQ)." }
   end
   return { title = now.place == "ship" and "AT HELM" or nil, items = items }
@@ -243,7 +246,7 @@ local function systems(state)
   for _, spec in ipairs({ { "hull", "HULL", "green" }, { "shield", "SHIELDS", "amber" }, { "energy", "FUEL", "amber" } }) do
     local gauge = gaugeById(hud, spec[1])
     local level = gauge and gauge.pct
-    if level then rows[#rows + 1] = { label = spec[2], pct = level, text = level .. "%", color = spec[3] } end
+    if level then rows[#rows + 1] = { id = spec[1], label = spec[2], pct = level, text = level .. "%", color = spec[3] } end
   end
   local speed = speedOf(hud)
   local hyper = state.flight and state.flight.hyperReady
@@ -500,19 +503,19 @@ end
 -- MudForge binds F keys, the numpad or Ctrl/Alt/Cmd combos, Alt+1..0 are the
 -- chat tabs and Alt+Shift+D is its Disconnect.
 local SHORTCUTS = {
-  { key = "Alt+Shift+Left", action = "pane", arg = -1, title = "LOTJ deck · previous panel" },
-  { key = "Alt+Shift+Right", action = "pane", arg = 1, title = "LOTJ deck · next panel" },
-  { key = "Alt+Shift+R", action = "pane", arg = "left", title = "LOTJ deck · ROOM / HELM panel" },
-  { key = "Alt+Shift+L", action = "pane", arg = "center", title = "LOTJ deck · RP LOG panel" },
-  { key = "Alt+Shift+M", action = "pane", arg = "right", title = "LOTJ deck · MAP / RADAR panel" },
-  { key = "Alt+Shift+T", action = "theme", title = "LOTJ deck · THEME menu" },
-  { key = "Alt+Shift+K", action = "keys", title = "LOTJ deck · keyboard to the deck keys" },
+  { id = "prev", key = "Alt+Shift+Left", action = "pane", arg = -1, title = "LOTJ deck · previous panel" },
+  { id = "next", key = "Alt+Shift+Right", action = "pane", arg = 1, title = "LOTJ deck · next panel" },
+  { id = "left", key = "Alt+Shift+R", action = "pane", arg = "left", title = "LOTJ deck · ROOM / HELM panel" },
+  { id = "center", key = "Alt+Shift+L", action = "pane", arg = "center", title = "LOTJ deck · RP LOG panel" },
+  { id = "right", key = "Alt+Shift+M", action = "pane", arg = "right", title = "LOTJ deck · MAP / RADAR panel" },
+  { id = "theme", key = "Alt+Shift+T", action = "theme", title = "LOTJ deck · THEME menu" },
+  { id = "keys", key = "Alt+Shift+K", action = "keys", title = "LOTJ deck · keyboard to the deck keys" },
 }
 
 return {
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
-  HELM = HELM, DIRECTIONS = DIRECTIONS,
+  HELM = HELM, DIRECTIONS = DIRECTIONS, RADAR = RADAR, TAGS = TAGS, PANES = PANES, POSTURE = POSTURE,
   context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, lookWho = lookWho, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,

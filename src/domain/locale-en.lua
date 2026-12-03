@@ -352,4 +352,7 @@ return {
   ["deck.fire"] = "FIRE %{weapon}",
   ["deck.cmd.aria"] = "Command",
   ["deck.panes.aria"] = "Deck panels",
+
+  -- Command palette (src/lotj.lua)
+  ["deck.palette.theme"] = "LOTJ deck theme · %{name}",
 }

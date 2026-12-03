@@ -10,7 +10,10 @@ local missing = I18n.missing(EN, PT)
 assert(#missing == 0, "pt-BR lacks: " .. table.concat(missing, ", "))
 -- Text a domain catalog keeps in English (the tutorial steps...) has its
 -- pt-BR under the catalog's prefix (tests/domain/locale_catalogs_spec.lua).
-local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tutorial%.[%w_]+%.%d+$" }
+local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tutorial%.[%w_]+%.%d+$",
+  -- The deck view (src/domain/deck.lua): its catalogs keep the English.
+  "^deck%.act%.", "^deck%.posture%.", "^deck%.station%.", "^deck%.filter%.", "^deck%.tag%.", "^deck%.mode%.",
+  "^deck%.dir%.", "^deck%.pane%.", "^deck%.sys%.", "^deck%.top%.", "^deck%.dock%.", "^deck%.shortcut%." }
 local extra = {}
 for _, key in ipairs(I18n.missing(PT, EN)) do
   local catalog = false
