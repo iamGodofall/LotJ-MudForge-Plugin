@@ -114,10 +114,12 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   console.log("PASS: every console paints its own material, sized to the window, never tiled");
 
   // ---- Labels that fit. -----------------------------------------------------
-  const label = (connected) => ({ isConnected: connected, attrs: {}, getAttribute(n) { return this.attrs[n]; }, setAttribute(n, v) { this.attrs[n] = v; } });
-  const a = label(true), b = label(true);
-  const page = { querySelectorAll: sel => (sel === ".dk .lbl" ? [a, b] : []) };
-  assert.equal(await gfx.fit(page), 2);
+  const label = (connected, key) => ({ isConnected: connected, parentNode: key, attrs: {}, getAttribute(n) { return this.attrs[n]; }, setAttribute(n, v) { this.attrs[n] = v; } });
+  const tight = { scrollWidth: 80, clientWidth: 60 }, roomy = { scrollWidth: 40, clientWidth: 60 };
+  const a = label(true, tight), b = label(true, tight), c = label(true, roomy), d = label(true, null);
+  const page = { querySelectorAll: sel => (sel === ".dk .lbl" ? [a, b, c, d] : []) };
+  assert.equal(await gfx.fit(page), 2, "only labels wider than their keys are fitted");
+  assert.equal(c.attrs["data-fit"], undefined, "a key that grows with its words keeps its label size");
   assert.deepEqual(JSON.parse(JSON.stringify(env.fits[0].options)), { minSize: 6, maxSize: 11, multiLine: false });
   b.isConnected = false;
   assert.equal(await gfx.fit(page), 1, "a label already fitted is not fitted twice; a removed one lets go");
@@ -227,7 +229,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   await tick(); await tick();
   assert.equal(failed, 1);
   assert.equal(offHolo.failed, true);
-  assert.equal(await og.fit({ querySelectorAll: () => [] }), 0, "no fitty: labels clip with an ellipsis");
+  assert.equal(await og.fit({ querySelectorAll: () => [] }), 0, "no fitty: labels keep their size");
   assert.equal(await og.skin(off.document.getElementById("stage"), "salvage"), null, "no noise: the theme keeps its colours");
   // Without the test importer the real import() is used (it fails in this sandbox).
   const bare = sandbox('<div id="stage"></div>');

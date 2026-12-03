@@ -8,7 +8,7 @@
 --     window's size, so nothing repeats as a tile.
 --   fitty 2: a key's label shrinks to fit its key.
 -- The page gets window.LotjGfx; a page whose libraries fail keeps working
--- without them (the map says it is offline, labels clip with an ellipsis).
+-- without them (the map says it is offline, labels keep their size).
 
 local SCRIPT = [==[<script>
 (function () {
@@ -135,7 +135,9 @@ local SCRIPT = [==[<script>
     return lib("fitty").then(function (m) {
       fitted = fitted.filter(function (f) { if (f.element.isConnected) return true; f.unsubscribe(); return false; });
       Array.prototype.forEach.call(root.querySelectorAll(".dk .lbl"), function (el) {
-        if (el.getAttribute("data-fit")) return;
+        // Only a label wider than its key: keys that grow with their words keep their size.
+        var key = el.parentNode;
+        if (el.getAttribute("data-fit") || !key || key.scrollWidth <= key.clientWidth) return;
         el.setAttribute("data-fit", "1");
         fitted.push(m.default(el, { minSize: 6, maxSize: 11, multiLine: false }));
       });
@@ -323,7 +325,6 @@ local CSS = [==[
 .panel,.casing{position:relative;isolation:isolate}
 .panel::before,.casing::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
   background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:var(--tx-opacity,1);mix-blend-mode:var(--tx-blend,normal)}
-.dk .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 ]==]
 
 return { script = SCRIPT, css = CSS }
