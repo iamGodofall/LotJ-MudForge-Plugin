@@ -31,6 +31,13 @@ local THEMES = {
 
 local TITLE_BAR = 30
 
+-- Strings (I18N-01): the root hands the kit a language port, language(port)
+-- with lang() -> "en" | "pt-BR", strings() -> the flat locale table
+-- (src/domain/i18n.lua) and detected(navigatorLanguage). Each page gets the
+-- strings at build time and again on relabel(); with no port, en and none.
+local i18n = nil
+local targets = {} -- widget ids relabel() reaches: every kit window, plus follow(id)
+
 local function themeVars(name)
   return THEMES[name] or THEMES.neutral
 end
@@ -170,6 +177,50 @@ function LotjNorm(value) {
 function LotjOnMessage(fn) {
   mudforge.onMessage(function (message) { return fn(LotjNorm(message)); });
 }
+// Strings from Lua (src/domain/locale-*.lua): page() defines LotjStrings and
+// LotjLang, the kit's "i18n" message replaces them. t(key, vars) interpolates
+// %{name} and picks one/other by vars.count (the rules of src/domain/i18n.lua);
+// apply() fills [data-t] text and the aria-label, title and placeholder of
+// [data-t-aria], [data-t-title], [data-t-placeholder]. onChange(fn) runs after
+// a language change, so a page re-renders what its script wrote.
+var LotjI18n = (function () {
+  var strings = typeof LotjStrings === "object" && LotjStrings ? LotjStrings : {};
+  var lang = typeof LotjLang === "string" ? LotjLang : "en";
+  var listeners = [];
+  var ATTRS = [["data-t-aria", "aria-label"], ["data-t-title", "title"], ["data-t-placeholder", "placeholder"]];
+  function form(count) {
+    var n = Math.abs(Number(count) || 0);
+    if (/^pt/.test(lang)) return n === 0 || n === 1 ? "one" : "other";
+    return n === 1 ? "one" : "other";
+  }
+  function t(key, vars) {
+    var value = strings[key];
+    vars = vars || {};
+    if (value === undefined || value === null) return key;
+    if (typeof value === "object") value = value[form(vars.count)] || value.other;
+    // As kikito's interpolate in Lua: a missing value reads "nil".
+    return String(value).replace(/%\{\s*(\w+)\s*\}/g, function (all, name) {
+      return name in vars ? String(vars[name]) : "nil";
+    });
+  }
+  function apply() {
+    document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
+    ATTRS.forEach(function (pair) {
+      document.querySelectorAll("[" + pair[0] + "]").forEach(function (el) {
+        el.setAttribute(pair[1], t(el.getAttribute(pair[0])));
+      });
+    });
+  }
+  function set(next, table) {
+    if (typeof next === "string") lang = next;
+    if (table && typeof table === "object") strings = table;
+    document.documentElement.setAttribute("lang", lang);
+    apply();
+    listeners.forEach(function (fn) { fn(lang); });
+  }
+  return { t: t, apply: apply, set: set, lang: function () { return lang; },
+    onChange: function (fn) { listeners.push(fn); } };
+})();
 var LotjUi = (function () {
   var root = document.documentElement;
   // Keys keep one width whether the label shows Aurebesh or the translation:
@@ -225,6 +276,9 @@ var LotjUi = (function () {
     el.addEventListener("pointercancel", end);
   }
   function bindWindow() {
+    LotjI18n.apply();
+    // The client's locale picks the language while the setting is auto.
+    if (typeof navigator !== "undefined" && navigator.language) send("locale", { lang: navigator.language });
     lockAll();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lockAll);
     if (typeof MutationObserver === "function") {
@@ -246,6 +300,7 @@ var LotjUi = (function () {
     if (!message) return false;
     if (message.event === "theme") { applyTheme(message.vars || {}); return true; }
     if (message.event === "script") { setScript(message.on); return true; }
+    if (message.event === "i18n") { LotjI18n.set(message.lang, message.strings); return true; }
     return false;
   }
   return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
@@ -325,7 +380,7 @@ local scroll = {
 }
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
-local CLOSE = '<button id="lotj-close" type="button" data-window="off" aria-label="Close" title="Close">✕</button>'
+local CLOSE = '<button id="lotj-close" type="button" data-window="off" data-t-aria="kit.close" data-t-title="kit.close">✕</button>'
 -- closes(options): a floating pad gets the ✕, unless it is a single key
 -- (close = false: the ◈ DECK window, whose key the ✕ covered).
 local function closes(options) return options.floating == true and options.close ~= false end
@@ -336,14 +391,40 @@ local function bodyClass(options)
   return #classes > 0 and (' class="' .. table.concat(classes, " ") .. '"') or ""
 end
 
+-- jsString(text) / jsStrings(table): a JavaScript literal of Lua text, safe
+-- inside a <script> ("<" is escaped), and of the flat locale table.
+local ESCAPES = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t", ["<"] = "\\u003c" }
+local function jsString(text)
+  return '"' .. tostring(text):gsub('[%c"\\<]', function(c) return ESCAPES[c] or ("\\u%04x"):format(c:byte()) end) .. '"'
+end
+local function jsStrings(strings)
+  local keys = {}
+  for key in pairs(strings) do keys[#keys + 1] = key end
+  table.sort(keys)
+  local parts = {}
+  for _, key in ipairs(keys) do
+    local value = strings[key]
+    if type(value) == "table" then
+      value = "{\"one\":" .. jsString(value.one) .. ",\"other\":" .. jsString(value.other) .. "}"
+    else
+      value = jsString(value)
+    end
+    parts[#parts + 1] = jsString(key) .. ":" .. value
+  end
+  return "{" .. table.concat(parts, ",") .. "}"
+end
+
 -- One HTML document: font, theme tokens, kit CSS, the widget's own CSS and
--- body, then the kit script before the widget's script (a floating pad's ✕ first).
+-- body, the strings, then the kit script before the widget's script (a
+-- floating pad's ✕ first).
 local function page(options)
-  return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+  local lang = i18n and i18n.lang() or "en"
+  return "<!doctype html><html lang=" .. jsString(lang) .. "><head><meta charset=\"utf-8\">"
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
     .. cssVars(themeVars(options.theme)) .. CSS .. SCROLL_CSS .. (options.css or "")
     .. "</style></head><body" .. bodyClass(options) .. ">" .. (closes(options) and CLOSE or "") .. options.body
+    .. "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang=" .. jsString(lang) .. ";</script>"
     .. SCRIPT .. (options.script or "")
     .. "</body></html>"
 end
@@ -398,6 +479,8 @@ local function window(config)
         position.x, position.y = math.max(0, position.x + dx), math.max(0, position.y + dy)
         moveWidget(id, position.x, position.y)
       end
+    elseif message.event == "locale" then
+      if i18n then i18n.detected(data.lang) end
     elseif message.event == "window" then
       if data.action == "dock" and config.dock then
         config.dock.add(id, config.label or config.title)
@@ -409,6 +492,7 @@ local function window(config)
     end
   end)
   setWidgetProperty(id, "content", page(config))
+  targets[#targets + 1] = id
 
   return {
     id = id,
@@ -420,4 +504,16 @@ local function window(config)
   }
 end
 
-return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll }
+-- language(port): see "Strings" at the top. relabel(): every kit window and
+-- followed page gets the current strings (after a language change).
+-- follow(id): a page built with page() outside window() (the deck) joins relabel.
+local function language(port) i18n = port end
+local function follow(id) targets[#targets + 1] = id end
+local function relabel()
+  if not i18n then return end
+  local message = { event = "i18n", lang = i18n.lang(), strings = i18n.strings() }
+  for _, id in ipairs(targets) do sendWidgetMessage(id, message) end
+end
+
+return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
+  language = language, follow = follow, relabel = relabel, jsString = jsString }

@@ -216,6 +216,11 @@ function init()
   local logRules = loadModule("src/domain/session-log.lua")
   local logApplication = loadModule("src/application/session-log.lua")
   local comlinkApplication = loadModule("src/application/comlinks.lua")
+  local i18nRules = loadModule("src/domain/i18n.lua")
+  local i18nInterpolate = loadModule("src/domain/i18n-interpolate.lua")
+  local localeEn = loadModule("src/domain/locale-en.lua")
+  local localePtBr = loadModule("src/domain/locale-pt-BR.lua")
+  local languageApplication = loadModule("src/application/language.lua")
 
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
@@ -226,6 +231,24 @@ function init()
   registerCommand("lotj-set", function(args)
     for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
   end, "Show or change LOTJ settings (lotj-set <setting> on|off)")
+  -- I18N-01: the interface language, saved per world like every LOTJ table
+  -- (FND-06: never "global"). auto follows the locale the pages report; a
+  -- change relabels every kit window at once.
+  local i18n = i18nRules.new({ locales = { en = localeEn, ["pt-BR"] = localePtBr }, interpolate = i18nInterpolate })
+  local language = languageApplication.new({
+    detect = i18nRules.detect, known = i18n.known, t = i18n.t,
+    load = function() return loadTable and loadTable("lotj-language") end,
+    save = function(state) return saveTable and saveTable("lotj-language", state) end,
+  })
+  i18n.setLocale(language.resolved())
+  uiKit.language({ lang = i18n.locale, strings = i18n.strings, detected = language.clientLocale })
+  language.onChange(function(lang)
+    i18n.setLocale(lang)
+    uiKit.relabel()
+  end)
+  registerCommand("lotj-lang", function(args)
+    for _, line in ipairs(language.command(args)) do print("LOTJ " .. line) end
+  end, i18n.t("lang.help"))
   -- FND-04: ask for Ship and Galaxy once per connection.
   gmcpSupport = gmcpSupportApplication.new({
     sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
