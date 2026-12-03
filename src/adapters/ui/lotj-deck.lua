@@ -261,10 +261,12 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .sub{font-size:9px;line-height:10px;margin:2px 2px -4px;position:relative;z-index:1}
 .box-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .meta{font-size:8px;color:var(--note)}
-.room-card{flex:0 0 38%;min-height:120px;--pad-y:8px;--pad-x:10px;overflow:auto}
+/* A long description scrolls inside the card; the HERE list under it stays in view (live 2026-12-03). */
+.room-card{flex:0 0 38%;min-height:120px;--pad-y:8px;--pad-x:10px;overflow:auto;display:flex;flex-direction:column}
 .room-name{font:12px/14px var(--title);color:var(--amber);text-transform:uppercase}
 .room-area{font-size:9px;color:var(--note);margin-top:5px}
-.room-desc{color:var(--paper);margin-top:12px}
+.room-desc{color:var(--paper);margin-top:12px;flex:0 1 auto;min-height:28px;overflow:auto}
+.here{flex:0 0 auto}
 .room-desc div{line-height:14px}
 #here-label{margin:14px 0 6px}
 .here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:context-menu}
@@ -1358,13 +1360,15 @@ local SCRIPT = [==[<script>
   $("slot").addEventListener("submit", function (event) {
     event.preventDefault();
     var input = $("cmd"), text = input.value, prefix = text.trim() ? modes[mode].prefix : "";
+    // Cleared first: MudForge runs the command inside the send, and a prefill
+    // it makes (/lotj-paste) must stay in the line (live 2026-12-03).
+    input.value = "";
     if (term) term.submit(prefix + text);
     else {
       if (text.trim()) history.push(prefix + text);
       back = 0;
       LotjUi.send("command", { text: prefix + text });
     }
-    input.value = "";
   });
   $("cmd").addEventListener("keydown", function (event) {
     if (event.key === "Tab") { cycle(); event.preventDefault(); return; }

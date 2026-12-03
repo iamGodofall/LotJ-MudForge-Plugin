@@ -133,13 +133,15 @@ do -- stored facts per character
   local stored = { character = "Kel", position = "resting", carried = { "a datapad" }, worn = {}, wields = false }
   local rec = make({ stored = stored })
   local facts = rec.app.facts()
-  assert(facts.position == "resting" and facts.holds[1] == "a datapad" and facts.wields == false)
+  assert(facts.holds[1] == "a datapad" and facts.wields == false)
+  -- The posture is live: a stored one is stale after a reload (live 2026-12-03:
+  -- STAND while standing), so it is learned again from score or a posture line.
+  assert(facts.position == nil, "the stored posture is not trusted")
   rec.app.observe("Char.Info", { name = "Kel" })
-  assert(#rec.sends == 0, "everything needed is known: no probe")
+  assert(#rec.sends == 1 and rec.sends[1] == "score", "only the posture is asked again")
   rec.app.observe("Char.Info", { name = "Ana" })
   assert(rec.app.facts().position == nil, "another character's facts are dropped")
   assert(rec.saved[#rec.saved].character == "Ana" and rec.saved[#rec.saved].position == nil)
-  assert(rec.sends[1] == "score")
   local other = make({ stored = "garbage" })
   assert(other.app.facts().position == nil)
   print("PASS: learned facts are kept per character")

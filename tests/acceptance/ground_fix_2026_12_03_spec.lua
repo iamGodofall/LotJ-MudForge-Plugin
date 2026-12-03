@@ -87,6 +87,7 @@ do -- 8 · UTIL-07: /lotj-paste prefills the deck CMD line while the deck is on,
   assert(prefills(host)[1] == "hello" and #prompted(host) == 0, "deck on: the deck CMD line")
   host.commands["lotj-layout"]("off")
   host.commands["lotj-paste"]("plain again")
+  host.fireTimers() -- after MudForge clears its prompt (re-test 2026-12-03)
   assert(prompted(host)[1] == "again" and #prefills(host) == 1, "deck off: MudForge's own prompt")
   print("PASS: 8 · /lotj-paste fills the command line the player sees")
 end

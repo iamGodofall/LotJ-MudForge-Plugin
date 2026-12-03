@@ -115,6 +115,8 @@ local function build(pad)
     .. "#lotj-close{position:fixed;top:18px;right:4px;width:26px;height:18px;z-index:101;padding:0;cursor:pointer;"
     .. "font:bold 11px/16px monospace;color:#1a1712;background:" .. hull1 .. ";border:1px solid " .. hull2 .. ";border-radius:3px}"
     .. "#lotj-close:hover,#lotj-close:focus-visible{background:#ff6a4d;outline:none}"
+    -- A 44px touch target around the small key (live 2026-12-03 nit).
+    .. "#lotj-close::before{content:\"\";position:absolute;inset:-13px -9px}"
     .. "body{padding-top:16px!important}html{border:3px solid " .. hull2 .. ";border-top:20px solid " .. hull1
     .. ";box-sizing:border-box;height:100%}"
   return css

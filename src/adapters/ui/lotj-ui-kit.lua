@@ -102,6 +102,16 @@ button,input{font:inherit;color:inherit}
   font-family:"Share Tech Mono",Consolas,"Courier New",monospace;font-weight:700;
   -webkit-text-stroke:.35px currentColor;letter-spacing:.3px}
 @keyframes lotj-blink{50%{opacity:.45}}
+/* A floating pad's ✕ (QA-05, live 2026-12-03: the Datapad and Holocron had no
+   visible way out). It sits in the head row, inside the case's padding, clear of
+   its 22px corner (0.3r + 4 = 11px); its hit area is 44px for touch. Overlay level 20. */
+.pad .head{padding-right:34px}
+#lotj-close{position:absolute;top:14px;right:20px;z-index:20;width:26px;height:20px;padding:0;cursor:pointer;
+  border:1px solid var(--hull-ink);border-radius:4px 8px 4px 4px;background:rgba(0,0,0,.25);color:var(--hull-ink);
+  font-size:12px;line-height:18px;text-align:center}
+#lotj-close::before{content:"";position:absolute;inset:-12px -9px}
+#lotj-close:hover{color:#ff3b30;border-color:#ff3b30}
+#lotj-close:focus-visible{outline:1px dashed var(--ph-hi);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.soft.armed{animation:none}}
 ]==]
 
@@ -212,14 +222,24 @@ var LotjUi = (function () {
 })();
 </script>]==]
 
+-- A floating pad's close key: bindWindow sends window "off", which hides it.
+local CLOSE = '<button id="lotj-close" type="button" data-window="off" aria-label="Close" title="Close">✕</button>'
+local function bodyClass(options)
+  local classes = {}
+  if options.aurebesh ~= false then classes[#classes + 1] = "script" end
+  if options.floating then classes[#classes + 1] = "pad" end
+  return #classes > 0 and (' class="' .. table.concat(classes, " ") .. '"') or ""
+end
+
 -- One HTML document: font, theme tokens, kit CSS, the widget's own CSS and
--- body, then the kit script before the widget's script.
+-- body, then the kit script before the widget's script (a floating pad's ✕ first).
 local function page(options)
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
     .. cssVars(themeVars(options.theme)) .. CSS .. (options.css or "")
-    .. "</style></head><body" .. (options.aurebesh == false and "" or " class=\"script\"") .. ">" .. options.body .. SCRIPT .. (options.script or "")
+    .. "</style></head><body" .. bodyClass(options) .. ">" .. (options.floating and CLOSE or "") .. options.body
+    .. SCRIPT .. (options.script or "")
     .. "</body></html>"
 end
 
