@@ -35,6 +35,19 @@ do -- the top bar adds what the prompt and the comlink tell
   assert(deck.top(deck.context({}), { prompt = { time = "day" }, comm = { channel = "" } }).items[1].label == "☀ DAY")
   assert(#deck.top(deck.context({}), { comm = { channel = "7" } }).items[1].label == #"COMM 7")
 end
+do -- HUD-05: language, carry weight, the prompt's comlink, the action timer and mental state, each with a tip
+  local function bar(state)
+    local labels = {}
+    for _, item in ipairs(deck.top(deck.context({}), state).items) do labels[#labels + 1] = item.label; assert(item.tip, item.label) end
+    return table.concat(labels, ",")
+  end
+  assert(bar({ botting = true, prompt = { lang = "Huttese", carry = 14, maxCarry = 600, comm = "42", timer = 3, mind = "You feel great" } })
+    == "BOTTING,LANG HUTTESE,CARRY 14/600,COMM 42,WAIT 3,MIND YOU FEEL GREAT")
+  local carry = deck.top(deck.context({}), { prompt = { carry = 300, maxCarry = 600 } }).items[1]
+  assert(carry.id == "carry" and carry.pct == 50 and carry.color == "amber" and carry.value == "300/600")
+  assert(deck.top(deck.context({}), { prompt = { carry = 5, maxCarry = 0 } }).items[1].pct == 0, "no max: an empty bar")
+  assert(bar({ prompt = { comm = "42", timer = 0 }, comm = { channel = "1234" } }) == "COMM 1234", "GMCP's comlink wins; no WAIT at 0")
+end
 assert(ids(deck.keys(ground, deny({ scan = true, research = true, bank = true, locker = true, quit = true }))) == "search rest follow hail save")
 -- DECK-26: one REST/WAKE toggle. REST while up, WAKE (lit) while resting or asleep;
 -- it keeps its slot and its blue cap, so the colour-sorted grid never moves.
