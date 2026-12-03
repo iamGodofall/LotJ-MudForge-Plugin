@@ -325,6 +325,43 @@ local function split(text)
   return name, area ~= "" and area or nil
 end
 
+-- ROOM-08: a person's name in HERE wears the game's own colours (the raw
+-- line). Without them, a skin, fur or scale colour the row names ("a
+-- blue-skinned Twi'lek", "with green skin", "grey-furred") tints it; LotJ
+-- has no GMCP for it (skin colours are per race: HELP SHOWSKINCOLOR).
+-- Tones are lifted for the dark console.
+local SKIN = {
+  blue = "#5AA9FF", green = "#6FD36F", red = "#FF6B5A", crimson = "#E0475B", pale = "#F1E3D3",
+  fair = "#F5DCC4", tan = "#D9A66B", brown = "#B07A4A", dark = "#A0705A", black = "#8C8C8C",
+  white = "#FFFFFF", grey = "#B5B9BE", gray = "#B5B9BE", silver = "#D0D6DC", purple = "#B58CFF",
+  violet = "#B58CFF", lavender = "#C7A6FF", orange = "#FF9F43", yellow = "#F5D547", gold = "#E8C15A",
+  golden = "#E8C15A", pink = "#FF8FC7", turquoise = "#3FE0D0", teal = "#2FC4B2", cyan = "#4FE0F0",
+  olive = "#A8B060", ebony = "#7A6A60", bronze = "#CD8D4E", copper = "#C77B4A", rust = "#C1663B",
+}
+local SKIN_WORDS = { "(%a+)[%- ]skinned", "(%a+)[%- ]furred", "(%a+)[%- ]scaled", "(%a+) skin", "(%a+) fur", "(%a+) scales" }
+
+-- tint(text): the colour of the skin, fur or scales the text names, or nil.
+local function tint(text)
+  if type(text) ~= "string" then return nil end
+  local lower = text:lower()
+  for _, pattern in ipairs(SKIN_WORDS) do
+    local word = lower:match(pattern)
+    if word and SKIN[word] then return SKIN[word] end
+  end
+  return nil
+end
+
+-- here(entities, raws): the HERE rows: { text, raw (only with ANSI colours), tint }.
+local function here(entities, raws)
+  local rows = {}
+  for i, text in ipairs(entities or {}) do
+    local raw = raws and raws[i]
+    local coloured = type(raw) == "string" and raw:find("%[") ~= nil
+    rows[i] = { text = text, raw = coloured and raw or nil, tint = not coloured and tint(text) or nil }
+  end
+  return rows
+end
+
 -- room(snapshot): the room card and the exit rows from
 -- the room panel snapshot (src/application/room-panel.lua).
 local function room(snapshot)
@@ -345,7 +382,7 @@ local function room(snapshot)
   end
   -- actions: the HERE rows' menu (ROOM-02); effect: the last refused move (ROOM-04).
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
-    entities = snapshot.entities or {}, exits = exits, actions = snapshot.actions or {},
+    entities = snapshot.entities or {}, here = here(snapshot.entities, snapshot.entityRaws), exits = exits, actions = snapshot.actions or {},
     effect = type(snapshot.effect) == "table" and snapshot.effect or false }
 end
 
@@ -534,6 +571,7 @@ local SHORTCUTS = {
 }
 
 return {
+  SKIN = SKIN, tint = tint,
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS, RADAR = RADAR, TAGS = TAGS, PANES = PANES, POSTURE = POSTURE,

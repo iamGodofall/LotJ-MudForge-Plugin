@@ -53,6 +53,8 @@ local function new(ports)
     return {
       vnum = current.vnum, name = current.name, planet = current.planet, flags = current.flags,
       exits = exitsView(current), description = current.description, entities = current.entities or {},
+      -- ROOM-08: each entity's line with its ANSI colours (the game's own).
+      entityRaws = current.entityRaws or {},
       actions = rules.ENTITY_ACTIONS,
       status = { ship = status.ship, aboard = status.aboard, following = status.following,
         taxi = status.taxi, dark = status.dark },
@@ -66,12 +68,12 @@ local function new(ports)
   end
 
   local function startRoomText()
-    room.description, room.entities, phase = {}, {}, "description"
+    room.description, room.entities, room.entityRaws, phase = {}, {}, {}, "description"
   end
 
   -- consume(line, kind): advances the phases; true for a line the room card
   -- shows (description, the exits header and lines, the room's contents).
-  local function consume(line, kind)
+  local function consume(line, kind, raw)
     if phase == "description" then
       if not rules.endsDescription(line, kind) and #room.description < rules.MAX_LINES then
         room.description[#room.description + 1] = line
@@ -88,6 +90,7 @@ local function new(ports)
         phase = nil
       else
         room.entities[#room.entities + 1] = line
+        room.entityRaws[#room.entities] = type(raw) == "string" and raw or line
         return true
       end
     end
@@ -107,7 +110,7 @@ local function new(ports)
         if recent[index].id then claimed[#claimed + 1] = recent[index].id end
         for after = index + 1, #recent do
           local entry = recent[after]
-          if consume(entry.text, classify(entry.text).kind) and entry.id then claimed[#claimed + 1] = entry.id end
+          if consume(entry.text, classify(entry.text).kind, entry.raw) and entry.id then claimed[#claimed + 1] = entry.id end
         end
         break
       end
@@ -140,9 +143,10 @@ local function new(ports)
     publish()
   end
 
-  -- readLine(line, id): true when the line is a description line to gag.
-  -- id is the line's own-terminal id (nil when it has none).
-  local function readLine(line, id)
+  -- readLine(line, id, raw): true when the line is a description line to gag.
+  -- id is the line's own-terminal id (nil when it has none); raw the line
+  -- with its ANSI colours (optional).
+  local function readLine(line, id, raw)
     if type(line) ~= "string" then return false end
     local found = classify(line)
     if found.kind == "room" and statusRules then observeStatus(found) end
@@ -160,7 +164,7 @@ local function new(ports)
     -- Every line is kept: when Room.Info for a new room arrives after its text,
     -- catchUp finds the new name line even if the old room's listing was open,
     -- and replays the exits line too (live: Rental Garage -> Charlie Block).
-    recent[#recent + 1] = { text = line, id = id }
+    recent[#recent + 1] = { text = line, id = id, raw = raw }
     if #recent > RECENT then table.remove(recent, 1) end
     -- LotJ puts a blank line and more text between the description and its
     -- "Obvious exits:" block, so the exits line can open the listing later.
@@ -169,7 +173,7 @@ local function new(ports)
       return ports.gag() == true
     end
     if phase then
-      local described = consume(line, found.kind)
+      local described = consume(line, found.kind, raw)
       publish()
       return described and ports.gag() == true
     end

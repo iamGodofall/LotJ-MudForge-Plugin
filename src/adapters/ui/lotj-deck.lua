@@ -937,7 +937,14 @@ local SCRIPT = [==[<script>
     // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
     var actions = room && room.actions || [];
     fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
-      var row = el("div", "", "☰ " + pair[0]);
+      // ROOM-08: the row in the game's own colours, else tinted by the skin it names.
+      var row = el("div"), look = room.here && room.here[pair[1] - 1] || {};
+      row.appendChild(document.createTextNode("☰ "));
+      if (look.raw) coloured(look.raw, row);
+      else {
+        var who = row.appendChild(el("span", "", pair[0]));
+        if (look.tint) who.style.color = look.tint;
+      }
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
       function open(event) {

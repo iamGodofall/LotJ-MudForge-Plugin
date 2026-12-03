@@ -116,7 +116,7 @@ assert.equal(kids("top-items")[2].children.length, 1, "no bar without a level");
 assert.equal($("room-name").textContent, "Docking Bay 94");
 assert.equal(kids("room-desc").length, 1); assert.equal(kids("room-desc")[0].textContent, "A hangar with a ship.", "the description is one paragraph");
 assert.equal($("room-area").textContent, "MOS EISLEY");
-assert.equal(kids("room-here")[0].textContent, "☰ Ruhn");
+assert.equal(deep(kids("room-here")[0]), "☰ Ruhn");
 assert.equal($("here-label").hidden, false);
 assert.deepEqual(texts(kids("exits")[0]).slice(0, 3), ["N", "Corridor", "2 people"]);
 assert.equal(kids("exits")[1].children[1].textContent, "up", "no name: the direction");
@@ -872,7 +872,14 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
     exits: [], actions, effect: false }, extra) });
   w.receive({ event: "view", view: roomView() });
   const rows = $w("room-here").children;
-  assert.equal(rows[1].textContent, "☰ A crate.");
+  assert.equal(deep(rows[1]), "☰ A crate.");
+  // ROOM-08: the game's colours, else the skin's tint, else plain.
+  w.receive({ event: "view", view: roomView({ entities: ["A blue-skinned Twi'lek.", "A crate.", "A man."],
+    here: [{ text: "A blue-skinned Twi'lek.", tint: "#5AA9FF" }, { text: "A crate.", raw: "[33mA crate.[0m" }, { text: "A man." }] }) });
+  assert.equal($w("room-here").children[0].children[1].style.color, "#5AA9FF", "the skin tints the name");
+  assert.equal(deep($w("room-here").children[1]), "☰ A crate.", "the raw line, colour codes read");
+  assert.equal($w("room-here").children[2].children[1].style.color, undefined, "no colour known: the console's own");
+  w.receive({ event: "view", view: roomView() });
   assert.equal(rows[1].getAttribute("role"), "button", "the keyboard reaches a HERE row");
   const opened = rows[1].dispatch("contextmenu", { clientX: 5, clientY: 6 });
   assert.ok(opened.prevented, "the browser's own menu is replaced");

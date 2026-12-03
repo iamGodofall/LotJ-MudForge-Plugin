@@ -1372,7 +1372,7 @@ function init()
     if deckApp then deckApp.refresh() end
     return false
   end)
-  events.subscribe("line", function(line, id)
+  events.subscribe("line", function(line, id, raw)
     local radarRow = scrapperCockpit and scrapperCockpit.readLine(line)
     if radarRow then dataBacklog.line(line) end
     if flightStatus then flightStatus.readLine(line) end
@@ -1397,7 +1397,7 @@ function init()
       if commands then deckApp.link(id, commands) end
     end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
-    if roomPanel and roomPanel.readLine(line, id) then return false end
+    if roomPanel and roomPanel.readLine(line, id, raw) then return false end
     -- What the deck already shows leaves the RP LOG: the prompt (top bar) and
     -- a radar's rows (CONTACTS). lotj-set deck_hide_known off keeps them.
     if deckApp and settings.get("deck_hide_known") and (radarRow or roomRules.isPromptLine(line)) then return false end
