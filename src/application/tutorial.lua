@@ -10,10 +10,25 @@
 --   open(target) -> opens a plugin window ("console", "datapad", "holocron")
 --   show(), hide() -> the tutorial window
 --   publish(message) -> tells the view what happened ({ event = ... })
+--   t(key, vars, default) -> text in the interface language (I18N-02;
+--     optional): the step's title, body and button labels, keyed
+--     tutorial.<step id>.title / .body / .<action index>, English by default.
 
 local function new(ports)
-  local rules, publish = ports.rules, ports.publish
+  local rules = ports.rules
+  local t = ports.t or function(_, _, default) return default end
   local progress = rules.normalize(ports.load())
+
+  local function publish(message)
+    local step = message.step
+    if step then
+      local prefix = "tutorial." .. step.id .. "."
+      step.title = t(prefix .. "title", nil, step.title)
+      step.body = t(prefix .. "body", nil, step.body)
+      for index, action in ipairs(step.actions) do action.label = t(prefix .. index, nil, action.label) end
+    end
+    ports.publish(message)
+  end
 
   local function commit(nextProgress)
     progress = nextProgress

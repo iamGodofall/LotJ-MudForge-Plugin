@@ -241,7 +241,7 @@ function init()
     save = function(state) return saveTable and saveTable("lotj-language", state) end,
   })
   i18n.setLocale(language.resolved())
-  uiKit.language({ lang = i18n.locale, strings = i18n.strings, detected = language.clientLocale })
+  uiKit.language({ lang = i18n.locale, strings = i18n.strings, t = i18n.t, detected = language.clientLocale })
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
@@ -514,6 +514,7 @@ function init()
         prefill = deckLink.prefill,
         holocron = function(topic) if holocron then holocron.open(topic) end end,
         open = function(target) if windows[target] then windows[target]() end end,
+        t = i18n.t,
       }
       return tutorialApplication.new(ports)
     end,
@@ -672,17 +673,15 @@ function init()
     kit = uiKit, font = uiFont, aurebesh = aurebesh,
     position = { x = statusBarX, y = math.max(0, statusBarY - 92) },
     keys = {
-      { id = "nav", label = "NAV", color = "amber", title = "Navigation: radar, system and galaxy",
-        open = navigation and navigation.show },
-      { id = "map", label = "MAP", color = "blue", title = "Holomap (lotj-map native: MudForge's map)",
-        open = holomap and holomap.open or groundMap.open },
-      { id = "room", label = "ROOM", color = "green", title = "Room panel", open = roomPanel and roomPanel.show },
-      { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
-        open = WIDGET_COMMS_HUB and toggleComms },
-      { id = "console", label = "STATION", color = "amber", title = "Station console", open = toggle(console, undock(console)) },
-      { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = toggle(datapad, undock(datapad)) },
-      { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = toggle(holocron, openHolocron) },
-      { id = "guide", label = "GUIDE", color = "white", title = "Newcomer guide", open = tutorial and tutorial.open },
+      -- Labels and tooltips: launcher.<id> in src/domain/locale-*.lua.
+      { id = "nav", color = "amber", open = navigation and navigation.show },
+      { id = "map", color = "blue", open = holomap and holomap.open or groundMap.open },
+      { id = "room", color = "green", open = roomPanel and roomPanel.show },
+      { id = "comms", color = "blue", open = WIDGET_COMMS_HUB and toggleComms },
+      { id = "console", color = "amber", open = toggle(console, undock(console)) },
+      { id = "datapad", color = "green", open = toggle(datapad, undock(datapad)) },
+      { id = "holocron", color = "blue", open = toggle(holocron, openHolocron) },
+      { id = "guide", color = "white", open = tutorial and tutorial.open },
     },
   })
   if holomap then

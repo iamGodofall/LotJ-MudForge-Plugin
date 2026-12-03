@@ -32,8 +32,10 @@ local THEMES = {
 local TITLE_BAR = 30
 
 -- Strings (I18N-01): the root hands the kit a language port, language(port)
--- with lang() -> "en" | "pt-BR", strings() -> the flat locale table
--- (src/domain/i18n.lua) and detected(navigatorLanguage). Each page gets the
+-- with lang() -> "en" | "pt-BR", strings() -> the flat locale table,
+-- t(key, vars, default) -> text (src/domain/i18n.lua) and
+-- detected(navigatorLanguage). Widgets translate their Lua-side text (window
+-- titles, dock labels, command descriptions) with kit.t. Each page gets the
 -- strings at build time and again on relabel(); with no port, en and none.
 local i18n = nil
 local targets = {} -- widget ids relabel() reaches: every kit window, plus follow(id)
@@ -508,6 +510,10 @@ end
 -- followed page gets the current strings (after a language change).
 -- follow(id): a page built with page() outside window() (the deck) joins relabel.
 local function language(port) i18n = port end
+local function t(key, vars, default)
+  if i18n then return i18n.t(key, vars, default) end
+  return default or key
+end
 local function follow(id) targets[#targets + 1] = id end
 local function relabel()
   if not i18n then return end
@@ -516,4 +522,4 @@ local function relabel()
 end
 
 return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
-  language = language, follow = follow, relabel = relabel, jsString = jsString }
+  language = language, follow = follow, relabel = relabel, jsString = jsString, t = t }

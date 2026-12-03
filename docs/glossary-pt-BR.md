@@ -1,0 +1,109 @@
+# Glossário pt-BR (I18N-02)
+
+Termos da interface do LOTJ Companion em português do Brasil. Vale para
+`src/domain/locale-pt-BR.lua` e para tudo que o plugin escreve na tela.
+
+## Regras de tom
+
+- **Console de nave:** rótulos curtos, em CAIXA ALTA nas teclas e títulos,
+  sem artigo quando der (`SAIR`, `MAPA`, `ALVO`). Frases de ajuda em caixa
+  normal, diretas, no imperativo ("clique numa sala para ir até lá").
+- **Cabe na tecla:** uma tecla pequena tem ~6 caracteres visíveis no menor
+  tamanho do deck. Se a tradução não cabe, use a abreviação da tabela abaixo
+  (`INVENT.`, `EQUIP.`), nunca corte no meio da palavra.
+- **Comandos do jogo não se traduzem.** O LotJ só entende inglês: `look`,
+  `north`, `score`. Onde o botão mostra o rótulo em português, o comando em
+  inglês aparece como dica pequena (I18N-03), para o jogador aprender o real.
+- **Fala dos jogadores não se traduz** (say, tell, OOC, canais).
+- **Nomes próprios ficam:** LotJ, MudForge, Holonet, Comms Hub não; mas
+  nomes de lugares, facções e naves do jogo ficam como o jogo escreve.
+
+## Cânone Star Wars (como o fandom brasileiro usa)
+
+| Inglês | pt-BR | Nota |
+|---|---|---|
+| Jedi, Sith | Jedi, Sith | invariáveis ("os Jedi") |
+| the Force | a Força | |
+| Force (barra de vitais) | FORÇA | |
+| lightsaber | sabre de luz | |
+| blaster | blaster | não "pistola laser" |
+| holonet | HoloNet / holonet | |
+| datapad | datapad | |
+| holocron | holocron | |
+| comlink | comlink | |
+| credits | créditos | símbolo: cr |
+| hyperspace | hiperespaço | |
+| hyperjump / jump | salto (ao hiperespaço) | |
+| hyperdrive | hiperpropulsor | |
+| droid | droide | |
+| starfighter | caça estelar | |
+| ship | nave | |
+| shields | escudos | |
+| tractor beam | raio trator | |
+| bacta tank | tanque de bacta | |
+| turbolift | turboelevador | |
+| Empire, Imperial | Império, Imperial | |
+| Republic, Rebels | República, Rebeldes | |
+| bounty hunter | caçador de recompensas | |
+| smuggler | contrabandista | |
+| Wookiee, Hutt, Twi'lek | (inalterado) | nomes de espécie |
+| Aurebesh, Basic | Aurebesh, Básico | o idioma comum é "Básico" |
+
+## Interface
+
+| Inglês | pt-BR | Abrev. (tecla pequena) |
+|---|---|---|
+| CLOSE | FECHAR | ✕ |
+| OFF (fechar a janela) | DESL. | |
+| DOCK (guardar a janela na doca) | GUARDAR | |
+| NEXT / PREVIOUS | PRÓXIMO / ANTERIOR | PRÓX. / ANT. |
+| SKIP | PULAR | |
+| FINISH | CONCLUIR | |
+| START | COMEÇAR | |
+| SEND | ENVIAR | |
+| CANCEL | CANCELAR | |
+| REFRESH | ATUALIZAR | ATUAL. |
+| SETTINGS / SWITCHES | AJUSTES / CHAVES | |
+| LEGEND | LEGENDA | |
+| RECENTER | CENTRALIZAR | CENTR. |
+| OFFLINE | OFFLINE | |
+| CONNECTED | CONECTADO | |
+| RP LOG | REGISTRO RP | REG. RP |
+| room | sala | |
+| exits | saídas | |
+| here (quem está aqui) | AQUI | |
+| look at | olhando | |
+| actions | ações | |
+| map | mapa | |
+| radar | radar | |
+| contacts | contatos | |
+| target | alvo | |
+| fire | disparar | |
+| flee | fugir | |
+| speed | velocidade | VELOC. |
+| autopilot | piloto automático | AUTOPIL. |
+| crew | tripulação | TRIP. |
+| pilot (estação) | PILOTO | |
+| navigation | navegação | NAV. |
+| weapons | armas | |
+| engineering | engenharia | ENG. |
+| shipyard | estaleiro | |
+| inventory | inventário | INVENT. |
+| equipment | equipamento | EQUIP. |
+| score (ficha) | ficha | |
+| health / HP | vida / HP | HP fica |
+| movement / MV | movimento / MV | MV fica |
+| channel | canal | |
+| newbie | novato | |
+| tutorial / guide | tutorial / guia | |
+| help | ajuda | |
+| skill | perícia | |
+| bank | banco | |
+| locker | armário | |
+| library | biblioteca | |
+| workshop | oficina | |
+| hotel | hotel | |
+| lift landing | patamar do elevador | |
+| place | local | |
+| stairs up/down | escada sobe/desce | |
+| deck (andar da nave/estação) | convés | |

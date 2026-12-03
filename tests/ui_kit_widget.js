@@ -4,11 +4,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const DOCK = "src/adapters/ui/lotj-window-dock.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DOCK, "utf8"))[1]
   + '<button data-window="off"></button><button data-window="dock"></button>';
-const env = sandbox(body + '<button class="soft" id="wide">OFF</button>');
+const env = locale.install(sandbox(body + '<button class="soft" id="wide">OFF</button>'));
 // Fonts and DOM changes re-lock key widths (fixed size when the label translates).
 let observer = null;
 env.document.fonts = { ready: { then: fn => fn() } };

@@ -39,7 +39,7 @@ print("PASS: launcher keys open every interface")
 local launcherWidget = dofile("tests/support/load_env.lua")("src/adapters/ui/lotj-launcher.lua", setmetatable({}, { __index = _G }))()
 assert(launcherWidget.create({ keys = { { id = "x", label = "X" } } }) == nil)
 assert(launcherWidget.create({}) == nil)
-local failing = launcherWidget.create({ kit = { window = function() return nil end },
+local failing = launcherWidget.create({ kit = { window = function() return nil end, t = function(key) return key end },
   keys = { { id = "x", label = 'A<"&>', open = function() end } } })
 assert(failing == nil, "no window, no launcher")
 print("PASS: launcher without keys or window")
