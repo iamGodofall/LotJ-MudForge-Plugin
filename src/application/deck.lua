@@ -31,10 +31,12 @@
 local LOOK_LINES, LOOK_MS = 30, 1500
 -- COMMS-04: the broadcasts kept as projector chips until dismissed.
 local CASTS = 6
+-- DECK-21 · whispers: the last MAX_WHISPERS people whispered keep a tab and a mode.
+local MAX_WHISPERS = 4
 
 local function new(ports)
   local rules = ports.rules
-  local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1],
+  local state = { channel = "all", unread = {}, whispers = {}, weapon = rules.WEAPONS[1],
     pane = rules.pane(ports.pane and ports.pane()) or rules.PANE }
 
   local function now()
@@ -134,7 +136,25 @@ local function new(ports)
       out[#out + 1] = { id = filter.id, label = count and (label .. "·" .. count) or label,
         color = filter.color, active = state.channel == filter.id }
     end
+    for _, person in ipairs(state.whispers) do
+      local count, label = state.unread[person.id], "@" .. person.name:upper()
+      out[#out + 1] = { id = person.id, label = count and (label .. "·" .. count) or label,
+        color = "blue", active = state.channel == person.id }
+    end
     return out
+  end
+  -- modes(): the command bar's modes, then TELL <NAME> for each person whispered.
+  local function modes()
+    local out = keyed(rules.MODES, "deck.mode.")
+    for _, person in ipairs(state.whispers) do
+      out[#out + 1] = { id = person.id, label = tr("deck.mode.tell", nil, "TELL") .. " " .. person.name:upper(),
+        prefix = "tell " .. person.name .. " " }
+    end
+    return out
+  end
+  local function whispered(id)
+    for i, person in ipairs(state.whispers) do if person.id == id then return person, i end end
+    return nil
   end
 
   local function stations()
@@ -196,7 +216,7 @@ local function new(ports)
       enemy = state.enemy or false,
       weapon = state.weapon, weapons = rules.WEAPONS,
       filters = filters(), channel = state.channel,
-      modes = keyed(rules.MODES, "deck.mode."),
+      modes = modes(),
       dock = dock(context.place),
       pane = state.pane, panes = panesView(context),
     }
@@ -290,10 +310,14 @@ local function new(ports)
       state.unread[name] = (state.unread[name] or 0) + 1
     end
     if message.channel == "broadcast" then api.holocast(message) end
+    local person = name == "tell" and rules.partner(message.sender) or nil
+    if person and whispered(person.id) and state.channel ~= person.id and state.channel ~= "all" then
+      state.unread[person.id] = (state.unread[person.id] or 0) + 1
+    end
     if id ~= nil then
       local short = rules.tag(name)
       ports.publish({ event = "tag", id = id, channel = name, tag = short and tr("deck.tag." .. name, nil, short) or "",
-        sender = message.sender or "", text = message.text or "" })
+        sender = message.sender or "", text = message.text or "", with = person and person.key or nil })
     end
     refresh()
   end
@@ -349,9 +373,28 @@ local function new(ports)
 
   function api.selectChannel(name)
     name = rules.channel(name)
+    if name:find("^tell:") and not whispered(name) then name = "all" end
     state.channel = name
     state.unread[name] = nil
     refresh()
+    -- A person's tab speaks to them: their TELL <NAME> mode.
+    if whispered(name) then ports.publish({ event = "mode", id = name }) end
+  end
+
+  -- whisper(name): TELL ▸ on a person (WHO, LOOKING AT): their TELL <NAME>
+  -- mode and @NAME tab, opened. Nothing is sent; the player types the message.
+  function api.whisper(name)
+    local person = rules.partner(name)
+    if not person then return false end
+    if not whispered(person.id) then
+      table.insert(state.whispers, person)
+      if #state.whispers > MAX_WHISPERS then
+        local gone = table.remove(state.whispers, 1)
+        state.unread[gone.id] = nil
+      end
+    end
+    api.selectChannel(person.id)
+    return true
   end
 
   -- pane(id): the narrow deck's pane (UI-01), saved when it changes.
@@ -372,6 +415,7 @@ local function new(ports)
   function api.key(id, arg)
     local action = rules.press(now(), id, arg, ports.allowed)
     if not action then return false end
+    if id == "tell" and api.whisper(arg) then return true end
     if action.send then return ports.send(action.send) == true end
     ports.publish({ event = "prefill", text = action.prefill })
     return true

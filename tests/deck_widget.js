@@ -410,6 +410,36 @@ input.dispatch("keydown", { key: "Enter" });
 $("mode").click();
 env.receive({ event: "view", view: view({ modes: [modes[0]] }) });
 assert.equal($("mode").textContent, "CMD ▾", "a shorter mode list resets the mode");
+// DECK-21: a whisper adds TELL <NAME> to the modes, picks it, and its tab
+// shows only the tells with that person; a blank line is never sent as a tell.
+const tellMode = { id: "tell:rojan", label: "TELL ROJAN", prefix: "tell Rojan " };
+env.receive({ event: "view", view: view({ modes: modes.concat([tellMode]), channel: "tell:rojan",
+  filters: [{ id: "all", label: "ALL", color: "amber" }, { id: "tell:rojan", label: "@ROJAN", color: "blue", active: true }] }) });
+assert.equal($("rp").getAttribute("data-filter"), "with", "a person's tab");
+assert.equal($("rp").getAttribute("data-with"), "rojan");
+assert.ok($("rp-with").textContent.includes('[data-with="rojan"]'), "only their lines show");
+env.receive({ event: "mode", id: "tell:rojan" });
+assert.equal($("mode").textContent, "TELL ROJAN ▾");
+assert.equal(document.activeElement, input, "ready to type the message");
+take();
+input.value = "   ";
+$("slot").dispatch("submit");
+assert.deepEqual(take(), [], "a blank tell is not sent");
+input.value = "On my way.";
+$("slot").dispatch("submit");
+assert.deepEqual(take().pop(), ["term.command", { text: "tell Rojan On my way." }]);
+env.receive({ event: "view", view: view({ modes: [tellMode].concat(modes), channel: "all" }) });
+assert.equal($("mode").textContent, "TELL ROJAN ▾", "the chosen mode holds when the list moves");
+assert.equal($("rp").getAttribute("data-filter"), "all");
+assert.equal($("rp-with").textContent, "");
+env.receive({ event: "mode", id: "gone" });
+assert.equal($("mode").textContent, "TELL ROJAN ▾", "an unknown mode changes nothing");
+env.receive({ event: "term.lines", lines: [{ id: 40, text: "Rojan tells you 'hi'" }] });
+env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Rojan", text: "hi", with: "rojan" });
+const told = out.children[out.children.length - 1];
+assert.equal(told.getAttribute("data-with"), "rojan", "a tell line says who it is with");
+env.receive({ event: "view", view: view() });
+console.log("PASS: a whisper picks the TELL <NAME> mode and its tab");
 env.receive({ event: "prefill", text: "scan " });
 assert.equal(input.value, "scan ");
 assert.equal(document.activeElement, input);

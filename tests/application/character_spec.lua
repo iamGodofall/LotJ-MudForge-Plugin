@@ -63,14 +63,18 @@ do -- item keys: look, wear and remove send; drop prefills; wearing refreshes bo
   print("PASS: item keys act without typing")
 end
 
-do -- DECK-21: WHO name keys: TELL prefills the command bar, LOOK sends at once
+do -- DECK-21: WHO name keys: TELL starts a whisper (or prefills without one), LOOK sends at once
   local rec = make()
   rec.app.open("who")
   local sent = #rec.sends
-  assert(rec.app.act("tell", "Rojan") and rec.prefills[#rec.prefills] == "tell Rojan ", "TELL waits for the message")
+  assert(rec.app.act("tell", "Rojan") and rec.prefills[#rec.prefills] == "tell Rojan ", "no whisper port: TELL prefills")
   assert(#rec.sends == sent, "TELL sends nothing")
   assert(rec.app.act("look", "Rojan") and rec.sends[#rec.sends] == "look Rojan")
   assert(rec.app.act("tell", "") == false)
+  local whispers = {}
+  local panel = Character.new({ rules = rules, send = function() return true end, publish = function() end,
+    prefill = function() error("no prefill") end, whisper = function(name) whispers[#whispers + 1] = name; return true end })
+  assert(panel.act("tell", "Rojan") == true and whispers[1] == "Rojan", "TELL opens the whisper to Rojan")
   print("PASS: WHO names get TELL and LOOK keys")
 end
 

@@ -479,11 +479,26 @@ local function places(map)
   return out
 end
 
--- channel(name): the RP LOG filter a chat message belongs to ("all" when unknown).
+-- DECK-21 · whispers: partner(name) -> { id = "tell:<key>", key, name } for
+-- one plain name (letters, ' and -), the person of a tell ("You → Rojan" is
+-- Rojan); nil for anything else ("a tall Twi'lek").
+local NAME = "^%a[%a'%-]*$"
+local function partner(name)
+  if type(name) ~= "string" then return nil end
+  name = name:gsub("^%s*You → ", ""):match("^%s*(.-)%s*$")
+  if not name:match(NAME) then return nil end
+  local key = name:lower()
+  return { id = "tell:" .. key, key = key, name = name }
+end
+
+-- channel(name): the RP LOG filter a chat message belongs to ("all" when
+-- unknown); "tell:<key>" is the tab of the tells with one person.
 local function channel(name)
   for _, known in ipairs(CHANNELS) do
     if known == name then return name end
   end
+  local key = type(name) == "string" and name:match("^tell:(.+)$")
+  if key and key:match(NAME) then return name end
   return "all"
 end
 
@@ -576,7 +591,7 @@ return {
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS, RADAR = RADAR, TAGS = TAGS, PANES = PANES, POSTURE = POSTURE,
   context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, lookWho = lookWho, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
-  channel = channel, tag = tag,
+  channel = channel, tag = tag, partner = partner,
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
   INSET = INSET, PHONE_INSET = PHONE_INSET, inset = inset, insetKey = insetKey,
   PAD_TOP = PAD_TOP, PAD_BOTTOM = PAD_BOTTOM, padPlace = padPlace,

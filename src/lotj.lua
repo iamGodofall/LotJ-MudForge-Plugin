@@ -795,6 +795,7 @@ function init()
       kinds = itemKinds, -- UI-10: icon and colour per item
       send = gameSend,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
+      whisper = function(name) return deckApp ~= nil and deckApp.whisper(name) end,
       publish = function(view)
         dataBacklog.character(view)
         if deckApp then deckApp.character(view) end
