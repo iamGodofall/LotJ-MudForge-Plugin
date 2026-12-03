@@ -9,7 +9,7 @@ local L = "lotj-launcher"
 local launcher = assert(host.widgets[L], "launcher exists")
 assert(launcher.visible ~= false, "the launcher is on screen")
 local content = launcher.properties.content
-for _, id in ipairs({ "nav", "map", "room", "comms", "console", "datapad", "holocron", "guide" }) do
+for _, id in ipairs({ "nav", "map", "room", "comms", "console", "datapad", "holocron", "guide", "settings" }) do
   assert(content:find('data-open="' .. id .. '"', 1, true), "key " .. id)
 end
 for _, name in ipairs({ "lotj-tutorial", "lotj-datapad", "lotj-holocron", "lotj-station-console" }) do
