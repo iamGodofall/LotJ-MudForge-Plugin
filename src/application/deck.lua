@@ -19,6 +19,8 @@
 --   pane() -> id | nil, savePane(id)   the narrow deck's pane, kept per character (optional)
 --   me() -> the character's name (GMCP Char.Info; optional): looking at yourself
 --   entity(choice) -> true   a HERE row's menu choice "<action>:<index>" (the room panel's menu)
+--   t(key, vars, default) -> text (src/domain/i18n.lua; optional): the view's
+--                      labels by key, the English of the catalogs as the default (I18N-02)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
 
@@ -31,6 +33,64 @@ local function new(ports)
     return rules.context({ ship = state.ship, enemy = state.enemy, position = ports.position and ports.position() })
   end
 
+  local function tr(key, vars, default)
+    if ports.t then return ports.t(key, vars, default) end
+    return default
+  end
+  local function copy(item)
+    local out = {}
+    for k, v in pairs(item) do out[k] = v end
+    return out
+  end
+  -- keyed(list, prefix): keys with their label, hint and tip by id (a posture
+  -- swap of SIT/REST by its own key).
+  local function keyed(list, prefix)
+    local out = {}
+    for i, item in ipairs(list) do
+      local it, key = copy(item), item.posture and ("deck.posture." .. item.posture) or (prefix .. item.id)
+      it.label = tr(key, nil, item.label)
+      if item.hint then it.hint = tr(key .. ".hint", nil, item.hint) end
+      if item.tip then it.tip = tr(key .. ".tip", nil, item.tip) end
+      out[i] = it
+    end
+    return out
+  end
+  local function topView(context)
+    local bar = rules.top(context, state)
+    local items = {}
+    for i, item in ipairs(bar.items) do
+      local it = copy(item)
+      it.label = tr("deck.top." .. item.id, { value = item.value, icon = item.icon }, item.label)
+      if item.tip then it.tip = tr("deck.top." .. item.id .. ".tip", nil, item.tip) end
+      items[i] = it
+    end
+    return { title = bar.title and tr("deck.top.helm", nil, bar.title), items = items }
+  end
+  local function systemsView()
+    local systems = copy(rules.systems(state))
+    local rows = systems.rows
+    systems.rows = {}
+    for i, row in ipairs(rows) do
+      systems.rows[i] = copy(row)
+      systems.rows[i].label = tr("deck.sys." .. row.id, nil, row.label)
+    end
+    return systems
+  end
+  local function roomView()
+    local room = rules.room(state.room)
+    if not room then return room end
+    local exits = {}
+    for i, exit in ipairs(room.exits) do
+      exits[i] = copy(exit)
+      exits[i].label = tr("deck.dir." .. exit.dir, nil, exit.label)
+    end
+    room.exits = exits
+    return room
+  end
+  local function panesView(context)
+    return keyed(rules.panes(context, state.pane), "deck.pane." .. context.place .. ".")
+  end
+
   local function unreadTotal()
     local total = 0
     for _, count in pairs(state.unread) do total = total + count end
@@ -41,7 +101,7 @@ local function new(ports)
     local comlink = unreadTotal()
     local list = {
       { id = "datapad", label = "DP", hint = "datapad", color = "amber" },
-      { id = "comms", label = comlink > 0 and ("CM·" .. comlink) or "CM", hint = "comlink", color = "blue" },
+      { id = "comms", label = "CM", hint = "comlink", color = "blue" },
     }
     if place == "ship" then
       list[#list + 1] = { id = "map", label = "MAP", hint = "ground map", color = "off" }
@@ -52,6 +112,8 @@ local function new(ports)
       tip = "The Holocron: every game topic and the command keys of each console, searchable." }
     list[#list + 1] = { id = "auto", label = "AUTO", hint = "automations", color = "amber",
       tip = "Bot loops (research, ponder, study) and the plugin switches, as keys." }
+    list = keyed(list, "deck.dock.")
+    if comlink > 0 then list[2].label = list[2].label .. "·" .. comlink end
     return list
   end
 
@@ -59,7 +121,8 @@ local function new(ports)
     local out = {}
     for _, filter in ipairs(rules.FILTERS) do
       local count = state.unread[filter.id]
-      out[#out + 1] = { id = filter.id, label = count and (filter.label .. "·" .. count) or filter.label,
+      local label = tr("deck.filter." .. filter.id, nil, filter.label)
+      out[#out + 1] = { id = filter.id, label = count and (label .. "·" .. count) or label,
         color = filter.color, active = state.channel == filter.id }
     end
     return out
@@ -68,7 +131,7 @@ local function new(ports)
   local function stations()
     local out = {}
     for _, station in ipairs(rules.STATIONS) do
-      out[#out + 1] = { id = station.id, label = station.label, active = station.id == "pilot" }
+      out[#out + 1] = { id = station.id, label = tr("deck.station." .. station.id, nil, station.label), active = station.id == "pilot" }
     end
     return out
   end
@@ -91,15 +154,15 @@ local function new(ports)
     local targetName = target and (target.status == "selected" or target.status == "sent") and target.name or nil
     return {
       place = context.place, combat = context.combat,
-      top = rules.top(context, state),
-      keys = rules.keys(context, ports.allowed), helmKeys = rules.helmKeys(context, ports.allowed),
+      top = topView(context),
+      keys = keyed(rules.keys(context, ports.allowed), "deck.act."), helmKeys = keyed(rules.helmKeys(context, ports.allowed), "deck.act."),
       -- SAYTO / TELL / GIVE: only for another person (DECK-11).
-      lookKeys = look and look.who == "person" and rules.lookKeys(context, ports.allowed) or {},
-      radarKeys = rules.radarKeys(context, ports.allowed),
+      lookKeys = look and look.who == "person" and keyed(rules.lookKeys(context, ports.allowed), "deck.act.") or {},
+      radarKeys = keyed(rules.radarKeys(context, ports.allowed), "deck.act."),
       stations = stations(),
-      room = rules.room(state.room),
+      room = roomView(),
       map = state.map or false, places = rules.places(state.map),
-      systems = rules.systems(state), throttle = context.piloting and context.space,
+      systems = systemsView(), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       target = target or false,
       look = look,
@@ -110,14 +173,16 @@ local function new(ports)
       enemy = state.enemy or false,
       weapon = state.weapon, weapons = rules.WEAPONS,
       filters = filters(), channel = state.channel,
-      modes = rules.MODES,
+      modes = keyed(rules.MODES, "deck.mode."),
       dock = dock(context.place),
-      pane = state.pane, panes = rules.panes(context, state.pane),
+      pane = state.pane, panes = panesView(context),
     }
   end
   local function refresh() ports.publish({ event = "view", view = view() }) end
 
   local api = {}
+  -- relabel(): the view again, after a language change (lotj-lang).
+  api.relabel = refresh
   function api.vitals(v) state.vitals = v; refresh() end
   -- prefill(text): put text in the command bar.
   function api.prefill(text) ports.publish({ event = "prefill", text = text }) end
@@ -179,7 +244,8 @@ local function new(ports)
       state.unread[name] = (state.unread[name] or 0) + 1
     end
     if id ~= nil then
-      ports.publish({ event = "tag", id = id, channel = name, tag = rules.tag(name) or "",
+      local short = rules.tag(name)
+      ports.publish({ event = "tag", id = id, channel = name, tag = short and tr("deck.tag." .. name, nil, short) or "",
         sender = message.sender or "", text = message.text or "" })
     end
     refresh()
