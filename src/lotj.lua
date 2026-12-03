@@ -104,9 +104,14 @@ local function setShipState(state)
 end
 
 -- deckLink.prefill(text): the deck's CMD line while the deck is on (it hides
--- MudForge's prompt), else MudForge's own prompt.
+-- MudForge's prompt), else MudForge's own prompt. MudForge clears its prompt
+-- once a typed command has run (live 2026-12-03: /lotj-paste left it empty),
+-- so that prefill waits PREFILL_MS; the deck clears its line before it sends.
+local PREFILL_MS = 60
 function deckLink.prefill(text)
-  if deckApp and deckLink.shown() then deckApp.prefill(text) else focusPrompt(text) end
+  if deckApp and deckLink.shown() then return deckApp.prefill(text) end
+  local timer = addTimer and addTimer(PREFILL_MS, function() focusPrompt(text) end)
+  if not timer or timer == "" then focusPrompt(text) end
 end
 
 local function sendGameCommand(command)
@@ -610,6 +615,13 @@ function init()
       window.show()
     end
   end
+  -- QA-05 (live 2026-12-03): a pad's dock key is a toggle, like CM's: a second press closes it.
+  local function toggle(window, open)
+    return window and open and function()
+      if getWidgetProperty(window.id, "visible") == true then hideWidget(window.id) else open() end
+    end
+  end
+  local openHolocron = holocron and function() holocron.open() end
   -- HOLOMAP: our own map window; the starter map merges on the map's first
   -- load. Room.Info reaches it through the ground map's listener (below) and
   -- a click walks through the ground mapper.
@@ -644,9 +656,9 @@ function init()
       { id = "room", label = "ROOM", color = "green", title = "Room panel", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
         open = WIDGET_COMMS_HUB and toggleComms },
-      { id = "console", label = "STATION", color = "amber", title = "Station console", open = undock(console) },
-      { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
-      { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
+      { id = "console", label = "STATION", color = "amber", title = "Station console", open = toggle(console, undock(console)) },
+      { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = toggle(datapad, undock(datapad)) },
+      { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = toggle(holocron, openHolocron) },
       { id = "guide", label = "GUIDE", color = "white", title = "Newcomer guide", open = tutorial and tutorial.open },
     },
   })
@@ -693,10 +705,10 @@ function init()
     local opens = {
       nav = navigation and navigation.show,
       comms = WIDGET_COMMS_HUB and toggleComms,
-      datapad = undock(datapad),
-      systems = undock(console),
-      map = holomap and holomap.open or groundMap.open,
-      help = holocron and function() holocron.open() end,
+      datapad = toggle(datapad, undock(datapad)),
+      systems = toggle(console, undock(console)),
+      map = holomap and toggle(holomap, holomap.open) or groundMap.open,
+      help = toggle(holocron, openHolocron),
     }
     -- lotj-layout: the inset above MudForge's bottom bar and full | parts, saved per world.
     local layoutSaved = loadTable and loadTable("lotj-layout") or {}

@@ -425,6 +425,22 @@ console.log("PASS: command bar modes, history, prefill and the password prompt")
   assert.equal(texts(rows[1]).join(""), "> /cgradient \"Hello there\" #ff0000 #0000ff");
   console.log("PASS: echo rows stay through a prefill and the game's answer");
 }
+// Live 2026-12-03 re-test: /lotj-paste's prefill arrives while the bar's own
+// submit still runs (MudForge runs the command inside the send), so the bar
+// clears its line before it sends and the prefill stays.
+{
+  const send = env.mudforge.send;
+  env.mudforge.send = (event, data) => {
+    send(event, data);
+    if (event === "term.command") env.receive({ event: "prefill", text: "Hello &&Rred" });
+  };
+  $("cmd").value = "/lotj-paste escape Hello &Rred";
+  $("slot").dispatch("submit");
+  env.mudforge.send = send;
+  assert.equal($("cmd").value, "Hello &&Rred", "the prefill outlives the submit");
+  assert.deepEqual(take().pop(), ["term.command", { text: "/lotj-paste escape Hello &Rred" }]);
+  console.log("PASS: a prefill made while the bar submits stays in the bar");
+}
 
 // Without the terminal component (a host that mounts it elsewhere).
 const bare = page(false);

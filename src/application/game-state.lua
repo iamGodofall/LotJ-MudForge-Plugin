@@ -50,7 +50,9 @@ local function new(ports)
   local stored = ports.load()
   if type(stored) == "table" then
     learned.character = stored.character
-    for _, key in ipairs(LEARNED) do learned[key] = stored[key] end
+    -- Not the posture: it is live, and a stored one is stale after a reload
+    -- (live 2026-12-03: STAND while standing); score or a posture line tells it again.
+    for _, key in ipairs(LEARNED) do if key ~= "position" then learned[key] = stored[key] end end
   end
 
   local function save()

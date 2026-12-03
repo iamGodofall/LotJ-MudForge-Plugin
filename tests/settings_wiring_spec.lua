@@ -29,7 +29,7 @@ do -- lotj-set persists per world; Aurebesh off reaches the kit windows
   local host = fake_host.new({ tables = { ["lotj-settings"] = { aurebesh = false } } })
   host.loadPlugin()
   local console = host.widgets["lotj-station-console"].properties.content
-  assert(console:find("<body>", 1, true), "Aurebesh off: the page starts in Basic")
+  assert(not console:match("<body[^>]*script"), "Aurebesh off: the page starts in Basic")
   host.commands["lotj-set"]("aurebesh on")
   assert(host.tables["lotj-settings"].aurebesh == true)
   local last = host.messages["lotj-station-console"][#host.messages["lotj-station-console"]]
@@ -45,7 +45,7 @@ do -- lotj-set persists per world; Aurebesh off reaches the kit windows
   assert(printed == 1 + #dofile("src/domain/settings.lua").list, "one line for the change, then one per setting")
   local fresh = fake_host.new({ tables = host.tables })
   fresh.loadPlugin()
-  assert(fresh.widgets["lotj-datapad"].properties.content:find("<body class=\"script\">", 1, true), "the next session keeps it")
+  assert(fresh.widgets["lotj-datapad"].properties.content:match("<body class=\"script[ \"]"), "the next session keeps it")
   print("PASS: lotj-set persists and switches Aurebesh live")
 end
 
