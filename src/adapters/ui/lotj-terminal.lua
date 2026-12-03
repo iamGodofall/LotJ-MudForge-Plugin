@@ -75,6 +75,34 @@ var LotjTranslate = (function () {
         function (error) { clearTimeout(timer); reject(error); });
     });
   }
+  // I18N-05: protected words never reach the translator. Listed terms (any
+  // case, whole words) and capitalised words in the middle of a sentence
+  // (names) become marks ZX0Q, ZX1Q... and come back after; a translation that
+  // lost a mark is done again without them.
+  var termRe = null;
+  var NAME = /(?<=[^\s.!?:'"(]\s+)[A-ZÀ-Þ][\wÀ-ÿ'-]+/g;
+  function setTerms(list) {
+    var words = (Array.isArray(list) ? list : []).filter(function (word) { return typeof word === "string" && word; })
+      .sort(function (a, b) { return b.length - a.length; })
+      .map(function (word) { return word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    termRe = words.length ? new RegExp("(^|[^\\wÀ-ÿ])(" + words.join("|") + ")(?![\\wÀ-ÿ])", "gi") : null;
+  }
+  function mask(text) {
+    var kept = [];
+    function hold(word) { kept.push(word); return "ZX" + (kept.length - 1) + "Q"; }
+    var out = text.replace(NAME, hold);
+    if (termRe) out = out.replace(termRe, function (all, lead, word) { return lead + hold(word); });
+    return { text: out, kept: kept };
+  }
+  // unmask(text, kept): the words back in place, or null when a mark was lost.
+  function unmask(text, kept) {
+    for (var i = 0; i < kept.length; i++) {
+      var parts = text.split("ZX" + i + "Q");
+      if (parts.length !== 2) return null;
+      text = parts.join(kept[i]);
+    }
+    return text;
+  }
   function engine() { return typeof Translator === "function" || typeof Translator === "object" ? "translator" : "none"; }
   function translator(from, to) {
     var key = from + ">" + to;
@@ -99,7 +127,13 @@ var LotjTranslate = (function () {
     if (busy || !queue.length) return;
     busy = true;
     var job = queue.shift(), start = now();
-    translator(job.from, job.to).then(function (tool) { return within(tool.translate(job.text), LINE_MS, "failed"); }).then(function (out) {
+    var masked = mask(job.text);
+    translator(job.from, job.to).then(function (tool) {
+      return within(tool.translate(masked.text), LINE_MS, "failed").then(function (out) {
+        var back = unmask(out, masked.kept);
+        return back !== null ? back : within(tool.translate(job.text), LINE_MS, "failed");
+      });
+    }).then(function (out) {
       var ms = now() - start;
       counts.done += 1; counts.ms += ms; counts.max = Math.max(counts.max, ms);
       remember(job.key, out);
@@ -134,6 +168,7 @@ var LotjTranslate = (function () {
   }
   return { translate: translate, engine: engine, prepare: prepare,
     phrases: function (table) { phrases = table && typeof table === "object" ? table : {}; },
+    terms: setTerms, mask: mask, unmask: unmask,
     stats: function () { return { done: counts.done, ms: counts.ms, max: counts.max, dropped: counts.dropped, queued: queue.length }; } };
 })();
 var LotjTerminal = (function () {
@@ -379,6 +414,7 @@ var LotjTerminal = (function () {
     else if (message.event === "term.tr") {
       translating = message.on === true;
       LotjTranslate.phrases(message.phrases);
+      LotjTranslate.terms(message.terms);
       if (translating && LotjTranslate.engine() === "none") tell("unavailable");
     } else if (message.event === "term.translate") {
       var id = message.id;
@@ -414,8 +450,8 @@ local function create(ports)
     -- attach(post): the deck's window post; a later "term.ready" sends the scrollback.
     attach = function(fn) post = fn end,
     -- I18N-04: game lines shown in Portuguese (phrases: the fixed lines, en -> pt).
-    translating = function(on, phrases)
-      setup = { event = "term.tr", on = on == true, phrases = phrases }
+    translating = function(on, phrases, terms)
+      setup = { event = "term.tr", on = on == true, phrases = phrases, terms = terms }
       if post then post(setup) end
     end,
     ask = function(id, text)

@@ -138,9 +138,9 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | leg (cargo route) | etapa | |
 | profit / tax | lucro / imposto | |
 
-## Comandos em portugu�s (I18N-03)
+## Comandos em português (I18N-03)
 
-Com o idioma pt-BR, a primeira palavra digitada vira o comando do LotJ (o resto da linha segue como foi digitado). Sem acento tamb�m vale. Fonte: `src/domain/pt-commands.lua`.
+Com o idioma pt-BR, a primeira palavra digitada vira o comando do LotJ (o resto da linha segue como foi digitado). Sem acento também vale. Fonte: `src/domain/pt-commands.lua`.
 
 | Digite | Vai como |
 |---|---|
@@ -215,6 +215,11 @@ Com o idioma pt-BR, a primeira palavra digitada vira o comando do LotJ (o resto 
 | vestir | wear |
 
 ## Tradução nos dois sentidos (I18N-04)
+
+**Termos protegidos (I18N-05):** o tradutor nunca toca nos nomes (palavras com
+maiúscula no meio da frase: jogadores, naves, planetas) nem nos termos de
+`src/domain/protected-terms.lua` (Jedi, Wookiee, comlink, blaster, hyperspace,
+Coruscant…). Se o tradutor perder um deles, a linha é traduzida de novo sem a proteção.
 
 Com o idioma pt-BR, o texto livre de `say`, `sayto`, `tell`, `whisper`, `reply`,
 `yell`, `ooc`, `emote` e `clantalk` (ou das palavras em português que levam a eles)
