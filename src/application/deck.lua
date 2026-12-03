@@ -134,6 +134,8 @@ local function new(ports)
       tip = "The Holocron: every game topic and the command keys of each console, searchable." }
     list[#list + 1] = { id = "auto", label = "AUTO", hint = "automations", color = "amber",
       tip = "Bot loops (research, ponder, study) and the plugin switches, as keys." }
+    list[#list + 1] = { id = "settings", label = "SET", hint = "settings", color = "off",
+      tip = "Settings: switches, key colours and text colours." }
     list = keyed(list, "deck.dock.")
     if comlink > 0 then list[2].label = list[2].label .. "·" .. comlink end
     return list
@@ -471,7 +473,7 @@ local function new(ports)
       if ports.character then return ports.character.open("inventory") == true end
       return ports.send("inventory") == true
     end
-    if id == "datapad" or id == "comms" or id == "map" or id == "help" then return open(id) end
+    if id == "datapad" or id == "comms" or id == "map" or id == "help" or id == "settings" then return open(id) end
     if id == "auto" then return api.autoOp("open") end
     return false
   end

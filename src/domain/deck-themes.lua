@@ -424,4 +424,7 @@ local function list(clan, t)
   return out
 end
 
-return { get = get, id = id, list = list, suggest = suggest, ORDER = ORDER, contrast = contrast }
+-- mixHex(a, b, t): "#RRGGBB" a moved t (0..1) of the way to b.
+local function mixHex(a, b, t) return toHex(mix(rgb(a), rgb(b), t)) end
+
+return { get = get, id = id, list = list, suggest = suggest, ORDER = ORDER, contrast = contrast, mix = mixHex }
