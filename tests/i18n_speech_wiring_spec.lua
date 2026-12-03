@@ -24,6 +24,9 @@ do -- typed in Portuguese, sent in English after the page answers
   host.commands["lotj-lang"]("pt")
   local setup = last(posted, "term.tr")
   assert(setup.on == true and setup.phrases["Huh?"], "pt-BR: game lines in Portuguese, fixed phrases first")
+  local listed = {}
+  for _, term in ipairs(setup.terms) do listed[term] = true end
+  assert(listed.Jedi and listed.comlink and listed.hyperspace, "I18N-05: protected terms go with it")
   local before = #host.sends
   assert(host.env.onCommand(host.session.id, "dizer Oi") == false)
   local ask = last(posted, "term.translate")

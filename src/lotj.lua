@@ -582,6 +582,7 @@ function init()
   -- translated on the device by the RP LOG page; game lines show in Portuguese.
   local speechTranslation = loadModule("src/application/speech-translation.lua")
   local gamePhrases = loadModule("src/domain/game-phrases.lua")
+  local protectedTerms = loadModule("src/domain/protected-terms.lua")
   local speech = speechTranslation.new({
     speech = ptWords.speech, ask = ownTerminal.ask, send = send, note = ownTerminal.app.note, t = i18n.t,
     schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
@@ -593,7 +594,7 @@ function init()
     if not speech.dry(args) then print("LOTJ " .. i18n.t("tr.dry.usage")) end
   end, i18n.t("cmd.lotj-translate"))
   events.ptTranslating = function()
-    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases)
+    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases, protectedTerms)
   end
   events.ptTranslating()
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.

@@ -245,7 +245,7 @@ console.log("PASS: plugin notes show in the RP LOG");
     assert.equal(row(3).children[row(3).children.length - 1].textContent, "Hã?", "a fixed phrase");
     assert.ok(!row(4).classList.contains("tr") && !row(5).classList.contains("tr"), "no letters, or an echo: as is");
     assert.ok(row(6).classList.contains("tr"));
-    assert.deepEqual(fake.calls, ["Han Solo says 'Punch it.'", "Gone soon"], "the same line comes from the cache");
+    assert.deepEqual(fake.calls, ["Han ZX0Q says 'Punch it.'", "Gone soon"], "the same line comes from the cache");
     row(2).dispatch("click");
     assert.ok(row(2).classList.contains("orig"));
     row(2).dispatch("click");
@@ -363,5 +363,30 @@ console.log("PASS: plugin notes show in the RP LOG");
     await drain();
     assert.deepEqual(sentOf(v, "term.translated")[2], { id: 4, error: "failed" });
     console.log("PASS: a hung translator times out and the queue goes on");
+  }
+  { // I18N-05: protected terms and names never reach the translator
+    const seen = [];
+    const w = page({ availability: () => "available", create: () => Promise.resolve({ translate: text => {
+      seen.push(text);
+      return Promise.resolve(text.includes("lose") ? "lost the marks" : "EN:" + text);
+    } }) });
+    const tr = w.LotjTranslate;
+    let m = JSON.parse(JSON.stringify(tr.mask("Oi Ana, o Jedi pegou o blaster.")));
+    assert.deepEqual(m, { text: "Oi ZX0Q, o ZX1Q pegou o blaster.", kept: ["Ana", "Jedi"] }, "names mid-sentence, without a list");
+    w.LotjTerminal.receive({ event: "term.tr", on: false, phrases: {}, terms: ["blaster", "Mos Eisley", "", 7, "a.b"] });
+    m = JSON.parse(JSON.stringify(tr.mask("Blaster bolts hit Han in mos eisley; a.b and axb.")));
+    assert.equal(m.text, "ZX1Q bolts hit ZX0Q in ZX2Q; ZX3Q and axb.", "listed terms in any case, whole words, regex-safe");
+    assert.deepEqual(m.kept, ["Han", "Blaster", "mos eisley", "a.b"]);
+    assert.equal(tr.unmask("ZX1Q hits ZX0Q in ZX2Q; ZX3Q", m.kept), "Blaster hits Han in mos eisley; a.b");
+    assert.equal(tr.unmask("hits Han", m.kept), null, "a lost mark");
+    assert.equal(tr.unmask("ZX0Q ZX0Q", ["Han"]), null, "a doubled mark");
+    w.LotjTerminal.receive({ event: "term.translate", id: 1, text: "Oi Ana" });
+    w.LotjTerminal.receive({ event: "term.translate", id: 2, text: "lose Ana" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, text: "EN:Oi Ana" }, { id: 2, text: "lost the marks" }]);
+    assert.deepEqual(seen, ["Oi ZX0Q", "lose ZX0Q", "lose Ana"], "a lost mark: the text again, unmasked");
+    tr.terms(null);
+    assert.equal(tr.mask("the blaster").text, "the blaster", "no list, no terms");
+    console.log("PASS: protected terms and names stay as written");
   }
 })().catch(error => { console.error(error); process.exit(1); });
