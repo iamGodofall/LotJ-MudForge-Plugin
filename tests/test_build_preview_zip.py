@@ -34,6 +34,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/holocron.lua": "src/domain/holocron.lua",
             "LOTJ Companion/src/application/holocron.lua": "src/application/holocron.lua",
             "LOTJ Companion/src/adapters/ui/lotj-holocron.lua": "src/adapters/ui/lotj-holocron.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-pad-host.lua": "src/adapters/ui/lotj-pad-host.lua",
             "LOTJ Companion/src/domain/tutorial.lua": "src/domain/tutorial.lua",
             "LOTJ Companion/src/application/tutorial.lua": "src/application/tutorial.lua",
             "LOTJ Companion/src/adapters/ui/lotj-tutorial.lua": "src/adapters/ui/lotj-tutorial.lua",

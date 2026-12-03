@@ -16,8 +16,9 @@ do -- frameless kit windows with the embedded font
     local widget = assert(host.widgets[name], name .. " was not created")
     local look = widget.config.appearance
     if name == "lotj-datapad" then
-      assert(widget.config.transparent == true and look.showTitleBar == false and look.borderStyle == "none" and look.borderWidth == 0,
-        "with the deck the datapad is just the pad: no title bar, no border")
+      -- UI-16: with the deck the datapad is a pad inside the deck page, not a MudForge widget.
+      assert(widget.hosted == true and look == nil, "with the deck the datapad floats inside the deck")
+      for _, call in ipairs(calls(host, "createWidget")) do assert(call[2].name ~= name, "no MudForge widget for the datapad") end
     else
       assert(widget.config.transparent == true and look.showTitleBar == true and look.titleGradient:find("#8d8778", 1, true),
         name .. " is frameless but keeps the native title bar (painted as the hull) for a smooth drag")
@@ -59,8 +60,10 @@ do -- offline: nothing reaches the game and the screen says so
   print("PASS: offline datapad sends nothing")
 end
 
-do -- grip drags with moveWidget; player moves are tracked
-  local host = fake_host.new()
+local NO_DECK = { tables = { ["lotj-settings"] = { deck = false } } }
+
+do -- grip drags with moveWidget; player moves are tracked (no deck: a MudForge widget)
+  local host = fake_host.new(NO_DECK)
   host.loadPlugin()
   local luamsg = host.events["lotj-datapad"].luamsg
   luamsg({ event = "grip", data = { dx = 15, dy = -5 } })
@@ -82,8 +85,8 @@ do -- grip drags with moveWidget; player moves are tracked
   print("PASS: the casing grip drags the window")
 end
 
-do -- [_] docks, the dock key restores, OFF hides, the command reopens
-  local host = fake_host.new()
+do -- [_] docks, the dock key restores, OFF hides, the command reopens (no deck)
+  local host = fake_host.new(NO_DECK)
   host.loadPlugin()
   host.widgets["lotj-datapad"].visible = true
   host.post("lotj-datapad", "window", { action = "dock" })
@@ -120,7 +123,7 @@ do -- kit pieces on their own
   assert(window.position() == 1)
   host.events.w.luamsg({ event = "window", data = { action = "dock" } })
   host.events.w.luamsg({ event = "other", data = "x" })
-  local failed = fake_host.new({ failWidget = { ["lotj-datapad"] = true, ["lotj-window-dock"] = true } })
+  local failed = fake_host.new({ failWidget = { ["lotj-datapad"] = true, ["lotj-window-dock"] = true }, tables = NO_DECK.tables })
   failed.loadPlugin()
   assert(failed.commands["lotj-datapad"] == nil, "no command without a datapad widget")
   print("PASS: kit themes and failed widgets")

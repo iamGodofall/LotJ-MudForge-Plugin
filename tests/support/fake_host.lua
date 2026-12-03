@@ -260,9 +260,22 @@ local function new(options)
   -- spec fails the way the client does.
   local ABSENT = { setmetatable = true, getmetatable = true, loadstring = true, load = true, debug = true,
     collectgarbage = true, getfenv = true, setfenv = true, coroutine = true, package = true }
+  -- QA-07 host port (UI-16): a pad inside the deck (lotj-pad-host.lua) shows
+  -- up as a widget of its name: host.widgets[name] (config, visible,
+  -- properties.content), host.events[name] and host.messages[name].
+  local lotjHost = { mountPad = function(pad)
+    host.widgets[pad.id] = pad
+    host.events[pad.id] = pad.events
+    function pad.record(message)
+      host.messages[pad.id] = host.messages[pad.id] or {}
+      table.insert(host.messages[pad.id], message)
+    end
+    pad.hosted = true
+  end }
   local env = setmetatable({}, {
     __index = function(_, key)
       if api[key] then return api[key] end
+      if key == "LotjHost" then return lotjHost end -- the DEV harness sets its own
       if ABSENT[key] then return nil end
       return _G[key]
     end,

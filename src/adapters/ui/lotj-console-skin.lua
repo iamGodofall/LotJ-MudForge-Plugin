@@ -8,11 +8,7 @@
 --   skin.apply(html) -> html with the console CSS before its first </style>
 --   skin.appearance  -> createWidget appearance for the native title bar
 --   skin.themed(pad) -> a frameless skin in a deck theme's colours,
---     with a drag strip (apply, appearance, move(id, data))
-
--- Host port (QA-07): the DEV harness supplies recorders through LotjHost.
-local host = LotjHost or {}
-local moveWidget = host.moveWidget or moveWidget
+--     with a drag strip the deck page drags it by (lotj-pad-host.lua, UI-16)
 
 local CSS = [==[
 /* LotJ console skin (lotj-console-skin.lua) */
@@ -72,7 +68,7 @@ local TOKENS = {
 }
 
 -- Bare windows (deck on): no title bar or border; a hull strip on top is
--- the grip. It posts "grip" deltas; skin.move(id, data) moves the widget.
+-- the grip. Inside the deck the pad host drags the pad by it (its "grip" posts are dropped).
 local GRIP = [==[
 <!-- i18n-ok: English until LotjI18n (a localized page) relabels them -->
 <div id="lotj-grip" title="Drag to move" data-t-title="deck.drag"></div><!-- i18n-ok -->
@@ -129,7 +125,6 @@ end
 -- skin.retheme(pad) swaps the colours (redraw the pages to show it).
 local function themed(pad)
   local css = build(pad)
-  local places = {}
   local skin = {
     appearance = { showTitleBar = false, movable = false, resizable = true, autoHideSettingsCog = true,
       borderStyle = "none", borderWidth = 0, borderShadow = "none" },
@@ -142,26 +137,6 @@ local function themed(pad)
     if not at then return styled end
     local close = styled:find(">", at, true)
     return styled:sub(1, close) .. GRIP .. styled:sub(close + 1)
-  end
-  -- place(id, x, y): put a window where its drags start from. MudForge
-  -- restores a saved spot over createWidget's position and no call reads a
-  -- widget's place, so the pad is placed on load and tracked from there.
-  function skin.place(id, x, y)
-    x, y = tonumber(x), tonumber(y)
-    if not id or not x or not y then return false end
-    places[id] = { x = x, y = y }
-    moveWidget(id, x, y)
-    return true
-  end
-  -- move(id, data): a drag on the strip; never off the top or left edge.
-  function skin.move(id, data)
-    local dx, dy = tonumber(type(data) == "table" and data.dx), tonumber(type(data) == "table" and data.dy)
-    if not dx or not dy then return false end
-    local place = places[id] or { x = 0, y = 0 }
-    places[id] = place
-    place.x, place.y = math.max(0, place.x + dx), math.max(0, place.y + dy)
-    moveWidget(id, place.x, place.y)
-    return true
   end
   return skin
 end

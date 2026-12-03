@@ -1679,6 +1679,8 @@ local SCRIPT = [==[<script>
   // floating(box, head): drag a panel by its head (not by its keys).
   function floating(box, head) {
     var grab = null;
+    // UI-16: one stack with the pads; a click brings the panel to the front.
+    box.addEventListener("pointerdown", function () { if (typeof LotjPads === "object") LotjPads.raise(box); });
     head.addEventListener("mousedown", function (event) {
       if (event.target && event.target.closest && event.target.closest("button")) return;
       grab = { x: event.clientX, y: event.clientY, left: box.offsetLeft || 0, top: box.offsetTop || 0 };
@@ -1798,6 +1800,8 @@ local SCRIPT = [==[<script>
     if (LotjUi.handle(message) || !message) return;
     if (term && term.receive(message)) return;
     if (typeof LotjHolocast === "object" && LotjHolocast.receive(message)) return;
+    // UI-16: the pads inside the deck (lotj-pad-host.lua LotjPads).
+    if (message.event === "pad") { if (typeof LotjPads === "object") LotjPads.receive(message); return; }
     if (message.event === "view") render(message.view);
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
@@ -1957,7 +1961,15 @@ local function create(ports)
     return true
   end
 
-  local function onMessage(message)
+  -- padTarget(): the page the pads float in (UI-16): the deck, the RP LOG part, or none.
+  local function padTarget()
+    if layout == "full" then return id end
+    if layout == "parts" then
+      for _, part in ipairs(parts) do if part.name == "log" then return part.id end end
+    end
+  end
+  local pads = ports.pads
+  local function onMessage(message, source)
     if type(message) ~= "table" then return end
     local data = type(message.data) == "table" and message.data or {}
     if terminal and terminal.handle(message.event, data) then return end
@@ -1968,6 +1980,8 @@ local function create(ports)
       -- 2026-12-03: MUDFORGE -> DECK left the RP LOG empty). Its ready is sent
       -- last, once every listener is set, so the scrollback goes again here.
       if terminal then terminal.handle("term.ready", {}) end
+      -- A reloaded page has no pad panels: the open pads come back in it.
+      if pads and source == padTarget() then pads.reload() end
       app.ready()
       app.relink()
       app.recast()
@@ -1992,6 +2006,7 @@ local function create(ports)
     elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
     elseif event == "dock" then app.dock(data.id)
+    elseif event == "pad" then if pads then pads.handle(data) end
     elseif event == "lock" then app.lockTarget(data.name)
     elseif event == "face" then app.face()
     elseif event == "weapon" then app.weapon(data.name)
@@ -2006,7 +2021,7 @@ local function create(ports)
   end
 
   -- The narrow deck's breakpoint (src/domain/deck.lua NARROW) goes into its container query.
-  local css = CSS:gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
+  local css = (CSS .. (pads and pads.CSS or "")):gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
   -- COMMS-04: broadcasts project on the full deck and on the top part only.
   local holocast = ports.holocast
   -- SHIP-02: the cockpit's canopy goes with the RP LOG (the full deck and the log part).
@@ -2018,16 +2033,17 @@ local function create(ports)
         .. (cockpit and cockpit.css or "") .. css,
       body = body .. (cast and cast.markup or ""),
       script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. (cast and cast.script or "")
-        .. (withTerminal and cockpit and cockpit.script or "") .. SCRIPT,
+        .. (withTerminal and cockpit and cockpit.script or "") .. (pads and pads.SCRIPT or "") .. SCRIPT,
       aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
   local cockpitMarkup = cockpit and cockpit.markup or ""
-  registerWidgetEvent(id, "luamsg", onMessage)
+  registerWidgetEvent(id, "luamsg", function(message) onMessage(message, id) end)
   -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
   -- A link's menu (ONB-04) answers "link:<line id>:<n>"; a HERE row's "<action>:<n>".
   local function onMenu(data)
     local choice = type(data) == "table" and data.id or nil
+    if pads and pads.menu(data) then return end
     local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
     local canopy = tostring(choice):match("^cockpit:(.+)$")
     -- UI-09: the MORE ▾ key's "key:<id>"; a CONTACTS row's "contact:<id>:<n>".
@@ -2043,13 +2059,13 @@ local function create(ports)
   local body = BODY:gsub("@TERMINAL@", function() return markup end):gsub("@COCKPIT@", function() return cockpitMarkup end)
   setWidgetProperty(id, "content", page(body, true, true))
   for _, part in ipairs(parts) do
-    registerWidgetEvent(part.id, "luamsg", onMessage)
+    registerWidgetEvent(part.id, "luamsg", function(message) onMessage(message, part.id) end)
     registerWidgetEvent(part.id, "menuselect", onMenu)
     local partMarkup = partBody(part.name, markup):gsub("@COCKPIT@", function() return cockpitMarkup end)
     setWidgetProperty(part.id, "content", page(partMarkup, part.name == "log", part.name == "top"))
   end
 
-  local api = { id = id, app = app, parts = parts }
+  local api = { id = id, app = app, parts = parts, padTarget = padTarget }
   -- fit(width, height): the deck always covers the window (windowResize).
   function api.fit(width, height)
     if moveWidget then moveWidget(id, 0, 0) end

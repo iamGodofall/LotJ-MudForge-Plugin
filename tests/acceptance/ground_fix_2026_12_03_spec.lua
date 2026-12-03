@@ -140,21 +140,21 @@ do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from i
   local C = "lotj-comms"
   local deckRules = dofile("src/domain/deck.lua")
   local want = deckRules.padPlace(host.window, { width = 360, height = 420 }, deckRules.INSET)
-  local function lastMove(id)
-    for i = #host.moves, 1, -1 do if host.moves[i].id == id then return host.moves[i] end end
-  end
-  local function lastSize(id)
-    for i = #host.calls, 1, -1 do
-      if host.calls[i][1] == "resizeWidget" and host.calls[i][2] == id then return host.calls[i][3], host.calls[i][4] end
+  -- UI-16: a pad opens inside the deck page at the rect the open message carries.
+  local function lastOpen(id)
+    local list = host.messages[D] or {}
+    for i = #list, 1, -1 do
+      local m = list[i]
+      if m.event == "pad" and m.op == "open" and m.pad == id then return m.rect end
     end
   end
   assert(host.widgets[C].visible == false)
   host.post(D, "dock", { id = "comms" })
   assert(host.widgets[C].visible == true, "CM opens it")
-  local at = lastMove(C)
+  local at = lastOpen(C)
   assert(at.x == want.x and at.y == want.y, "placed inside the window: " .. at.x .. "," .. at.y)
-  local w, h = lastSize(C)
-  assert(w == want.width and h == want.height)
+  local h = at.h
+  assert(at.w == want.width and h == want.height)
   assert(at.y + h <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM, "clear of the CM key's bar")
   host.post(D, "dock", { id = "comms" })
   assert(host.widgets[C].visible == false, "a second CM closes it")
@@ -166,8 +166,8 @@ do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from i
   local N = "lotj-navigation"
   host.post(D, "station", { id = "nav" })
   assert(host.widgets[N].visible == true)
-  local nav = lastMove(N)
-  local nw, nh = lastSize(N)
+  local nav = lastOpen(N)
+  local nw, nh = nav and nav.w, nav and nav.h
   assert(nav and nw and nav.x + nw <= host.window.width and nav.y + nh <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM,
     "navigation opens inside the window")
   host.events[N].luamsg({ event = "close", data = {} })

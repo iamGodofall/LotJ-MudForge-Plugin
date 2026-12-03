@@ -11,6 +11,7 @@ local host = LotjHost or {}
 local createWidget = host.createWidget or createWidget
 local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
 local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
+local getWidgetProperty = host.getWidgetProperty or getWidgetProperty
 
 -- Theme tokens. Neutral is the default console (the datapad design);
 -- Empire is the approved clan console (gunmetal hull, red vector screens).
@@ -668,6 +669,8 @@ local function window(config)
     id = id,
     post = function(message) sendWidgetMessage(id, message) end,
     show = function() showWidget(id, true) end,
+    hide = function() hideWidget(id) end,
+    visible = function() return getWidgetProperty(id, "visible") == true end,
     theme = function(name) sendWidgetMessage(id, { event = "theme", vars = themeVars(name) }) end,
     position = function() return position.x, position.y end,
     script = function(on) sendWidgetMessage(id, { event = "script", on = on ~= false }) end,
@@ -701,12 +704,17 @@ local function t(key, vars, default)
   if i18n then return i18n.t(key, vars, default) end
   return default or key
 end
-local function follow(id) if id and id ~= "" then targets[#targets + 1] = id end end
+-- A target may be a function(message): a pad inside the deck (lotj-pad-host.lua).
+local function follow(id) if type(id) == "function" or (id and id ~= "") then targets[#targets + 1] = id end end
+-- detected(lang): the locale a page reported (bindWindow), for the "auto" language.
+local function detected(lang) if i18n then i18n.detected(lang) end end
 local function relabel()
   if not i18n then return end
   local message = { event = "i18n", lang = i18n.lang(), strings = i18n.strings() }
-  for _, id in ipairs(targets) do sendWidgetMessage(id, message) end
+  for _, id in ipairs(targets) do
+    if type(id) == "function" then id(message) else sendWidgetMessage(id, message) end
+  end
 end
 
 return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
-  language = language, icons = icons, follow = follow, relabel = relabel, jsString = jsString, t = t, localize = localize }
+  language = language, icons = icons, follow = follow, detected = detected, relabel = relabel, jsString = jsString, t = t, localize = localize }

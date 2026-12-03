@@ -5,7 +5,8 @@ do -- frameless kit window; offline help; aurebesh switch; dock
   local host = fake_host.new({ connected = false })
   host.loadPlugin()
   local widget = assert(host.widgets["lotj-holocron"])
-  assert(widget.config.transparent == true and widget.properties.content:find("var LotjUi", 1, true))
+  -- UI-16: a pad inside the deck page.
+  assert(widget.hosted == true and widget.properties.content:find("var LotjUi", 1, true))
   host.post("lotj-holocron", "topic", { index = 1 })
   host.post("lotj-holocron", "help", {})
   assert(#host.sends == 0 and host.last("lotj-holocron", "offline"), "offline sends nothing")
@@ -19,7 +20,7 @@ do -- frameless kit window; offline help; aurebesh switch; dock
 end
 
 do -- widget creation can fail
-  local host = fake_host.new({ failWidget = { ["lotj-holocron"] = true } })
+  local host = fake_host.new({ failWidget = { ["lotj-holocron"] = true }, tables = { ["lotj-settings"] = { deck = false } } })
   host.loadPlugin()
   assert(host.widgets["lotj-holocron"] == nil and host.commands["lotj-holocron"] == nil)
   print("PASS: no Holocron when the widget cannot be created")
