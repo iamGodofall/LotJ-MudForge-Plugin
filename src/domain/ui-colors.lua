@@ -74,7 +74,9 @@ local function new(themes)
       out["key-" .. item.id .. "-3"], out["key-" .. item.id .. "-glow"] = list[3], list[4]
     end
     for _, item in ipairs(TEXT) do
-      if saved.text[item.id] then out[item.id] = readable(saved.text[item.id], themeVars) end
+      -- A pick, or the theme's own colour: either way at least 4.5:1 on rows and wells.
+      local colour = saved.text[item.id] or themeVars[item.id]
+      if colour then out[item.id] = readable(colour, themeVars) end
     end
     if opts and opts.soft then
       for _, id in ipairs({ "paper", "cream" }) do

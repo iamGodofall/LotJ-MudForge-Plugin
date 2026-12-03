@@ -45,6 +45,8 @@ assert.equal(box.getAttribute("role"), "tooltip");
 assert.equal(go.getAttribute("aria-describedby"), "lotj-tip");
 assert.equal(box.style.top, "76px", "below the element, never over it");
 assert.equal(box.style.left, "120px");
+assert.ok(document.head.children.some(el => el.tagName === "STYLE" && /white-space:pre-line/.test(el.textContent)),
+  "a tip keeps its line breaks, like the native title");
 assert.ok(document.head.children.some(el => el.tagName === "STYLE" && /#lotj-tip\{position:fixed;z-index:29/.test(el.textContent)
   && /pointer-events:none/.test(el.textContent)), "its CSS comes with it: fixed, popover level, no clicks");
 // Moving inside the same element keeps it.

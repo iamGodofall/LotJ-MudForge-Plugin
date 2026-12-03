@@ -143,6 +143,8 @@ html[data-clean] *{--wear-amount:0!important;--grain-amount:0!important;text-sha
   box-shadow:none!important;filter:none!important}
 html[data-clean] .crt::after{content:none}
 html[data-clean] .grip-lines{background:none}
+html[data-read] .os-scrollbar-handle,
+html[data-clean] .os-scrollbar-handle{background-image:none!important}
 /* UI-13 · reading aid (setting reading_aid; dyslexia and ADHD, after the BDA
    style guide and WCAG 2.2 1.4.12 text spacing): Atkinson Hyperlegible (SIL
    OFL 1.1, loaded by LotjLook only while the aid is on), wider letter, word
@@ -412,7 +414,7 @@ var LotjTip = (function () {
   var DELAY = 350, GAP = 6, EDGE = 4;
   var CSS = "#lotj-tip{position:fixed;z-index:29;left:0;top:0;max-width:min(280px,calc(100vw - 8px));padding:4px 8px 5px;"
     + "pointer-events:none;font:10px/1.35 \"Share Tech Mono\",Consolas,\"Courier New\",monospace;letter-spacing:.3px;"
-    + "white-space:normal;overflow-wrap:anywhere;color:var(--ph-hi,#d8ffa8);text-shadow:0 0 4px var(--ph-glow,rgba(168,232,106,.45));"
+    + "white-space:pre-line;overflow-wrap:anywhere;color:var(--ph-hi,#d8ffa8);text-shadow:0 0 4px var(--ph-glow,rgba(168,232,106,.45));"
     + "background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),rgba(4,7,3,.95);"
     + "border:1px solid var(--ph-edge,#3f5a2a);border-left:3px solid var(--ph,#a8e86a);border-radius:3px;"
     + "box-shadow:0 0 8px var(--ph-glow,rgba(168,232,106,.45)),0 4px 12px rgba(0,0,0,.7)}"
