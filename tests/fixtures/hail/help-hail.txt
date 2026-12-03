@@ -1,0 +1,8 @@
+ SPACEPORT- Takes you to a nearby spaceport, for traveling.
+ WORKSHOP - Takes you to a nearby workshop, for building items. 
+ REFINERY - Takes you to a nearby refinery, for making spice. 
+ LIBRARY  - Takes you to a nearby library for RESEARCH. 
+ HOSPITAL - Takes you to a nearby hospital, normally for cybernetics.
+ BANK     - Takes you to a nearby bank, for accessing your accounts. 
+ HOTEL    - Takes you to a nearby hotel, to quit in. 
+ LOCKER   - Takes you to a nearby locker, to store items.

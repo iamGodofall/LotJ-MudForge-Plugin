@@ -141,10 +141,9 @@ local function keyList(list, now, allowed)
   for _, listed in ipairs(list) do
     local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
-    if ok then
-      out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
-        active = key.active, posture = key.posture }
-    end
+    local item = ok and { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
+      active = key.active, posture = key.posture }
+    if item then out[#out + 1] = item end
   end
   return out
 end

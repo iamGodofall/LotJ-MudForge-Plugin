@@ -41,6 +41,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ### Changed
 - **Design in the local HTML, not Figma:** the deck preview shows every faction console (`deck.html#helm:sith`), and the console-card and phone generators (`scripts/ui/cards/`) draw into one local page, `cards.html`. The design map is `docs/ui/design-nodes.json`, and the catalog's `figma_node` is now `design_node`.
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
+- **HAIL screen (ROOM-06):** a bare `hail`, from the HAIL key or typed, opens its own floating window with the destinations instead of a list in the RP LOG; clicking one sends `hail <place>`. REFRESH asks again, and a refusal (indoors, no taxis) shows as a note.
 - **REST/WAKE toggle (DECK-26):** the SIT/REST key is one blue REST/WAKE toggle that keeps its slot: REST while up, a lit WAKE while resting (stands you up) or asleep (wakes you). It no longer turns into an amber STAND key that reshuffled the actions.
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
 
