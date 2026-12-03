@@ -129,6 +129,17 @@ LotjPads.receive({ op: "open", pad: "lotj-datapad" });
 assert.equal(box.hidden, false);
 assert.equal(frame.srcdoc.includes("lotj-datapad"), true, "a reopen without a page keeps the page");
 assert.deepEqual([box.style.left, box.style.top, box.style.width, box.style.height], ["0px", "32px", "220px", "140px"]);
+// A phone: the narrow CSS draws the pad wider than its rect; it still ends at the deck's edge.
+env.window.innerWidth = 375;
+box.offsetWidth = 375;
+from({ lotjPad: "lotj-datapad", kind: "move", data: { dx: 13, dy: 0 } });
+assert.equal(box.style.left, "0px", "full width on a phone: never past the right edge");
+box.offsetWidth = 100;
+from({ lotjPad: "lotj-datapad", kind: "move", data: { dx: 13, dy: 0 } });
+assert.equal(box.style.left, "13px", "a box no wider than its rect keeps its place");
+from({ lotjPad: "lotj-datapad", kind: "move", data: { dx: -13, dy: 0 } });
+delete box.offsetWidth;
+env.window.innerWidth = 500;
 LotjPads.receive({ op: "hide", pad: "nope" });
 LotjPads.receive({ op: "post", pad: "lotj-holocron", message: {} });
 LotjPads.receive({ op: "other", pad: "lotj-datapad" });
