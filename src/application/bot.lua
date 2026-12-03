@@ -13,7 +13,8 @@
 -- sends `bot start` and resumes it, first `afk` when the cooldown left the
 -- character AFK (UTIL-03, upstream bot_resume). An interrupted study waits
 -- for `continue`.
--- ports: rules (src/domain/bot.lua), send(command) -> boolean, report(text).
+-- ports: rules (src/domain/bot.lua), send(command) -> boolean, report(text);
+-- t(key, vars, default) (I18N-02, optional): the reports by bot.* key.
 
 local function new(ports)
   local rules = ports.rules
@@ -22,6 +23,11 @@ local function new(ports)
   local api = {}
 
   local function report(text) ports.report(text) end
+  -- say(key, default, vars): the text in the player's language (ports.t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if ports.t then return ports.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
 
   -- current(): the command the loop repeats now.
   local function current()
@@ -33,23 +39,26 @@ local function new(ports)
   local function fire()
     local command = current()
     if not command then
-      report("research: nothing left under 90%; the loop ends")
+      report(say("bot.research.done", "research: nothing left under 90%; the loop ends"))
       run = nil
       return false
     end
-    if run.kind == "research" then report(("research %d/%d: %s"):format(run.index, #run.queue, run.queue[run.index])) end
+    if run.kind == "research" then
+      report(say("bot.research.step", "research %{index}/%{total}: %{skill}",
+        { index = run.index, total = #run.queue, skill = run.queue[run.index] }))
+    end
     return ports.send(command) == true
   end
 
   local function begin(newRun)
     run, collecting = newRun, nil
-    if not ports.send("bot start") then run = nil; report("offline: nothing started"); return false end
+    if not ports.send("bot start") then run = nil; report(say("bot.offline", "offline: nothing started")); return false end
     if run.kind == "research" then
       collecting = {}
-      report("research: reading the practice list")
+      report(say("bot.research.reading", "research: reading the practice list"))
       return ports.send("practice") == true
     end
-    report(run.kind .. ": " .. current() .. " (bot start sent; lotj-bot stop ends it)")
+    report(say("bot.started", "%{kind}: %{step} (bot start sent; lotj-bot stop ends it)", { kind = run.kind, step = current() }))
     return fire()
   end
 
@@ -66,7 +75,7 @@ local function new(ports)
       for name in rest:gmatch("[^,]+") do ships[#ships + 1] = name:match("^%s*(.-)%s*$") end
       for i = #ships, 1, -1 do if ships[i] == "" then table.remove(ships, i) end end
       if #ships > 0 then return begin({ kind = "build", ships = ships, part = "hull" }) end
-      report("build: lotj-bot build <ship frame>[, <ship frame>...]")
+      report(say("bot.build.usage", "build: lotj-bot build <ship frame>[, <ship frame>...]"))
       return false
     end
     if kind == "loop" then
@@ -74,17 +83,17 @@ local function new(ports)
       if command and command ~= "" and done ~= "" and rules.allowed(command) then
         return begin({ kind = "loop", command = command, done = done })
       end
-      report("loop: lotj-bot loop <command> = <line the game sends when it is done>; only " ..
-        "buildship, decrypt_file, develop, encrypt_file, makearmor, ponder, research, secure, slice, study")
+      report(say("bot.loop.usage", "loop: lotj-bot loop <command> = <line the game sends when it is done>; only %{list}",
+        { list = "buildship, decrypt_file, develop, encrypt_file, makearmor, ponder, research, secure, slice, study" }))
       return false
     end
-    report("use: lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status")
+    report(say("bot.usage", "use: lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status"))
     return false
   end
 
   function api.stop()
-    if not run then report("no loop running"); return false end
-    report(run.kind .. ": stopped; bot stop clears the game's bot flag")
+    if not run then report(say("bot.none", "no loop running")); return false end
+    report(say("bot.stopped", "%{kind}: stopped; bot stop clears the game's bot flag", { kind = run.kind }))
     run, collecting = nil, nil
     ports.send("bot stop")
     return true
@@ -92,14 +101,15 @@ local function new(ports)
 
   -- continue(): after an interruption or a pause, the current step again.
   function api.continue()
-    if not run then report("no loop running"); return false end
+    if not run then report(say("bot.none", "no loop running")); return false end
     run.paused = false
     return fire()
   end
 
   function api.status()
-    if not run then report("no loop running"); return nil end
-    local text = run.kind .. (run.paused and " (paused)" or "") .. ": " .. (current() or "reading the practice list")
+    if not run then report(say("bot.none", "no loop running")); return nil end
+    local text = run.kind .. (run.paused and " " .. say("auto.paused", "(paused)") or "") .. ": "
+      .. (current() or say("bot.reading", "reading the practice list"))
     report(text)
     return text
   end
@@ -114,7 +124,7 @@ local function new(ports)
       if collecting.open then collecting[#collecting + 1] = text end
       if text:match("^To see a shorter practice list") then
         run.queue, collecting = rules.researchQueue(collecting), nil
-        report(("research: %d skills under 90%%"):format(#run.queue))
+        report(say("bot.research.queue", "research: %{count} skills under 90%", { count = #run.queue }))
         fire()
       end
       return
@@ -123,7 +133,7 @@ local function new(ports)
     if run.kind == "loop" and text:match("^%s*(.-)%s*$") == run.done then meaning = "again" end
     if meaning == "halt" then
       run.paused = true
-      report(run.kind .. ": bot time limit reached; paused until the game lets you bot again")
+      report(say("bot.halt", "%{kind}: bot time limit reached; paused until the game lets you bot again", { kind = run.kind }))
     elseif meaning == "resume" and run.paused then
       run.paused = false
       if afk then afk = not ports.send("afk") end
@@ -138,16 +148,16 @@ local function new(ports)
       fire()
     elseif meaning == "noComponent" then
       run.paused = true
-      report("build: no " .. run.part .. " component in hand; take some, then lotj-bot continue")
+      report(say("bot.build.noComponent", "build: no %{part} component in hand; take some, then lotj-bot continue", { part = run.part }))
     elseif meaning == "shipDone" then
       table.remove(run.ships, 1)
       if #run.ships > 0 then return fire() end
-      report("build: every ship in the queue is done; bot stop sent")
+      report(say("bot.build.done", "build: every ship in the queue is done; bot stop sent"))
       run = nil
       ports.send("bot stop")
     elseif meaning == "interrupted" then
       run.paused = true
-      report(run.kind .. ": interrupted; lotj-bot continue picks up where it stopped")
+      report(say("bot.interrupted", "%{kind}: interrupted; lotj-bot continue picks up where it stopped", { kind = run.kind }))
     end
   end
 
