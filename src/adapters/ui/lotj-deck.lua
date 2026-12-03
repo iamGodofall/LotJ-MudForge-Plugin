@@ -687,6 +687,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-place="ship"] .filters{gap:10px}
 [data-place="ship"] .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
 [data-place="ship"] .filters .dk.active{color:var(--amber);outline:0}
+/* An 18 px filter tab keeps a thin foot on every console (REPUBLIC's 5 px foot pushed its words up). */
+.rp-head .filters .dk{border-top-width:1px;border-bottom-width:2px}
 .tbox{border-color:var(--red);display:flex;flex-direction:column;gap:6px;--pad-y:8px;--pad-x:10px}
 .target-status{font-size:9px;color:var(--red)}
 .target-name{font:13px/16px var(--title);color:var(--amber)}
