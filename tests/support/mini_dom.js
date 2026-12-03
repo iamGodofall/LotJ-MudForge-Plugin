@@ -71,7 +71,9 @@ function parseAttributes(text) {
 
 function createDocument(markup) {
   const document = {
-    all: [], activeElement: null,
+    all: [], activeElement: null, listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    dispatch(type, event = {}) { (this.listeners[type] || []).forEach(fn => fn({ target: this.body, ...event })); },
     documentElement: null, body: null,
     getElementById(id) { return this.all.find(el => el.id === id) || null; },
     querySelectorAll(selector) { return this.all.filter(el => el.parent !== null && el.matches(selector)); },

@@ -90,6 +90,31 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   assert(patch:find("right:-3px", 1, true) and patch:find("top:-3px", 1, true), "PIRATES: the patch stays off the label")
   -- Paint, tape and patches never cover a key's words.
   assert(rule(".dk .lbl,.dk .hint"):find("position:relative;z-index:1", 1, true), "labels lie over the wear")
+  -- Rounded consoles: text keeps out of the corner arcs (padding >= radius x .3 + 4 px), and a
+  -- section label sits clear of the curve, drawn over the border it straddles (user screenshot, HUTT).
+  local themes = dofile("src/domain/deck-themes.lua")
+  local rounded = 0
+  for _, id in ipairs(themes.ORDER) do
+    local theme = themes.get(id)
+    local radius = 0
+    for n in tostring(theme.vars["box-radius"]):gmatch("(%d+)px") do radius = math.max(radius, tonumber(n)) end
+    if radius >= 8 then
+      rounded = rounded + 1
+      local pad = tonumber(content:match('%[data%-hw="' .. theme.hw .. '"%]{%-%-curve%-pad:(%d+)px}'))
+      assert(pad and pad >= radius * 0.3 + 4, id .. ": padding clears its " .. radius .. "px corners")
+    end
+  end
+  assert(rounded >= 6, "the check saw the rounded consoles")
+  assert(rule(".left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
+    "rounded boxes pad by their curve")
+  assert(rule(".sub"):find("position:relative;z-index:1", 1, true)
+    and rule(':is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub')
+      :find("margin-left:var(--curve-pad)", 1, true),
+    "section labels sit clear of the curve, over the border")
+  -- The THEME menu opens under its own button, which stays a toggle (user report).
+  assert(rule(".theme-menu"):find("top:calc(100% + 4px)", 1, true), "the THEME menu opens below the top bar")
+  assert(content:find('<header class="top"', 1, true) < content:find('id="theme-btn"', 1, true)
+    and content:find('id="theme-menu"', 1, true) < content:find("</header>", 1, true), "the menu hangs from the top bar")
 end
 
 host.post(D, "ready", {})

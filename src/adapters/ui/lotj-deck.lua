@@ -207,7 +207,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 /* Theme picker: neutral or a clan console (top right). */
 .top .theme{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0}
 .top .theme:hover{color:var(--cream)}
-.theme-menu{position:absolute;top:30px;right:8px;z-index:20;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+.theme-menu{position:absolute;top:calc(100% + 4px);right:8px;z-index:20;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
   width:min(520px,92vw);max-height:70vh;overflow:auto;
   background:var(--bar);border:1px solid var(--stroke);box-shadow:var(--casing);padding:4px}
 .theme-menu button{border:1px solid transparent;background:none;color:var(--ink);font:10px var(--mono);text-align:left;padding:5px 8px;
@@ -242,8 +242,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .panel{background:var(--panel);border:1px solid var(--stroke);box-shadow:var(--inset)}
 .screen{background:radial-gradient(ellipse at 50% 45%,#1A1208 0%,#060403 90%);border:1px solid var(--edge);box-shadow:var(--inset)}
 .casing{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--casing)}
-.inset{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--inset);padding:8px}
-.left{grid-area:left;padding:6px;overflow:hidden;display:flex;flex-direction:column}
+.inset{background:var(--well);border:1px solid var(--stroke);box-shadow:var(--inset);--pad-y:8px;--pad-x:8px}
+.left{grid-area:left;--pad-y:6px;--pad-x:6px;overflow:hidden;display:flex;flex-direction:column}
 .col{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
 [data-place="ground"] .ship-only,[data-place="ship"] .ground-only{display:none}
 .grow-box{flex:1;min-height:0;overflow:auto}
@@ -255,17 +255,17 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .deck .dk.back-full{position:absolute;top:3px;right:6px;z-index:5;height:20px;width:auto;min-width:0;margin:0;padding:0 8px;
   align-items:center;opacity:.85}
 .deck .dk.back-full:hover{opacity:1}
-.sub{font-size:9px;line-height:10px;margin:2px 2px -4px}
+.sub{font-size:9px;line-height:10px;margin:2px 2px -4px;position:relative;z-index:1}
 .box-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .meta{font-size:8px;color:var(--note)}
-.room-card{flex:0 0 38%;min-height:120px;padding:8px 10px;overflow:auto}
+.room-card{flex:0 0 38%;min-height:120px;--pad-y:8px;--pad-x:10px;overflow:auto}
 .room-name{font:12px/14px var(--title);color:var(--amber);text-transform:uppercase}
 .room-area{font-size:9px;color:var(--note);margin-top:5px}
 .room-desc{color:var(--paper);margin-top:12px}
 .room-desc div{line-height:14px}
 #here-label{margin:14px 0 6px}
 .here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exits{padding:4px;display:flex;flex-direction:column;gap:3px}
+.exits{--pad-y:4px;--pad-x:4px;display:flex;flex-direction:column;gap:3px}
 .exit{display:grid;grid-template-columns:22px minmax(0,1fr) auto 62px;gap:6px;align-items:center;height:24px;padding:0 6px;
   background:var(--row);box-shadow:var(--inset);cursor:pointer;border:0;color:var(--paper);font:inherit;text-align:left}
 .exit:hover{outline:1px solid var(--amber)}
@@ -299,7 +299,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
   font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
-.look{padding:8px 10px}
+.look{--pad-y:8px;--pad-x:10px}
 .look-name{font:13px/15px var(--title);color:var(--cyan);margin-bottom:6px;text-transform:uppercase}.look-name:empty{display:none}
 .look-cond{display:inline-block;font-size:9px;color:var(--amber);border:1px solid var(--stroke-lo);padding:1px 6px;margin-bottom:6px}
 .look-desc{font-size:9px;color:var(--muted);margin-bottom:6px}
@@ -404,7 +404,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body[data-filter="clan"] .line:not(.ch-clan),.rp-body[data-filter="commnet"] .line:not(.ch-commnet),
 .rp-body[data-filter="ooc"] .line:not(.ch-ooc){display:none}
 .right{grid-area:right;display:flex;flex-direction:column;min-height:0;gap:4px}
-.holo{flex:1;gap:8px;padding:10px 6px 6px;background:radial-gradient(ellipse at 50% 40%,var(--holo-bg1,#0D2238) 0%,var(--holo-bg2,#03070C) 80%);
+.holo{flex:1;gap:8px;--pad-y:8px;--pad-x:6px;background:radial-gradient(ellipse at 50% 40%,var(--holo-bg1,#0D2238) 0%,var(--holo-bg2,#03070C) 80%);
   border:1px solid var(--holo-edge,#3B6F92);box-shadow:var(--inset)}
 .holo-head{display:flex;justify-content:space-between;align-items:flex-start;padding:0 4px}
 .holo-title{font:12px/14px var(--title);color:var(--holo-ink,#E6F6FF)}
@@ -608,6 +608,13 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="salvage"] .dk::before{content:"";position:absolute;left:-3px;top:2px;width:14px;height:6px;background:#E8D24ACC;transform:rotate(-20deg)}
 [data-hw="salvage"] .dk .lbl{color:#EEF4EF;text-shadow:0 1px 0 #000}
 [data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px);opacity:.7}
+
+/* Rounded consoles (box radius >= 8 px): text keeps out of the corner arcs, padding >= radius x .3 + 4 px,
+   and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */
+[data-hw="senate"]{--curve-pad:7px}[data-hw="temple"]{--curve-pad:9px}[data-hw="droid"]{--curve-pad:12px}
+[data-hw="palace"]{--curve-pad:16px}[data-hw="royal"]{--curve-pad:11px}[data-hw="reef"]{--curve-pad:15px}
+.left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
+:is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid var(--holo-edge,#3B6F92);background:var(--holo-glass,#061624D9);color:var(--holo-dim,#6FA8C8);cursor:pointer;font:9px var(--mono)}
@@ -620,9 +627,9 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .place{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:0;margin-bottom:8px;
   color:#CFE9F7;font:inherit;cursor:pointer;text-align:left}
 .place:hover{color:#FFFFFF}.place .c{color:var(--holo-dim,#6FA8C8)}.place.here .c{color:#FFB22E}
-.radar{flex:0 0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.radar{flex:0 0 auto;--pad-y:8px;--pad-x:10px;display:flex;flex-direction:column;gap:6px}
 .radar-stage{position:relative;height:210px}
-.contacts{padding:8px 10px}
+.contacts{--pad-y:8px;--pad-x:10px}
 .contact{display:grid;grid-template-columns:minmax(0,1fr) 70px;width:100%;border:0;background:none;padding:0;margin-bottom:7px;
   color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .contact.target{color:var(--red)}
@@ -633,7 +640,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-place="ship"] .filters{gap:10px}
 [data-place="ship"] .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
 [data-place="ship"] .filters .dk.active{color:var(--amber);outline:0}
-.tbox{border-color:var(--red);display:flex;flex-direction:column;gap:6px;padding:8px 10px}
+.tbox{border-color:var(--red);display:flex;flex-direction:column;gap:6px;--pad-y:8px;--pad-x:10px}
 .target-status{font-size:9px;color:var(--red)}
 .target-name{font:13px/16px var(--title);color:var(--amber)}
 .target-info{color:var(--ink)}
@@ -1202,6 +1209,11 @@ local SCRIPT = [==[<script>
   $("map-turn-right").addEventListener("click", function () { holoMap().turn(Math.PI / 4); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
+  // The menu closes on Escape and on a click anywhere but the menu and its own button.
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") $("theme-menu").hidden = true; });
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest('.theme-menu,[id="theme-btn"]')) $("theme-menu").hidden = true;
+  });
   $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
   // floating(box, head): drag a panel by its head (not by its keys).
