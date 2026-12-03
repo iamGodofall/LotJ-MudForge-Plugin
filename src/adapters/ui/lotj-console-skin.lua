@@ -75,9 +75,14 @@ local TOKENS = {
 -- the grip. It posts "grip" deltas; skin.move(id, data) moves the widget.
 local GRIP = [==[
 <div id="lotj-grip" title="Drag to move"></div>
+<button id="lotj-close" type="button" title="Close" aria-label="Close">✕</button>
 <script>
 (function () {
   var grip = document.getElementById("lotj-grip"), last = null;
+  // ✕: the pad closes (Lua hides it); its dock key opens it again.
+  var closer = document.getElementById("lotj-close");
+  closer.addEventListener("pointerdown", function (event) { event.stopPropagation(); });
+  closer.addEventListener("click", function () { mudforge.send("close", {}); });
   grip.addEventListener("pointerdown", function (event) {
     last = { x: event.screenX, y: event.screenY };
     if (grip.setPointerCapture) grip.setPointerCapture(event.pointerId);
@@ -107,6 +112,9 @@ local function build(pad)
   -- and the strip sits just under it.
   css = css .. "#lotj-grip{position:fixed;top:20px;left:0;right:0;height:14px;z-index:100;cursor:move;"
     .. "background:repeating-linear-gradient(90deg,#00000040 0 1px,transparent 1px 5px),linear-gradient(180deg," .. hull1 .. "," .. hull2 .. ")}"
+    .. "#lotj-close{position:fixed;top:18px;right:4px;width:26px;height:18px;z-index:101;padding:0;cursor:pointer;"
+    .. "font:bold 11px/16px monospace;color:#1a1712;background:" .. hull1 .. ";border:1px solid " .. hull2 .. ";border-radius:3px}"
+    .. "#lotj-close:hover,#lotj-close:focus-visible{background:#ff6a4d;outline:none}"
     .. "body{padding-top:16px!important}html{border:3px solid " .. hull2 .. ";border-top:20px solid " .. hull1
     .. ";box-sizing:border-box;height:100%}"
   return css

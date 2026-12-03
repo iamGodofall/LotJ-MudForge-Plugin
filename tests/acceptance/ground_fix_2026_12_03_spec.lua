@@ -125,3 +125,45 @@ do -- 5 · DECK-11: LOOKING AT yourself shows your name and no SAYTO/TELL/GIVE; 
   assert(#view(host).lookKeys == 0, "an item: no keys")
   print("PASS: 5 · LOOKING AT: your name for yourself, keys only for another person, no Bare slots")
 end
+
+do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from its key; ✕ closes it
+  local host = fake_host.new({ window = { width = 1072, height = 837 } })
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  local C = "lotj-comms"
+  local deckRules = dofile("src/domain/deck.lua")
+  local want = deckRules.padPlace(host.window, { width = 360, height = 420 }, deckRules.INSET)
+  local function lastMove(id)
+    for i = #host.moves, 1, -1 do if host.moves[i].id == id then return host.moves[i] end end
+  end
+  local function lastSize(id)
+    for i = #host.calls, 1, -1 do
+      if host.calls[i][1] == "resizeWidget" and host.calls[i][2] == id then return host.calls[i][3], host.calls[i][4] end
+    end
+  end
+  assert(host.widgets[C].visible == false)
+  host.post(D, "dock", { id = "comms" })
+  assert(host.widgets[C].visible == true, "CM opens it")
+  local at = lastMove(C)
+  assert(at.x == want.x and at.y == want.y, "placed inside the window: " .. at.x .. "," .. at.y)
+  local w, h = lastSize(C)
+  assert(w == want.width and h == want.height)
+  assert(at.y + h <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM, "clear of the CM key's bar")
+  host.post(D, "dock", { id = "comms" })
+  assert(host.widgets[C].visible == false, "a second CM closes it")
+  host.post(D, "dock", { id = "comms" })
+  assert(host.widgets[C].visible == true)
+  host.events[C].luamsg({ event = "close", data = {} })
+  assert(host.widgets[C].visible == false, "✕ closes it")
+  -- Navigation (NAV station key) has the same strip: ✕ closes it, and it opens inside the window.
+  local N = "lotj-navigation"
+  host.post(D, "station", { id = "nav" })
+  assert(host.widgets[N].visible == true)
+  local nav = lastMove(N)
+  local nw, nh = lastSize(N)
+  assert(nav and nw and nav.x + nw <= host.window.width and nav.y + nh <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM,
+    "navigation opens inside the window")
+  host.events[N].luamsg({ event = "close", data = {} })
+  assert(host.widgets[N].visible == false, "✕ closes navigation")
+  print("PASS: 6 · CM toggles the Comms Hub inside the window, clear of its key; ✕ closes the bare pads")
+end

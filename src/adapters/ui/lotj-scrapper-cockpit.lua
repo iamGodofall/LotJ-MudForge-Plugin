@@ -533,11 +533,17 @@ local function create(ports)
         resizeWidget(id, width, height)
       elseif message.event == "grip" and ports.skin and ports.skin.move then
         ports.skin.move(id, message.data)
+      elseif message.event == "close" then
+        hideWidget(id) -- the strip's ✕ (QA-05); NAV opens it again
       end
     end)
     setWidgetProperty(id, "content", ports.skin and ports.skin.apply(HTML) or HTML)
 
+    -- ports.place(id, width, height): the first show puts it inside the window
+    -- (and gives the drag strip its real starting place).
+    local placed = false
     showNavigation = function()
+      if ports.place and not placed then placed = ports.place(id, width, height) ~= nil end
       showWidget(id, true)
     end
     registerCommand("lotj-nav", showNavigation, "Open LOTJ Navigation")

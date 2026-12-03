@@ -482,6 +482,18 @@ local function inset(width, saved)
   return tonumber((saved or {})[key]) or (key == "inset" and INSET or PHONE_INSET)
 end
 
+-- padPlace(window, size, inset): where a pad the dock opens (the Comms Hub)
+-- first shows: inside the window, under the top bar (PAD_TOP) and above the
+-- command bar with the dock keys (PAD_BOTTOM over the inset), at the right,
+-- so it never covers its own key; it shrinks to fit, down to 120 px tall.
+local PAD_TOP, PAD_BOTTOM, PAD_MARGIN = 44, 72, 8
+local function padPlace(window, size, inset)
+  local width = math.max(160, math.min(size.width, window.width - 2 * PAD_MARGIN))
+  local room = window.height - (tonumber(inset) or 0) - PAD_BOTTOM - PAD_TOP
+  local height = math.max(120, math.min(size.height, room))
+  return { x = math.max(PAD_MARGIN, window.width - width - 2 * PAD_MARGIN), y = PAD_TOP, width = width, height = height }
+end
+
 -- Plugin shortcuts (addMacro and the command palette): MudForge gives the
 -- keyboard back to its own prompt, so the deck's keys can't count on the
 -- page having focus (docs/mudforge-feedback.md 4.6). Alt+Shift keys only:
@@ -505,4 +517,5 @@ return {
   channel = channel, tag = tag,
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
   INSET = INSET, PHONE_INSET = PHONE_INSET, inset = inset, insetKey = insetKey,
+  PAD_TOP = PAD_TOP, PAD_BOTTOM = PAD_BOTTOM, padPlace = padPlace,
 }

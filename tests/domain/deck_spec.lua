@@ -213,3 +213,20 @@ do -- DECK-11 nits: who LOOKING AT shows, and empty "Bare" slots
   assert(deck.lookWho("Ruhn", deck.lookParts({}), "Kessa") == nil, "no answer yet: not known")
   print("PASS: LOOKING AT knows a person from a thing and from yourself, and hides Bare slots")
 end
+
+do -- QA-05 / Comms Hub (2026-12-03): a pad opened from the dock fits the window, clear of the bars
+  local deck = dofile("src/domain/deck.lua")
+  local function check(win, size, inset)
+    local p = deck.padPlace(win, size, inset)
+    assert(p.x >= 0 and p.y >= deck.PAD_TOP and p.x + p.width <= win.width, "inside, sideways")
+    assert(p.y + p.height <= win.height - inset - deck.PAD_BOTTOM, "above the command bar and its dock keys")
+    return p
+  end
+  local live = check({ width = 1072, height = 837 }, { width = 360, height = 420 }, 92) -- the live test's viewport
+  assert(live.width == 360 and live.height == 420 and live.x == 1072 - 360 - 16, "full size, at the right")
+  local phone = check({ width = 375, height = 812 }, { width = 360, height = 420 }, 160)
+  assert(phone.width == 375 - 16 and phone.x == 8)
+  local short = check({ width = 900, height = 420 }, { width = 360, height = 420 }, 92)
+  assert(short.height < 420 and short.height >= 120, "shrinks to the room left, never below 120")
+  print("PASS: a dock pad opens inside the window and away from its dock key")
+end

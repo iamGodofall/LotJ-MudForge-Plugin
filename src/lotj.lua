@@ -293,6 +293,31 @@ function init()
     appearance = padSkin.appearance,
   })
   if padSkin.place then padSkin.place(WIDGET_COMMS_HUB, commsHubX, commsHubY) end
+  -- QA-05 (live 2026-12-03): a pad the dock opens first shows inside the
+  -- window, under the top bar and clear of the command bar with its own key
+  -- (deckRules.padPlace); later opens keep where the player moved it.
+  local function placePad(id, width, height)
+    local win = getWindowSize()
+    local inset = deckRules.inset(win.width, loadTable and loadTable("lotj-layout") or nil)
+    local spot = deckRules.padPlace(win, { width = width, height = height }, inset)
+    resizeWidget(id, spot.width, spot.height)
+    if padSkin.place then padSkin.place(id, spot.x, spot.y) else moveWidget(id, spot.x, spot.y) end
+    return spot
+  end
+  local commsPlaced = false
+  local function showComms()
+    if not WIDGET_COMMS_HUB then return end
+    if not commsPlaced then commsPlaced = placePad(WIDGET_COMMS_HUB, 360, 420) ~= nil end
+    showWidget(WIDGET_COMMS_HUB, true)
+  end
+  -- The CM key (and COMMS on the launcher) is a toggle: a second press closes it.
+  local function toggleComms()
+    if WIDGET_COMMS_HUB and getWidgetProperty(WIDGET_COMMS_HUB, "visible") == true then
+      hideWidget(WIDGET_COMMS_HUB)
+    else
+      showComms()
+    end
+  end
 
   -- Ship HUD (HTML)
   WIDGET_SHIP_HUD = createWidget({
@@ -512,9 +537,8 @@ function init()
     skin = padSkin,
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
-    openComms = function()
-      if WIDGET_COMMS_HUB then showWidget(WIDGET_COMMS_HUB, true) end
-    end,
+    openComms = showComms,
+    place = placePad,
   })
   if navigation then
     if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
@@ -609,7 +633,7 @@ function init()
         open = holomap and holomap.open or groundMap.open },
       { id = "room", label = "ROOM", color = "green", title = "Room panel", open = roomPanel and roomPanel.show },
       { id = "comms", label = "COMMS", color = "blue", title = "Comms Hub",
-        open = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end },
+        open = WIDGET_COMMS_HUB and toggleComms },
       { id = "console", label = "STATION", color = "amber", title = "Station console", open = undock(console) },
       { id = "datapad", label = "PAD", color = "green", title = "Datapad", open = undock(datapad) },
       { id = "holocron", label = "HOLO", color = "blue", title = "Holocron", open = holocron and function() holocron.open() end },
@@ -658,7 +682,7 @@ function init()
   if settings.get("deck") then
     local opens = {
       nav = navigation and navigation.show,
-      comms = WIDGET_COMMS_HUB and function() showWidget(WIDGET_COMMS_HUB, true) end,
+      comms = WIDGET_COMMS_HUB and toggleComms,
       datapad = undock(datapad),
       systems = undock(console),
       map = holomap and holomap.open or groundMap.open,

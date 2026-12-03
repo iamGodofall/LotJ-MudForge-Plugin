@@ -8,9 +8,10 @@ const grip = {
   addEventListener(type, fn) { listeners[type] = fn; },
   setPointerCapture(id) { this.captured = id; },
 };
+const closer = { listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; } };
 const posted = [];
 widgetScript.run("src/adapters/ui/lotj-console-skin.lua", {
-  document: { getElementById: id => (id === "lotj-grip" ? grip : null) },
+  document: { getElementById: id => (id === "lotj-grip" ? grip : id === "lotj-close" ? closer : null) },
   mudforge: { send: (event, data) => posted.push(JSON.parse(JSON.stringify([event, data]))) },
 });
 
@@ -31,3 +32,11 @@ listeners.pointerdown({ screenX: 0, screenY: 0, pointerId: 1, preventDefault() {
 listeners.pointermove({ screenX: 1, screenY: 0 });
 assert.deepEqual(posted[1], ["grip", { dx: 1, dy: 0 }], "works without pointer capture");
 console.log("PASS: the bare windows' drag strip posts grip deltas");
+
+// The strip's ✕ closes the pad (QA-05, 2026-12-03: the Comms Hub had no close control).
+let stopped = 0;
+closer.listeners.pointerdown({ stopPropagation() { stopped++; } });
+assert.equal(stopped, 1, "pressing ✕ never starts a drag");
+closer.listeners.click({});
+assert.deepEqual(posted[posted.length - 1], ["close", {}]);
+console.log("PASS: the bare windows' strip has a close key");
