@@ -241,6 +241,7 @@ return {
   ["deck.on"] = "ON",
   ["deck.off"] = "OFF",
   ["deck.room.empty"] = "NO ROOM DATA",
+  ["deck.hints.tip"] = "The room's text suggests this command",
   ["deck.here"] = "HERE",
   ["deck.exits"] = "EXITS",
   ["deck.exits.none"] = "no obvious exits",

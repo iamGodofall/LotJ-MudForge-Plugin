@@ -119,6 +119,8 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/deck-themes.lua": "src/domain/deck-themes.lua",
             "LOTJ Companion/src/adapters/text/character-output.lua": "src/adapters/text/character-output.lua",
             "LOTJ Companion/src/application/character.lua": "src/application/character.lua",
+            "LOTJ Companion/src/domain/room-hints.lua": "src/domain/room-hints.lua",
+            "LOTJ Companion/src/domain/command-words.lua": "src/domain/command-words.lua",
             "LOTJ Companion/src/application/hail.lua": "src/application/hail.lua",
             "LOTJ Companion/src/domain/hail.lua": "src/domain/hail.lua",
             "LOTJ Companion/src/application/automation.lua": "src/application/automation.lua",

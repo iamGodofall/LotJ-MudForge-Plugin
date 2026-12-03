@@ -1,0 +1,23 @@
+Again, typing HAIL by itself will show you a list of available hail points.
+=> HAIL
+
+Players who disconnect instead of quitting out are considered link-dead; we
+encourage you to log out properly to prevent bugs, crashes, and other nasty
+things. Use hail hotel to quickly find one.
+=> HAIL HOTEL
+
+When stepping onto any planet, type HAIL, and look for employment agency or
+the like from the list of options, then hail there to find a few entry-level
+quest tips.
+=> HAIL
+
+If you know where you want to jump to, you just need to type 'HAIL (LOCATION)'.
+To get to the local Library we're going to 'HAIL LIBRARY' in a few moments.
+=> HAIL ▸|HAIL LIBRARY
+
+Check how much money you have by typing 'MONEY'. Score will bring up a
+plethora of valuable information: just type in 'SCORE' or 'SCORE STAT'.
+=> MONEY|SCORE|SCORE STAT
+
+To the NORTH lies the plaza; a sign reads WELCOME TO CORONET CITY.
+=>

@@ -280,6 +280,7 @@ return {
   ["deck.on"] = "LIG.",
   ["deck.off"] = "DESL.",
   ["deck.room.empty"] = "SEM DADOS DA SALA",
+  ["deck.hints.tip"] = "O texto da sala sugere este comando",
   ["deck.here"] = "AQUI",
   ["deck.exits"] = "SAÍDAS",
   ["deck.exits.none"] = "nenhuma saída visível",
