@@ -125,8 +125,8 @@ local BODY = [==[
       <div class="char" id="hail" hidden>
         <div class="char-head" id="hail-head" data-t-title="deck.drag"><span class="title" data-t="deck.hail"></span><span class="auto-status" id="hail-status"></span>
           <span class="grow"></span>
-          <button class="dk blue char-btn" type="button" id="hail-refresh"><span class="lbl" data-t="deck.refresh"></span></button>
-          <button class="dk red char-btn" type="button" id="hail-close"><span class="lbl" data-t="deck.close"></span></button></div>
+          <button class="dk blue char-btn" type="button" id="hail-refresh" data-t-tip="deck.hail.refresh.tip"><span class="lbl" data-t="deck.refresh"></span></button>
+          <button class="dk red char-btn" type="button" id="hail-close" data-t-tip="deck.hail.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" data-scroll>
           <div class="char-sub" data-t="deck.hail.pick"></div>
           <div class="hail-list" id="hail-places"></div>

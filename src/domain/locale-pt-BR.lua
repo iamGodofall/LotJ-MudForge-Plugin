@@ -315,6 +315,8 @@ return {
   ["deck.char"] = "PERSONAGEM",
   ["deck.hail"] = "TÁXI · DESTINOS",
   ["deck.hail.pick"] = "Clique num destino para chamar um transporte até lá.",
+  ["deck.hail.refresh.tip"] = "Pedir os destinos de novo (envia hail)",
+  ["deck.hail.close.tip"] = "Fechar a janela de TÁXI",
   ["deck.hail.none"] = "Nenhum destino aqui: o hail funciona ao ar livre, onde há táxis.",
   ["deck.refresh"] = "ATUALIZAR",
   ["deck.char.reading"] = "lendo…",

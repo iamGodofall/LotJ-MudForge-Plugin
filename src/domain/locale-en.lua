@@ -278,6 +278,8 @@ return {
   ["deck.char"] = "CHARACTER",
   ["deck.hail"] = "HAIL · DESTINATIONS",
   ["deck.hail.pick"] = "Click a destination to hail a ride there.",
+  ["deck.hail.refresh.tip"] = "Ask for the destinations again (sends hail)",
+  ["deck.hail.close.tip"] = "Close the HAIL window",
   ["deck.hail.none"] = "No destinations here: hail works outdoors, where taxis run.",
   ["deck.refresh"] = "REFRESH",
   ["deck.char.reading"] = "reading…",
