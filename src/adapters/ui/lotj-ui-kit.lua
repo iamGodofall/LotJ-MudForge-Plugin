@@ -184,15 +184,16 @@ function LotjOnMessage(fn) {
 // Strings from Lua (src/domain/locale-*.lua): page() defines LotjStrings and
 // LotjLang, the kit's "i18n" message replaces them. t(key, vars) interpolates
 // %{name} and picks one/other by vars.count (the rules of src/domain/i18n.lua);
-// apply() fills [data-t] text and the aria-label, title and placeholder of
-// [data-t-aria], [data-t-title], [data-t-placeholder]. onChange(fn) runs after
+// apply() fills [data-t] text and the aria-label, title, placeholder and tip of
+// [data-t-aria], [data-t-title], [data-t-placeholder], [data-t-tip]. onChange(fn) runs after
 // a language change, so a page re-renders what its script wrote.
 // <LotjI18n>
 var LotjI18n = (function () {
   var strings = typeof LotjStrings === "object" && LotjStrings ? LotjStrings : {};
   var lang = typeof LotjLang === "string" ? LotjLang : "en";
   var listeners = [];
-  var ATTRS = [["data-t-aria", "aria-label"], ["data-t-title", "title"], ["data-t-placeholder", "placeholder"]];
+  var ATTRS = [["data-t-aria", "aria-label"], ["data-t-title", "title"], ["data-t-placeholder", "placeholder"],
+    ["data-t-tip", "data-tip"]];
   function form(count) {
     var n = Math.abs(Number(count) || 0);
     if (/^pt/.test(lang)) return n === 0 || n === 1 ? "one" : "other";
@@ -314,10 +315,10 @@ var LotjUi = (function () {
 })();
 // <LotjFull>
 // Full text on hover (UI-07): a box a rule cuts with an ellipsis (text-overflow
-// or line-clamp) gets its whole text as its title while it is cut, on hover
-// and on keyboard focus, in every kit page and every page localize() builds.
-// The nearest cut box within four levels of the pointer wins; a box with its
-// own title keeps it.
+// or line-clamp) gets its whole text as its tip (data-tip, drawn by LotjTip)
+// while it is cut, on hover and on keyboard focus, in every kit page and every
+// page localize() builds. The nearest cut box within four levels of the
+// pointer wins; a box with its own tip or title keeps it.
 var LotjFull = (function () {
   function clipped(el) {
     var style = getComputedStyle(el);
@@ -327,13 +328,13 @@ var LotjFull = (function () {
   function show(event) {
     for (var el = event.target, depth = 0; el && el.getAttribute && depth < 4; el = el.parentNode, depth++) {
       var ours = el.getAttribute("data-full-title") !== null;
-      if (!ours && el.getAttribute("title")) return;
+      if (!ours && (el.getAttribute("title") || el.getAttribute("data-tip"))) return;
       if (clipped(el)) {
-        el.setAttribute("title", (el.textContent || "").replace(/\s+/g, " ").trim());
+        el.setAttribute("data-tip", (el.textContent || "").replace(/\s+/g, " ").trim());
         el.setAttribute("data-full-title", "");
         return;
       }
-      if (ours) { el.removeAttribute("title"); el.removeAttribute("data-full-title"); }
+      if (ours) { el.removeAttribute("data-tip"); el.removeAttribute("data-full-title"); }
     }
   }
   document.addEventListener("mouseover", show);
@@ -341,6 +342,86 @@ var LotjFull = (function () {
   return { show: show };
 })();
 // </LotjFull>
+// <LotjTip>
+// Hover tips (UI-11): one tooltip per page for every element with a tip:
+// data-tip="text", data-t-tip="locale.key" (LotjI18n fills data-tip) or a
+// plain title (moved to data-tip on hover, so the browser's own grey tip never
+// shows). It opens after a short pause on hover and at once on keyboard
+// focus, below the element (above it when there is no room below), never over
+// it, clamped inside the window; pointer-events:none, so it never takes a
+// click. Escape, a press, leaving or blurring the element closes it. Its CSS
+// comes with it (pages localize() builds have no kit CSS); colours fall back
+// to the neutral console when a page has no theme tokens. Level 29 (popovers).
+var LotjTip = (function () {
+  var DELAY = 350, GAP = 6, EDGE = 4;
+  var CSS = "#lotj-tip{position:fixed;z-index:29;left:0;top:0;max-width:min(280px,calc(100vw - 8px));padding:4px 8px 5px;"
+    + "pointer-events:none;font:10px/1.35 \"Share Tech Mono\",Consolas,\"Courier New\",monospace;letter-spacing:.3px;"
+    + "white-space:normal;overflow-wrap:anywhere;color:var(--ph-hi,#d8ffa8);text-shadow:0 0 4px var(--ph-glow,rgba(168,232,106,.45));"
+    + "background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),rgba(4,7,3,.95);"
+    + "border:1px solid var(--ph-edge,#3f5a2a);border-left:3px solid var(--ph,#a8e86a);border-radius:3px;"
+    + "box-shadow:0 0 8px var(--ph-glow,rgba(168,232,106,.45)),0 4px 12px rgba(0,0,0,.7)}"
+    + "#lotj-tip[hidden]{display:none}";
+  var box = null, timer = null, current = null;
+  // find(el): the nearest element with a tip (a title becomes its data-tip).
+  function find(el) {
+    for (; el && el.getAttribute; el = el.parentNode) {
+      var title = el.getAttribute("title");
+      if (title) { el.setAttribute("data-tip", title); el.removeAttribute("title"); }
+      if (el.getAttribute("data-tip")) return el;
+    }
+    return null;
+  }
+  function make() {
+    var style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.appendChild(style);
+    box = document.createElement("div");
+    box.setAttribute("id", "lotj-tip");
+    box.setAttribute("role", "tooltip");
+    box.hidden = true;
+    document.body.appendChild(box);
+  }
+  // place(el): below the element, else above it; inside the window sideways.
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = box.offsetWidth || 0, h = box.offsetHeight || 0;
+    var top = r.bottom + GAP;
+    if (top + h > innerHeight - EDGE && r.top - GAP - h >= EDGE) top = r.top - GAP - h;
+    var left = Math.max(EDGE, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - EDGE));
+    box.style.left = Math.round(left) + "px";
+    box.style.top = Math.round(top) + "px";
+  }
+  function show(el) {
+    if (!box) make();
+    current = el;
+    box.textContent = el.getAttribute("data-tip");
+    box.hidden = false;
+    el.setAttribute("aria-describedby", "lotj-tip");
+    place(el);
+  }
+  function hide() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    if (current) current.removeAttribute("aria-describedby");
+    current = null;
+    if (box) box.hidden = true;
+  }
+  document.addEventListener("mouseover", function (event) {
+    var el = find(event.target);
+    if (el && el === current) return;
+    hide();
+    if (el) timer = setTimeout(function () { show(el); }, DELAY);
+  });
+  document.addEventListener("focusin", function (event) {
+    var el = find(event.target);
+    hide();
+    if (el) show(el);
+  });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("pointerdown", hide);
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") hide(); });
+  return { show: show, hide: hide };
+})();
+// </LotjTip>
 // <LotjScroll>
 // Our own scrollbars (live 2026-12-03: the browser's grey bar looked wrong in
 // the consoles). OverlayScrollbars 2.17.1 (jsDelivr) draws the bar of every
@@ -437,11 +518,11 @@ var LotjScroll = (function () {
 
 -- scroll: our scrollbars for a page the kit does not build (the Comms Hub):
 -- the CSS and the LotjScroll script, cut from the kit script above, plus
--- LotjFull (full text on hover).
+-- LotjFull and LotjTip (full text on hover, hover tips).
 local scroll = {
   css = SCROLL_CSS,
   script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>")
-    .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>") .. "</script>",
+    .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjTip>") .. "</script>",
 }
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
@@ -571,12 +652,12 @@ end
 
 -- localize(html): a page the kit does not build (status bar, event feed,
 -- opponent, Comms Hub, navigation) gets the strings and LotjI18n right after
--- <body> (with LotjFull, full text on hover), and its data-t attributes
+-- <body> (with LotjFull and LotjTip: full text and tips on hover), and its data-t attributes
 -- filled just before </body>. The page
 -- hands the "i18n" message to LotjI18n.set itself, and its widget must
 -- follow(id) to be relabelled.
 local I18N_JS = SCRIPT:match("// <LotjI18n>%s(.-)// </LotjI18n>")
-  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>")
+  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjTip>")
 local function localize(html)
   local lang = i18n and i18n.lang() or "en"
   local bundle = "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang="
