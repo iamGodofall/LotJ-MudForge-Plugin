@@ -375,11 +375,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .auto-keys .dk{height:22px;min-width:0;align-items:center;padding:0 9px}
 .auto-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
 .auto-settings .dk{height:auto;min-width:0;justify-content:space-between;align-items:center;padding:5px 8px}
-.rp-head{display:flex;align-items:center;gap:12px;padding:8px 10px 6px}
+.rp-head{display:flex;align-items:center;gap:12px;padding:8px max(10px,var(--curve-pad,0px)) 6px}
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
 .filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
-.rp-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.rp-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--curve-pad,0px)}
 .rp-body .lotj-term{background:transparent}
 .rp-body .lotj-term-out{padding:0 4px 4px;font:11px/15px var(--jet)}
 .rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
@@ -537,17 +537,13 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
 
 /* BLACK SUN · syndicate: black glass, a gold sun in each corner, neon outline keys and labels. */
-[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
-  background-image:radial-gradient(circle at 14px 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at 14px calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"]{--curve-pad:9px}
 [data-hw="syndicate"] .screen{position:relative;isolation:isolate}
-[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
-  background-image:radial-gradient(circle at 5px 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at calc(100% - 5px) 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at 5px calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px)}
+[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after,[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(circle at 4px 4px,#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 4px) 4px,#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at 4px calc(100% - 4px),#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 4px) calc(100% - 4px),#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px)}
 [data-hw="syndicate"] .sub{color:#39FF88;text-shadow:0 0 5px #39FF88;border-bottom:1px solid #39FF8866}
 [data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
 [data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
@@ -672,14 +668,16 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    command bar lines up exactly under the RP LOG and the dock under the
    right column. */
 .bottom{grid-area:bottom;display:grid;grid-template-columns:var(--col-l) minmax(0,1fr) var(--col-r);gap:4px;
-  align-items:center;padding:0;border:0;background:#1F1D1A}
+  align-items:center;padding:0 var(--curve-pad,0px);border:0;background:#1F1D1A}
 .cmdbar{grid-column:2;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
   background:#0B0805;border:1px solid var(--stroke);box-shadow:var(--inset)}
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
-.dock{grid-column:3;display:flex;gap:6px;justify-content:center}
-.dock .dk{width:auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
+.dock{grid-column:3;display:flex;gap:6px;justify-content:center;container-type:inline-size}
+.dock .dk{width:auto;flex:0 0 auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
+/* A dock too narrow for every hint drops them (each key keeps its tooltip). */
+@container (max-width:360px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0;min-width:0;padding:0 6px}}
 [data-hw="temple"]{--key-pad:11px}[data-hw="royal"]{--key-pad:11px}[data-hw="reef"]{--key-pad:10px}
 /* Narrow windows: the side columns give way to the RP LOG. */
 @media (max-width:1100px){.main,.bottom{--col-l:clamp(200px,24vw,340px);--col-r:clamp(210px,25vw,364px)}}

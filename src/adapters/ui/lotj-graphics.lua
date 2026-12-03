@@ -618,6 +618,15 @@ local CSS = [==[
 [data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
 [data-hw="beskar"]{--wear-amount:.22;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
 [data-hw="beskar"]{--grain-amount:.24;--grain-dark:#08090A;--grain-light:#AEB8C0;--grain-bands:6}
+/* Without the CSS Paint API (WebKit, Firefox) the paint() layers drop out and panels show
+   their plain colours. Beskar keeps a forged look: soft, unruled blotches of gradient. */
+@supports not (background-image:paint(lotj-wear)){
+[data-hw="beskar"] :is(.panel,.casing)::before{background-image:radial-gradient(ellipse 60% 40% at 20% 30%,#AEB8C01A,transparent 70%),
+  radial-gradient(ellipse 50% 70% at 78% 62%,#00000040,transparent 70%),radial-gradient(ellipse 40% 30% at 55% 12%,#AEB8C014,transparent 70%),
+  radial-gradient(ellipse 35% 45% at 12% 85%,#00000030,transparent 70%)}
+[data-hw="beskar"] :is(.dk)::after{background-image:radial-gradient(ellipse 70% 50% at 28% 30%,#FFFFFF40,transparent 70%),
+  radial-gradient(ellipse 60% 60% at 80% 80%,#00000026,transparent 70%)}
+}
 [data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2}
 [data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C}
 [data-hw="syndicate"]{--wear-amount:.15;--wear-edge:8;--wear-rust:#1A1A1E;--wear-pit:#050506;--wear-chip:#D4AF37}

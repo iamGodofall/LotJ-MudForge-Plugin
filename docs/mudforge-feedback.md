@@ -204,8 +204,9 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Expected:** the page gets the key and the click, as it does in a browser.
 - **Actual:** the menu stays open. The client returns keyboard focus to its prompt, so the page's `keydown` never fires. A plugin macro can't stand in: `addMacro` refuses Escape on its own (without Ctrl, Alt or Cmd only F1–F24 and the numpad can be bound), and `registerWidgetEvent(id, "keydown")` fires only while the widget has focus.
 - **Impact:** a popup inside a widget has no reliable keyboard dismissal.
+- **Seen again** (2026-12-03, web client on play.mudvault.org, Chromium): the deck's iframe never has focus (`document.hasFocus()` is false). Escape opens and closes the client's own fixed overlay (the MUD BROWSER and "Support the client" screen, `z-index: 100`) above the deck. While that overlay is open it also takes the clicks meant for the deck. So Escape can't reach a plugin page at all while the client uses it for its overlay.
 - **Workaround:** the menu takes focus when it opens, listens in the capture phase for `pointerdown`, `click` and `keydown`, and ends with its own ✕ CLOSE key (`src/adapters/ui/lotj-deck.lua`).
-- **Request:** deliver Escape to the focused or topmost widget page before the prompt takes it, or let `addMacro` bind Escape for a widget while it is shown.
+- **Request:** deliver Escape to the focused or topmost widget page before the prompt or the client's overlay takes it, or let `addMacro` bind Escape for a widget while it is shown (and skip the overlay toggle when a plugin handled it).
 
 ## 6. Testing and tooling
 
