@@ -1,0 +1,12 @@
+# COMMS-05 tip lines: tip text (or "-" for not a tip)<TAB>line
+# The in-game tip format is not captured yet (asked live 2026-12-03); these
+# follow the "TIP:" style of the LotJ guides and common MUD tip channels.
+Use HELP NEWBIE to learn the basics.	Tip: Use HELP NEWBIE to learn the basics.
+You can research research!	TIP: You can research research!
+The GIVE command takes the item first.	[TIP] The GIVE command takes the item first.
+Type TIP OFF to stop these.	[Tip]: Type TIP OFF to stop these.
+Banks keep your credits safe.	(Tip) Banks keep your credits safe.
+-	Bob says 'Tip: never trust a Hutt.'
+-	A tip jar sits on the counter.
+-	Tipsy Twi'lek dances here.
+-	Tip:

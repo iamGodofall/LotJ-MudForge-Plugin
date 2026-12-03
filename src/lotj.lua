@@ -475,6 +475,7 @@ function init()
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
   local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
   local holocast = loadModule("src/adapters/ui/lotj-holocast.lua")
+  local gameTip = loadModule("src/domain/game-tip.lua")
   local commandOutcome = loadModule("src/domain/command-outcome.lua")
   local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
@@ -1393,6 +1394,9 @@ function init()
     end
     if groundMapper then groundMapper.readLine(line) end
     if deckApp then
+      -- COMMS-05: a tip pops up over the RP LOG and stays in it.
+      local tip = gameTip.read(line)
+      if tip then deckApp.tip(tip, id) end
       local commands = deckLinks.commands(line)
       if commands then deckApp.link(id, commands) end
     end

@@ -8,6 +8,7 @@
 --   rules    src/domain/deck.lua
 --   publish(message)   { event = "view", view } | { event = "tag", ... } | { event = "prefill", text }
 --                      | { event = "holocast", cast } | { event = "holocasts", casts } (COMMS-04)
+--                      | { event = "tip", id, text } (COMMS-05)
 --   send(command) -> true when sent
 --   open(window) -> true when a window opened: "nav" | "systems" | "datapad" | "comms" | "map"
 --   walk(vnum)         a holomap room clicked: walk there
@@ -338,6 +339,13 @@ local function new(ports)
     return false
   end
   function api.recast() ports.publish({ event = "holocasts", casts = casts }) end
+
+  -- COMMS-05: a game tip (src/domain/game-tip.lua) pops up over the RP LOG
+  -- for a few seconds; game line `id` stays in the log.
+  function api.tip(text, id)
+    if type(text) ~= "string" or text == "" then return end
+    ports.publish({ event = "tip", id = id, text = text })
+  end
 
   function api.selectChannel(name)
     name = rules.channel(name)

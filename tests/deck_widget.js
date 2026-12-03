@@ -471,6 +471,42 @@ console.log("PASS: command bar modes, history, prefill and the password prompt")
   env.receive({ event: "i18n", lang: "en", strings: locale.strings("en") });
   console.log("PASS: sent commands are coloured by outcome with the answer as hover");
 }
+// COMMS-05: a tip pops up over the RP LOG and closes by itself or on a click.
+{
+  const timers = [];
+  env.setTimeout = (fn, ms) => timers.push({ fn, ms });
+  const rp = $("rp");
+  const stack = () => rp.children.find(c => c.classList.contains("tip-stack"));
+  env.receive({ event: "tip", id: 70, text: "Use HELP NEWBIE." });
+  const pop = stack().children[0];
+  assert.equal(pop.getAttribute("role"), "status");
+  assert.deepEqual(pop.children.map(c => c.textContent), ["TIP", "Use HELP NEWBIE."]);
+  assert.match(pop.getAttribute("title"), /closes by itself/);
+  assert.equal(timers[0].ms, 6000);
+  timers.shift().fn();
+  assert.ok(pop.classList.contains("out"), "it fades out on its own");
+  timers.shift().fn();
+  assert.equal(stack().children.length, 0, "then leaves");
+  for (const n of [1, 2, 3, 4]) env.receive({ event: "tip", text: "tip " + n });
+  assert.deepEqual(stack().children.map(p => p.children[1].textContent), ["tip 2", "tip 3", "tip 4"], "three at most, oldest first out");
+  stack().children[0].click();
+  assert.ok(stack().children[0].classList.contains("out"), "a click closes it");
+  timers.length = 0;
+  delete env.setTimeout;
+  stack().children[1].click();
+  assert.equal(stack().children.length, 2, "no timers: it goes at once");
+  const closed = stack().children[0];
+  closed.remove();
+  env.setTimeout = (fn, ms) => timers.push({ fn, ms });
+  env.receive({ event: "tip", text: "late" });
+  delete env.setTimeout;
+  timers.filter(x => x.ms === 6000).forEach(x => x.fn());
+  env.receive({ event: "tip", text: "" });
+  env.receive({ event: "tip" });
+  assert.equal(stack().children.length, 1, "no text: no popup; a closed tip's timer does nothing");
+  stack().children[0].remove();
+  console.log("PASS: game tips pop up over the RP LOG and close by themselves");
+}
 
 // Without the terminal component (a host that mounts it elsewhere).
 const bare = page(false);
