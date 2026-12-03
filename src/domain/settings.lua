@@ -18,6 +18,7 @@ local LIST = {
   { key = "map_click_walk", default = true, label = "click a room on the map to walk there (ROOM-03)", name = "CLICK TO WALK", tip = "Click a room on the map to walk there." },
   { key = "deck", default = true, label = "the fixed console screen (deck) in place of MudForge's widgets", name = "DECK", tip = "The full-screen console instead of MudForge's own windows (reload to apply)." },
   { key = "deck_hide_known", default = true, label = "the RP LOG hides what the deck already shows (prompt, radar)", name = "HIDE KNOWN LINES", tip = "The RP LOG hides what the deck already shows (prompt, radar rows)." },
+  { key = "data_reports", default = false, label = "note unknown items and ship models to report them yourself (DATA-02)", name = "DATA REPORTS", tip = "Note items and ship models the plugin does not know yet, to send them yourself as a GitHub issue (lotj-data)." },
 }
 
 local BY_KEY = {}
