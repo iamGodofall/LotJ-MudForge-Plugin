@@ -46,3 +46,16 @@ do -- whole first word only, the rest kept, accents and case folded
   assert(Pt.english("Sudoeste") == "southwest" and Pt.english(3) == nil)
   print("PASS: a Portuguese first word becomes the LotJ command, the rest as typed")
 end
+
+do -- I18N-04: free-text commands, in either language, give their text; the target stays apart
+  local s = Pt.speech("dizer Oi, tudo bem?")
+  assert(s.command == "say" and s.target == "" and s.text == "Oi, tudo bem?")
+  s = Pt.speech("tell Ana vamos decolar")
+  assert(s.command == "tell" and s.target == "Ana" and s.text == "vamos decolar")
+  s = Pt.speech("msg Ana oi")
+  assert(s.command == "tell" and s.target == "Ana" and s.text == "oi")
+  assert(Pt.speech("say") == nil and Pt.speech("tell Ana") == nil and Pt.speech("olhar Ana") == nil)
+  assert(Pt.speech("") == nil and Pt.speech(nil) == nil)
+  for command in pairs(Pt.SPEECH) do assert(topics[command], command .. " is a LotJ help keyword") end
+  print("PASS: free-text commands give their text apart from the command and target")
+end

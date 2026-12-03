@@ -1947,9 +1947,11 @@ local function create(ports)
     for _, part in ipairs(parts) do if part.name == "log" then return part.id end end
   end
   local app = ports.newApp(post)
+  -- The post answers whether an RP LOG page is there to take it (I18N-04).
   if terminal then terminal.attach(function(message)
     local target = logTarget()
     if target then sendWidgetMessage(target, message) end
+    return target ~= nil
   end) end
 
   -- shortcut(action, arg): a plugin shortcut (src/domain/deck.lua SHORTCUTS), from

@@ -89,8 +89,8 @@ do -- I18N-03: with pt-BR, a Portuguese command word is sent as the LotJ command
   assert(host.env.onCommand(host.session.id, "olhar") == nil, "en: the line goes on as typed")
   host.commands["lotj-lang"]("pt")
   local before = #host.sends
-  assert(host.env.onCommand(host.session.id, "dizer Oi") == false, "the typed line is replaced")
-  assert(host.sends[before + 1] == "say Oi", tostring(host.sends[before + 1]))
+  assert(host.env.onCommand(host.session.id, "olhar Ana") == false, "the typed line is replaced")
+  assert(host.sends[before + 1] == "look Ana", tostring(host.sends[before + 1]))
   assert(host.env.onCommand(host.session.id, "look") == nil, "an English command goes on as typed")
   print("PASS: Portuguese command words go to the game in English")
 end

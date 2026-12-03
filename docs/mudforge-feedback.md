@@ -263,6 +263,15 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Workaround:** our ✕ keys and the ◈ DECK key keep their hit areas left of and below that box (`src/adapters/ui/lotj-ui-kit.lua`, `lotj-console-skin.lua`, the deck icon in `src/lotj.lua`).
 - **Request:** document the gear's box (or expose it), keep it out of the page when `autoHideSettingsCog` hides it, or let a plugin place it (`settingsCog = "top-left" | "none"`).
 
+### 4.11 A plugin can't replace a line in the main terminal after it is shown (2026-12-03)
+**Seen on:** desktop 2.0.6762, building on-device translation (I18N-04).
+
+- **Expected:** a plugin that translates game lines (here with Chrome's on-device Translator API, which answers asynchronously) can swap a shown line for its translation, as `replaceLine` does inside a trigger.
+- **Actual:** `replaceLine` works only while a trigger runs; `onLine` must answer at once. The translation arrives later, so the main terminal keeps the English.
+- **Impact:** a Portuguese player reads translated lines only in the plugin's own panes (the deck's RP LOG), not in MudForge's terminal.
+- **Workaround:** the RP LOG shows the translation, with the original on hover or a click (`src/adapters/ui/lotj-terminal.lua`).
+- **Request:** a way to change a shown line by id later (for example `updateLine(id, text)`), or an async `onLine` that may return a promise for the text.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
