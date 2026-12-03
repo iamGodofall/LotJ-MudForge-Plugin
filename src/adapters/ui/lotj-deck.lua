@@ -131,7 +131,7 @@ local BODY = [==[
           <button class="dk blue char-btn" type="button" id="hail-refresh" data-t-tip="deck.hail.refresh.tip"><span class="lbl" data-t="deck.refresh"></span></button>
           <button class="dk red char-btn" type="button" id="hail-close" data-t-tip="deck.hail.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" data-scroll>
-          <div class="char-sub" data-t="deck.hail.pick"></div>
+          <div class="char-sub" id="hail-pick" data-t="deck.hail.pick"></div>
           <div class="hail-list" id="hail-places"></div>
           <div id="hail-notes"></div>
         </div>
@@ -878,7 +878,7 @@ local SCRIPT = [==[<script>
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
   var cockpit = typeof LotjCockpit === "object" ? LotjCockpit : null; // SHIP-02, on the RP LOG's page
   var t = LotjI18n.t;
-  var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
+  var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, channel = "all", pending = {}, dragging = false;
   // Without the terminal on this page (the command bar as its own part), the
   // command goes to Lua and the bar keeps its own history.
   var history = [], back = 0;
@@ -896,6 +896,59 @@ local SCRIPT = [==[<script>
     if (item.hint) b.appendChild(el("span", "hint", item.hint));
     if (item.tip) b.title = item.tip;
     b.addEventListener("click", onPress);
+    return b;
+  }
+  // UI-09: menuOn(node, items): one menu on a right click, a long press (500 ms;
+  // a move or a lift cancels it) and the ContextMenu key or Shift+F10. items()
+  // builds the mudforge.showMenu list when it opens; the keyboard opens it under the node.
+  // items(at) may read at.target (what was pressed); an empty list opens nothing.
+  function showAt(node, items, at) {
+    var list = items(at);
+    if (!list || !list.length) return false;
+    if (at && at.clientX) return mudforge.showMenu(list, at);
+    var r = node.getBoundingClientRect();
+    return mudforge.showMenu(list, r.left + 8, r.bottom);
+  }
+  function menuOn(node, items) {
+    var timer = null, pressedAt = 0;
+    function cancel() { clearTimeout(timer); timer = null; }
+    node.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+      cancel();
+      if (Date.now() - pressedAt < 1000) return; // the long press already opened it
+      showAt(node, items, event);
+    });
+    node.addEventListener("touchstart", function (event) {
+      var touch = event.touches[0];
+      cancel();
+      timer = setTimeout(function () {
+        timer = null;
+        pressedAt = Date.now();
+        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY, target: event.target });
+      }, 500);
+    });
+    node.addEventListener("touchmove", cancel);
+    node.addEventListener("touchend", function (event) {
+      cancel();
+      if (Date.now() - pressedAt < 1000) event.preventDefault(); // no click after a long press
+    });
+    node.addEventListener("keydown", function (event) {
+      if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+      event.preventDefault();
+      showAt(node, items, null);
+    });
+  }
+  // SHIP-02: the cockpit canopy's flight menu (the canopy, or the contact pressed).
+  if (cockpit && document.getElementById("cp-canopy")) menuOn(document.getElementById("cp-canopy"), cockpit.items);
+  // A key with a menu (MORE ▾) opens it on a press as well.
+  function deckKey(k) {
+    if (!k.menu) return key(k, function () { LotjUi.send("key", { id: k.id }); });
+    function items() {
+      return k.menu.map(function (m) { return { type: "item", id: "key:" + m.id, text: m.label }; });
+    }
+    var b = key(k, function (event) { showAt(b, items, event); });
+    b.setAttribute("aria-haspopup", "menu");
+    menuOn(b, items);
     return b;
   }
   // byColour(items): keys of one colour side by side, in the legend's order; otherwise as given.
@@ -984,26 +1037,20 @@ local SCRIPT = [==[<script>
     // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
     var actions = room && room.actions || [];
     fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
-      // ROOM-08: the row in the game's own colours, else tinted by the skin it names.
+      // ROOM-08: tinted only by the skin colour the game's text names.
       var row = el("div"), look = room.here && room.here[pair[1] - 1] || {};
       row.appendChild(document.createTextNode("☰ "));
-      if (look.raw) coloured(look.raw, row);
-      else {
-        var who = row.appendChild(el("span", "", pair[0]));
-        if (look.tint) who.style.color = look.tint;
-      }
+      var who = row.appendChild(el("span", "", pair[0]));
+      if (look.tint) who.style.color = look.tint;
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
-      function open(event) {
-        event.preventDefault();
-        var items = [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
+      function items() {
+        return [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
           return { type: "item", id: a.id + ":" + pair[1], text: a.command + " …  (" + a.syntax + ")" };
         }));
-        var r = !event.clientX && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
-        if (r) mudforge.showMenu(items, r.left + 8, r.bottom); else mudforge.showMenu(items, event);
       }
-      row.addEventListener("contextmenu", open);
-      row.addEventListener("click", open);
+      menuOn(row, items);
+      row.addEventListener("click", function (event) { showAt(row, items, event); });
       return row;
     });
     bump(room && room.effect);
@@ -1143,6 +1190,7 @@ local SCRIPT = [==[<script>
     $("hail").hidden = !h || !h.open;
     if (!h || !h.open) return;
     $("hail-status").textContent = h.loading ? t("deck.char.reading") : (h.places.length ? "" : t("deck.hail.none"));
+    $("hail-pick").hidden = !h.places.length; // no places: only the empty note
     fill("hail-places", h.places, function (p) {
       var index = h.places.indexOf(p) + 1;
       return key({ label: p.name, hint: p.note, color: "blue", tip: "hail " + p.go }, function () { LotjUi.send("hail", { op: "go", a: index }); });
@@ -1197,7 +1245,7 @@ local SCRIPT = [==[<script>
     fill("stations", v.stations, function (s) {
       return key({ label: s.label, color: s.active ? "amber" : "off" }, function () { LotjUi.send("station", { id: s.id }); });
     });
-    fill("pilot", byColour(v.keys), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("pilot", byColour(v.keys), deckKey);
     // CALCULATE and HYPERSPACE are there only when they can be used.
     $("calc").hidden = !v.helmKeys.length;
     var ready = v.systems.hyper;
@@ -1269,6 +1317,13 @@ local SCRIPT = [==[<script>
       b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " " + t("deck.contact.target") : "")));
       b.appendChild(el("span", "", c.dist + " " + signed(c.dz)));
       b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
+      // UI-09: the contact's commands; a click still targets it.
+      b.title = t("deck.contact.menu.tip");
+      menuOn(b, function () {
+        return [{ type: "label", text: c.name }, { type: "separator" }].concat((v.contactMenu || []).map(function (m) {
+          return { type: "item", id: "contact:" + m.id + ":" + (contacts.indexOf(c) + 1), text: m.label };
+        }));
+      });
       return b;
     });
     fill("radar-keys", byColour(v.radarKeys), function (k) {
@@ -1296,6 +1351,7 @@ local SCRIPT = [==[<script>
   function renderBottom(v) {
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
     // DECK-21: "tell:<name>" is a person's tab: their tells only.
+    channel = v.channel;
     var person = /^tell:(.+)$/.exec(v.channel);
     $("rp").setAttribute("data-filter", person ? "with" : v.channel);
     $("rp").setAttribute("data-with", person ? person[1] : "");
@@ -1413,7 +1469,7 @@ local SCRIPT = [==[<script>
     renderTop(v.top);
     peekable = v.peek !== false;
     renderRoom(v.room);
-    fill("actions", byColour(v.place === "ground" ? v.keys : []), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("actions", byColour(v.place === "ground" ? v.keys : []), deckKey);
     renderLook(v.look);
     renderCharacter(v.character);
     renderAutomation(v.automation);
@@ -1516,6 +1572,11 @@ local SCRIPT = [==[<script>
   function cycle() {
     mode = (mode + 1) % modes.length;
     $("mode").textContent = modes[mode].label + " ▾";
+    // DECK-21: on a person's tab the log follows the mode: another TELL opens
+    // its tab, any other mode shows the whole log again (no hidden answers).
+    if (!/^tell:/.test(channel)) return;
+    var next = /^tell:/.test(modes[mode].id) ? modes[mode].id : "all";
+    if (next !== channel) LotjUi.send("channel", { name: next });
   }
   $("slot").addEventListener("submit", function (event) {
     event.preventDefault();
@@ -1627,6 +1688,8 @@ local SCRIPT = [==[<script>
   // floating(box, head): drag a panel by its head (not by its keys).
   function floating(box, head) {
     var grab = null;
+    // UI-16: one stack with the pads; a click brings the panel to the front.
+    box.addEventListener("pointerdown", function () { if (typeof LotjPads === "object") LotjPads.raise(box); });
     head.addEventListener("mousedown", function (event) {
       if (event.target && event.target.closest && event.target.closest("button")) return;
       grab = { x: event.clientX, y: event.clientY, left: box.offsetLeft || 0, top: box.offsetTop || 0 };
@@ -1746,13 +1809,16 @@ local SCRIPT = [==[<script>
     if (LotjUi.handle(message) || !message) return;
     if (term && term.receive(message)) return;
     if (typeof LotjHolocast === "object" && LotjHolocast.receive(message)) return;
+    // UI-16: the pads inside the deck (lotj-pad-host.lua LotjPads).
+    if (message.event === "pad") { if (typeof LotjPads === "object") LotjPads.receive(message); return; }
     if (message.event === "view") render(message.view);
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
     else if (message.event === "link") link(message);
     else if (message.event === "mode") {
       var at = modeIndex(message.id);
-      if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); }
+      // Focus again a moment later, as a prefill does: the click's own focus may land after ours.
+      if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     }
     else if (message.event === "tip") showTip(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
@@ -1904,7 +1970,15 @@ local function create(ports)
     return true
   end
 
-  local function onMessage(message)
+  -- padTarget(): the page the pads float in (UI-16): the deck, the RP LOG part, or none.
+  local function padTarget()
+    if layout == "full" then return id end
+    if layout == "parts" then
+      for _, part in ipairs(parts) do if part.name == "log" then return part.id end end
+    end
+  end
+  local pads = ports.pads
+  local function onMessage(message, source)
     if type(message) ~= "table" then return end
     local data = type(message.data) == "table" and message.data or {}
     if terminal and terminal.handle(message.event, data) then return end
@@ -1915,6 +1989,8 @@ local function create(ports)
       -- 2026-12-03: MUDFORGE -> DECK left the RP LOG empty). Its ready is sent
       -- last, once every listener is set, so the scrollback goes again here.
       if terminal then terminal.handle("term.ready", {}) end
+      -- A reloaded page has no pad panels: the open pads come back in it.
+      if pads and source == padTarget() then pads.reload() end
       app.ready()
       app.relink()
       app.recast()
@@ -1939,6 +2015,7 @@ local function create(ports)
     elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
     elseif event == "dock" then app.dock(data.id)
+    elseif event == "pad" then if pads then pads.handle(data) end
     elseif event == "lock" then app.lockTarget(data.name)
     elseif event == "face" then app.face()
     elseif event == "weapon" then app.weapon(data.name)
@@ -1953,7 +2030,7 @@ local function create(ports)
   end
 
   -- The narrow deck's breakpoint (src/domain/deck.lua NARROW) goes into its container query.
-  local css = CSS:gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
+  local css = (CSS .. (pads and pads.CSS or "")):gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
   -- COMMS-04: broadcasts project on the full deck and on the top part only.
   local holocast = ports.holocast
   -- SHIP-02: the cockpit's canopy goes with the RP LOG (the full deck and the log part).
@@ -1965,33 +2042,39 @@ local function create(ports)
         .. (cockpit and cockpit.css or "") .. css,
       body = body .. (cast and cast.markup or ""),
       script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. (cast and cast.script or "")
-        .. (withTerminal and cockpit and cockpit.script or "") .. SCRIPT,
+        .. (withTerminal and cockpit and cockpit.script or "") .. (pads and pads.SCRIPT or "") .. SCRIPT,
       aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
   local cockpitMarkup = cockpit and cockpit.markup or ""
-  registerWidgetEvent(id, "luamsg", onMessage)
+  registerWidgetEvent(id, "luamsg", function(message) onMessage(message, id) end)
   -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
   -- A link's menu (ONB-04) answers "link:<line id>:<n>"; a HERE row's "<action>:<n>".
   local function onMenu(data)
     local choice = type(data) == "table" and data.id or nil
+    if pads and pads.menu(data) then return end
     local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
     local canopy = tostring(choice):match("^cockpit:(.+)$")
+    -- UI-09: the MORE ▾ key's "key:<id>"; a CONTACTS row's "contact:<id>:<n>".
+    local more = tostring(choice):match("^key:(%w+)$")
+    local act, n = tostring(choice):match("^contact:(%w+):(%d+)$")
     if line then app.follow(line, index)
     elseif canopy then app.cockpitMenu(canopy)
+    elseif more then app.key(more)
+    elseif act then app.contact(act, n)
     elseif not tostring(choice):match("^link:") then app.entity(choice) end
   end
   registerWidgetEvent(id, "menuselect", onMenu)
   local body = BODY:gsub("@TERMINAL@", function() return markup end):gsub("@COCKPIT@", function() return cockpitMarkup end)
   setWidgetProperty(id, "content", page(body, true, true))
   for _, part in ipairs(parts) do
-    registerWidgetEvent(part.id, "luamsg", onMessage)
+    registerWidgetEvent(part.id, "luamsg", function(message) onMessage(message, part.id) end)
     registerWidgetEvent(part.id, "menuselect", onMenu)
     local partMarkup = partBody(part.name, markup):gsub("@COCKPIT@", function() return cockpitMarkup end)
     setWidgetProperty(part.id, "content", page(partMarkup, part.name == "log", part.name == "top"))
   end
 
-  local api = { id = id, app = app, parts = parts }
+  local api = { id = id, app = app, parts = parts, padTarget = padTarget }
   -- fit(width, height): the deck always covers the window (windowResize).
   function api.fit(width, height)
     if moveWidget then moveWidget(id, 0, 0) end

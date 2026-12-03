@@ -46,3 +46,21 @@ do -- which sent commands ask for the list, and the command a place sends
   assert(hail.command(nil) == nil and hail.command({ go = "" }) == nil)
   print("PASS: a bare hail asks for the list; a place sends hail <place>")
 end
+
+local function fixture(name)
+  local out = {}
+  for line in io.lines("tests/fixtures/hail/" .. name) do out[#out + 1] = line end
+  return out
+end
+
+do -- ROOM-06 live: "[*] Place [*]" rows under a boxed header (Ring of Kafrene)
+  local got = hail.parse(fixture("live-ring-of-kafrene.txt"))
+  assert(names(got.places) == "Concourse,Alpha Block,Beta Block,Charlie Block,Class Row,Hotel", names(got.places))
+  assert(got.places[5].go == "class row" and got.places[1].note == nil)
+  assert(#got.notes == 0, "the header and the rule are not notes")
+  local academy = hail.parse(fixture("live-newbie-academy.txt"))
+  assert(#academy.places == 0 and #academy.notes == 0, "the header alone: no places, no rows")
+  assert(hail.boxed("[*] Hotel                  [*]") and hail.boxed("[---]") and hail.boxed("[*] Available Destinations [*]"))
+  assert(not hail.boxed("Dax Morrow arrives from the south.") and not hail.boxed(nil))
+  print("PASS: the live boxed list gives its places; the header and rule are dropped")
+end

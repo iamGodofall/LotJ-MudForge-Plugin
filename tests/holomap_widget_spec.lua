@@ -10,16 +10,14 @@ do -- a hidden kit window; the starter map merges on the map's first load
   local widget = assert(host.widgets["lotj-holomap"], "the holomap window exists")
   assert(widget.visible == false and widget.properties.content:find("holo-view", 1, true)
     and widget.properties.content:find("window.LotjGfx", 1, true), "the 3D map (three.js through LotjGfx)")
-  local look = widget.config.appearance
-  assert(look.showTitleBar == false and look.movable == false and look.resizable == true,
-    "a floating window: no native drag (it docks), resizable")
+  -- UI-16: a pad inside the deck page; the deck page moves it, never moveWidget.
+  assert(widget.hosted == true and widget.config.appearance == nil, "a pad inside the deck, not a MudForge widget")
   assert(widget.config.size.height == 360, "no title bar, no 30 px padding")
   assert(widget.properties.content:find("--hull-1:#8d8778", 1, true), "neutral console frame")
   local moves = {}
   host.env.moveWidget = function(id, x, y) moves[#moves + 1] = { id, x, y } end
-  local x0 = widget.config.position.x
   host.post("lotj-holomap", "grip", { dx = 15, dy = -4 })
-  assert(#moves == 1 and moves[1][1] == "lotj-holomap" and moves[1][2] == x0 + 15, "our head grip moves it")
+  assert(#moves == 0, "a Lua grip moves nothing: the deck page drags the pad")
   local listeners = 0
   for _, call in ipairs(host.calls) do
     if call[1] == "onGMCPUpdate" and call[2] == "Room.Info" then listeners = listeners + 1 end

@@ -7,13 +7,14 @@
 -- `data-hw`): a Corellian freighter's ribbed bubble, a TIE's octagon, an
 -- X-wing's struts, a Mandalorian T-visor, Hutt arches, Mon Cala portholes...
 -- Struts are hull structure (docs/ui/README.md: the only non-functional art).
--- Rare flight commands are on the canopy's right-click menu, not on keys:
--- mudforge.showMenu answers "cockpit:<id>[:<contact>]" as menuselect.
+-- Rare flight commands are on the canopy's menu, not on keys: the deck opens
+-- items() with UI-09 menuOn, and mudforge.showMenu answers
+-- "cockpit:<id>[:<contact>]" as menuselect.
 -- Like the own terminal, this is a component the deck embeds: { markup, css, script }.
 -- Page API: LotjCockpit.render(view.cockpit | false), LotjCockpit.theme(hw).
 
 local MARKUP = [==[<div class="cockpit" id="cockpit" data-space="true" hidden>
-  <div class="cp-canopy" id="cp-canopy" data-t-tip="cockpit.menu.tip">
+  <div class="cp-canopy" id="cp-canopy" tabindex="0" aria-haspopup="menu" data-t-tip="cockpit.menu.tip">
     <div class="cp-sky" id="cp-sky"></div>
     <svg class="cp-frame" id="cp-frame" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"></svg>
     <div class="cp-reticle" aria-hidden="true"></div>
@@ -185,24 +186,23 @@ var LotjCockpit = (function () {
     });
     count.textContent = c.hdg ? t("cockpit.contacts", { count: seen, total: c.blips.length }) : "";
   }
-  // The canopy's right-click menu: rare flight commands; on a contact, the
-  // commands that name it ("cockpit:<id>:<n>", src/application/deck.lua cockpitMenu).
-  function menu(event) {
-    if (!last) return;
-    if (event.preventDefault) event.preventDefault();
-    var hit = event.target && event.target.closest ? event.target.closest(".cp-blip") : null;
+  // The canopy's menu (UI-09: the deck opens it with menuOn: right click, long
+  // press, ContextMenu key): rare flight commands; on a contact, the commands
+  // that name it ("cockpit:<id>:<n>", src/application/deck.lua cockpitMenu).
+  // at: the event or long-press point (its target picks the contact), or null.
+  function items(at) {
+    if (!last) return [];
+    var node = at && at.target, hit = node && node.closest ? node.closest(".cp-blip") : null;
     var index = hit ? hit.getAttribute("data-i") : null, b = index ? last.blips[Number(index) - 1] : null;
-    var items = b ? last.contactMenu : last.menu, suffix = b ? ":" + index : "";
-    if (!items.length) return;
+    var list = b ? last.contactMenu : last.menu, suffix = b ? ":" + index : "";
+    if (!list.length) return [];
     var title = b ? b.name : t("cockpit.menu");
-    mudforge.showMenu([{ type: "label", text: title }, { type: "separator" }].concat(items.map(function (item) {
+    return [{ type: "label", text: title }, { type: "separator" }].concat(list.map(function (item) {
       return { type: "item", id: "cockpit:" + item.id + suffix, text: item.label };
-    })), event);
+    }));
   }
-  var canopy = $("cp-canopy");
-  if (canopy) canopy.addEventListener("contextmenu", menu);
   theme(document.documentElement.getAttribute("data-hw"));
-  return { render: render, theme: theme, FRAMES: FRAMES };
+  return { render: render, theme: theme, items: items, FRAMES: FRAMES };
 })();
 </script>]==]
 

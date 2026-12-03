@@ -61,3 +61,14 @@ do -- refresh sends hail again; offline nothing opens; long answers are cut
   assert(offline.app.go(1) == false, "offline the click sends nothing")
   print("PASS: REFRESH hails again; offline nothing is sent")
 end
+
+do -- ROOM-06 live: the boxed list has no closing line; the first other line ends it
+  local rec = make()
+  rec.app.command("hail")
+  assert(rec.app.line("[*] Available Destinations [*]") == true and rec.app.line("[----------------------------]") == true)
+  assert(rec.app.line("[*] Concourse              [*]") == true)
+  assert(rec.app.line("(OOC) Kyle: anyone around?") == false, "unrelated traffic stays in the RP LOG")
+  assert(rec.cancelled and last(rec).loading == false and #last(rec).places == 1 and last(rec).places[1].name == "Concourse")
+  assert(rec.app.line("[*] Hotel                  [*]") == false, "the capture ended")
+  print("PASS: a live boxed list ends at its first other line")
+end

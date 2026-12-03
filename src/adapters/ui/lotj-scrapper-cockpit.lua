@@ -415,7 +415,12 @@ function LotjOnMessage(fn) {
 
 -- ports: skin, publicGalaxy, openMap, openComms, place; t(key, vars, default)
 -- and localize(html) (src/adapters/ui/lotj-ui-kit.lua; I18N-02, optional).
+-- ports.widgets (UI-16): MudForge's widget calls, or the pad host's inside the deck.
 local function create(ports)
+  local w = ports.widgets or {}
+  local createWidget, sendWidgetMessage = w.createWidget or createWidget, w.sendWidgetMessage or sendWidgetMessage
+  local registerWidgetEvent, setWidgetProperty = w.registerWidgetEvent or registerWidgetEvent, w.setWidgetProperty or setWidgetProperty
+  local showWidget, hideWidget, resizeWidget = w.showWidget or showWidget, w.hideWidget or hideWidget, w.resizeWidget or resizeWidget
   local function t(key) return ports.t and ports.t(key) or key end
   -- render(): the page in its skin, then with the strings (so the grip is labelled too).
   local function render()
@@ -544,8 +549,6 @@ local function create(ports)
         ports.openComms()
       elseif message.event == "fit-panel" then
         resizeWidget(id, width, height)
-      elseif message.event == "grip" and ports.skin and ports.skin.move then
-        ports.skin.move(id, message.data)
       elseif message.event == "close" then
         hideWidget(id) -- the strip's ✕ (QA-05); NAV opens it again
       end

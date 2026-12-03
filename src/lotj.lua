@@ -316,7 +316,27 @@ function init()
     return "deck-" .. key
   end
   local padKit, padSkin = uiKit, consoleSkin
+  -- UI-16: with the deck every pad floats inside the deck's page, moved by the
+  -- page like the CHARACTER panel (src/adapters/ui/lotj-pad-host.lua). widgets:
+  -- MudForge's widget calls, through the pad host for a pad's id.
+  local padHost
+  local padDeck -- the deck, once made: the page the pads float in
+  local padHostModule = loadModule("src/adapters/ui/lotj-pad-host.lua")
+  local widgets = padHostModule.native
   if settings.get("deck") then
+    padHost = padHostModule.create({
+      kit = uiKit,
+      target = function() return padDeck and padDeck.padTarget() end,
+      load = function() return loadTable and loadTable("lotj-pads") end,
+      save = function(rects) if saveTable then saveTable("lotj-pads", rects) end end,
+      -- QA-05: a pad's first open sits inside the deck, under the top bar and clear of the command bar.
+      place = function(width, height)
+        local win = getWindowSize()
+        local inset = deckRules.inset(win.width, loadTable and loadTable("lotj-layout") or nil)
+        return deckRules.padPlace(win, { width = width, height = height }, inset)
+      end,
+    })
+    widgets = padHost.widgets
     local savedTheme = (loadTable and loadTable("lotj-layout") or {}).theme
     -- Navigation and the Comms Hub predate the kit: a frameless themed skin with a drag strip.
     padSkin = consoleSkin.themed(deckThemes.get(padTheme(savedTheme):sub(6)).pad)
@@ -337,7 +357,7 @@ function init()
         end
         if onMessage then onMessage(event, data) end
       end
-      made = uiKit.window(config)
+      made = padHost.window(config)
       pads[#pads + 1] = made
       return made
     end
@@ -346,7 +366,7 @@ function init()
   -- "lotj-comms-hub"): a widget a player once docked keeps its tile under its
   -- name on every load and moveWidget can't move it, so the bare pad starts
   -- under a new name, floating (mudforge-feedback 4.4).
-  WIDGET_COMMS_HUB = createWidget({
+  WIDGET_COMMS_HUB = widgets.createWidget({
     type     = "html",
     name     = "lotj-comms",
     title    = "LOTJ Comms Hub",
@@ -356,28 +376,28 @@ function init()
     visible  = false,
     appearance = padSkin.appearance,
   })
-  if padSkin.place then padSkin.place(WIDGET_COMMS_HUB, commsHubX, commsHubY) end
   -- QA-05 (live 2026-12-03): a pad the dock opens first shows inside the
   -- window, under the top bar and clear of the command bar with its own key
   -- (deckRules.padPlace); later opens keep where the player moved it.
   local function placePad(id, width, height)
+    if padHost and padHost.has(id) then return {} end -- the deck page places its pads
     local win = getWindowSize()
     local inset = deckRules.inset(win.width, loadTable and loadTable("lotj-layout") or nil)
     local spot = deckRules.padPlace(win, { width = width, height = height }, inset)
     resizeWidget(id, spot.width, spot.height)
-    if padSkin.place then padSkin.place(id, spot.x, spot.y) else moveWidget(id, spot.x, spot.y) end
+    moveWidget(id, spot.x, spot.y)
     return spot
   end
   local commsPlaced = false
   local function showComms()
     if not WIDGET_COMMS_HUB then return end
     if not commsPlaced then commsPlaced = placePad(WIDGET_COMMS_HUB, 360, 420) ~= nil end
-    showWidget(WIDGET_COMMS_HUB, true)
+    widgets.showWidget(WIDGET_COMMS_HUB, true)
   end
   -- The CM key (and COMMS on the launcher) is a toggle: a second press closes it.
   local function toggleComms()
-    if WIDGET_COMMS_HUB and getWidgetProperty(WIDGET_COMMS_HUB, "visible") == true then
-      hideWidget(WIDGET_COMMS_HUB)
+    if WIDGET_COMMS_HUB and widgets.getWidgetProperty(WIDGET_COMMS_HUB, "visible") == true then
+      widgets.hideWidget(WIDGET_COMMS_HUB)
     else
       showComms()
     end
@@ -578,8 +598,16 @@ function init()
   -- I18N-02: the pages the kit does not build get the strings with localize
   -- and follow language changes.
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin, uiKit.localize)
-  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT, WIDGET_COMMS_HUB }) do uiKit.follow(id) end
-  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll, uiKit.localize)
+  -- follow(id): a pad is relabelled through the pad host.
+  local function follow(id)
+    if padHost and padHost.has(id) then
+      uiKit.follow(function(message) widgets.sendWidgetMessage(id, message) end)
+    else
+      uiKit.follow(id)
+    end
+  end
+  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT, WIDGET_COMMS_HUB }) do follow(id) end
+  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll, uiKit.localize, widgets)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({
@@ -626,12 +654,11 @@ function init()
     publicGalaxy = publicGalaxy,
     openMap = groundMap.open,
     openComms = showComms,
-    place = placePad,
+    place = placePad, widgets = widgets,
     t = i18n.t, localize = uiKit.localize,
   })
   if navigation then
-    uiKit.follow(navigation.id)
-    if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
+    follow(navigation.id)
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
       send = sendGameCommand,
@@ -693,7 +720,7 @@ function init()
   -- QA-05 (live 2026-12-03): a pad's dock key is a toggle, like CM's: a second press closes it.
   local function toggle(window, open)
     return window and open and function()
-      if getWidgetProperty(window.id, "visible") == true then hideWidget(window.id) else open() end
+      if widgets.getWidgetProperty(window.id, "visible") == true then widgets.hideWidget(window.id) else open() end
     end
   end
   local openHolocron = holocron and function() holocron.open() end
@@ -865,7 +892,7 @@ function init()
       clan = function() return deckClan end,
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
-      graphics = uiGraphics,
+      graphics = uiGraphics, pads = padHost,
       cockpit = cockpitUi, -- SHIP-02: the canopy over the RP LOG in the pilot seat
       layout = function() return layoutSaved.layout end,
       narrow = deckRules.NARROW, shortcuts = deckRules.SHORTCUTS,
@@ -917,6 +944,7 @@ function init()
     })
     if deck then
       deckApp = deck.app
+      padDeck = deck
       -- I18N-02: the view's labels come from Lua; a new language sends it again.
       language.onChange(function()
         if characterPanel then deck.app.character(characterPanel.view()) end
@@ -944,7 +972,7 @@ function init()
         for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, settingsPad, navigation, holomap }) do
           own[#own + 1] = window.id
         end
-        for _, id in pairs(own) do hideWidget(id) end
+        for _, id in pairs(own) do widgets.hideWidget(id) end
       end
       -- MudForge's top and bottom bars take part of getWindowSize() and no call
       -- reports the area left for widgets (docs/mudforge-questions.md 2.6):

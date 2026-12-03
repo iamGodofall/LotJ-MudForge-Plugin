@@ -20,7 +20,7 @@ end
 deck.ready()
 local view = last("view").view
 assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
-assert(#view.keys == 10 and #view.lookKeys == 0 and #view.helmKeys == 0 and view.weapon == "laser")
+assert(#view.keys == 4 and view.keys[4].id == "more" and #view.keys[4].menu == 5 and #view.lookKeys == 0 and #view.helmKeys == 0 and view.weapon == "laser")
 assert(#view.dock == 5 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
 assert(view.dock[4].id == "help" and view.dock[5].id == "auto" and view.dock[4].tip and view.dock[5].tip, "HELP and AUTO, with tooltips")
 assert(view.automation == false)
@@ -50,6 +50,12 @@ view = last("view").view
 assert(view.contacts[1].dist == 5 and view.contacts[1].target == true and view.target.name == "Junker 24")
 deck.target({ status = "none" })
 assert(last("view").view.contacts[1].target == false)
+-- UI-09: a contact row's menu names the contact; FACE and COURSE need the controls.
+view = last("view").view
+assert(#view.contactMenu == 4 and view.contactMenu[3].id == "away" and view.contactMenu[3].label == "COURSE AWAY")
+assert(deck.contact("face", 1) == true and sent[#sent] == "face Junker 24")
+assert(deck.contact("hail", "1") == true and last("prefill").text == "hail Junker 24 ")
+assert(deck.contact("face", 2) == false and deck.contact("dock", 1) == false and deck.contact("face", "x") == false)
 
 -- Room, holomap and places.
 deck.room({ name = "Hall | Spaceport", exits = { { dir = "north" } } })
@@ -127,7 +133,7 @@ local checked = app.new({ rules = rules, publish = function(message) published[#
   send = function(command) sent[#sent + 1] = command; return true end,
   allowed = function(id) return not denied[id] end })
 checked.refresh()
-assert(last("view").view.keys[1].id == "scan", "search is not usable: not shown")
+assert(last("view").view.keys[1].id == "rest", "search is not usable: not shown")
 assert(last("view").view.peek == true, "scan allowed: exits keep PEEK")
 denied.scan = true
 checked.refresh()
@@ -188,7 +194,7 @@ local seated, seatedSent = nil, {}
 local posed = app.new({ rules = rules, publish = function(m) if m.event == "view" then seated = m end end, position = function() return "resting" end,
   send = function(command) seatedSent[#seatedSent + 1] = command; return true end })
 posed.ready()
-assert(seated.view.keys[3].label == "WAKE" and seated.view.keys[3].active == true and posed.key("rest") == true and seatedSent[1] == "stand")
+assert(seated.view.keys[2].label == "WAKE" and seated.view.keys[2].active == true and posed.key("rest") == true and seatedSent[1] == "stand")
 -- Without a CHARACTER panel the dock's INV still reads the inventory.
 assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
@@ -292,7 +298,7 @@ do -- I18N-02: with t, the view's labels by key (pt-BR), the English as default;
   d.selectChannel("tell")
   d.chat({ channel = "clan", sender = "Kyle", text = "hi" }, 7)
   local v = view()
-  assert(v.keys[1].label == "PROCURAR" and v.keys[3].label == "ACORDAR", "keys, and REST's WAKE state by its own key")
+  assert(v.keys[1].label == "PROCURAR" and v.keys[2].label == "ACORDAR" and v.keys[4].label == "MAIS ▾" and v.keys[4].menu[1].label == "SALVAR", "keys, and REST's WAKE state by its own key")
   assert(v.room.exits[1].label == "N" and v.room.exits[2].label == "SOBE")
   assert(v.filters[1].label == "TODOS" and v.filters[4].label == "CLÃ·1", "a filter keeps its unread count")
   assert(v.stations[1].label == "PILOTO" and v.modes[3].label == "EMOTE" and v.modes[2].label == "FALAR")

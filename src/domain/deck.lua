@@ -19,18 +19,20 @@
 -- argument (the ▸ keys); a key with `command` sends it at once.
 
 -- Every command is a LotJ help topic (docs/reference/lotj-commands.json).
+-- UI-09 (UX review, docs/ui/ux-review-ui09.md): rare commands with no object
+-- (`more = true`) sit in one MORE ▾ key's menu. FOLLOW is on the HERE rows'
+-- menu and SCAN on each exit's PEEK, so neither is a key.
 local ACTIONS = {
   { id = "search", label = "SEARCH", command = "search", color = "amber" },
-  { id = "scan", label = "SCAN ▸", prefill = "scan", color = "amber" },
   { id = "rest", label = "REST", command = "rest", color = "blue" },
-  { id = "follow", label = "FOLLOW▸", prefill = "follow", color = "amber" },
   { id = "hail", label = "HAIL", command = "hail", color = "blue" },
-  { id = "save", label = "SAVE", command = "save", color = "off" },
-  { id = "research", label = "RESEARCH▸", prefill = "research", color = "amber" },
-  { id = "bank", label = "BANK", command = "bank list", color = "green" },
-  { id = "locker", label = "LOCKER", command = "locker list", color = "green" },
-  { id = "quit", label = "QUIT ▸", prefill = "quit", color = "red" },
+  { id = "save", label = "SAVE", command = "save", color = "off", more = true },
+  { id = "research", label = "RESEARCH ▸", prefill = "research", color = "amber", more = true },
+  { id = "bank", label = "BANK", command = "bank list", color = "green", more = true },
+  { id = "locker", label = "LOCKER", command = "locker list", color = "green", more = true },
+  { id = "quit", label = "QUIT ▸", prefill = "quit", color = "red", more = true },
 }
+local MORE = { id = "more", label = "MORE ▾", color = "off" }
 
 local LOOK_KEYS = {
   { id = "sayto", label = "SAYTO ▸", prefill = "sayto", color = "amber" },
@@ -47,12 +49,11 @@ local STATIONS = {
 local PILOT = {
   { id = "launch", label = "LAUNCH ▸", hint = "orbit·hover·abort", prefill = "launch", color = "amber", needs = "pilotDocked" },
   { id = "land", label = "LAND ▸", hint = "pad · bay", prefill = "land", color = "amber", needs = "space" },
-  { id = "face", label = "FACE", hint = "<ship>", prefill = "face", color = "amber", needs = "piloting" },
   { id = "course", label = "COURSE ▸", hint = "x y z · relative · AWAY", prefill = "course", color = "amber",
     needs = "piloting", wide = true },
   { id = "autopilot", label = "AUTOPILOT", command = "autopilot", color = "blue", needs = "piloting" },
   { id = "autotrack", label = "AUTOTRACK", command = "autotrack", color = "blue", needs = "piloting" },
-  { id = "aconfig", label = "ACONFIG ▸", hint = "11 options", command = "aconfig", color = "amber" },
+  { id = "aconfig", label = "ACONFIG ▸", hint = "11 options", command = "aconfig", color = "amber", more = true },
 }
 
 -- Helm extras outside the pilot key grid: the CALCULATE box.
@@ -132,19 +133,21 @@ local function usable(key, now)
   return available(key, now) and (key.command ~= nil or key.prefill ~= nil)
 end
 
--- keyList(list, now, allowed): the keys of a list usable now, in order.
+-- keyList(list, now, allowed): the keys of a list usable now, in order; the
+-- usable `more` keys go into one MORE ▾ key at the end (its `menu`).
 -- allowed(id) is the action requirements check (src/domain/requirements.lua
 -- over the known game state): a key it answers false for is left out; true
 -- and "unknown" keep it.
 local function keyList(list, now, allowed)
-  local out = {}
+  local out, menu = {}, {}
   for _, listed in ipairs(list) do
     local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
     local item = ok and { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
       active = key.active, posture = key.posture }
-    if item then out[#out + 1] = item end
+    if item and listed.more then menu[#menu + 1] = item elseif item then out[#out + 1] = item end
   end
+  if #menu > 0 then out[#out + 1] = { id = MORE.id, label = MORE.label, color = MORE.color, wide = false, menu = menu } end
   return out
 end
 
@@ -351,15 +354,44 @@ local function tint(text)
   return nil
 end
 
--- here(entities, raws): the HERE rows: { text, raw (only with ANSI colours), tint }.
-local function here(entities, raws)
+-- here(entities): the HERE rows: { text, tint }. Only a skin, fur or scale
+-- colour the game's text names tints a row; a row's ANSI colour is not a skin
+-- colour, so without a skin word it keeps the console's colour (the user, 2026-12-03).
+local function here(entities)
   local rows = {}
-  for i, text in ipairs(entities or {}) do
-    local raw = raws and raws[i]
-    local coloured = type(raw) == "string" and raw:find("%[") ~= nil
-    rows[i] = { text = text, raw = coloured and raw or nil, tint = not coloured and tint(text) or nil }
-  end
+  for i, text in ipairs(entities or {}) do rows[i] = { text = text, tint = tint(text) } end
   return rows
+end
+
+-- UI-09: a radar contact's menu. Each command names the contact (HELP TARGET,
+-- FACE, COURSE "course AWAY <target>", HAIL "hail <ship> <message>"); FACE and
+-- COURSE need the controls. The canopy's contact commands (src/domain/cockpit.lua)
+-- follow, answered by the cockpit.
+local CONTACT = {
+  { id = "target", label = "TARGET", send = "target", color = "red" },
+  { id = "face", label = "FACE", send = "face", color = "amber", needs = "piloting" },
+  { id = "away", label = "COURSE AWAY", send = "course away", color = "amber", needs = "piloting" },
+  { id = "hail", label = "HAIL ▸", prefill = "hail", color = "blue" },
+}
+local function contactMenu(now, extra)
+  local out = {}
+  for _, item in ipairs(CONTACT) do
+    if not item.needs or now[item.needs] then out[#out + 1] = { id = item.id, label = item.label, color = item.color } end
+  end
+  for _, item in ipairs(extra or {}) do out[#out + 1] = { id = item.id, label = item.label, color = "amber" } end
+  return out
+end
+-- contact(now, id, name): { send } or { prefill } for one of CONTACT; nil for
+-- another id (the canopy's), a command not usable now or a name that is not a ship's.
+local function contact(now, id, name)
+  if type(name) ~= "string" or not name:match("^[%w][%w '%-]*$") then return nil end
+  for _, item in ipairs(CONTACT) do
+    if item.id == id and (not item.needs or now[item.needs]) then
+      if item.send then return { send = item.send .. " " .. name } end
+      return { prefill = item.prefill .. " " .. name .. " " }
+    end
+  end
+  return nil
 end
 
 -- room(snapshot): the room card and the exit rows from
@@ -382,7 +414,7 @@ local function room(snapshot)
   end
   -- actions: the HERE rows' menu (ROOM-02); effect: the last refused move (ROOM-04).
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
-    entities = snapshot.entities or {}, here = here(snapshot.entities, snapshot.entityRaws), exits = exits, actions = snapshot.actions or {},
+    entities = snapshot.entities or {}, here = here(snapshot.entities), exits = exits, actions = snapshot.actions or {},
     effect = type(snapshot.effect) == "table" and snapshot.effect or false }
 end
 
@@ -586,7 +618,7 @@ local SHORTCUTS = {
 }
 
 return {
-  SKIN = SKIN, tint = tint,
+  SKIN = SKIN, tint = tint, CONTACT = CONTACT, contactMenu = contactMenu, contact = contact,
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS, RADAR = RADAR, TAGS = TAGS, PANES = PANES, POSTURE = POSTURE,

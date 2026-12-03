@@ -6,6 +6,9 @@
 local host = LotjHost or {}
 local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
 local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
+local setWidgetProperty = host.setWidgetProperty or setWidgetProperty
+local showWidget = host.showWidget or showWidget
+local hideWidget = host.hideWidget or hideWidget
 
 local commsHub = nil
 local ready = false
@@ -38,22 +41,26 @@ end
 -- through the table this file returns (no cross-module globals).
 local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, selectCommsTab, handleUnreadBadge
 
-function initCommsHub(id, skin, scroll, localize)
+-- widgets (UI-16): MudForge's widget calls, or the pad host's for a hub inside the deck.
+function initCommsHub(id, skin, scroll, localize, widgets)
+  if widgets then
+    registerWidgetEvent, sendWidgetMessage = widgets.registerWidgetEvent, widgets.sendWidgetMessage
+    setWidgetProperty, showWidget, hideWidget = widgets.setWidgetProperty, widgets.showWidget, widgets.hideWidget
+  end
   commsHub = id
   ready, pending, history, pageSkin = false, {}, {}, skin
   if not id or id == "" then return end
 
   registerWidgetEvent(id, "luamsg", function(m)
     if commsHub ~= id then return end
-    if m.event == "ready" and not ready then
+    -- Every ready is a fresh page (a reload, or the deck page that holds the pad): replay.
+    if m.event == "ready" then
       ready = true
       for _, msg in ipairs(history) do
         sendWidgetMessage(id, { event = "chatMessage", msg = msg })
       end
       pending = {}
       if comlinkRows then sendWidgetMessage(id, { event = "comlinks", rows = comlinkRows }) end
-    elseif m.event == "grip" and pageSkin and pageSkin.move then
-      pageSkin.move(id, m.data)
     elseif m.event == "close" then
       hideWidget(id) -- the strip's ✕ (QA-05); CM opens it again
     elseif m.event == "tabClick" then

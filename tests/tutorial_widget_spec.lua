@@ -5,7 +5,7 @@ do -- frameless kit window, OFF keeps the tutorial for the next load, Aurebesh s
   local host = fake_host.new()
   host.loadPlugin()
   local widget = assert(host.widgets["lotj-tutorial"])
-  assert(widget.config.transparent == true and widget.properties.content:find("var LotjUi", 1, true))
+  assert(widget.hosted == true and widget.properties.content:find("var LotjUi", 1, true), "UI-16: a pad inside the deck")
   assert(widget.visible == false, "closed until the player opens it")
   host.commands["lotj-tutorial"]()
   host.post("lotj-tutorial", "window", { action = "off" })
@@ -33,7 +33,7 @@ do -- the plugin step opens the console, datapad and Holocron
 end
 
 do -- widget creation can fail
-  local host = fake_host.new({ failWidget = { ["lotj-tutorial"] = true } })
+  local host = fake_host.new({ failWidget = { ["lotj-tutorial"] = true }, tables = { ["lotj-settings"] = { deck = false } } })
   host.loadPlugin()
   assert(host.commands["lotj-tutorial"] == nil)
   print("PASS: no tutorial when the widget cannot be created")

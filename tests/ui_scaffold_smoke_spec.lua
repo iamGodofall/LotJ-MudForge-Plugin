@@ -60,8 +60,10 @@ do
   widget.resetHistory()
   widget.handleChatMessage(chat)
   on_message({ event = "ready" })
-  on_message({ event = "ready" })
   assert(message_count == 1 and sent_message.msg == chat, "ready must flush pending chat once")
+  -- UI-16: every ready is a fresh page (a reload, or the deck page that holds the pad): it gets the history again.
+  on_message({ event = "ready" })
+  assert(message_count == 2 and sent_message.msg == chat, "a reloaded page gets the chat history again")
   assert(writes == 1 and focus_calls == 0, "ready must not reset content or refocus the prompt")
   on_message({ event = "tabClick", tab = "local" })
   assert(focus_calls == 1, "a tab click must request prompt focus")

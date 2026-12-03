@@ -9,6 +9,7 @@ const locale = require("./support/locale.js");
 
 const DECK = "src/adapters/ui/lotj-deck.lua";
 const TERM = "src/adapters/ui/lotj-terminal.lua";
+const COCKPIT = "src/adapters/ui/lotj-cockpit.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(DECK, "utf8"))[1];
 const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(TERM, "utf8"))[1];
 
@@ -39,15 +40,23 @@ function fakeGfx(env) {
   };
 }
 
-function page(withTerminal, only) {
+function page(withTerminal, only, withCockpit) {
   // only: one marked part, as lotj-layout parts shows it.
   const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
   const back = /local BACK = '([^']*)'/.exec(fs.readFileSync(DECK, "utf8"))[1];
   const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main>" + back + "</div>" : body;
-  const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "")));
-  env.Date = FakeDate;
+  const cockpitMarkup = withCockpit ? /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(COCKPIT, "utf8"))[1] : "";
+  const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "").replace("@COCKPIT@", cockpitMarkup)));
+  env.Date = function () { return FakeDate(); };
+  env.Date.now = () => env.clock;
+  // Timers run only when a test calls env.tick() (UI-09's long press).
+  env.clock = 10000; env.timers = [];
+  env.setTimeout = (fn, ms) => env.timers.push({ fn, ms });
+  env.clearTimeout = id => { if (id) env.timers[id - 1] = null; };
+  env.tick = () => { const due = env.timers.splice(0); due.forEach(t => { if (t) t.fn(); }); };
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
+  if (withCockpit) widgetScript.run(COCKPIT, env);
   env.LotjGfx = fakeGfx(env);
   widgetScript.run(DECK, env);
   return env;
@@ -462,6 +471,25 @@ env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Rojan
 const told = out.children[out.children.length - 1];
 assert.equal(told.getAttribute("data-with"), "rojan", "a tell line says who it is with");
 env.receive({ event: "view", view: view() });
+// DECK-21 live: TAB away from TELL ROJAN while the log shows @ROJAN brings
+// the log back to ALL (a CMD's answer was hidden); another TELL opens its tab.
+const anaMode = { id: "tell:ana", label: "TELL ANA", prefix: "tell Ana " };
+const personView = (channel, list) => view({ modes: list, channel });
+env.receive({ event: "view", view: personView("tell:rojan", modes.concat([tellMode, anaMode])) });
+env.receive({ event: "mode", id: "tell:rojan" });
+take();
+input.dispatch("keydown", { key: "Tab" });
+assert.equal($("mode").textContent, "TELL ANA ▾");
+assert.deepEqual(take(), [["channel", { name: "tell:ana" }]], "another TELL: its tab");
+env.receive({ event: "view", view: personView("tell:ana", modes.concat([tellMode, anaMode])) });
+$("mode").click();
+assert.equal($("mode").textContent, "CMD ▾");
+assert.deepEqual(take(), [["channel", { name: "all" }]], "out of TELL: the whole log again");
+env.receive({ event: "view", view: personView("all", modes.concat([tellMode, anaMode])) });
+input.dispatch("keydown", { key: "Tab" });
+assert.deepEqual(take(), [], "on ALL, the mode does not move the log");
+[1, 2, 3].forEach(() => $("mode").click());
+assert.equal($("mode").textContent, "CMD ▾");
 console.log("PASS: a whisper picks the TELL <NAME> mode and its tab");
 env.receive({ event: "prefill", text: "scan " });
 assert.equal(input.value, "scan ");
@@ -789,6 +817,7 @@ env.receive({ event: "view", view: view({ hail: { open: true, loading: false, no
   places: [{ name: "Library", go: "library", note: "for RESEARCH" }, { name: "Coronet Hospital", go: "coronet hospital" }] } }) });
 assert.equal(deep($("hail-status")), "");
 assert.equal(kids("hail-places").length, 2);
+assert.equal($("hail-pick").hidden, false, "places: the pick line shows");
 assert.equal(kids("hail-places")[1].title, "hail coronet hospital", "the tip shows the command");
 assert.ok(deep(kids("hail-places")[0]).includes("for RESEARCH"));
 assert.ok(deep($("hail-notes")).includes("20 credits"));
@@ -798,6 +827,7 @@ $("hail-close").click();
 assert.deepEqual(take(), [["hail", { op: "go", a: 2 }], ["hail", { op: "open" }], ["hail", { op: "close" }]]);
 env.receive({ event: "view", view: view({ hail: { open: true, loading: false, places: [] } }) });
 assert.ok(deep($("hail-status")).includes("No destinations"));
+assert.equal($("hail-pick").hidden, true, "no places: only the empty note");
 assert.equal(kids("hail-notes").length, 0);
 console.log("PASS: the HAIL window lists destinations, notes and its keys");
 deckBody.dispatch("mousemove", { clientX: 0, clientY: 0 });
@@ -984,12 +1014,11 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   w.receive({ event: "view", view: roomView() });
   const rows = $w("room-here").children;
   assert.equal(deep(rows[1]), "☰ A crate.");
-  // ROOM-08: the game's colours, else the skin's tint, else plain.
-  w.receive({ event: "view", view: roomView({ entities: ["A blue-skinned Twi'lek.", "A crate.", "A man."],
-    here: [{ text: "A blue-skinned Twi'lek.", tint: "#5AA9FF" }, { text: "A crate.", raw: "[33mA crate.[0m" }, { text: "A man." }] }) });
+  // ROOM-08: the skin's tint, else the console's own colour.
+  w.receive({ event: "view", view: roomView({ entities: ["A blue-skinned Twi'lek.", "A man."],
+    here: [{ text: "A blue-skinned Twi'lek.", tint: "#5AA9FF" }, { text: "A man." }] }) });
   assert.equal($w("room-here").children[0].children[1].style.color, "#5AA9FF", "the skin tints the name");
-  assert.equal(deep($w("room-here").children[1]), "☰ A crate.", "the raw line, colour codes read");
-  assert.equal($w("room-here").children[2].children[1].style.color, undefined, "no colour known: the console's own");
+  assert.equal($w("room-here").children[1].children[1].style.color, undefined, "no skin word: the console's own");
   w.receive({ event: "view", view: roomView() });
   assert.equal(rows[1].getAttribute("role"), "button", "the keyboard reaches a HERE row");
   const opened = rows[1].dispatch("contextmenu", { clientX: 5, clientY: 6 });
@@ -1088,4 +1117,82 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   fresh.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
   assert.equal(fresh.document.getElementById("theme-btn").textContent, "TEMA NEUTRO · ⚙", "no theme yet: neutral");
   console.log("PASS: pt-BR deck chrome, view and theme");
+}
+
+{ // UI-09: MORE ▾ and the CONTACTS rows open a menu by right click, long press and the keyboard.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  w.receive({ event: "view", view: view({ keys: [{ id: "search", label: "SEARCH", color: "amber" },
+    { id: "more", label: "MORE ▾", color: "off", menu: [{ id: "save", label: "SAVE" }, { id: "quit", label: "QUIT ▸" }] }] }) });
+  const more = $w("actions").children[1];
+  assert.equal(more.getAttribute("aria-haspopup"), "menu");
+  more.rect = { left: 10, bottom: 30 };
+  w.posted.splice(0);
+  more.click();
+  assert.equal(menus[0].items.map(i => i.id).join(), "key:save,key:quit");
+  assert.equal(menus[0].a, 18, "a press (or Enter) opens it under the key");
+  assert.equal(menus[0].b, 30);
+  assert.deepEqual(w.posted.splice(0), [], "MORE sends nothing itself; the menu answers as menuselect");
+  more.dispatch("keydown", { key: "ContextMenu" });
+  more.dispatch("keydown", { key: "F10", shiftKey: true });
+  more.dispatch("keydown", { key: "F10" });
+  assert.equal(menus.length, 3, "the ContextMenu key and Shift+F10 open it; F10 alone does not");
+  more.dispatch("touchstart", { touches: [{ clientX: 4, clientY: 5 }] });
+  more.dispatch("touchmove");
+  w.tick();
+  assert.equal(menus.length, 3, "a move cancels the long press");
+  more.dispatch("touchstart", { touches: [{ clientX: 4, clientY: 5 }] });
+  assert.equal(w.timers[w.timers.length - 1].ms, 500);
+  w.tick();
+  assert.equal(menus.length, 4, "a long press opens it");
+  assert.equal(menus[3].a.clientX, 4, "where the finger is");
+  assert.ok(more.dispatch("touchend").prevented, "no click after a long press");
+  assert.ok(more.dispatch("contextmenu", { clientX: 4, clientY: 5 }).prevented);
+  assert.equal(menus.length, 4, "the touch's own contextmenu does not open it twice");
+  w.clock += 2000;
+  assert.ok(!more.dispatch("touchend").prevented, "a later tap clicks");
+  more.dispatch("contextmenu", { clientX: 7, clientY: 8 });
+  assert.equal(menus[4].a.clientX, 7, "a right click opens it at the pointer");
+  $w("actions").children[0].click();
+  assert.deepEqual(w.posted.splice(0), [["key", { id: "search" }]], "a plain key still sends itself");
+  // A CONTACTS row: a click targets, the menu names the contact by its row.
+  const ship = extra => view(Object.assign({ place: "ship", contacts: [{ name: "Junker 24", dx: 1, dy: 0, dz: 0, dist: 1 },
+    { name: "Kuat", dx: 2, dy: 0, dz: 0, dist: 2 }] }, extra));
+  w.receive({ event: "view", view: ship({ contactMenu: [{ id: "target", label: "TARGET" }, { id: "hail", label: "HAIL ▸" }] }) });
+  const row = $w("contacts").children[1];
+  assert.ok(row.title.length > 0, "the row says it has a menu");
+  row.dispatch("contextmenu", { clientX: 1, clientY: 1 });
+  assert.equal(menus[5].items[0].text, "Kuat");
+  assert.equal(menus[5].items.slice(2).map(i => i.id).join(), "contact:target:2,contact:hail:2");
+  row.click();
+  assert.deepEqual(w.posted.splice(0), [["lock", { name: "Kuat" }]]);
+  w.receive({ event: "view", view: ship({}) });
+  $w("contacts").children[0].dispatch("keydown", { key: "ContextMenu" });
+  assert.equal(menus[6].items.length, 2, "no commands known: the name only");
+  console.log("PASS: MORE ▾ and CONTACTS menus open by right click, long press and the keyboard");
+}
+{ // SHIP-02 + UI-09: the cockpit canopy's flight menu opens through menuOn.
+  const w = page(true, null, true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  const canopy = $w("cp-canopy");
+  assert.ok(canopy.dispatch("contextmenu", { clientX: 3, clientY: 4 }).prevented);
+  assert.equal(menus.length, 0, "no cockpit yet: an empty list opens nothing");
+  w.receive({ event: "view", view: view({ place: "ship", cockpit: { space: true, hdg: { yaw: 0, pitch: 0 }, source: "move", streak: 0,
+    blips: [{ name: "Junker 24", category: "ship", dist: 9, ahead: true, inView: true, u: 0, v: 0 }],
+    menu: [{ id: "autotrack", label: "AUTOTRACK" }], contactMenu: [{ id: "matchvector", label: "MATCHVECTOR" }] } }) });
+  canopy.dispatch("contextmenu", { clientX: 3, clientY: 4, target: $w("cp-sky") });
+  assert.equal(menus[0].items.map(i => i.id || i.text || "-").join(), "COCKPIT,-,cockpit:autotrack");
+  canopy.dispatch("touchstart", { touches: [{ clientX: 6, clientY: 7 }], target: $w("cp-blips").children[0] });
+  w.tick();
+  assert.equal(menus[1].items.slice(2).map(i => i.id).join(), "cockpit:matchvector:1", "a long press on a contact names it");
+  assert.equal(menus[1].a.clientX, 6);
+  canopy.rect = { left: 20, bottom: 50 };
+  canopy.dispatch("keydown", { key: "ContextMenu" });
+  assert.equal(menus[2].items[0].text, "COCKPIT", "the keyboard opens the canopy's menu under it");
+  assert.equal(menus[2].a, 28);
+  console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
 }

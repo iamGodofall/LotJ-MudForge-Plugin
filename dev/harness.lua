@@ -53,6 +53,16 @@ function host.registerWidgetEvent(id, event, callback)
   state.events[key][event] = callback
   return registerWidgetEvent(id, event, callback)
 end
+-- UI-16: a pad inside the deck (src/adapters/ui/lotj-pad-host.lua) is driven
+-- by its name like a widget: its events and messages are the recorded ones.
+function host.mountPad(pad)
+  state.ids[pad.id] = pad.id
+  state.events[pad.id] = pad.events
+  function pad.record(message)
+    state.messages[pad.id] = state.messages[pad.id] or {}
+    table.insert(state.messages[pad.id], message)
+  end
+end
 -- ROOM-03: the automapper's Mapper API calls are recorded in state.map and
 -- never reach the player's real map.
 state.map = { rooms = {}, stubs = {}, exits = {}, doors = {}, symbols = {}, walks = {} }

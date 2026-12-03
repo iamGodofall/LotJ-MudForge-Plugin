@@ -69,13 +69,19 @@ do -- 2 · ROOM-02 on the deck: a HERE row's menu choice prefills the deck CMD l
   for _, line in ipairs({ "Cantina", "Smoke hangs over the bar.", "Exits: north.", "A Bith musician is standing here.",
     "<20hp 10bp 20mv>" }) do host.line(line) end
   local room = view(host).room
-  assert(room.entities[1] == "A Bith musician is standing here." and #room.actions == 6, "the deck has the menu's actions")
+  assert(room.entities[1] == "A Bith musician is standing here." and #room.actions == 9, "the deck has the menu's actions")
   local menuselect = assert(host.events[D].menuselect, "the deck answers its menu")
   menuselect({ id = "consider:1" })
   assert(prefills(host)[1] == "consider ", "prefilled in the deck CMD line")
   assert(#prompted(host) == 0 and #host.sends == 0, "not MudForge's hidden prompt, nothing sent")
   menuselect({ id = "consider:9" }); menuselect(nil)
   assert(#prefills(host) == 1)
+  -- UI-09: the MORE ▾ key's menu answers "key:<id>" (a menu move to the same command).
+  menuselect({ id = "key:save" })
+  assert(host.executed[#host.executed] == "save", "SAVE from the MORE menu runs as typed")
+  local ran = #host.executed
+  menuselect({ id = "key:quit" }); menuselect({ id = "key:nope" }); menuselect({ id = "contact:face:1" })
+  assert(#prefills(host) == 1 and #host.executed == ran, "QUIT off a hotel, an unknown key or a contact off the helm: nothing")
   print("PASS: 2 · a deck HERE row's menu choice prefills the deck CMD line")
 end
 
@@ -134,21 +140,21 @@ do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from i
   local C = "lotj-comms"
   local deckRules = dofile("src/domain/deck.lua")
   local want = deckRules.padPlace(host.window, { width = 360, height = 420 }, deckRules.INSET)
-  local function lastMove(id)
-    for i = #host.moves, 1, -1 do if host.moves[i].id == id then return host.moves[i] end end
-  end
-  local function lastSize(id)
-    for i = #host.calls, 1, -1 do
-      if host.calls[i][1] == "resizeWidget" and host.calls[i][2] == id then return host.calls[i][3], host.calls[i][4] end
+  -- UI-16: a pad opens inside the deck page at the rect the open message carries.
+  local function lastOpen(id)
+    local list = host.messages[D] or {}
+    for i = #list, 1, -1 do
+      local m = list[i]
+      if m.event == "pad" and m.op == "open" and m.pad == id then return m.rect end
     end
   end
   assert(host.widgets[C].visible == false)
   host.post(D, "dock", { id = "comms" })
   assert(host.widgets[C].visible == true, "CM opens it")
-  local at = lastMove(C)
+  local at = lastOpen(C)
   assert(at.x == want.x and at.y == want.y, "placed inside the window: " .. at.x .. "," .. at.y)
-  local w, h = lastSize(C)
-  assert(w == want.width and h == want.height)
+  local h = at.h
+  assert(at.w == want.width and h == want.height)
   assert(at.y + h <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM, "clear of the CM key's bar")
   host.post(D, "dock", { id = "comms" })
   assert(host.widgets[C].visible == false, "a second CM closes it")
@@ -160,8 +166,8 @@ do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from i
   local N = "lotj-navigation"
   host.post(D, "station", { id = "nav" })
   assert(host.widgets[N].visible == true)
-  local nav = lastMove(N)
-  local nw, nh = lastSize(N)
+  local nav = lastOpen(N)
+  local nw, nh = nav and nav.w, nav and nav.h
   assert(nav and nw and nav.x + nw <= host.window.width and nav.y + nh <= host.window.height - deckRules.INSET - deckRules.PAD_BOTTOM,
     "navigation opens inside the window")
   host.events[N].luamsg({ event = "close", data = {} })

@@ -143,6 +143,25 @@ local function new(ports)
     publish()
   end
 
+  -- ROOM-09: someone or something came or went (rules.presence): HERE
+  -- changes without a new look. An arrival shows as "<Who> is here.".
+  local function arriveOrLeave(found)
+    if not found then return end
+    local at
+    for i, line in ipairs(room.entities) do if not at and rules.names(line, found.who) then at = i end end
+    if found.change == "remove" and at then
+      table.remove(room.entities, at)
+      table.remove(room.entityRaws, at)
+    elseif found.change == "add" and not at and #room.entities < rules.MAX_LINES then
+      local line = found.who:sub(1, 1):upper() .. found.who:sub(2) .. " is here."
+      room.entities[#room.entities + 1] = line
+      room.entityRaws[#room.entities] = line
+    else
+      return
+    end
+    publish()
+  end
+
   -- readLine(line, id, raw): true when the line is a description line to gag.
   -- id is the line's own-terminal id (nil when it has none); raw the line
   -- with its ANSI colours (optional).
@@ -177,6 +196,7 @@ local function new(ports)
       publish()
       return described and ports.gag() == true
     end
+    if room and room.entities then arriveOrLeave(rules.presence(line)) end
     return false
   end
 
