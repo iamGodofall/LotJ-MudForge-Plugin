@@ -559,7 +559,7 @@ local SCRIPT = [==[<script>
 local CSS = [==[
 /* lotj-graphics: the map's canvas and its label layer fill the stage. */
 .holo-gl,.holo-hit{position:absolute;inset:0;width:100%;height:100%}
-.holo-hit{cursor:grab;touch-action:none}
+.holo-hit{cursor:grab;touch-action:none;isolation:isolate}
 .holo-tag{font:9px var(--mono);color:var(--holo-dim,#6FA8C8);pointer-events:none;white-space:nowrap}
 .holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}.holo-tag.sym{display:flex;align-items:center;justify-content:center;width:22px;height:22px;
   border-radius:50%;border:1.5px solid currentColor;background:rgba(2,8,14,.78);box-shadow:0 0 7px currentColor;
