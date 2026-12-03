@@ -1203,6 +1203,8 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   w.receive({ event: "view", view: view({ room: { name: "Training", area: "", description: [], entities: [], exits: [], mapless: true } }) });
   assert.equal(w.document.getElementById("map-nodata").hidden, false);
   console.log("PASS: a room with no map data says so on the map");
+}
+
 { // DECK-27: the skills bar at the bottom: the learned live skills by class; a click uses one.
   const w = page(true);
   const $w = id => w.document.getElementById(id);
