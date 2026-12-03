@@ -37,11 +37,12 @@ do -- what the live check in the web client found (DECK-22)
   assert(not (rule(".top") or ""):find("overflow:hidden", 1, true)
     and (rule(".top-items") or ""):find("overflow:hidden", 1, true),
     "the KEY COLOURS card drops out of the top bar; only the status items are clipped")
-  -- Materials: one sheet per console, painted at the window's size (lotj-graphics), never a tile.
-  assert(not content:find("--tx-grain", 1, true) and not content:find("feTurbulence", 1, true), "no tiled SVG textures")
+  -- Wear: every panel and key paints its own corrosion at its own size (lotj-graphics), never a tile.
+  assert(not content:find("--tx", 1, true) and not content:find("feTurbulence", 1, true), "no texture images")
+  assert(content:find(".panel::before,.casing::before{", 1, true) and content:find("paint(lotj-wear)", 1, true), "panels paint their wear")
   assert(content:find("window.LotjGfx", 1, true) < content:find("RP LOG rows", 1, true), "the graphics come before the deck script")
   for hw in content:gmatch('%[data%-hw="(%w+)"%] %.dk{') do
-    assert(content:find("\n    " .. hw .. ": [", 1, true), hw .. " has its own material recipe")
+    assert(content:find('[data-hw="' .. hw .. '"]{--wear-amount:', 1, true), hw .. " sets how worn it is")
   end
   for selector, body in content:gmatch("([^{}\n]+){([^}]*)}") do
     if selector:find(".screen", 1, true) then

@@ -85,33 +85,108 @@ function load(env, failing) {
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 (async () => {
-  // ---- Materials. -----------------------------------------------------------
-  const env = sandbox('<div id="deck" data-hw="salvage"><div id="stage"></div></div>');
+  // ---- Wear: the worklet paints each element at its own size. ---------------
+  const env = sandbox('<div id="deck"><div id="stage"></div></div>');
   const gfx = load(env);
-  assert.ok(Object.keys(gfx.recipes).length >= 18, "a recipe for every console");
-  for (const [hw, recipe] of Object.entries(gfx.recipes)) {
-    const px = gfx.paint(recipe, 6, 4, (x, y) => Math.sin(x * 0.7 + y * 1.3), 2);
-    assert.equal(px.length, 6 * 4 * 4, hw + ": RGBA pixels");
-    assert.ok(px.some(v => v > 0), hw + ": paints something");
-  }
-  const sheet = (hw) => Array.from(gfx.paint(gfx.recipes[hw], 8, 8, (x, y) => Math.sin(x * 0.31 + y * 0.17) * Math.cos(y * 0.05 - x * 0.02), 2)).join();
-  assert.notEqual(sheet("salvage"), sheet("senate"), "two consoles, two materials");
-  assert.equal(Array.from(gfx.paint([], 2, 2, () => 0, 1)).join(), "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0", "no layers: clear");
-  const canvas = { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData(img) { canvas.img = img; } }),
-    toDataURL: type => "data:" + type + ";x" };
-  env.document.createElement = tag => (tag === "canvas" ? canvas : { tagName: tag });
-  env.innerWidth = 200; env.innerHeight = 100;
-  const root = env.document.getElementById("deck");
-  assert.equal(await gfx.skin(root, "salvage"), "data:image/png;x");
-  assert.equal(root.style.props["--tx"], 'url("data:image/png;x")', "the sheet becomes --tx");
-  assert.deepEqual([canvas.width, canvas.height], [100, 50], "painted at half the window's size");
-  assert.ok(env.seed >= 0 && env.seed < 1, "a seeded noise");
-  assert.equal(gfx.material("salvage"), gfx.material("salvage"), "one painting per console and size");
-  root.setAttribute("data-hw", "senate");
-  delete env.innerWidth; delete env.innerHeight;
-  await gfx.skin(root, "nonsuch");
-  assert.equal(root.style.props["--tx"], 'url("data:image/png;x")', "a late sheet for another console is not applied");
-  console.log("PASS: every console paints its own material, sized to the window, never tiled");
+  // The painter, with a recording 2D context: every fill and stroke, with its path.
+  const ctx = () => {
+    const c = { ops: [], path: [], globalAlpha: 1, grads: [], fillStyle: "#000", strokeStyle: "#000", lineWidth: 1 };
+    const grad = (kind, args) => { const g = { kind, args, stops: [], addColorStop(o, col) { this.stops.push([o, col]); } }; c.grads.push(g); return g; };
+    c.createLinearGradient = (...args) => grad("linear", args);
+    c.createRadialGradient = (...args) => grad("radial", args);
+    c.beginPath = () => { c.path = []; c.curved = false; };
+    c.moveTo = c.lineTo = (x, y) => { c.path.push([x, y]); };
+    c.quadraticCurveTo = (cx, cy, x, y) => { c.curved = true; c.path.push([x, y]); };
+    c.arc = (x, y, r) => { c.path.push([x, y, r]); };
+    c.closePath = () => {};
+    c.fill = () => c.ops.push({ op: "fill", style: c.fillStyle, alpha: c.globalAlpha, path: c.path.slice(), curved: c.curved });
+    c.stroke = () => c.ops.push({ op: "stroke", style: c.strokeStyle, alpha: c.globalAlpha, path: c.path.slice(), width: c.lineWidth });
+    c.fillRect = (x, y, w, h) => c.ops.push({ op: "rect", style: c.fillStyle, alpha: c.globalAlpha, path: [[x, y], [x + w, y + h]] });
+    return c;
+  };
+  const props = values => ({ get: name => values[name] });
+  const noise2 = random => { env.seeded = random(); return (x, y) => Math.sin(x * 1.7 + y * 2.3) * Math.cos(x * 0.31 - y * 0.47); };
+  const Painter = gfx.wearPainter(noise2);
+  assert.ok(env.seeded > 0 && env.seeded < 1, "a seeded noise");
+  assert.ok(Painter.inputProperties.includes("--wear-amount") && Painter.inputProperties.includes("--wear-seed"));
+  const worn = { "--wear-amount": " .9 ", "--wear-edge": "16", "--wear-rust": "#7A3A16", "--wear-pit": "#1A100A", "--wear-chip": "#AEB6B0",
+    "--wear-drip": ".7", "--wear-grime": ".4", "--wear-seed": "12" };
+  const W = 300, H = 220, big = ctx();
+  new Painter().paint(big, { width: W, height: H }, props(worn));
+  const styles = new Set(big.ops.map(o => String(o.style)));
+  assert.ok(styles.has("#1A100A") && styles.has("#AEB6B0") && styles.has("#7A3A16"), "pits, bare metal and rust flecks");
+  assert.equal(big.globalAlpha, 1, "the context is left opaque");
+  const stops = g => g.stops.map(s => s[1]).join(" ");
+  assert.equal(big.grads.filter(g => stops(g) === "rgba(0,0,0,0) rgba(0,0,0,0.4)").length, 1, "grime gathers at the bottom");
+  assert.ok(big.grads.some(g => g.kind === "radial" && stops(g) === "#7A3A16 #7A3A1600"), "a rust stain soaks out round each bite");
+  // The bites: rust shapes filled from a dark core out to rust.
+  const bites = big.ops.filter(o => o.op === "fill" && typeof o.style === "object" && stops(o.style) === "#1A100A #7A3A16 #7A3A16");
+  const box = o => { const xs = o.path.map(p => p[0]), ys = o.path.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const atCorner = b => (b[0] <= 0 || b[2] >= W) && (b[1] <= 0 || b[3] >= H) && (b[0] <= 0 ? b[2] < W / 2 : b[0] > W / 2) && (b[1] <= 0 ? b[3] < H / 2 : b[1] > H / 2);
+  assert.ok(bites.length > 4 && bites.filter(o => atCorner(box(o))).length === 4, "a bite at every corner, more along the edges");
+  const area = o => { const b = box(o); return (b[2] - b[0]) * (b[3] - b[1]); };
+  const biggest = bites.slice().sort((a, b) => area(b) - area(a)).slice(0, 4);
+  assert.ok(biggest.every(o => atCorner(box(o))), "deepest at the corners");
+  const pits = big.ops.filter(o => o.op === "fill" && o.style === "#1A100A");
+  assert.ok(pits.length > 4 && pits.every(o => o.path.every(([x, y]) => Math.min(x, W - x, y, H - y) < 45)), "corrosion eats in from the edges, never the middle");
+  assert.ok(bites.every(o => o.path.length >= 16), "drawn as rough shapes");
+  const drips = big.ops.filter(o => o.curved);
+  assert.ok(drips.length > 0 && drips.every(o => o.path[0][1] === 0 && Math.max(...o.path.map(p => p[1])) > 30), "rust drips run down from the top");
+  assert.ok(drips.every(o => stops(o.style) === "#7A3A16 #7A3A1600"), "drips fade out");
+  const worn_edge = big.ops.filter(o => o.op === "rect" && o.style === "#AEB6B0");
+  assert.ok(worn_edge.length > 10 && worn_edge.every(o => { const [x, y] = o.path[0]; return Math.min(x, W - 1.5 - x, y, H - 1.5 - y) < 0.01; }), "paint worn thin along the edges");
+  const scratches = big.ops.filter(o => o.op === "stroke");
+  assert.ok(scratches.length > 0 && scratches.every(o => o.style === "#AEB6B0" && o.path.length === 2 && o.alpha < 0.5), "faint scratches across the face");
+  // Another size or seed, another drawing.
+  const sig = c => JSON.stringify(c.ops.slice(0, 60).map(o => o.path));
+  const small = ctx();
+  new Painter().paint(small, { width: 60, height: 24 }, props(worn));
+  assert.notEqual(sig(small), sig(big), "another size, another drawing");
+  assert.ok(small.ops.filter(o => o.op === "fill" && o.style === "#1A100A").every(o => o.path.every(([x, y]) => Math.min(x, 60 - x, y, 24 - y) < 12)), "a small key's bites stay small");
+  const reseeded = ctx();
+  new Painter().paint(reseeded, { width: 60, height: 24 }, props(Object.assign({}, worn, { "--wear-seed": "500" })));
+  assert.notEqual(sig(reseeded), sig(small), "another seed, another drawing");
+  const clean = ctx();
+  new Painter().paint(clean, { width: 300, height: 220 }, props({}));
+  new Painter().paint(clean, { width: 3, height: 220 }, props(worn));
+  assert.equal(clean.ops.length + clean.grads.length, 0, "no wear set, or too small: nothing painted");
+  const light = ctx();
+  new Painter().paint(light, { width: 120, height: 40 }, props({ "--wear-amount": "0.3", "--wear-edge": "x" }));
+  assert.ok(light.ops.length > 0 && !light.ops.some(o => o.curved) && light.ops.some(o => o.style === "#6E3A1C"), "defaults: rust, no drips");
+  assert.ok(!light.grads.some(g => g.kind === "linear"), "defaults: no grime");
+  const named = ctx();
+  new Painter().paint(named, { width: 120, height: 40 }, props({ "--wear-amount": "0.5", "--wear-rust": "rgb(120,60,20)" }));
+  assert.ok(named.grads.some(g => stops(g) === "rgb(120,60,20) rgba(0,0,0,0)"), "a rust colour that is not #rrggbb fades to clear");
+  // The worklet module carries the painter and simplex-noise from jsDelivr.
+  const source = gfx.wearModule();
+  assert.ok(source.startsWith('import { createNoise2D } from "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm";'));
+  assert.ok(source.includes("var wearPainter = function wearPainter(createNoise2D)") && source.includes('registerPaint("lotj-wear", wearPainter(createNoise2D));'));
+  // wear(root): loads the worklet once; a seed per element, stable across views.
+  const added = [];
+  env.CSS = { paintWorklet: { addModule: url => { added.push(url); return Promise.resolve(); } } };
+  env.Blob = class { constructor(parts, opts) { this.text = parts.join(""); this.type = opts.type; } };
+  env.URL = { createObjectURL: blob => "blob:" + blob.type + ":" + blob.text.length };
+  const el = (cls, id, text) => {
+    const e = { id, textContent: text || "", className: cls, attrs: {}, props: {},
+      classList: { contains: c => cls.split(" ").includes(c) },
+      getAttribute(n) { return this.attrs[n]; }, setAttribute(n, v) { this.attrs[n] = v; },
+      style: { setProperty(n, v) { e.props[n] = v; } } };
+    return e;
+  };
+  const panel = el("panel", "room-box"), casing = el("casing", undefined), keyA = el("dk amber", undefined, "SEARCH"), keyB = el("dk amber", undefined, "SEARCH");
+  const deck = { querySelectorAll: sel => (sel === ".panel, .casing, .dk" ? [panel, casing, keyA, keyB] : []) };
+  assert.equal(await gfx.wear(deck), true, "the worklet is added");
+  assert.equal(added.length, 1);
+  assert.ok(added[0].startsWith("blob:text/javascript:"));
+  assert.equal(keyA.props["--wear-seed"], keyB.props["--wear-seed"], "a key's seed comes from its words, so a redrawn key wears the same");
+  assert.notEqual(panel.props["--wear-seed"], casing.props["--wear-seed"]);
+  assert.equal(casing.attrs["data-wear"], casing.props["--wear-seed"]);
+  const seedBefore = panel.props["--wear-seed"];
+  panel.id = "other";
+  await gfx.wear(deck);
+  assert.equal(panel.props["--wear-seed"], seedBefore, "seeded once");
+  assert.equal(added.length, 1, "the worklet loads once");
+  console.log("PASS: every panel and key paints its own corrosion, from its corners and edges, at its own size");
 
   // ---- Labels that fit. -----------------------------------------------------
   const label = (connected, key) => ({ isConnected: connected, parentNode: key, attrs: {}, getAttribute(n) { return this.attrs[n]; }, setAttribute(n, v) { this.attrs[n] = v; } });
@@ -230,7 +305,13 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(failed, 1);
   assert.equal(offHolo.failed, true);
   assert.equal(await og.fit({ querySelectorAll: () => [] }), 0, "no fitty: labels keep their size");
-  assert.equal(await og.skin(off.document.getElementById("stage"), "salvage"), null, "no noise: the theme keeps its colours");
+  assert.equal(await og.wear({ querySelectorAll: () => [] }), false, "no Paint API: the theme keeps its plain colours");
+  const failing = sandbox('<div></div>');
+  const fg = load(failing);
+  failing.CSS = { paintWorklet: { addModule: () => Promise.reject(new Error("blocked")) } };
+  failing.Blob = class { constructor() {} };
+  failing.URL = { createObjectURL: () => "blob:x" };
+  assert.equal(await fg.wear({ querySelectorAll: () => [] }), false, "a worklet that fails to load: plain colours");
   // Without the test importer the real import() is used (it fails in this sandbox).
   const bare = sandbox('<div id="stage"></div>');
   bare.window = bare;

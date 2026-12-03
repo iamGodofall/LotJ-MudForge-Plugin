@@ -4,8 +4,11 @@
 -- 2.0.6923, 2026-12-02):
 --   three.js 0.170 (+ OrbitControls, CSS2DRenderer): the 3D holo map. Rooms
 --     are closed, lit boxes; the library sorts depth, so no wall shows through.
---   simplex-noise 4: one material sheet per console theme, painted at the
---     window's size, so nothing repeats as a tile.
+--   simplex-noise 4, inside a CSS Paint API worklet ("lotj-wear"): every
+--     panel and key paints its own wear at its own size: corrosion eating in
+--     from the corners and edges, chipped paint, rust drips, grime. The
+--     browser repaints it whenever the element changes size, so each screen
+--     size gets its own drawing. The console theme sets how worn (--wear-*).
 --   fitty 2: a key's label shrinks to fit its key.
 -- The page gets window.LotjGfx; a page whose libraries fail keeps working
 -- without them (the map says it is offline, labels keep their size).
@@ -28,105 +31,171 @@ local SCRIPT = [==[<script>
   }
   function libs(names) { return Promise.all(names.map(lib)); }
 
-  // ---- Materials: one painted sheet per console (data-hw). ----------------
-  // A recipe is a list of layers, painted over each other; x, y are CSS pixels.
-  function fbm(n, x, y, oct) {
-    var v = 0, a = 0.5, f = 1, t = 0;
-    for (var i = 0; i < oct; i++) { v += a * n(x * f, y * f); t += a; a *= 0.5; f *= 2; }
-    return v / t;
-  }
-  function smooth(lo, hi, v) { var t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); }
-  function signed(v, amp) { return v < 0 ? [0, 0, 0, -v * amp] : [255, 255, 255, v * amp]; }
-  var LAYERS = {
-    // grain: speckle; fx/fy stretch it (fx small = brushed along x).
-    grain: function (n, x, y, L) { return signed(n(x * L.fx, y * L.fy), L.amp); },
-    // patch: soft blotches of one colour (paint wear, rust, dirt, tarnish).
-    patch: function (n, x, y, L) { return L.color.concat(smooth(L.lo, L.hi, fbm(n, x * L.f, y * L.f, 4) * 0.5 + 0.5) * L.amp); },
-    // streak: drips running down, broken up along their length.
-    streak: function (n, x, y, L) {
-      var v = n(x * L.fx, y * L.fy) * 0.5 + 0.5, m = n(x * 0.004 + 31, y * 0.006) * 0.5 + 0.5;
-      return L.color.concat(Math.pow(v, 4) * m * L.amp);
-    },
-    // vein: thin bright lines (scratches, cracks, caustics, veins in stone).
-    vein: function (n, x, y, L) { return L.color.concat(Math.pow(1 - Math.abs(fbm(n, x * L.fx, y * L.fy, 3)), L.sharp) * L.amp); },
-    // bands: warped stripes (sandstone strata, polished chrome).
-    bands: function (n, x, y, L) { return signed(Math.sin((y + fbm(n, x * L.w, y * L.w, 3) * L.warp) * L.f), L.amp); },
-  };
-  var RUST = [122, 58, 22], OIL = [20, 16, 12], DUST = [150, 118, 70];
-  var RECIPES = {
-    freighter: [{ k: "patch", color: [196, 186, 160], f: 0.006, lo: 0.55, hi: 0.75, amp: 0.22 }, { k: "vein", color: [230, 222, 200], fx: 0.002, fy: 0.03, sharp: 60, amp: 0.25 },
-      { k: "patch", color: OIL, f: 0.012, lo: 0.6, hi: 0.85, amp: 0.3 }, { k: "grain", fx: 0.9, fy: 0.9, amp: 0.06 }],
-    senate: [{ k: "patch", color: [120, 130, 145], f: 0.003, lo: 0.4, hi: 0.9, amp: 0.1 }, { k: "grain", fx: 1.2, fy: 1.2, amp: 0.02 }],
-    temple: [{ k: "bands", f: 0.09, w: 0.01, warp: 40, amp: 0.12 }, { k: "patch", color: [214, 176, 120], f: 0.008, lo: 0.5, hi: 0.8, amp: 0.18 },
-      { k: "grain", fx: 0.6, fy: 0.6, amp: 0.08 }],
-    droid: [{ k: "patch", color: [170, 110, 40], f: 0.01, lo: 0.55, hi: 0.8, amp: 0.25 }, { k: "patch", color: OIL, f: 0.02, lo: 0.65, hi: 0.85, amp: 0.25 },
-      { k: "grain", fx: 0.8, fy: 0.8, amp: 0.05 }],
-    bridge: [{ k: "grain", fx: 0.004, fy: 0.9, amp: 0.07 }, { k: "patch", color: [200, 210, 220], f: 0.004, lo: 0.5, hi: 0.9, amp: 0.08 }],
-    rebel: [{ k: "patch", color: [40, 36, 32], f: 0.015, lo: 0.62, hi: 0.8, amp: 0.4 }, { k: "vein", color: [210, 210, 205], fx: 0.03, fy: 0.01, sharp: 30, amp: 0.3 },
-      { k: "patch", color: [230, 140, 40], f: 0.02, lo: 0.75, hi: 0.85, amp: 0.15 }, { k: "grain", fx: 0.9, fy: 0.9, amp: 0.06 }],
-    beskar: [{ k: "grain", fx: 0.6, fy: 0.012, amp: 0.06 }, { k: "patch", color: [255, 255, 255], f: 0.03, lo: 0.6, hi: 0.95, amp: 0.12 },
-      { k: "patch", color: [12, 14, 18], f: 0.03, lo: 0.65, hi: 0.95, amp: 0.2 }],
-    palace: [{ k: "patch", color: [255, 214, 120], f: 0.01, lo: 0.5, hi: 0.9, amp: 0.2 }, { k: "patch", color: [60, 40, 10], f: 0.006, lo: 0.6, hi: 0.85, amp: 0.3 },
-      { k: "grain", fx: 1.4, fy: 1.4, amp: 0.05 }],
-    sith: [{ k: "vein", color: [200, 20, 30], fx: 0.006, fy: 0.006, sharp: 24, amp: 0.45 }, { k: "patch", color: [0, 0, 0], f: 0.004, lo: 0.4, hi: 0.8, amp: 0.4 }],
-    syndicate: [{ k: "patch", color: [255, 255, 255], f: 0.0025, lo: 0.55, hi: 0.95, amp: 0.07 }, { k: "vein", color: [212, 175, 55], fx: 0.003, fy: 0.003, sharp: 90, amp: 0.12 }],
-    royal: [{ k: "bands", f: 0.012, w: 0.002, warp: 120, amp: 0.16 }, { k: "grain", fx: 0.02, fy: 1.5, amp: 0.025 }],
-    reef: [{ k: "vein", color: [120, 230, 220], fx: 0.012, fy: 0.012, sharp: 14, amp: 0.22 }, { k: "patch", color: [10, 40, 60], f: 0.005, lo: 0.4, hi: 0.8, amp: 0.3 }],
-    order: [{ k: "grain", fx: 0.002, fy: 0.03, amp: 0.03 }, { k: "grain", fx: 1.5, fy: 1.5, amp: 0.015 }],
-    scrap: [{ k: "patch", color: RUST, f: 0.008, lo: 0.45, hi: 0.7, amp: 0.65 }, { k: "patch", color: OIL, f: 0.02, lo: 0.6, hi: 0.8, amp: 0.4 },
-      { k: "grain", fx: 0.7, fy: 0.7, amp: 0.1 }],
-    plasteel: [{ k: "patch", color: [90, 96, 104], f: 0.006, lo: 0.55, hi: 0.9, amp: 0.12 }, { k: "grain", fx: 1.3, fy: 1.3, amp: 0.025 }],
-    armory: [{ k: "patch", color: [52, 54, 46], f: 0.02, lo: 0.66, hi: 0.72, amp: 0.7 }, { k: "grain", fx: 0.8, fy: 0.8, amp: 0.07 }],
-    mining: [{ k: "patch", color: DUST, f: 0.005, lo: 0.35, hi: 0.75, amp: 0.55 }, { k: "patch", color: RUST, f: 0.012, lo: 0.55, hi: 0.75, amp: 0.5 },
-      { k: "grain", fx: 0.6, fy: 0.6, amp: 0.11 }],
-    salvage: [{ k: "patch", color: RUST, f: 0.007, lo: 0.55, hi: 0.78, amp: 0.55 }, { k: "streak", color: [92, 44, 18], fx: 0.09, fy: 0.003, amp: 0.95 },
-      { k: "vein", color: [200, 205, 200], fx: 0.004, fy: 0.03, sharp: 70, amp: 0.15 }, { k: "grain", fx: 0.9, fy: 0.9, amp: 0.07 }],
-  };
-  // paint(recipe, w, h, noise, scale): RGBA pixels; each layer gets its own
-  // part of the noise field, so two layers never line up.
-  function paint(recipe, w, h, noise, scale) {
-    var px = new Uint8ClampedArray(w * h * 4);
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        var r = 0, g = 0, b = 0, a = 0;
-        for (var i = 0; i < recipe.length; i++) {
-          var c = LAYERS[recipe[i].k](function (u, v) { return noise(u + i * 977, v - i * 613); }, x * scale, y * scale, recipe[i]);
-          var na = c[3] + a * (1 - c[3]);
-          if (na > 0) { r = (c[0] * c[3] + r * a * (1 - c[3])) / na; g = (c[1] * c[3] + g * a * (1 - c[3])) / na; b = (c[2] * c[3] + b * a * (1 - c[3])) / na; }
-          a = na;
-        }
-        var o = (y * w + x) * 4;
-        px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = a * 255;
+  // ---- Wear: each element paints its own corrosion (CSS Paint API). --------
+  // wearPainter(createNoise2D) -> the worklet's painter class. It runs inside
+  // the worklet (its source is sent there with toString), so it uses nothing
+  // from this page.
+  function wearPainter(createNoise2D) {
+    var state = 7;
+    var noise = createNoise2D(function () { state = (state * 1664525 + 1013904223) % 4294967296; return state / 4294967296; });
+    function num(props, name, fallback) { var v = parseFloat(String(props.get(name) || "")); return isNaN(v) ? fallback : v; }
+    function colour(props, name, fallback) { return String(props.get(name) || "").trim() || fallback; }
+    function unit(x, y) { return noise(x, y) * 0.5 + 0.5; }
+    // blob: an irregular closed shape round bite q (x, y, r, seed, stretch x, stretch y), scaled, filled.
+    function blob(ctx, q, scale, s) {
+      var x = q[0], y = q[1], r = q[2] * scale, n = Math.max(16, Math.min(120, Math.round(r * 5)));
+      ctx.beginPath();
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2, c = Math.cos(a), si = Math.sin(a);
+        var k = r * (0.45 + 0.42 * unit(c * 1.2 + s, si * 1.2 - s) + 0.12 * unit(c * 4 + s, si * 4 + s) + 0.06 * unit(c * 12 - s, si * 12 + s));
+        ctx[i ? "lineTo" : "moveTo"](x + c * k * q[4], y + si * k * q[5]);
       }
+      ctx.closePath();
+      ctx.fill();
     }
-    return px;
-  }
-  // seeded(seed): a small LCG for createNoise2D, so a theme's sheet is the same every time.
-  function seeded(seed) { return function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
-  var sheets = {};
-  // material(hw): a data: URL of the theme's sheet, painted at half the window's size.
-  function material(hw) {
-    var recipe = RECIPES[hw] || RECIPES.freighter;
-    var w = Math.ceil(Math.min(1600, window.innerWidth || 1200) / 2), h = Math.ceil(Math.min(1000, window.innerHeight || 800) / 2);
-    var key = hw + "@" + w + "x" + h;
-    if (!sheets[key]) {
-      sheets[key] = lib("noise").then(function (m) {
-        var canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
-        var ctx = canvas.getContext("2d"), img = ctx.createImageData(w, h);
-        img.data.set(paint(recipe, w, h, m.createNoise2D(seeded(hw.length * 7919 + hw.charCodeAt(0))), 2));
-        ctx.putImageData(img, 0, 0);
-        return canvas.toDataURL("image/png");
-      });
+    // along(t, w, h): the point t pixels round the element's edge, clockwise from the top left.
+    function along(t, w, h) {
+      if (t < w) return [t, 0];
+      if (t < w + h) return [w, t - w];
+      if (t < w * 2 + h) return [w * 2 + h - t, h];
+      return [0, w * 2 + h * 2 - t];
     }
-    return sheets[key];
+    return class {
+      static get inputProperties() {
+        return ["--wear-amount", "--wear-edge", "--wear-rust", "--wear-pit", "--wear-chip", "--wear-drip", "--wear-grime", "--wear-seed"];
+      }
+      paint(ctx, size, props) {
+        var w = size.width, h = size.height, amount = num(props, "--wear-amount", 0);
+        if (amount <= 0 || w < 4 || h < 4) return;
+        var s = num(props, "--wear-seed", 0) * 0.37, i, p;
+        var reach = Math.max(2, Math.min(num(props, "--wear-edge", 14) * (0.5 + amount), Math.min(w, h) * 0.3));
+        var rust = colour(props, "--wear-rust", "#6E3A1C"), pit = colour(props, "--wear-pit", "#1E1410");
+        var chip = colour(props, "--wear-chip", "#C8C2B4"), drip = num(props, "--wear-drip", 0), grime = num(props, "--wear-grime", 0);
+        var clear = /^#[0-9a-f]{6}$/i.test(rust) ? rust + "00" : "rgba(0,0,0,0)";
+        // Grime gathers at the bottom.
+        if (grime > 0) {
+          var shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
+          shade.addColorStop(0, "rgba(0,0,0,0)");
+          shade.addColorStop(1, "rgba(0,0,0," + grime + ")");
+          ctx.fillStyle = shade;
+          ctx.fillRect(0, 0, w, h);
+        }
+        // Where the corrosion bites: every corner, then spots along the edges
+        // (more of them on a longer edge, and on a more worn console).
+        var patches = [[0, 0], [w, 0], [w, h], [0, h]].map(function (c, k) {
+          return [c[0], c[1], reach * (1 + 0.7 * unit(s + k * 1.7, 0.4)), s + k * 3.1, 1, 1];
+        });
+        var round = (w + h) * 2, count = Math.floor(round / (reach * 9) * amount);
+        for (i = 0; i < count; i++) {
+          p = along(((i + 0.5 + 0.45 * noise(s, i * 2.3)) / count * round + round) % round, w, h);
+          var flat = p[1] === 0 || p[1] === h ? 1.4 : 0.7;
+          if (unit(i * 1.9 + s, 7.7) > 0.25) patches.push([p[0], p[1], reach * (0.35 + 0.55 * unit(i * 0.7, s)), s + 20 + i * 2.9, flat, 2.1 - flat]);
+        }
+        // A rust stain soaks out round each bite.
+        ctx.globalAlpha = 0.4;
+        patches.forEach(function (q) {
+          var stain = ctx.createRadialGradient(q[0], q[1], q[2] * 0.4, q[0], q[1], q[2] * 2.2);
+          stain.addColorStop(0, rust);
+          stain.addColorStop(1, clear);
+          ctx.fillStyle = stain;
+          ctx.fillRect(q[0] - q[2] * 2.2, q[1] - q[2] * 2.2, q[2] * 4.4, q[2] * 4.4);
+        });
+        // Rust runs down from the bites along the top edge.
+        if (drip > 0) {
+          ctx.globalAlpha = 0.6;
+          patches.forEach(function (q) {
+            if (q[1] > 0) return;
+            for (var k = 0; k < 1 + Math.round(2 * drip); k++) {
+              var x = q[0] + noise(q[3], k * 1.3) * q[2] * 0.9, len = h * drip * (0.2 + 0.55 * unit(q[3] + k, 4.4)), half = Math.max(0.6, q[2] * 0.14 * (0.5 + unit(k, q[3])));
+              var run = ctx.createLinearGradient(0, q[2] * 0.5, 0, len);
+              run.addColorStop(0, rust);
+              run.addColorStop(1, clear);
+              ctx.fillStyle = run;
+              ctx.beginPath();
+              ctx.moveTo(x - half, 0);
+              ctx.lineTo(x + half, 0);
+              ctx.quadraticCurveTo(x + half * 0.6, len * 0.7, x, len);
+              ctx.quadraticCurveTo(x - half * 0.6, len * 0.7, x - half, 0);
+              ctx.fill();
+            }
+          });
+        }
+        // Each bite: bare metal where the paint flaked off, rust, then dark pits.
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = chip;
+        patches.forEach(function (q) { blob(ctx, q, 1.12, q[3]); });
+        ctx.globalAlpha = 1;
+        patches.forEach(function (q) {
+          var body = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]);
+          body.addColorStop(0, pit);
+          body.addColorStop(0.55, rust);
+          body.addColorStop(1, rust);
+          ctx.fillStyle = body;
+          blob(ctx, q, 1, q[3] + 0.6);
+        });
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = pit;
+        patches.forEach(function (q) { blob(ctx, q, 0.42, q[3] + 1.7); });
+        // Pitting inside each bite, and flecks of rust just past it.
+        patches.forEach(function (q) {
+          for (var k = 0; k < Math.round(q[2] * 1.5); k++) {
+            var a = unit(q[3], k * 3.7) * Math.PI * 2, out = k % 3 === 0, d = q[2] * (out ? 1.15 + 0.8 * unit(k * 1.1, q[3]) : 0.9 * unit(k * 1.1, q[3]));
+            ctx.fillStyle = out ? rust : pit;
+            ctx.globalAlpha = out ? 0.9 : 0.5;
+            ctx.beginPath();
+            ctx.arc(q[0] + Math.cos(a) * d * q[4], q[1] + Math.sin(a) * d * q[5], 0.4 + (out ? 1.1 : 0.8) * unit(k, q[3] * 2), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        // Paint worn thin along the edges, in broken lines.
+        ctx.fillStyle = chip;
+        for (i = 0; i < round; i += 1) {
+          var worn = unit(i / 37 + s, 2.2) * 0.7 + unit(i / 5, s) * 0.3 - (0.78 - amount * 0.3);
+          if (worn <= 0) continue;
+          p = along(i, w, h);
+          ctx.globalAlpha = Math.min(0.5, worn * 2.5);
+          ctx.fillRect(Math.min(p[0], w - 1.5), Math.min(p[1], h - 1.5), 1.5, 1.5);
+        }
+        // Scratches across the face.
+        ctx.globalAlpha = 0.18;
+        ctx.strokeStyle = chip;
+        ctx.lineWidth = 0.7;
+        for (i = 0; i < Math.round(w * h / 7000 * amount); i++) {
+          var sx = unit(i * 2.1, s) * w, sy = unit(s, i * 2.1) * h, ang = noise(i, s + 9) * Math.PI, sl = 6 + 26 * unit(i, 5.5);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + Math.cos(ang) * sl, sy + Math.sin(ang) * sl);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
   }
-  // skin(root, hw): puts the sheet on the page as --tx (url) for the theme.
-  function skin(root, hw) {
-    return material(hw).then(function (url) {
-      if (root.getAttribute("data-hw") === hw) root.style.setProperty("--tx", 'url("' + url + '")');
-      return url;
-    }, function () { return null; });
+  // The worklet module: simplex-noise, the painter, registerPaint.
+  function wearModule() {
+    return 'import { createNoise2D } from "' + URLS.noise + '";\n' +
+      "var wearPainter = " + wearPainter.toString() + ";\n" +
+      'registerPaint("lotj-wear", wearPainter(createNoise2D));\n';
+  }
+  var worklet = null;
+  // wear(root): loads the worklet once and gives each panel and key a seed of
+  // its own (from its id, or a key's words), so no two wear alike.
+  function wear(root) {
+    if (!worklet) {
+      var paint = window.CSS && window.CSS.paintWorklet;
+      worklet = paint ? paint.addModule(URL.createObjectURL(new Blob([wearModule()], { type: "text/javascript" })))
+        .then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
+    }
+    var n = 0;
+    Array.prototype.forEach.call(root.querySelectorAll(".panel, .casing, .dk"), function (el) {
+      n++;
+      if (el.getAttribute("data-wear")) return;
+      var text = el.id || (el.classList.contains("dk") ? el.textContent : el.className + ":" + n), hash = 0;
+      for (var i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) % 9973;
+      el.setAttribute("data-wear", String(hash));
+      el.style.setProperty("--wear-seed", String(hash));
+    });
+    return worklet;
   }
 
   // ---- Key labels that fit their keys (fitty). -----------------------------
@@ -310,7 +379,7 @@ local SCRIPT = [==[<script>
     return api;
   }
 
-  window.LotjGfx = { lib: lib, paint: paint, recipes: RECIPES, material: material, skin: skin, fit: fit, holo: holo };
+  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, holo: holo };
 })();
 </script>]==]
 
@@ -320,11 +389,31 @@ local CSS = [==[
 .holo-hit{cursor:grab;touch-action:none}
 .holo-tag{font:9px var(--mono);color:var(--holo-dim,#6FA8C8);pointer-events:none;white-space:nowrap}
 .holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}
-/* The theme's material sheet: one painting at the window's size, fixed to the
-   window, so every panel shows its own part of it and nothing tiles. */
-.panel,.casing{position:relative;isolation:isolate}
+/* Wear: every panel and key paints its own corrosion at its own size
+   (the lotj-wear worklet). The console sets how worn, and in what colours. */
+:where(.panel,.casing){position:relative;isolation:isolate}
 .panel::before,.casing::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
-  background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:var(--tx-opacity,1);mix-blend-mode:var(--tx-blend,normal)}
+  background-image:paint(lotj-wear)}
+.dk::after{background-image:paint(lotj-wear)}
+.dk{--wear-edge:5}
+[data-hw="freighter"]{--wear-amount:.45;--wear-edge:12;--wear-rust:#5A4A30;--wear-pit:#17130D;--wear-chip:#B8B09A;--wear-grime:.25}
+[data-hw="senate"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#8C939C;--wear-pit:#5C636C;--wear-chip:#FFFFFF}
+[data-hw="temple"]{--wear-amount:.4;--wear-edge:14;--wear-rust:#5E4A32;--wear-pit:#2A2118;--wear-chip:#D9BE8C;--wear-grime:.15}
+[data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3}
+[data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC}
+[data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
+[data-hw="beskar"]{--wear-amount:.3;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
+[data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2}
+[data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C}
+[data-hw="syndicate"]{--wear-amount:.15;--wear-edge:8;--wear-rust:#1A1A1E;--wear-pit:#050506;--wear-chip:#D4AF37}
+[data-hw="royal"]{--wear-amount:.1;--wear-edge:8;--wear-rust:#8A8F96;--wear-pit:#4A4F56;--wear-chip:#FFFFFF}
+[data-hw="reef"]{--wear-amount:.45;--wear-edge:14;--wear-rust:#2E6E6A;--wear-pit:#0C2A30;--wear-chip:#9FE8DC;--wear-grime:.2}
+[data-hw="order"]{--wear-amount:.08;--wear-edge:8;--wear-rust:#202024;--wear-pit:#000;--wear-chip:#C8C8CC}
+[data-hw="scrap"]{--wear-amount:.8;--wear-edge:14;--wear-rust:#7A3A16;--wear-pit:#1E120B;--wear-chip:#B89A86;--wear-drip:.5;--wear-grime:.35}
+[data-hw="plasteel"]{--wear-amount:.15;--wear-edge:10;--wear-rust:#7C848D;--wear-pit:#4A5058;--wear-chip:#FFFFFF;--wear-grime:.12}
+[data-hw="armory"]{--wear-amount:.5;--wear-edge:10;--wear-rust:#2E302A;--wear-pit:#121310;--wear-chip:#A8AC98;--wear-grime:.25}
+[data-hw="mining"]{--wear-amount:.75;--wear-edge:14;--wear-rust:#8A4A1C;--wear-pit:#22160C;--wear-chip:#C89A5A;--wear-drip:.3;--wear-grime:.45}
+[data-hw="salvage"]{--wear-amount:.9;--wear-edge:16;--wear-rust:#7A3A16;--wear-pit:#1A100A;--wear-chip:#AEB6B0;--wear-drip:.7;--wear-grime:.4}
 ]==]
 
 return { script = SCRIPT, css = CSS }
