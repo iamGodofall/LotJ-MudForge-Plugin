@@ -48,7 +48,7 @@ local BODY = [==[
   </header><!--/part-->
   <main class="main">
 <!--part:left-->    <section class="left panel">
-      <div class="col ground-only">
+      <div class="col ground-only" id="room-col">
         <div class="screen room-card">
           <div class="room-name" id="room-name">NO ROOM DATA</div>
           <div class="room-area" id="room-area"></div>
@@ -267,7 +267,12 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .room-desc{color:var(--paper);margin-top:12px}
 .room-desc div{line-height:14px}
 #here-label{margin:14px 0 6px}
-.here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:context-menu}
+.here div:hover{color:var(--amber)}
+/* ROOM-04: a refused move jolts the ROOM column, as on the room panel. */
+@keyframes deck-bump{0%{transform:translateX(0);box-shadow:inset 0 0 0 2px #ff4d3b}
+25%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(0);box-shadow:none}}
+#room-col.bump-a,#room-col.bump-b{animation:deck-bump .35s ease-out}
 .exits{--pad-y:4px;--pad-x:4px;display:flex;flex-direction:column;gap:3px}
 .exit{display:grid;grid-template-columns:22px minmax(0,1fr) auto 62px;gap:6px;align-items:center;height:24px;padding:0 6px;
   background:var(--row);box-shadow:var(--inset);cursor:pointer;border:0;color:var(--paper);font:inherit;text-align:left}
@@ -888,7 +893,25 @@ local SCRIPT = [==[<script>
     $("room-name").textContent = room ? room.name : "NO ROOM DATA";
     $("room-area").textContent = room ? room.area : "";
     fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
-    fill("room-here", room ? room.entities : [], function (line) { return el("div", "", "☰ " + line); });
+    // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
+    var actions = room && room.actions || [];
+    fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
+      var row = el("div", "", "☰ " + pair[0]);
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      function open(event) {
+        event.preventDefault();
+        var items = [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
+          return { type: "item", id: a.id + ":" + pair[1], text: a.command + " …  (" + a.syntax + ")" };
+        }));
+        var r = !event.clientX && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
+        if (r) mudforge.showMenu(items, r.left + 8, r.bottom); else mudforge.showMenu(items, event);
+      }
+      row.addEventListener("contextmenu", open);
+      row.addEventListener("click", open);
+      return row;
+    });
+    bump(room && room.effect);
     $("here-label").hidden = !room || !room.entities.length;
     var exits = room ? room.exits : [];
     fill("exits", exits, function (exit) {
@@ -907,6 +930,16 @@ local SCRIPT = [==[<script>
       return row;
     });
     if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
+  }
+  // bump(effect): ROOM-04, once per refused move (the effect's seq).
+  var bumped = 0;
+  function bump(effect) {
+    if (!effect || effect.seq === bumped) return;
+    bumped = effect.seq;
+    var col = $("room-col"), next = col.classList.contains("bump-a") ? "bump-b" : "bump-a";
+    col.classList.remove("bump-a"); col.classList.remove("bump-b");
+    col.classList.add(next);
+    col.setAttribute("title", effect.reason || "");
   }
   // CHARACTER: the panel the dock's INV key opens (src/application/character.lua).
   function charKey(label, color, op, a, b) {
@@ -1693,9 +1726,13 @@ local function create(ports)
   end
   local markup = terminal and terminal.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)
+  -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
+  local function onMenu(data) app.entity(type(data) == "table" and data.id or nil) end
+  registerWidgetEvent(id, "menuselect", onMenu)
   setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true))
   for _, part in ipairs(parts) do
     registerWidgetEvent(part.id, "luamsg", onMessage)
+    registerWidgetEvent(part.id, "menuselect", onMenu)
     setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log"))
   end
 

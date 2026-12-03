@@ -15,7 +15,8 @@ print("PASS: UTIL-07 gradient and cgradient")
 
 local function prefills()
   local out = {}
-  for _, call in ipairs(host.calls) do if call[1] == "focusPrompt" and call[2] then out[#out + 1] = call[2] end end
+  -- The deck is on: the result goes to its CMD line (MudForge's prompt is hidden under it).
+  for _, m in ipairs(host.messages["lotj-deck"] or {}) do if m.event == "prefill" then out[#out + 1] = m.text end end
   return out
 end
 host.commands["lotj-paste"]("colors $RRed$n & $Xff8800hex")

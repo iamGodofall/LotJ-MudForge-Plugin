@@ -20,7 +20,7 @@ end
 deck.ready()
 local view = last("view").view
 assert(view.place == "ground" and view.room == false and view.map == false and #view.places == 0)
-assert(#view.keys == 10 and #view.lookKeys == 3 and #view.helmKeys == 0 and view.weapon == "laser")
+assert(#view.keys == 10 and #view.lookKeys == 0 and #view.helmKeys == 0 and view.weapon == "laser")
 assert(#view.dock == 5 and view.dock[2].label == "CM" and view.dock[3].id == "inventory", "only usable dock keys")
 assert(view.dock[4].id == "help" and view.dock[5].id == "auto" and view.dock[4].tip and view.dock[5].tip, "HELP and AUTO, with tooltips")
 assert(view.automation == false)
@@ -222,4 +222,34 @@ do -- UI-01: the narrow deck's pane, saved per character and back after a reload
   junk.ready()
   assert(last().pane == "center", "a saved value that is no pane falls back to the RP LOG")
   print("PASS: the narrow deck's pane is saved per character and restored")
+end
+
+do -- DECK-11 nits: SAYTO/TELL/GIVE only for another person; looking at yourself shows your name
+  local out = {}
+  local me = "Kessa"
+  local d = app.new({ rules = rules, publish = function(m) if m.event == "view" then out.view = m.view end end,
+    send = function() return true end, me = function() return me end })
+  d.ready()
+  assert(#out.view.lookKeys == 0, "nothing looked at: no look keys")
+  d.command("look Ruhn")
+  assert(#out.view.lookKeys == 0, "no answer yet: no keys")
+  d.lookLine("A Rodian."); d.lookLine("Ruhn is in perfect health.")
+  assert(#out.view.lookKeys == 3 and out.view.look.who == "person")
+  d.command("look datapad"); d.lookLine("A datapad."); d.lookLine("It hums.")
+  assert(#out.view.lookKeys == 0 and out.view.look.who == "thing", "an item: no SAYTO/TELL/GIVE")
+  d.command("look self"); d.lookLine("A tall Twi'lek."); d.lookLine("You are in perfect health.")
+  assert(#out.view.lookKeys == 0 and out.view.look.name == "Kessa" and out.view.look.who == "self", "yourself: your name, no keys")
+  me = nil
+  d.command("look me"); d.lookLine("A tall Twi'lek.")
+  assert(out.view.look.name == "me", "name unknown: what was typed")
+  print("PASS: LOOKING AT keys only for another person, and your own name for yourself")
+end
+
+do -- ROOM-02 on the deck: a HERE row's menu choice goes to the room panel's menu
+  local chosen = {}
+  local d = app.new({ rules = rules, publish = function() end, send = function() return true end,
+    entity = function(choice) chosen[#chosen + 1] = choice; return choice == "look:1" end })
+  assert(d.entity("look:1") == true and d.entity("bad") == false and chosen[2] == "bad")
+  assert(app.new({ rules = rules, publish = function() end, send = function() end }).entity("look:1") == false)
+  print("PASS: a deck HERE menu choice reaches the room panel's menu")
 end

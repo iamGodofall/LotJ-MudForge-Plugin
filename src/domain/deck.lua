@@ -319,8 +319,10 @@ local function room(snapshot)
     local entry = row(exit)
     if entry then exits[#exits + 1] = entry end
   end
+  -- actions: the HERE rows' menu (ROOM-02); effect: the last refused move (ROOM-04).
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
-    entities = snapshot.entities or {}, exits = exits }
+    entities = snapshot.entities or {}, exits = exits, actions = snapshot.actions or {},
+    effect = type(snapshot.effect) == "table" and snapshot.effect or false }
 end
 
 -- lookTarget(command): who or what "look <name>" (also l, examine, exa,
@@ -344,7 +346,9 @@ local function lookParts(lines)
   for index, line in ipairs(lines or {}) do
     local text = tostring(line):match("^%s*(.-)%s*$")
     local slot, item = text:match("^<([^>]+)>%s*(.+)$")
-    if slot then
+    if slot and item:gsub("&.", ""):lower() == "bare" then
+      done = true -- an empty slot (DECK-11): not listed
+    elseif slot then
       out.worn[#out.worn + 1] = { slot = slot, item = item, index = index }
       done = true
     elseif text == "" then
@@ -360,6 +364,16 @@ local function lookParts(lines)
     end
   end
   return out
+end
+
+-- lookWho(name, parts, me): who LOOKING AT shows: "self" (self, me or your
+-- own name), "person" (the answer has a health line or worn items), "thing",
+-- or nil while no answer came. me: the character's name (GMCP Char.Info).
+local function lookWho(name, parts, me)
+  local word = tostring(name or ""):lower()
+  if word == "self" or word == "me" or (type(me) == "string" and me ~= "" and word == me:lower()) then return "self" end
+  if type(parts) ~= "table" or (#parts.desc == 0 and #parts.worn == 0 and not parts.condition) then return nil end
+  return (parts.condition or #parts.worn > 0) and "person" or "thing"
 end
 
 local function lookTarget(command)
@@ -487,7 +501,7 @@ return {
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS,
-  context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
+  context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, lookWho = lookWho, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
   INSET = INSET, PHONE_INSET = PHONE_INSET, inset = inset, insetKey = insetKey,

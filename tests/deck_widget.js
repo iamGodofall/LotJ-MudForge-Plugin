@@ -780,3 +780,39 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(held, 3);
   console.log("PASS: plugin shortcuts focus the deck keys and open the THEME menu; the menu works by keyboard");
 }
+
+{ // Fix batch 2026-12-03: HERE rows open the room panel's menu (ROOM-02); a refused move jolts the ROOM column (ROOM-04).
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  const actions = [{ id: "look", command: "look", syntax: "look <character>" }, { id: "kill", command: "kill", syntax: "kill <victim>" }];
+  const roomView = extra => view({ room: Object.assign({ name: "Lobby", area: "", description: [], entities: ["A clerk.", "A crate."],
+    exits: [], actions, effect: false }, extra) });
+  w.receive({ event: "view", view: roomView() });
+  const rows = $w("room-here").children;
+  assert.equal(rows[1].textContent, "☰ A crate.");
+  assert.equal(rows[1].getAttribute("role"), "button", "the keyboard reaches a HERE row");
+  const opened = rows[1].dispatch("contextmenu", { clientX: 5, clientY: 6 });
+  assert.ok(opened.prevented, "the browser's own menu is replaced");
+  assert.equal(menus[0].items[0].text, "A crate.");
+  assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "look:2,kill:2");
+  assert.equal(menus[0].items[3].text, "kill …  (kill <victim>)");
+  assert.equal(menus[0].a.clientX, 5, "at the pointer");
+  rows[0].click();
+  assert.equal(menus[1].items[2].id, "look:1", "a click (or Enter) opens it too");
+  w.posted.splice(0);
+  // The jolt: once per refused move.
+  const col = $w("room-col");
+  assert.ok(!col.classList.contains("bump-a") && !col.classList.contains("bump-b"));
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", reason: "Alas, you cannot go that way.", seq: 1 } }) });
+  assert.ok(col.classList.contains("bump-a"));
+  assert.equal(col.getAttribute("title"), "Alas, you cannot go that way.");
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", reason: "Alas, you cannot go that way.", seq: 1 } }) });
+  assert.ok(col.classList.contains("bump-a"), "the same effect does not replay");
+  w.receive({ event: "view", view: roomView({ effect: { kind: "invalidMove", seq: 2 } }) });
+  assert.ok(col.classList.contains("bump-b") && !col.classList.contains("bump-a"));
+  assert.equal(col.getAttribute("title"), "");
+  assert.deepEqual(w.posted.splice(0), [], "the menu answers as menuselect; the jolt sends nothing");
+  console.log("PASS: HERE rows open the entity menu and a refused move jolts the ROOM column");
+}

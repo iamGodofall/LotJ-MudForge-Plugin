@@ -68,6 +68,11 @@ local eventFeed -- HUD-02: combat and flight events as on-screen effects
 local opponentPanel -- HUD-04: Char.Enemy name, bar and quick actions
 local ownTerminal -- own terminal component: game lines for the deck's centre panel
 local loggedIn = false -- character GMCP seen on this connection (echo typed commands)
+-- What the deck shares with the rest of init (one upvalue: Lua 5.1 allows 60):
+--   shown() -> true while the deck (full or parts) is the player's screen
+--   me      GMCP Char.Info name: LOOKING AT yourself shows it (DECK-11)
+--   prefill(text) puts text in the command line the player sees
+local deckLink = { shown = function() return false end }
 
 -- The plugin's own messages: MudForge's terminal is under the deck, so each
 -- one is also a note in the RP LOG.
@@ -86,6 +91,12 @@ local function setShipState(state)
   local a, b = old or {}, state or {}
   local changed = (old == nil) ~= (state == nil) or a.aboard ~= b.aboard or a.piloting ~= b.piloting or a.space ~= b.space
   if changed and stationConsole then stationConsole.regate() end
+end
+
+-- deckLink.prefill(text): the deck's CMD line while the deck is on (it hides
+-- MudForge's prompt), else MudForge's own prompt.
+function deckLink.prefill(text)
+  if deckApp and deckLink.shown() then deckApp.prefill(text) else focusPrompt(text) end
 end
 
 local function sendGameCommand(command)
@@ -415,7 +426,7 @@ function init()
           if gameState then gameState.roomFlags(snapshot.flags) end
           if deckApp then deckApp.room(snapshot) end
         end,
-        send = sendGameCommand, gag = gag, prefill = focusPrompt,
+        send = sendGameCommand, gag = gag, prefill = deckLink.prefill,
         retract = ownTerminal.app.retract })
     end,
   })
@@ -437,7 +448,7 @@ function init()
         load = function() return loadTable and loadTable("lotj-tutorial") end,
         save = function(progress) return saveTable and saveTable("lotj-tutorial", progress) end,
         send = sendGameCommand,
-        prefill = function(text) focusPrompt(text) end,
+        prefill = deckLink.prefill,
         holocron = function(topic) if holocron then holocron.open(topic) end end,
         open = function(target) if windows[target] then windows[target]() end end,
       }
@@ -739,6 +750,8 @@ function init()
           allowed = allowed,
           autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
           position = function() return gameState.facts().position end,
+          me = function() return deckLink.me end,
+          entity = function(choice) return roomPanel ~= nil and roomPanel.app.menu(choice) end,
           isPrompt = roomRules.isPromptLine,
           schedule = function(milliseconds, callback)
             local timer = addTimer(milliseconds, callback)
@@ -749,6 +762,7 @@ function init()
     })
     if deck then
       deckApp = deck.app
+      deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       -- Item and place windows (datapad, console, Holocron, tutorial, comms,
@@ -894,7 +908,7 @@ function init()
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({
     gradient = gradientRules, send = sendGameCommand,
-    paste = pasteRules, prefill = function(text) focusPrompt(text) end,
+    paste = pasteRules, prefill = deckLink.prefill,
     addTrigger = addTrigger, enableTrigger = enableTrigger, disableTrigger = disableTrigger,
     setting = settings.get, onChange = settings.onChange,
   })
@@ -1163,6 +1177,9 @@ function init()
     events.subscribe("gmcp:" .. package, function() loggedIn = true end)
   end
   events.subscribe("session:connected", function() loggedIn = false end)
+  events.subscribe("gmcp:Char.Info", function(data)
+    if type(data) == "table" and type(data.name) == "string" and data.name ~= "" then deckLink.me = data.name end
+  end)
   events.subscribe("gmcp:Char.Info", function(data)
     if deckApp and type(data) == "table" and data.botting ~= nil then deckApp.botting(data.botting) end
   end)
