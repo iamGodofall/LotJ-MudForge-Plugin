@@ -14,6 +14,20 @@ const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(TERM
 const time = { h: 9, m: 5 };
 function FakeDate() { return { getHours: () => time.h, getMinutes: () => time.m }; }
 
+// The graphics (lotj-graphics: three.js, simplex-noise, fitty) are recorded;
+// tests/graphics_widget.js covers them.
+function fakeGfx(env) {
+  const gfx = env.gfx = { draws: [], homes: [], zooms: [], turns: [], skins: [], fits: 0, stage: null, opts: null };
+  return {
+    holo(stage, opts) {
+      gfx.stage = stage; gfx.opts = opts;
+      return { draw: l => gfx.draws.push(l), home: (p, gap) => gfx.homes.push([p, gap]), zoom: f => gfx.zooms.push(f), turn: a => gfx.turns.push(a) };
+    },
+    skin(root, hw) { gfx.skins.push(hw); },
+    fit(root) { gfx.fits += root ? 1 : 0; },
+  };
+}
+
 function page(withTerminal, only) {
   // only: one marked part, as lotj-layout parts shows it.
   const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
@@ -23,6 +37,7 @@ function page(withTerminal, only) {
   env.Date = FakeDate;
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
+  env.LotjGfx = fakeGfx(env);
   widgetScript.run(DECK, env);
   return env;
 }
@@ -33,8 +48,9 @@ const $ = id => document.getElementById(id);
 const take = () => posted.splice(0);
 assert.deepEqual(take(), [["term.ready", {}], ["ready", {}]]);
 const kids = id => $(id).children;
-const roomsOf = () => kids("map-rooms").filter(n => String(n.className).startsWith("room"));
-const drawn = () => kids("map-rooms").filter(n => n.getAttribute("class") !== "grid" && n.getAttribute("class") !== "grid far");
+const plain = v => JSON.parse(JSON.stringify(v)); // values from the page's realm
+const drawnMap = () => plain(env.gfx.draws[env.gfx.draws.length - 1]);
+const homed = () => plain(env.gfx.homes[env.gfx.homes.length - 1]);
 const deep = n => (n.tag === "#text" ? n.text : (n.children.length ? n.children.map(deep).join("") : (n.textContent || "")));
 const texts = node => node.children.map(c => c.textContent);
 
@@ -97,22 +113,20 @@ assert.equal(kids("actions")[1].className, "dk off", "no colour: an unlit cap");
 assert.equal(kids("actions")[0].className, "dk amber");
 assert.equal($("map-title").textContent, "MOS EISLEY");
 assert.equal($("map-sub").textContent, "DECK 0");
-assert.equal($("map-svg").getAttribute("viewBox"), "-150 -150 300 300", "the view is centred on the camera");
-assert.deepEqual(drawn().slice(0, 3).map(n => n.getAttribute("class")), ["plate", "plate-label", "corridor"],
-  "a floor: its plate, its corridors, then its rooms");
-assert.equal(drawn()[1].textContent, "DECK 0");
-const bay = roomsOf().find(g => g.getAttribute("data-vnum") === "1");
-assert.equal(bay.className, "room here");
-const faces = bay.children.map(p => p.getAttribute("class")).filter(c => ["lf", "rt", "top"].includes(c));
-assert.ok(faces.length === 3 && faces[2] === "top", "a room is a cube: two sides that face the camera and its top");
-assert.ok(bay.children[0].getAttribute("class") === "shadow" && Number(bay.getAttribute("opacity")) > 0, "a cube casts a shadow and fades with distance");
-assert.ok(bay.children.filter(p => p.getAttribute("class") === "lf" || p.getAttribute("class") === "rt").every(p => /brightness\(/.test(p.getAttribute("style"))), "its sides are lit by how they face the light");
-assert.ok(kids("map-rooms").some(n => n.getAttribute("class") === "grid"), "the floor plate carries a perspective grid");
-assert.equal(kids("map-trail").length, 1, "the trail joins rooms on the map; a missing room is skipped");
+assert.equal(env.gfx.stage, $("map-view"), "three.js draws in the map view");
+assert.deepEqual(drawnMap(), {
+  gap: 24, floors: [{ z: 0, far: false, x1: 0, x2: 1, y1: 0, y2: 0 }],
+  corridors: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, far: false }], lifts: [],
+  rooms: [{ gx: 0, gy: 0, z: 0, num: 1, name: "Bay", here: true, far: false, up: true, down: false },
+    { gx: 1, gy: 0, z: 0, num: 2, name: "Hall", here: false, far: false, up: false, down: true }],
+  trail: [{ a: { gx: 1, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 0 }, age: 1 }],
+}, "a floor, its corridors (a link to a missing room is skipped), the rooms and the trail");
+assert.deepEqual(homed(), [{ gx: 0, gy: 0, z: 0 }, 24], "the camera starts on your room");
+assert.ok(env.gfx.fits > 0, "key labels are fitted to their keys after each view");
 assert.equal($("places-menu").hidden, true, "places wait in a dropdown");
 $("map-places").click();
 assert.equal($("places-menu").hidden, false);
-assert.equal(roomsOf().length, 2);
+assert.equal(drawnMap().rooms.length, 2);
 assert.equal($("map-empty").hidden, true);
 assert.deepEqual(texts($("map-floors")), ["0", "+1", "-1"]);
 assert.equal(kids("map-floors")[0].getAttribute("aria-pressed"), "true");
@@ -129,7 +143,7 @@ kids("exits")[0].children[3].dispatch("click", { stopPropagation() { this.stoppe
 kids("actions")[0].click();
 kids("actions")[1].click();
 kids("look-keys")[0].click();
-roomsOf().find(g => g.getAttribute("data-vnum") === "2").dispatch("click");
+env.gfx.opts.onWalk(2);
 kids("map-floors")[1].click();
 kids("places")[2].click();
 kids("filters")[1].click();
@@ -149,72 +163,49 @@ assert.equal(env.document.querySelectorAll(".sw").length, 5, "one swatch per key
 take();
 $("deck-off").click();
 assert.deepEqual(take(), [["layout", { mode: "off" }]], "◱ MUDFORGE turns the deck off");
-// The 3D camera: on your room; + − and the wheel zoom, ⟲ ⟳ turn, a drag pans,
-// a right-drag (or Shift+drag) turns and tilts; a drag never walks.
+// The 3D map: floors stack a third of the widest floor apart; another floor is
+// "far"; up/down exits are lifts. + − zoom, ⟲ ⟳ turn, RECENTER homes the camera;
+// the drag, the wheel and the click on a room belong to three.js (OrbitControls).
 const map3d = { area: "Mos Eisley | Tatooine", floor: 0, floors: [1, 0], current: 1, trail: [],
-  links: [{ from: 1, to: 4, vertical: true, far: true }],
-  nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0 }, { num: 4, name: "Loft", gx: 0, gy: 0, far: true, z: 1 }] };
-$("map-svg").getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 400 });
+  links: [{ from: 1, to: 4, vertical: true, far: true }, { from: 4, to: 5 }],
+  nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0 }, { num: 4, name: "Loft", gx: 0, gy: 0, z: 1 }, { num: 5, name: "Wing", gx: 12, gy: 3, z: 1 }] };
 env.receive({ event: "view", view: view({ map: map3d }) });
-assert.equal($("map-svg").getAttribute("viewBox"), "-300 -200 600 400", "the view follows the map's size");
-const pos = vnum => { const g = roomsOf().find(r => r.getAttribute("data-vnum") === String(vnum));
-  return g.children.find(p => p.getAttribute("class") === "top").getAttribute("points"); };
-const loft = roomsOf().find(g => g.getAttribute("data-vnum") === "4");
-assert.equal(loft.className, "room far", "another floor is dimmed");
-assert.equal(kids("map-links")[0].getAttribute("class"), "v far", "an up/down exit is a lift line between floors");
-const topY = vnum => Math.min(...pos(vnum).split(" ").map(p => Number(p.split(",")[1])));
-assert.ok(topY(4) < topY(1) - 20, "the floor above is drawn well above, not beside");
-assert.deepEqual(drawn().map(n => n.getAttribute("class") || n.className),
-  ["plate", "plate-label", "room here", "plate far", "plate-label far", "room far"], "lower floor first, each on its plate");
-const spanOf = vnum => { const xs = pos(vnum).split(" ").map(p => Number(p.split(",")[0])); return Math.max(...xs) - Math.min(...xs); };
-const before = spanOf(1);
-$("map-zoom-in").click();
-assert.ok(spanOf(1) > before, "+ zooms in");
-$("map-zoom-out").click();
-assert.ok(Math.abs(spanOf(1) - before) < 0.01, "− zooms back");
-$("map-svg").dispatch("wheel", { deltaY: 100 });
-assert.ok(spanOf(1) < before, "wheel down zooms out");
-$("map-svg").dispatch("wheel", { deltaY: -100, preventDefault() {} });
-const turned = pos(1);
-$("map-turn-left").click();
-assert.notEqual(pos(1), turned, "⟲ turns the map");
-$("map-turn-right").click();
-assert.equal(pos(1), turned, "⟳ turns it back");
-const start = pos(1);
-$("map-svg").dispatch("mousemove", { clientX: 50, clientY: 50 });
-assert.equal(pos(1), start, "no drag: the camera stays");
-$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100, button: 0 });
-assert.ok($("map-svg").classList.contains("panning"));
-$("map-svg").dispatch("mousemove", { clientX: 160, clientY: 130 });
-const panned = pos(1);
-assert.notEqual(panned, start, "a drag pans");
+const stack = drawnMap();
+assert.deepEqual(stack.floors.map(f => [f.z, f.far]), [[0, false], [1, true]], "lower floor first; the other floor is far");
+assert.equal(stack.gap, 40, "a floor 12 rooms wide stands 40 units above the next");
+assert.deepEqual(stack.lifts, [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 1 }, far: true }]);
+assert.equal(stack.corridors[0].far, true, "a corridor on another floor is far");
+assert.equal(stack.rooms[1].far, true);
 take();
-roomsOf()[0].dispatch("click");
-assert.deepEqual(take(), [], "the click that ends a drag does not walk");
-$("map-svg").dispatch("mouseup");
-assert.ok(!$("map-svg").classList.contains("panning"));
-$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100, button: 2 });
-$("map-svg").dispatch("mousemove", { clientX: 140, clientY: 400 });
-const orbited = pos(1);
-assert.notEqual(orbited, panned, "a right-drag turns and tilts");
-$("map-svg").dispatch("mouseleave");
-$("map-svg").dispatch("mousedown", { clientX: 0, clientY: 0, shiftKey: true });
-$("map-svg").dispatch("mousemove", { clientX: 0, clientY: -900 });
-$("map-svg").dispatch("mouseup");
-$("map-svg").dispatch("contextmenu", { preventDefault() { this.stopped = true; } });
-$("map-svg").dispatch("mousedown", { clientX: 100, clientY: 100 });
-$("map-svg").dispatch("mousemove", { clientX: 100, clientY: 100 });
-$("map-svg").dispatch("mouseleave");
-roomsOf()[0].dispatch("click");
-assert.deepEqual(take(), [["walk", { vnum: 1 }]], "a click without movement walks");
+$("map-zoom-in").click(); $("map-zoom-out").click(); $("map-turn-left").click(); $("map-turn-right").click();
+assert.deepEqual(env.gfx.zooms, [0.8, 1.25]);
+assert.deepEqual(env.gfx.turns, [-Math.PI / 4, Math.PI / 4]);
+const homes = env.gfx.homes.length;
 $("map-recenter").click();
-const homed = pos(1), xs = homed.split(" ").map(p => Number(p.split(",")[0]));
-assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) < 0.01 && homed !== orbited, "RECENTER puts the camera back on your room");
-take();
+assert.equal(env.gfx.homes.length, homes + 1, "RECENTER puts the camera back on your room");
+assert.deepEqual(take(), [["recenter", {}]]);
+env.receive({ event: "view", view: view({ map: map3d }) });
+assert.equal(env.gfx.homes.length, homes + 1, "the same area keeps the camera where you left it");
 env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Kuat" }) }) });
-assert.equal(pos(1), homed, "another area starts on your room again");
-env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Nar", current: 99 }) }) });
-assert.equal(roomsOf().length, 2, "your room not on the map: the area's origin");
+assert.equal(env.gfx.homes.length, homes + 2, "another area starts on your room again");
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Nar", current: 4 }) }) });
+assert.deepEqual(homed()[0], { gx: 0, gy: 0, z: 1 }, "your room on another floor");
+env.receive({ event: "view", view: view({ map: Object.assign({}, map3d, { area: "Nal", current: 99 }) }) });
+assert.deepEqual(homed()[0], { gx: 0, gy: 0, z: 0 }, "your room not on the map: the area's origin");
+// The theme's holo colours reach three.js; 8-digit hex drops its alpha.
+const colours = env.gfx.opts.colors();
+assert.equal(colours.room, "#0E4560", "no computed style: the default holo blue");
+env.getComputedStyle = () => ({ getPropertyValue: name => ({ "--map-top": " #112233AA ", "--holo-line": "rgb(1, 2, 3)" })[name] });
+assert.equal(env.gfx.opts.colors().room, "#112233");
+assert.equal(env.gfx.opts.colors().line, "rgb(1, 2, 3)");
+assert.equal(env.gfx.opts.colors().edge, "#6FD8FF");
+delete env.getComputedStyle;
+take();
+env.gfx.opts.onWalk(5);
+assert.deepEqual(take(), [["walk", { vnum: 5 }]], "a click on a room walks there");
+assert.equal($("map-offline").hidden, true);
+env.gfx.opts.onFail();
+assert.equal($("map-offline").hidden, false, "no three.js (offline): the map says so");
 console.log("PASS: the 3D map pans, zooms and dims the other floors");
 
 // LOOKING AT: the captured answer, and keys that carry the name.
@@ -472,6 +463,8 @@ assert.deepEqual(take(), [["theme", { id: "neutral" }]]);
 env.receive({ event: "deckTheme" });
 assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty message falls back to neutral");
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "freighter");
+assert.deepEqual(env.gfx.skins.slice(-2), ["temple", "freighter"], "each console gets its own painted material");
+assert.ok(env.gfx.draws.length > 0, "a theme change redraws the map in its colours");
 console.log("PASS: the theme picker recolours the deck and asks for a theme");
 
 // CHARACTER panel: tabs, rows with keys, stats cells, who sections, loading and empty states.

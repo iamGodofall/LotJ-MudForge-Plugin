@@ -71,6 +71,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/deck.lua": "src/domain/deck.lua",
             "LOTJ Companion/src/application/deck.lua": "src/application/deck.lua",
             "LOTJ Companion/src/adapters/ui/lotj-deck.lua": "src/adapters/ui/lotj-deck.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-graphics.lua": "src/adapters/ui/lotj-graphics.lua",
             "LOTJ Companion/src/domain/opponent-panel.lua": "src/domain/opponent-panel.lua",
             "LOTJ Companion/src/application/opponent-panel.lua": "src/application/opponent-panel.lua",
             "LOTJ Companion/src/adapters/ui/lotj-opponent.lua": "src/adapters/ui/lotj-opponent.lua",
