@@ -123,7 +123,7 @@ local THEMES = {
       "#6ef08a", "#c6ffcf", "#3a9a50", "#1e5a2a", "rgba(70,230,106,.45)", "#ffa640", "#d0701a") },
 
   mandalorian = { label = "MANDALORIAN", hw = "beskar", clans = {},
-    lore = "Mandalorian clans: hand-forged beskar, Damascus grain, curved plates, clan red.",
+    lore = "Mandalorian clans: a beskar frame and screen rims, charcoal panels, clan red.",
     words = { "mandalor", "beskar", "death watch" }, hints = { "clan of", "house of", "bounty", "hunter" },
     vars = merge(BASE, {
       case = "#1A1C1F", bar = "#232629", panel = "#24272A", stroke = "#8E979F", ["stroke-lo"] = "#5B6268",
@@ -292,6 +292,19 @@ local THEMES = {
     pad = pad("#6a746e", "#4e5752", "#38403b", "#dde6df", "#262c29", "#0e2418", "#08160e", "#040b07",
       "#6ff09a", "#d2ffe0", "#3a9a5e", "#1e5a34", "rgba(95,224,138,.45)", "#f0c030", "#a88010") },
 }
+
+-- Each corner's radius (r-tl, r-tr, r-br, r-bl, and the smallest, r-min), read
+-- from box-radius as CSS reads its 1 to 4 values: inner boxes follow their
+-- shell's corners from these (concentric corners, src/adapters/ui/lotj-deck.lua).
+for _, theme in pairs(THEMES) do
+  local r = {}
+  for n in tostring(theme.vars["box-radius"] or "0px"):gmatch("(%d+)px") do r[#r + 1] = tonumber(n) end
+  local a, b, c = r[1] or 0, r[2] or r[1] or 0, r[3] or r[1] or 0
+  local corners = { a, b, c, r[4] or b }
+  local least = math.min(corners[1], corners[2], corners[3], corners[4])
+  for i, name in ipairs({ "r-tl", "r-tr", "r-br", "r-bl" }) do theme.vars[name] = corners[i] .. "px" end
+  theme.vars["r-min"] = least .. "px"
+end
 
 -- The pads carry their console's holo map screen too (holo-*, map-*): the
 -- floating holomap window (src/adapters/ui/lotj-holomap.lua) draws in it.

@@ -375,11 +375,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .auto-keys .dk{height:22px;min-width:0;align-items:center;padding:0 9px}
 .auto-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
 .auto-settings .dk{height:auto;min-width:0;justify-content:space-between;align-items:center;padding:5px 8px}
-.rp-head{display:flex;align-items:center;gap:12px;padding:8px 10px 6px}
+.rp-head{display:flex;align-items:center;gap:12px;padding:8px max(10px,var(--curve-pad,0px)) 6px}
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
 .filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
-.rp-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.rp-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--curve-pad,0px);border-radius:0 0 var(--i-br) var(--i-bl);overflow:hidden}
 .rp-body .lotj-term{background:transparent}
 .rp-body .lotj-term-out{padding:0 4px 4px;font:11px/15px var(--jet)}
 .rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
@@ -496,12 +496,21 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
 [data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
 
-/* MANDALORIAN · beskar: hand-forged, not ruled. Charcoal plates with curved corners and
-   Damascus grain (the lotj-grain worklet, under the wear), thin salmon-red pinstripes that
-   follow the curves, a T-visor mark and amber light grids by each label, a forge-sigil badge. */
+/* MANDALORIAN · beskar for what must be tough: the frame, the top plate and the rims round
+   the screens are Damascus beskar (the lotj-grain worklet: broad, smooth waves). Panels are
+   matte charcoal with curved corners and a thin salmon-red pinstripe; keys are painted
+   charcoal with a clan-red edge and a glow of their colour; a T-visor mark and amber lights
+   by each label; a forge-sigil badge. */
+[data-hw="beskar"] .deck{background-image:paint(lotj-grain);--grain-amount:.35}
+[data-hw="beskar"] .main{gap:6px;padding:6px}
+[data-hw="beskar"] .top{background-image:paint(lotj-grain),linear-gradient(180deg,var(--case) 0 20px,#3A3F44 20px,#26292C);--grain-amount:.4}
 [data-hw="beskar"] .panel{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--inset)}
 [data-hw="beskar"] .casing{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--casing)}
-[data-hw="beskar"] .panel::before,[data-hw="beskar"] .casing::before{background-image:paint(lotj-wear),paint(lotj-grain)}
+[data-hw="beskar"] :is(.screen,.holo){position:relative;isolation:isolate}
+[data-hw="beskar"] :is(.screen,.holo)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;padding:4px;--grain-amount:.45;
+  background-image:paint(lotj-grain),linear-gradient(135deg,#9AA3AB,#3A3E42 40%,#B8C2CA 65%,#4A5056);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 [data-hw="beskar"] .sub{text-transform:uppercase;font-size:12px;color:#E6EBEF}
 [data-hw="beskar"] .sub::before{content:"";display:inline-block;width:9px;height:8px;margin-right:5px;vertical-align:0;border-radius:2px;
   background:linear-gradient(#B3202A,#B3202A) top/100% 3px no-repeat,linear-gradient(#B3202A,#B3202A) center top/3px 100% no-repeat}
@@ -512,10 +521,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230B0B0C' stroke='%23B3202A' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23E0A030' stroke-width='2.5'/%3E%3Cpath d='M17 25Q32 49 47 25Q32 39 17 25Z' fill='%23E8E0CC'/%3E%3Cpath d='M32 13L36 29L32 42L28 29Z' fill='%23E8E0CC'/%3E%3Crect x='23' y='45' width='18' height='4' rx='2' fill='%23E8E0CC'/%3E%3C/svg%3E") center/contain no-repeat}
 [data-hw="beskar"] .top::after{content:"";flex:0 0 28px;height:9px;border-radius:4px;opacity:.75;
   background:repeating-linear-gradient(90deg,#E0A030 0 2px,#3A2A10 2px 4px)}
-[data-hw="beskar"] .dk{background:radial-gradient(ellipse at 30% 20%,#EEF2F4 0%,#B9C1C7 45%,#7E868D 100%);
-  color:#14171A;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2);--grain-amount:.3;--grain-dark:#5A6168;--grain-light:#FFFFFF}
-[data-hw="beskar"] .dk::after{background-image:paint(lotj-wear),paint(lotj-grain)}
-[data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
+[data-hw="beskar"] .dk{background:linear-gradient(180deg,#363A3E,#202326);
+  color:#E6EBEF;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2);box-shadow:inset 0 -7px 9px -7px var(--k-glow),0 1px 0 #00000080;--wear-amount:.08}
+[data-hw="beskar"] .dk .lbl{color:#E6EBEF;text-shadow:0 1px 0 #000}
+[data-hw="beskar"] .dk .hint{color:#AEB6BD}
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
 
 /* HUTT CARTEL · palace: gold arches, cartouche labels, ornate double gold, gem keys, swamp-green screens. */
@@ -537,17 +546,13 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
 
 /* BLACK SUN · syndicate: black glass, a gold sun in each corner, neon outline keys and labels. */
-[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
-  background-image:radial-gradient(circle at 14px 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at 14px calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
-  radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"]{--curve-pad:9px}
 [data-hw="syndicate"] .screen{position:relative;isolation:isolate}
-[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
-  background-image:radial-gradient(circle at 5px 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at calc(100% - 5px) 5px,#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at 5px calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px),
-  radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#D4AF37 0 2px,#D4AF3733 3px,transparent 6px)}
+[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after,[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(circle at 4px 4px,#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 4px) 4px,#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at 4px calc(100% - 4px),#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 4px) calc(100% - 4px),#D4AF37 0 1.5px,#D4AF3733 2.5px,transparent 4.5px)}
 [data-hw="syndicate"] .sub{color:#39FF88;text-shadow:0 0 5px #39FF88;border-bottom:1px solid #39FF8866}
 [data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
 [data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
@@ -632,7 +637,25 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */
 [data-hw="senate"]{--curve-pad:7px}[data-hw="temple"]{--curve-pad:9px}[data-hw="droid"]{--curve-pad:12px}[data-hw="beskar"]{--curve-pad:10px}
 [data-hw="palace"]{--curve-pad:16px}[data-hw="royal"]{--curve-pad:11px}[data-hw="reef"]{--curve-pad:15px}
-.left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
+.left,.room-card,.look,.radar,.tbox,.holo{padding:max(var(--curve-pad,0px),var(--pad-y)) max(var(--curve-pad,0px),var(--pad-x))}
+.exits,.contacts,.inset:not(.tbox){padding:var(--pad-y) var(--pad-x)}
+/* Concentric corners: a box inside a rounded shell takes the shell's shape. Each shell names
+   its inner corners (--i-*), its own corner (the theme's --r-*) less the gap to its children;
+   a box in a corner rounds that corner by it, the rest by --in-r (the smallest, at most 8 px). */
+.left,.holo,.radar,.tbox{--gap:max(var(--curve-pad,0px),var(--pad-x))}
+.rp{--gap:1px}
+.left,.holo,.radar,.tbox,.rp,.bottom{--i-tl:max(min(2px,var(--r-tl,0px)),calc(var(--r-tl,0px) - var(--gap)));--i-tr:max(min(2px,var(--r-tr,0px)),calc(var(--r-tr,0px) - var(--gap)));--i-br:max(min(2px,var(--r-br,0px)),calc(var(--r-br,0px) - var(--gap)));--i-bl:max(min(2px,var(--r-bl,0px)),calc(var(--r-bl,0px) - var(--gap)));--in-r:clamp(min(2px,var(--r-min,0px)),calc(var(--r-min,0px) - var(--gap)),8px)}
+.left > .col > :is(.screen,.casing,.inset),.radar > .inset,.holo-stage,.radar-stage,.bottom .cmdbar{border-radius:var(--in-r)}
+.holo-stage,.radar-stage{overflow:hidden}
+.left > .col > :first-child{border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
+.left > .col > :last-child{border-bottom-left-radius:var(--i-bl);border-bottom-right-radius:var(--i-br)}
+.left > .col > .keyrow:first-child > .dk:first-child{border-top-left-radius:var(--i-tl)}
+.left > .col > .keyrow:first-child > .dk:last-child{border-top-right-radius:var(--i-tr)}
+.holo > .keyrow:last-child > .dk:first-child,.radar > .radar-keys:last-child > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
+.holo > .keyrow:last-child > .dk:last-child,.radar > .radar-keys:last-child > .dk:last-child{border-bottom-right-radius:var(--i-br)}
+.tbox > .dk.fire:last-child{border-bottom-left-radius:var(--i-bl);border-bottom-right-radius:var(--i-br)}
+.dock > .dk:last-child{border-top-right-radius:var(--i-tr);border-bottom-right-radius:var(--i-br)}
+.exits > .exit{border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))}
 :is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
@@ -672,14 +695,16 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    command bar lines up exactly under the RP LOG and the dock under the
    right column. */
 .bottom{grid-area:bottom;display:grid;grid-template-columns:var(--col-l) minmax(0,1fr) var(--col-r);gap:4px;
-  align-items:center;padding:0;border:0;background:#1F1D1A}
+  align-items:center;padding:0 var(--curve-pad,0px);border:0;background:#1F1D1A;--gap:var(--curve-pad,0px)}
 .cmdbar{grid-column:2;min-width:0;height:40px;display:flex;align-items:center;gap:20px;padding:0 12px;margin:0;
   background:#0B0805;border:1px solid var(--stroke);box-shadow:var(--inset)}
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
-.dock{grid-column:3;display:flex;gap:6px;justify-content:center}
-.dock .dk{width:auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
+.dock{grid-column:3;display:flex;gap:6px;justify-content:center;container-type:inline-size}
+.dock .dk{width:auto;flex:0 0 auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
+/* A dock too narrow for every hint drops them (each key keeps its tooltip). */
+@container (max-width:360px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0;min-width:0;padding:0 6px}}
 [data-hw="temple"]{--key-pad:11px}[data-hw="royal"]{--key-pad:11px}[data-hw="reef"]{--key-pad:10px}
 /* Narrow windows: the side columns give way to the RP LOG. */
 @media (max-width:1100px){.main,.bottom{--col-l:clamp(200px,24vw,340px);--col-r:clamp(210px,25vw,364px)}}

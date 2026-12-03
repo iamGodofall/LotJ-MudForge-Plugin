@@ -24,8 +24,8 @@ end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
 assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
-assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 2,
-  "narrow windows: the side columns give way, the room column and the RP LOG rearrange")
+assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 3,
+  "narrow windows: the side columns give way; the room column, the RP LOG and the dock rearrange")
 
 do -- what the live check in the web client found (DECK-22)
   local function rule(selector)
@@ -72,26 +72,34 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
     return content:match("\n" .. selector:gsub("[%p]", "%%%0") .. "{([^}]*)}") or ""
   end
   -- The suns sit on a layer over the panel's content, or the content at the top hides them (screen test).
-  local sun = rule('[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after')
-  for _, corner in ipairs({ "circle at 14px 14px", "circle at calc(100% - 14px) 14px",
-    "circle at 14px calc(100% - 14px)", "circle at calc(100% - 14px) calc(100% - 14px)" }) do
+  -- Every panel, casing, screen and the map (RP LOG, room card, radar, holo) wears them (re-test).
+  local sun = rule('[data-hw="syndicate"] .casing::after,[data-hw="syndicate"] .panel::after,[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after')
+  for _, corner in ipairs({ "circle at 4px 4px", "circle at calc(100% - 4px) 4px",
+    "circle at 4px calc(100% - 4px)", "circle at calc(100% - 4px) calc(100% - 4px)" }) do
     assert(sun:find(corner, 1, true), "BLACK SUN: a gold sun in each corner (" .. corner .. ")")
   end
   assert(sun:find("pointer-events:none", 1, true) and sun:find("z-index:2", 1, true), "BLACK SUN: the suns lie over the content, unclickable")
-  -- The RP LOG, the room card, the radar and the map are screens on the same casing (re-test).
-  local small = rule('[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after')
-  for _, corner in ipairs({ "circle at 5px 5px", "circle at calc(100% - 5px) 5px",
-    "circle at 5px calc(100% - 5px)", "circle at calc(100% - 5px) calc(100% - 5px)" }) do
-    assert(small:find(corner, 1, true), "BLACK SUN: a sun in each screen corner (" .. corner .. ")")
-  end
-  -- A screen's text starts 8 px in: its suns end 6 px from the corner, clear of it.
-  assert(small:find("transparent 6px", 1, true) and small:find("pointer-events:none", 1, true) and small:find("z-index:2", 1, true),
-    "BLACK SUN: screen suns are small, over the content and unclickable")
+  -- A 34 px EXITS casing put its left suns on the exit keys (re-test): the suns are small and
+  -- tucked in the corner, and every box pads its text past them (offset 4 + fade 4.5 px).
+  assert(sun:find("transparent 4.5px", 1, true), "BLACK SUN: small suns, ending 4.5 px from their centre")
+  local synPad = tonumber(content:match('%[data%-hw="syndicate"%]{%-%-curve%-pad:(%d+)px}'))
+  assert(synPad and synPad >= 4 + 4.5, "BLACK SUN: text keeps clear of the suns")
   assert(rule('[data-hw="syndicate"] .screen'):find("position:relative", 1, true), "BLACK SUN: each screen holds its own suns")
+  -- The command bar's panel pads its dock off its rounded corners too (INV on NABOO, MANDALORIAN).
+  assert(rule(".bottom"):find("padding:0 var(--curve-pad,0px)", 1, true), "the bottom panel pads by its curve")
+  -- HUTT's 40 px RP LOG corner: the log's head and text keep off it.
+  assert(rule(".rp-head"):find("padding:8px max(10px,var(--curve-pad,0px)) 6px", 1, true), "the RP LOG head clears its curve")
+  assert(rule(".rp-body"):find("padding:0 var(--curve-pad,0px)", 1, true), "the RP LOG text clears its curve")
   -- The dock's hints ("automations") touched a 12 px key corner (re-test): the key grows
   -- to its words and keeps 0.3 r + 5 px from each side (a 40 px key is at most 20 px round).
   local dock = rule(".dock .dk")
   assert(dock:find("width:auto", 1, true) and dock:find("min-width:58px", 1, true), "dock keys grow to their hint")
+  -- ...and never shrink under it: a dock too narrow for every hint (NABOO, 0.5 px) drops the
+  -- hints (each key keeps its tooltip) and shares its width among the short labels.
+  assert(dock:find("flex:0 0 auto", 1, true), "dock keys never squeeze their words")
+  assert(rule(".dock"):find("container-type:inline-size", 1, true), "the dock measures itself")
+  assert(content:find("@container (max-width:360px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0;min-width:0;padding:0 6px}}", 1, true),
+    "a narrow dock drops its hints")
   assert(dock:find("padding:0 var(--key-pad,9px)", 1, true), "dock keys pad by their console's curve")
   local keyThemes = dofile("src/domain/deck-themes.lua")
   for _, id in ipairs(keyThemes.ORDER) do
@@ -107,16 +115,50 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   assert(rule('[data-hw="rebel"] .dk::before'):find("#E8891C", 1, true), "REBELLION: grey keys with an orange tab")
   assert(rule('[data-hw="beskar"] .dk'):find("border-left:3px solid #B3202A", 1, true), "MANDALORIAN: beskar keys with a clan-red edge")
   -- MANDALORIAN is hand-forged, not the Empire's ruled order (user, 2026-12-03): no straight
-  -- stripes or notches on its plates; Damascus grain under the wear; curves; salmon pinstripes.
+  -- stripes or notches; curves; salmon pinstripes.
   for selector, body in content:gmatch('\n(%[data%-hw="beskar"%][^{\n]*){([^}]*)}') do
     assert(not body:find("clip-path", 1, true), "MANDALORIAN: no cut notches (" .. selector .. ")")
     if not selector:find("::after", 1, true) or selector:find(".dk", 1, true) then
       assert(not body:find("repeating-linear-gradient", 1, true), "MANDALORIAN: no ruled stripes (" .. selector .. ")")
     end
   end
-  local plate = rule('[data-hw="beskar"] .panel::before,[data-hw="beskar"] .casing::before')
-  assert(plate:find("background-image:paint(lotj-wear),paint(lotj-grain)", 1, true), "MANDALORIAN: plates show beskar grain under their wear")
-  assert(rule('[data-hw="beskar"] .dk::after'):find("paint(lotj-grain)", 1, true), "MANDALORIAN: keys are forged too")
+  -- Beskar is for what must be tough (user, 2026-12-03): the frame, the top plate and the rims
+  -- round the screens. Panels are matte charcoal and keys painted charcoal: no grain on either.
+  for selector, body in content:gmatch('\n(%[data%-hw="beskar"%][^{\n]*){([^}]*)}') do
+    if selector:find("%.panel") or selector:find("%.casing") or selector:find("%.dk") then
+      assert(not body:find("lotj-grain", 1, true), "MANDALORIAN: no beskar grain on " .. selector)
+    end
+  end
+  assert(rule('[data-hw="beskar"] .deck'):find("paint(lotj-grain)", 1, true), "MANDALORIAN: a beskar frame")
+  local frame = rule('[data-hw="beskar"] .main')
+  assert(frame:find("gap:6px", 1, true) and frame:find("padding:6px", 1, true), "MANDALORIAN: the frame shows between the panels")
+  assert(rule('[data-hw="beskar"] .top'):find("paint(lotj-grain)", 1, true), "MANDALORIAN: a beskar top plate")
+  local rim = rule('[data-hw="beskar"] :is(.screen,.holo)::before')
+  assert(rim:find("paint(lotj-grain)", 1, true) and rim:find("padding:4px", 1, true) and rim:find("mask-composite:exclude", 1, true),
+    "MANDALORIAN: beskar rims round the screens, never over their glass")
+  -- Painted keys: their words read at 4.5:1 or better on both ends of the paint.
+  local function lum(hex)
+    local c = {}
+    for i = 1, 3 do
+      local v = tonumber(hex:sub(2 * i, 2 * i + 1), 16) / 255
+      c[i] = v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+    end
+    return 0.2126 * c[1] + 0.7152 * c[2] + 0.0722 * c[3]
+  end
+  local function ratio(a, b) local x, y = lum(a), lum(b); return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05) end
+  local keyTop, keyBottom = rule('[data-hw="beskar"] .dk'):match("linear%-gradient%(180deg,(#%x%x%x%x%x%x),(#%x%x%x%x%x%x)%)")
+  assert(keyTop, "MANDALORIAN: painted charcoal keys")
+  for _, part in ipairs({ ".lbl", ".hint" }) do
+    local ink = rule('[data-hw="beskar"] .dk ' .. part):match("color:(#%x%x%x%x%x%x)")
+    assert(ink and ratio(ink, keyTop) >= 4.5 and ratio(ink, keyBottom) >= 4.5, "MANDALORIAN: key " .. part .. " reads at 4.5:1")
+  end
+  -- Without the CSS Paint API (WebKit, Firefox) the paint() layers drop out: the frame, the top
+  -- plate and the rims fall back to smooth, unruled gradients.
+  local fallback = content:match("@supports not %(background%-image:paint%(lotj%-wear%)%){(.-)\n}") or ""
+  for _, selector in ipairs({ '[data-hw="beskar"] :is(.deck)', '[data-hw="beskar"] :is(.top)', '[data-hw="beskar"] .screen::before,[data-hw="beskar"] .holo::before' }) do
+    local body = fallback:match(selector:gsub("[%p]", "%%%0") .. "{([^}]*)}") or ""
+    assert(body:find("gradient", 1, true) and not body:find("repeating", 1, true), "MANDALORIAN: " .. selector .. " has a smooth fallback without paint()")
+  end
   assert(content:find('%[data%-hw="beskar"%]{%-%-grain%-amount:[%d.]+;%-%-grain%-dark:#%x+;%-%-grain%-light:#%x+'), "MANDALORIAN: dark gunmetal, bright highlights")
   assert(rule('[data-hw="beskar"] .panel'):find("#D9705F", 1, true) and rule('[data-hw="beskar"] .casing'):find("#D9705F", 1, true),
     "MANDALORIAN: a thin salmon-red pinstripe on every plate")
@@ -153,8 +195,51 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
     end
   end
   assert(rounded >= 6, "the check saw the rounded consoles")
-  assert(rule(".left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
-    "rounded boxes pad by their curve")
+  assert(rule(".left,.room-card,.look,.radar,.tbox,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
+    "shells and the boxes in their corners pad by their curve")
+  -- Concentric corners (user, 2026-12-03): a box inside a rounded shell takes the shell's shape.
+  -- Each shell names its inner corners: its own corner (theme r-*) less the gap to its children.
+  local inner = rule(".left,.holo,.radar,.tbox,.rp,.bottom")
+  for _, c in ipairs({ "tl", "tr", "br", "bl" }) do
+    assert(inner:find("--i-" .. c .. ":max(min(2px,var(--r-" .. c .. ",0px)),calc(var(--r-" .. c .. ",0px) - var(--gap)))", 1, true),
+      "a shell's inner " .. c .. " corner is its own less the gap")
+  end
+  assert(inner:find("--in-r:clamp(min(2px,var(--r-min,0px)),calc(var(--r-min,0px) - var(--gap)),8px)", 1, true),
+    "boxes in no corner follow the shell's smallest curve, at most 8 px")
+  assert(rule(".left,.holo,.radar,.tbox"):find("--gap:max(var(--curve-pad,0px),var(--pad-x))", 1, true), "the gap is the shell's padding")
+  assert(rule(".rp"):find("--gap:1px", 1, true) and rule(".bottom"):find("--gap:var(--curve-pad,0px)", 1, true))
+  -- Boxes in a corner round that corner; the rest round by --in-r; rows in a casing follow it.
+  local corners = {
+    [".left > .col > :first-child"] = { "border-top-left-radius:var(--i-tl)", "border-top-right-radius:var(--i-tr)" },
+    [".left > .col > :last-child"] = { "border-bottom-left-radius:var(--i-bl)", "border-bottom-right-radius:var(--i-br)" },
+    [".left > .col > .keyrow:first-child > .dk:first-child"] = { "border-top-left-radius:var(--i-tl)" },
+    [".left > .col > .keyrow:first-child > .dk:last-child"] = { "border-top-right-radius:var(--i-tr)" },
+    [".holo > .keyrow:last-child > .dk:first-child,.radar > .radar-keys:last-child > .dk:first-child"] = { "border-bottom-left-radius:var(--i-bl)" },
+    [".holo > .keyrow:last-child > .dk:last-child,.radar > .radar-keys:last-child > .dk:last-child"] = { "border-bottom-right-radius:var(--i-br)" },
+    [".tbox > .dk.fire:last-child"] = { "border-bottom-left-radius:var(--i-bl)", "border-bottom-right-radius:var(--i-br)" },
+    [".dock > .dk:last-child"] = { "border-top-right-radius:var(--i-tr)", "border-bottom-right-radius:var(--i-br)" },
+    [".rp-body"] = { "border-radius:0 0 var(--i-br) var(--i-bl)", "overflow:hidden" },
+    [".left > .col > :is(.screen,.casing,.inset),.radar > .inset,.holo-stage,.radar-stage,.bottom .cmdbar"] = { "border-radius:var(--in-r)" },
+    [".exits > .exit"] = { "border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))" },
+  }
+  for selector, wants in pairs(corners) do
+    local body = rule(selector)
+    for _, want in ipairs(wants) do assert(body:find(want, 1, true), selector .. " has " .. want) end
+  end
+  assert(content:find(".left > .col > :is(.screen,.casing,.inset),.radar > .inset", 1, true)
+    < content:find(".left > .col > :first-child{", 1, true), "corner rules come after the plain inner radius")
+  -- In numbers, on every rounded console: the room card's top corners are the panel's less its
+  -- gap, at least 2 px, and the card's own padding clears them.
+  for _, id in ipairs(themes.ORDER) do
+    local theme = themes.get(id)
+    local tl = tonumber(theme.vars["r-tl"]:match("%d+"))
+    local pad = tonumber(content:match('%[data%-hw="' .. theme.hw .. '"%]{%-%-curve%-pad:(%d+)px}') or "0")
+    local gap = math.max(pad, 6)
+    if tl >= 8 then
+      local want = math.max(math.min(2, tl), tl - gap)
+      assert(want >= 2 and want <= tl - gap + 1 and math.max(pad, 8) >= want * 0.3 + 4, id .. ": room card corner " .. want .. "px")
+    end
+  end
   assert(rule(".sub"):find("position:relative;z-index:1", 1, true)
     and rule(':is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub')
       :find("margin-left:var(--curve-pad)", 1, true),
