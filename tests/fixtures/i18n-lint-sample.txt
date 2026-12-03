@@ -1,0 +1,21 @@
+-- Sample widget for tests/i18n_lint_spec.lua: each "FLAG" item is found, nothing else.
+local CSS = [==[
+.title{color:red}
+]==]
+local BODY = [==[
+<div class="case"><span>FLAG one</span><b data-t="ok.key"></b><i>✕ 1/1 →</i>
+  <button aria-label="FLAG two" data-t-title="ok.title"></button><input placeholder="FLAG three">
+  <span>look north</span> <!-- i18n-ok: a game command -->
+</div>
+]==]
+local SCRIPT = [==[<script>
+  node.textContent = "FLAG four";
+  el.setAttribute("aria-label", "FLAG five");
+  el.setAttribute("width", "1em");
+  var label = "FLAG Six →";
+  var cls = "soft done", sel = '[data-window="off"]', code = ' + URLS.noise + ';
+  say(LotjI18n.t("ok.key"));
+</script>]==]
+local window = kit.window({ title = "FLAG seven", label = "FLAG eight", name = "lotj-sample" })
+registerCommand("lotj-sample", run, "FLAG nine")
+registerCommand("lotj-quiet", run, i18n.t("ok.help"))
