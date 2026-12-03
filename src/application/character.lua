@@ -3,7 +3,8 @@
 -- A tab refreshes by sending its command; the lines up to the prompt are
 -- that answer: parsed for the panel and kept off the RP LOG.
 -- Item keys: LOOK / WEAR / REMOVE send at once; DROP prefills the command
--- bar, so nothing is lost by a stray click.
+-- bar, so nothing is lost by a stray click. WHO names: LOOK sends, TELL
+-- prefills "tell <name> " for the message.
 -- ports: rules (src/adapters/text/character-output.lua), send(command) -> bool,
 -- prefill(text), publish(view), isPrompt(line) -> bool,
 -- schedule(ms, fn) -> cancel function or nil.
@@ -17,6 +18,7 @@ local TABS = {
 }
 local MAX_LINES, WINDOW_MS = 80, 2500
 local SENDS = { look = "look", wear = "wear", remove = "remove" }
+local PREFILLS = { drop = "drop", tell = "tell" }
 
 local function tab(id)
   for _, entry in ipairs(TABS) do if entry.id == id then return entry end end
@@ -79,7 +81,7 @@ local function new(ports)
   -- act(kind, key): an item key. Wearing or removing changes both lists.
   function api.act(kind, key)
     if type(key) ~= "string" or key == "" then return false end
-    if kind == "drop" then ports.prefill("drop " .. key .. " "); return true end
+    if PREFILLS[kind] then ports.prefill(PREFILLS[kind] .. " " .. key .. " "); return true end
     local verb = SENDS[kind]
     if not verb or not ports.send(verb .. " " .. key) then return false end
     if verb ~= "look" then data.inventory, data.equipment = nil, nil end

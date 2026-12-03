@@ -526,8 +526,15 @@ env.receive({ event: "view", view: charView({ tab: "stats", stats: { name: "Test
 assert.ok(deep($("char-body")).includes("Testchar the Hutt") && deep($("char-body")).includes("1600 / 1600"));
 assert.ok(deep($("char-body")).includes("COMBAT") && deep($("char-body")).includes("—"), "a missing value shows a dash");
 env.receive({ event: "view", view: charView({ tab: "stats", stats: {} }) });
-env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Immortal Staff", people: ["[Co-Owner] Rojan"] }], notes: ["66 players online."] } }) });
+env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Immortal Staff",
+  people: [{ text: "[Co-Owner] Rojan Q'Del", name: "Rojan" }, { text: "GTA6 thread" }] }], notes: ["66 players online."] } }) });
 assert.ok(deep($("char-body")).includes("IMMORTAL STAFF") && deep($("char-body")).includes("66 players online."));
+const rojan = kids("char-body")[1].children[1].children;
+assert.deepEqual([rojan.length, deep(rojan[0]), deep(rojan[1])], [2, "TELL ▸", "LOOK"], "DECK-21: a named player gets TELL ▸ and LOOK");
+assert.equal(kids("char-body")[2].children[1].children.length, 0, "a line with no name gets no keys");
+rojan[0].click();
+rojan[1].click();
+assert.deepEqual(take(), [["char", { op: "act", a: "tell", b: "Rojan" }], ["char", { op: "act", a: "look", b: "Rojan" }]]);
 env.receive({ event: "view", view: charView({ tab: "who", who: {} }) });
 console.log("PASS: the CHARACTER panel draws every tab and sends its keys");
 

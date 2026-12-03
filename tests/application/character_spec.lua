@@ -63,6 +63,17 @@ do -- item keys: look, wear and remove send; drop prefills; wearing refreshes bo
   print("PASS: item keys act without typing")
 end
 
+do -- DECK-21: WHO name keys: TELL prefills the command bar, LOOK sends at once
+  local rec = make()
+  rec.app.open("who")
+  local sent = #rec.sends
+  assert(rec.app.act("tell", "Rojan") and rec.prefills[#rec.prefills] == "tell Rojan ", "TELL waits for the message")
+  assert(#rec.sends == sent, "TELL sends nothing")
+  assert(rec.app.act("look", "Rojan") and rec.sends[#rec.sends] == "look Rojan")
+  assert(rec.app.act("tell", "") == false)
+  print("PASS: WHO names get TELL and LOOK keys")
+end
+
 do -- offline or without timers
   local rec = make(false, false)
   assert(rec.app.open() == false and rec.last().loading == false)

@@ -43,9 +43,23 @@ end
 do
   local w = out.who(fixture("who"))
   assert(#w.sections == 3 and w.sections[1].title == "Roleplay Council Members" and #w.sections[1].people == 2)
-  assert(w.sections[2].title == "Immortal Staff" and w.sections[2].people[1] == "[Co-Owner]        Rojan Q'Del")
+  assert(w.sections[2].title == "Immortal Staff" and w.sections[2].people[1].text == "[Co-Owner]        Rojan Q'Del")
   assert(w.online == 66 and w.notes[1]:find("66 players online"))
   assert(#w.sections[3].people == 1 and w.sections[3].title == "Immortal Announcements")
   assert(#out.who({ "loose line" }).notes == 0)
   print("PASS: who lists its sections and the players online")
+end
+
+do -- DECK-21: the name after the 18-column rank field, the word TELL and LOOK take
+  local w = out.who(fixture("who"))
+  local names = {}
+  for _, section in ipairs(w.sections) do
+    for _, person in ipairs(section.people) do names[#names + 1] = person.name or "-" end
+  end
+  assert(table.concat(names, ",") == "Tesslin,Dovar,Rojan,Telestrial,Walldo,-", table.concat(names, ","))
+  assert(w.sections[3].people[1].name == nil, "an announcement names nobody")
+  local loose = out.who({ "---[ Players ]---", "Short", "[Rank]           x lowercase", "Pilot             Han Solo the smuggler" })
+  local people = loose.sections[1].people
+  assert(people[1].name == nil and people[1].text == "Short" and people[2].name == nil and people[3].name == "Han")
+  print("PASS: who names each player for the TELL and LOOK keys")
 end

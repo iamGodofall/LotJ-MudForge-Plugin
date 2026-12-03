@@ -82,9 +82,19 @@ local function score(lines)
   return out
 end
 
--- who(lines) -> { sections = { { title, people = { text } } }, online, notes = { text } }
+-- RANK_WIDTH: who pads each player's rank ("[Co-Owner]", "Council Guide") to
+-- 18 columns; the player's name is the first word after it.
+local RANK_WIDTH = 18
+
+-- whoName(line) -> the player's name ("[Co-Owner]        Rojan Q'Del" -> "Rojan"), or nil.
+local function whoName(line)
+  if line:sub(RANK_WIDTH, RANK_WIDTH) ~= " " then return nil end
+  return line:sub(RANK_WIDTH + 1):match("^(%u[%a'%-]*)")
+end
+
+-- who(lines) -> { sections = { { title, people = { { text, name } } } }, online, notes = { text } }
 -- Each "---[ Title ]---" line opens a section; "N players online." and the
--- lines after the last list are notes.
+-- lines after the last list are notes. Announcements name nobody.
 local function who(lines)
   local out = { sections = {}, notes = {} }
   local current
@@ -92,14 +102,14 @@ local function who(lines)
     local title = line:match("^%-+%[ (.-) %]%-+%s*$")
     local text = trim(line)
     if title then
-      current = { title = title, people = {} }
+      current = { title = title, people = {}, named = not title:find("Announcement", 1, true) }
       out.sections[#out.sections + 1] = current
     elseif text:match("^%d+ players online") then
       out.online = tonumber(text:match("^(%d+)"))
       out.notes[#out.notes + 1] = text
       current = nil
     elseif text ~= "" and current then
-      current.people[#current.people + 1] = text
+      current.people[#current.people + 1] = { text = text, name = current.named and whoName(line) or nil }
     elseif text ~= "" and #out.sections > 0 then
       out.notes[#out.notes + 1] = text
     end
