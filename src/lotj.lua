@@ -228,9 +228,6 @@ function init()
     load = function() return loadTable and loadTable("lotj-settings") end,
     save = function(values) return saveTable and saveTable("lotj-settings", values) end,
   })
-  registerCommand("lotj-set", function(args)
-    for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
-  end, "Show or change LOTJ settings (lotj-set <setting> on|off)")
   -- I18N-01: the interface language, saved per world like every LOTJ table
   -- (FND-06: never "global"). auto follows the locale the pages report; a
   -- change relabels every kit window at once.
@@ -249,6 +246,9 @@ function init()
   registerCommand("lotj-lang", function(args)
     for _, line in ipairs(language.command(args)) do print("LOTJ " .. line) end
   end, i18n.t("lang.help"))
+  registerCommand("lotj-set", function(args)
+    for _, line in ipairs(settings.command(args)) do print("LOTJ " .. line) end
+  end, i18n.t("cmd.lotj-set"))
   -- FND-04: ask for Ship and Galaxy once per connection.
   gmcpSupport = gmcpSupportApplication.new({
     sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
@@ -563,7 +563,7 @@ function init()
     localize = uiKit.localize })
   registerCommand("lotj-feed", function(args)
     for _, line in ipairs(eventFeed.command(args)) do print("LOTJ " .. line) end
-  end, "Event feed: lotj-feed terminal hides or shows the game terminal")
+  end, i18n.t("cmd.lotj-feed"))
   -- COMMS-02: one per-world table keyed by Char.Info.name, shown on the hub's Comlinks tab.
   comlinks = comlinkApplication.new({
     rules = comlinkRules,
@@ -573,14 +573,14 @@ function init()
   })
   registerCommand("comlinks", function(args)
     for _, line in ipairs(comlinks.command(args)) do print("LOTJ comlinks · " .. line) end
-  end, 'Stored comlinks: comlinks [list] | notes | note <comlink> ["note"] | delete <comlink> | reset')
+  end, i18n.t("cmd.comlinks"))
   -- HUD-03: upstream combatstats, shown in the comms hub Stats tab.
   combatStats = combatStatsApplication.new({
     rules = combatStatsRules, classify = combatLine.classify, publish = commsWidget.handleCombatStats,
   })
   registerCommand("combatstats", function(args)
     for _, line in ipairs(combatStats.command(args)) do print("LOTJ " .. line) end
-  end, "Combat statistics: combatstats print | clear | help")
+  end, i18n.t("cmd.combatstats"))
   local navigation = cockpitWidget.create({
     skin = padSkin,
     publicGalaxy = publicGalaxy,
@@ -639,7 +639,7 @@ function init()
     })
     registerCommand("gmap", function(args)
       for _, line in ipairs(galaxyMap.gmap(args)) do print("LOTJ gmap · " .. line) end
-    end, 'Galaxy map markers: gmap add "name" x y | list | remove "name" | clear')
+    end, i18n.t("cmd.gmap"))
     navigation.publishSystems(galaxyMap.systems())
     navigation.bind(scrapperCockpit, targetCockpit, flightStatus, galaxyMap)
   end
@@ -726,8 +726,8 @@ function init()
   local function allowed(id) return (requirements.allowed(id, gameState.facts())) end
   registerCommand("lotj-refresh", function()
     gameState.refresh()
-    print("LOTJ · reading score, inventory and equipment to know what to show")
-  end, "Re-read score, inventory and equipment so the deck shows only usable actions")
+    print(i18n.t("out.refresh"))
+  end, i18n.t("cmd.lotj-refresh"))
 
   -- The fixed deck (base UI, FIG-03 full screen): one locked widget over the
   -- window. Items and places (navigation, comms, datapad, systems) open
@@ -907,44 +907,40 @@ function init()
         saveLayout({ layout = word })
         if hideWidget then builtIns(word == "full") end
         showIcon(word == "off")
-        print(word == "full" and "LOTJ layout · the deck fills the screen"
-          or word == "off" and "LOTJ layout · deck off: MudForge's own layout; the ◈ DECK key turns it back on"
-          or "LOTJ layout · each part is a widget: drag, resize and dock them; FULL DECK goes back")
+        print(i18n.t("out.layout." .. (word == "full" and "full" or word == "off" and "off" or "parts")))
       end
       registerCommand("lotj-deck-theme", function(args)
         local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
         if chooseTheme(word) then
-          print("LOTJ deck theme · " .. deckThemes.get(deckThemes.id(word)).label)
+          print(i18n.t("out.deckTheme", { name = deckThemes.get(deckThemes.id(word)).label }))
         else
           local names = {}
           for _, entry in ipairs(deckThemes.list()) do names[#names + 1] = entry.id end
-          print("LOTJ deck theme · usage: lotj-deck-theme " .. table.concat(names, " | "))
+          print(i18n.t("out.deckTheme.usage", { names = table.concat(names, " | ") }))
         end
-      end, "Deck theme: neutral or a clan console (lotj-deck-theme republic | cis | raiders | durafly | jedi | merrsonn)")
+      end, i18n.t("cmd.lotj-deck-theme"))
       registerCommand("lotj-layout", function(args)
         local word = type(args) == "string" and args:match("^%s*(%S+)") or ""
         if word == "unlock" then
           deck.lock(false)
-          print("LOTJ layout · unlocked: drag at your own risk; lotj-layout lock locks it again")
+          print(i18n.t("out.layout.unlocked"))
         elseif word == "lock" or word == "reset" then
           deck.lock(true)
           local size = getWindowSize()
           fitDeck(size.width, size.height)
-          print("LOTJ layout · locked in place")
+          print(i18n.t("out.layout.locked"))
         elseif word == "inset" and tonumber(args:match("^%s*%S+%s+(%-?%d+)")) then
           local size = getWindowSize()
           local inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
           saveLayout({ [deckRules.insetKey(size.width)] = inset })
           fitDeck(size.width, size.height)
-          print("LOTJ layout · the deck stops " .. inset .. " px above the bottom edge"
-            .. (size.width < deckRules.NARROW and " on a narrow window" or ""))
+          print(i18n.t(size.width < deckRules.NARROW and "out.layout.inset.narrow" or "out.layout.inset", { inset = inset }))
         elseif word == "full" or word == "parts" or word == "off" then
           applyLayout(word)
         else
-          print("LOTJ layout · usage: lotj-layout full | parts | off | unlock | lock | reset | inset <px> (now "
-            .. deckRules.inset(getWindowSize().width, layoutSaved) .. ", " .. deck.layout() .. ")")
+          print(i18n.t("out.layout.usage", { inset = deckRules.inset(getWindowSize().width, layoutSaved), layout = deck.layout() }))
         end
-      end, "Deck layout: lotj-layout full | parts | off | unlock | lock | reset | inset <px>")
+      end, i18n.t("cmd.lotj-layout"))
       -- UI-01 · keyboard: MudForge keeps the keyboard in its own prompt (docs/mudforge-feedback.md
       -- 4.6), so the deck's panes, its THEME menu and its keys are plugin shortcuts too (addMacro),
       -- and command palette rows (Ctrl+K) with every console, all reachable without the mouse.
@@ -1032,20 +1028,20 @@ function init()
     else
       print("LOTJ debug · usage: lotj-debug room | gmcp | echo")
     end
-  end, "Diagnostics for bug reports: lotj-debug room | gmcp | echo")
-  registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off")
+  end, i18n.t("cmd.lotj-debug"))
+  registerCommand("lotj-theme", function(args) lotjThemeCommand(args, i18n.t) end, i18n.t("cmd.lotj-theme"))
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end
-  end, "Daily session log: show today's file (lotj-set session_log on|off)")
+  end, i18n.t("cmd.lotj-log"))
   local function printLines(lines)
     for _, line in ipairs(lines) do print("LOTJ " .. line) end
   end
   registerCommand("gradient", function(args) printLines(terminalTools.gradient(args, false)) end,
-    'Send text with a colour gradient: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb')
+    i18n.t("cmd.gradient"))
   registerCommand("cgradient", function(args) printLines(terminalTools.gradient(args, true)) end,
-    "Preview a colour gradient with the game's colorcheck")
+    i18n.t("cmd.cgradient"))
   registerCommand("lotj-paste", function(args) printLines(terminalTools.paste(args)) end,
-    "Paste into the command line: lotj-paste plain|escape|colors <text>")
+    i18n.t("cmd.lotj-paste"))
 
   -- ROOM-05 numpad movement and scan, COMMS-03 Alt+1..0 (addMacro, never addAlias).
   if addMacro then
@@ -1184,7 +1180,7 @@ function init()
     elseif word == "continue" then botLoop.continue()
     elseif word == "status" then botLoop.status()
     else botLoop.start(args) end
-  end, "Bot (HELP BOTTING skills only): lotj-bot research | study <object> | ponder | build <ship>[, ...] | loop <command> = <done line> | continue | stop | status")
+  end, i18n.t("cmd.lotj-bot"))
   -- UTIL-04: lotj-repair. Not a bot skill (HELP BOTTING), so it runs only
   -- while the player is present: not AFK, no BOTTING flag (Char.Info.botting).
   local botFlag = false
@@ -1205,7 +1201,7 @@ function init()
     load = function() return loadTable and loadTable("lotj-repair") end,
     save = function(list) return saveTable ~= nil and saveTable("lotj-repair", list) == true end })
   registerCommand("lotj-repair", function(args) autorepair.command(args) end,
-    "Autorepair (only while you watch): lotj-repair add <item> | list | clear | start | stop")
+    i18n.t("cmd.lotj-repair"))
   events.subscribe("line", function(line) autorepair.line(line) end)
   -- NAV-11: lotj-fly, only while the player is present (flying is not a bot skill).
   local flightRules = loadModule("src/domain/autoflight.lua")
@@ -1226,7 +1222,7 @@ function init()
     load = function() return loadTable and loadTable("lotj-fly") end,
     save = function(config) return saveTable ~= nil and saveTable("lotj-fly", config) == true end })
   registerCommand("lotj-fly", function(args) autoflight.command(args) end,
-    "Autoflight (only while you watch): lotj-fly <planet> | ship <name> | enter <dirs>|none | exit <dirs>|none | pad <n> | status | stop | clear")
+    i18n.t("cmd.lotj-fly"))
   -- The planet lookup (showplanet) stays off the RP LOG.
   events.subscribe("line", function(line) if autoflight.line(line) then return false end end)
   -- UTIL-05: lotj-cargo trades along a route flown with lotj-fly, only while present.
@@ -1245,7 +1241,7 @@ function init()
     save = function(route) return saveTable ~= nil and saveTable("lotj-cargo", route) == true end })
   autoflight.onLanded(autocargo.landed)
   registerCommand("lotj-cargo", function(args) autocargo.command(args) end,
-    "Autocargo (only while you watch): lotj-cargo planet <name> | cargo <type> | capacity <units> | start | pause | resume | stop | status | clear")
+    i18n.t("cmd.lotj-cargo"))
   events.subscribe("line", function(line) autocargo.line(line) end)
   -- Prompt tokens (tone, time of day, ambience, OOC) for the top bar and the AUTO panel's DECK PROMPT.
   local promptInfo = loadModule("src/domain/prompt-info.lua")
@@ -1265,7 +1261,7 @@ function init()
   -- docs/lotj-questions.md #4): the RP LOG says what to do if the map freezes.
   events.subscribe("line", function(line)
     if type(line) == "string" and line:match("^%s*Copyover recovery complete%.") then
-      print("LOTJ · the game restarted (copyover): if the map, room card or bars stop updating, reconnect")
+      print(i18n.t("out.copyover"))
     end
   end)
   -- Logged in once the game sends character GMCP; a new connection starts over.
@@ -1409,30 +1405,30 @@ registerLOTJTheme = function()
 end
 
 -- lotj-theme: put the LotJ console look on now (theme + retro terminal font);
--- lotj-theme off: back to MudForge's default Forge theme.
-lotjThemeCommand = function(args)
+-- lotj-theme off: back to MudForge's default Forge theme. t(key, vars): the strings (I18N-02).
+lotjThemeCommand = function(args, t)
   local word, rest = (type(args) == "string" and args or ""):match("^%s*(%S*)%s*(.-)%s*$")
   if word == "off" then
     setTheme("forge")
     local cleared = consoleFrames and consoleFrames.clear() or {}
-    print("LOTJ theme · Forge (MudForge's default); frames removed: " .. table.concat(cleared, ", "))
+    print(t("out.theme.off", { frames = table.concat(cleared, ", ") }))
     return
   end
   if word == "widget" then
     if rest == "" then
-      print("LOTJ theme · usage: lotj-theme widget <widget id>")
+      print(t("out.theme.widget.usage"))
       return
     end
     local done = consoleFrames and consoleFrames.apply({ rest }) or {}
-    print(#done > 0 and ("LOTJ theme · console frame on " .. rest) or ("LOTJ theme · widget not found: " .. rest))
+    print(t(#done > 0 and "out.theme.widget.on" or "out.theme.widget.missing", { id = rest }))
     return
   end
   local themeId = registerLOTJTheme()
   if setWidgetAppearance then setWidgetAppearance("terminal", { fontFamily = "fixedsys" }) end
   local framed = consoleFrames and consoleFrames.apply() or {}
-  print(themeId and "LOTJ theme · LotJ console applied" or "LOTJ theme · MudForge refused the theme")
-  print("LOTJ theme · console frame on: " .. (#framed > 0 and table.concat(framed, ", ") or "no widget"))
-  print("LOTJ theme · another widget: lotj-theme widget <id> · undo: lotj-theme off")
+  print(t(themeId and "out.theme.applied" or "out.theme.refused"))
+  print(t("out.theme.framed", { list = #framed > 0 and table.concat(framed, ", ") or t("out.theme.none") }))
+  print(t("out.theme.more"))
 end
 
 -- ── Widget Event Registration ──────────────────────────────────
