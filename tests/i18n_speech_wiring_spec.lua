@@ -25,12 +25,13 @@ do -- typed in Portuguese, sent in English after the page answers
   local setup = last(posted, "term.tr")
   assert(setup.on == true and setup.phrases["Huh?"], "pt-BR: game lines in Portuguese, fixed phrases first")
   local listed = {}
-  for _, term in ipairs(setup.terms) do listed[term] = true end
+  for _, term in ipairs(setup.terms.keep) do listed[term] = true end
   assert(listed.Jedi and listed.comlink and listed.hyperspace, "I18N-05: protected terms go with it")
+  assert(setup.terms.pt["Império"] == "Empire" and setup.terms.chat.vc == "você", "the pt glossary and chat abbreviations")
   local before = #host.sends
   assert(host.env.onCommand(host.session.id, "dizer Oi") == false)
   local ask = last(posted, "term.translate")
-  assert(ask.text == "Oi" and #host.sends == before, "nothing goes before the translation")
+  assert(ask.text == "Oi" and ask.command == "say" and #host.sends == before, "nothing goes before the translation")
   assert(terminal.handle("term.translated", { id = ask.id, text = "Hi" }) == true)
   assert(host.sends[before + 1] == "say Hi", tostring(host.sends[before + 1]))
   -- the deck's command slot takes the same path

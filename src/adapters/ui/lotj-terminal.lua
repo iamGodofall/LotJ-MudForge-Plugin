@@ -19,7 +19,7 @@
 -- I18N-04: LotjTranslate translates on the device (Chrome's Translator API;
 -- none elsewhere): with "term.tr" on, each game line shows in Portuguese (the
 -- fixed phrases first, then the translator, cached) with the original on hover
--- or a click; "term.translate" { id, text } asks for a typed text in English
+-- or a click; "term.translate" { id, text, command } asks for a typed text in English
 -- and the page answers "term.translated" { id, text | error }.
 
 local MARKUP = [==[
@@ -79,18 +79,38 @@ var LotjTranslate = (function () {
   // case, whole words) and capitalised words in the middle of a sentence
   // (names) become marks ZX0Q, ZX1Q... and come back after; a translation that
   // lost a mark is done again without them.
-  var termRe = null;
-  var NAME = /(?<=[^\s.!?:'"(]\s+)[A-ZÀ-Þ][\wÀ-ÿ'-]+/g;
-  function setTerms(list) {
-    var words = (Array.isArray(list) ? list : []).filter(function (word) { return typeof word === "string" && word; })
+  // From Portuguese, first: chat abbreviations become the plain word (tô ->
+  // estou), and Star Wars words become their English (A República -> the
+  // mark of "Republic"), so a capitalised Portuguese word is not kept as a name.
+  var termRe = null, glossRe = null, chatRe = null, glossary = {}, chat = {};
+  var NAME = /(?<=[^\s.!?:'"(]\s+)(?!ZX\d+Q)[A-ZÀ-Þ][\wÀ-ÿ'-]+/g;
+  var LAUGH = /(^|[^\wÀ-ÿ])(k{3,}|rs)(?![\wÀ-ÿ])/gi;
+  function pattern(list, flags) {
+    var words = list.filter(function (word) { return typeof word === "string" && word; })
       .sort(function (a, b) { return b.length - a.length; })
       .map(function (word) { return word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
-    termRe = words.length ? new RegExp("(^|[^\\wÀ-ÿ])(" + words.join("|") + ")(?![\\wÀ-ÿ])", "gi") : null;
+    return words.length ? new RegExp("(^|[^\\wÀ-ÿ])(" + words.join("|") + ")(?![\\wÀ-ÿ])", flags) : null;
   }
-  function mask(text) {
+  // setTerms(keep, pt, abbreviations): keep: words held as written both ways;
+  // pt: a Portuguese word -> its Star Wars English (case counts: "Força" is
+  // the Force, "força" is strength); abbreviations: chat word -> plain word.
+  function setTerms(keep, pt, abbreviations) {
+    glossary = pt && typeof pt === "object" ? pt : {};
+    chat = abbreviations && typeof abbreviations === "object" ? abbreviations : {};
+    termRe = pattern(Array.isArray(keep) ? keep : [], "gi");
+    glossRe = pattern(Object.keys(glossary), "g");
+    chatRe = pattern(Object.keys(chat), "gi");
+  }
+  function mask(text, from) {
     var kept = [];
     function hold(word) { kept.push(word); return "ZX" + (kept.length - 1) + "Q"; }
-    var out = text.replace(NAME, hold);
+    var out = text;
+    if (from === "pt") {
+      out = out.replace(LAUGH, function (all, lead) { return lead + "haha"; });
+      if (chatRe) out = out.replace(chatRe, function (all, lead, word) { return lead + chat[word.toLowerCase()]; });
+      if (glossRe) out = out.replace(glossRe, function (all, lead, word) { return lead + hold(glossary[word]); });
+    }
+    out = out.replace(NAME, hold);
     if (termRe) out = out.replace(termRe, function (all, lead, word) { return lead + hold(word); });
     return { text: out, kept: kept };
   }
@@ -127,7 +147,7 @@ var LotjTranslate = (function () {
     if (busy || !queue.length) return;
     busy = true;
     var job = queue.shift(), start = now();
-    var masked = mask(job.text);
+    var masked = mask(job.text, job.from);
     translator(job.from, job.to).then(function (tool) {
       return within(tool.translate(masked.text), LINE_MS, "failed").then(function (out) {
         var back = unmask(out, masked.kept);
@@ -166,7 +186,15 @@ var LotjTranslate = (function () {
   function prepare() {
     return Promise.all([translator("en", "pt"), translator("pt", "en")]).then(function () { return true; }, function () { return false; });
   }
-  return { translate: translate, engine: engine, prepare: prepare,
+  // outgoing(command, text): what a player wrote, in English. An emote is
+  // third person in Portuguese ("sorri e acena"): it goes with a subject
+  // ("Ele sorri e acena" -> "He smiles and waves") that comes off after. // i18n-ok
+  var SUBJECT = /^(?:He|She|It)\s+/;
+  function outgoing(command, text) {
+    if (command !== "emote") return translate(text, "pt", "en", true);
+    return translate("Ele " + text, "pt", "en", true).then(function (out) { return out.replace(SUBJECT, ""); }); // i18n-ok: the subject the translator needs, never shown
+  }
+  return { translate: translate, outgoing: outgoing, engine: engine, prepare: prepare,
     phrases: function (table) { phrases = table && typeof table === "object" ? table : {}; },
     terms: setTerms, mask: mask, unmask: unmask,
     stats: function () { return { done: counts.done, ms: counts.ms, max: counts.max, dropped: counts.dropped, queued: queue.length }; } };
@@ -414,11 +442,12 @@ var LotjTerminal = (function () {
     else if (message.event === "term.tr") {
       translating = message.on === true;
       LotjTranslate.phrases(message.phrases);
-      LotjTranslate.terms(message.terms);
+      var terms = message.terms || {};
+      LotjTranslate.terms(terms.keep, terms.pt, terms.chat);
       if (translating && LotjTranslate.engine() === "none") tell("unavailable");
     } else if (message.event === "term.translate") {
       var id = message.id;
-      LotjTranslate.translate(String(message.text), "pt", "en", true).then(function (text) {
+      LotjTranslate.outgoing(message.command, String(message.text)).then(function (text) {
         mudforge.send("term.translated", { id: id, text: text });
       }, function (error) {
         if (error.kind === "download") told.download = true;
@@ -454,8 +483,8 @@ local function create(ports)
       setup = { event = "term.tr", on = on == true, phrases = phrases, terms = terms }
       if post then post(setup) end
     end,
-    ask = function(id, text)
-      return post ~= nil and post({ event = "term.translate", id = id, text = text }) == true
+    ask = function(id, text, command)
+      return post ~= nil and post({ event = "term.translate", id = id, text = text, command = command }) == true
     end,
     -- handle(event, data): a page message; true when it was the terminal's.
     handle = function(event, data)

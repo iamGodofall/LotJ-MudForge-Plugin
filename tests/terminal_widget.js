@@ -373,7 +373,7 @@ console.log("PASS: plugin notes show in the RP LOG");
     const tr = w.LotjTranslate;
     let m = JSON.parse(JSON.stringify(tr.mask("Oi Ana, o Jedi pegou o blaster.")));
     assert.deepEqual(m, { text: "Oi ZX0Q, o ZX1Q pegou o blaster.", kept: ["Ana", "Jedi"] }, "names mid-sentence, without a list");
-    w.LotjTerminal.receive({ event: "term.tr", on: false, phrases: {}, terms: ["blaster", "Mos Eisley", "", 7, "a.b"] });
+    w.LotjTerminal.receive({ event: "term.tr", on: false, phrases: {}, terms: { keep: ["blaster", "Mos Eisley", "", 7, "a.b"] } });
     m = JSON.parse(JSON.stringify(tr.mask("Blaster bolts hit Han in mos eisley; a.b and axb.")));
     assert.equal(m.text, "ZX1Q bolts hit ZX0Q in ZX2Q; ZX3Q and axb.", "listed terms in any case, whole words, regex-safe");
     assert.deepEqual(m.kept, ["Han", "Blaster", "mos eisley", "a.b"]);
@@ -388,5 +388,26 @@ console.log("PASS: plugin notes show in the RP LOG");
     tr.terms(null);
     assert.equal(tr.mask("the blaster").text, "the blaster", "no list, no terms");
     console.log("PASS: protected terms and names stay as written");
+
+    // From Portuguese: chat abbreviations, laughs and Star Wars words first (quality set, 2026-12-03)
+    tr.terms(["blaster"], { "República": "Republic", "Força": "Force", "hiperpropulsor": "hyperdrive" }, { "tô": "estou", "vc": "você" });
+    m = JSON.parse(JSON.stringify(tr.mask("Tô aqui, vc viu? A República e a Força kkkkk rs, a força do hiperpropulsor", "pt")));
+    assert.equal(m.text, "estou aqui, você viu? A ZX0Q e a ZX1Q haha haha, a força do ZX2Q");
+    assert.deepEqual(m.kept, ["Republic", "Force", "hyperdrive"], "case counts: força (strength) is not the Force");
+    assert.equal(tr.mask("A República", "en").text, "A ZX0Q", "from English: a capitalised word is a name");
+    tr.terms(["blaster"], null, null);
+    assert.equal(tr.mask("tô kkk", "pt").text, "tô haha", "no tables, only the laugh");
+    // an emote goes with a subject that comes off after
+    seen.length = 0;
+    w.LotjTerminal.receive({ event: "term.translate", id: 3, text: "sorri", command: "emote" });
+    await drain();
+    assert.deepEqual(seen, ["Ele sorri"]);
+    assert.deepEqual(sentOf(w, "term.translated")[2], { id: 3, text: "EN:Ele sorri" }, "no English subject: as it came");
+    w.Translator = { availability: () => "available", create: () => Promise.resolve({ translate: () => Promise.resolve("She smiles") }) };
+    const fresh = page(w.Translator);
+    fresh.LotjTerminal.receive({ event: "term.translate", id: 4, text: "sorri", command: "emote" });
+    await drain();
+    assert.deepEqual(sentOf(fresh, "term.translated"), [{ id: 4, text: "smiles" }]);
+    console.log("PASS: Portuguese chat, Star Wars words and emotes are read before translating");
   }
 })().catch(error => { console.error(error); process.exit(1); });
