@@ -112,7 +112,7 @@ local SCRIPT = [==[<script>
     stations.forEach(function (s) {
       if (!seen[s.group]) {
         seen[s.group] = true;
-        groups.appendChild(tab(s.group, s.group === group, function () { open(s.id); }));
+        groups.appendChild(tab(s.groupLabel || s.group, s.group === group, function () { open(s.id); }));
       }
       if (s.group === group) list.appendChild(tab(s.title, s.id === current, function () { open(s.id); }));
     });
