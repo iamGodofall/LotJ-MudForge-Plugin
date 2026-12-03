@@ -119,16 +119,43 @@ local function new(ports)
     if #claimed > 0 and ports.retract and ports.gag() == true then ports.retract(claimed) end
   end
 
+  -- Live 2026-12-03: some rooms send no Room.Info ("TRAINING: Basic Commands"
+  -- in the Newbie Academy). When an exits block opens outside any room text,
+  -- the title is the latest line before it that a known exit named; the card
+  -- then takes that room from its text (no vnum: the map keeps its place).
+  local function textRoom()
+    for index = #recent - 1, 1, -1 do
+      local text = recent[index].text
+      for _, where in pairs(exitNames) do
+        local short = where:match("^(.-)%s*|") or where
+        if rules.isNameLine(text, where) or rules.isNameLine(text, short) then
+          room = { name = (text:gsub("^%s+", ""):gsub("%s+$", "")), planet = room.planet, exits = {}, description = {} }
+          exitNames, effect = {}, nil
+          catchUp()
+          phase = "listing" -- the exits block this line opens
+          return true
+        end
+      end
+    end
+    return false
+  end
+
   -- observeRoom(packet): one Room.Info packet, possibly partial.
   local function observeRoom(packet)
     lastPacket = packet
     local old = room
     room = rules.merge(room, packet)
-    if old and old.vnum ~= room.vnum then exitNames = {} end
+    -- A late Room.Info for the room its text already gave keeps that text.
+    local read = old and old.vnum == nil and old.entities and rules.isNameLine(old.name, room.name)
+    if old and old.vnum ~= room.vnum and not read then exitNames = {} end
     if rules.isNew(old, room) then
       if statusRules then status = statusRules.enterRoom(status, room) end
       effect = nil
-      catchUp()
+      if read then
+        room.description, room.entities, room.entityRaws, room.flags = old.description, old.entities, old.entityRaws, old.flags
+      else
+        catchUp()
+      end
     end
     publish()
   end
@@ -188,6 +215,7 @@ local function new(ports)
     -- LotJ puts a blank line and more text between the description and its
     -- "Obvious exits:" block, so the exits line can open the listing later.
     if not phase and room and room.entities and rules.isExitsLine(line) then
+      if textRoom() then publish(); return ports.gag() == true end
       phase = "listing"
       return ports.gag() == true
     end

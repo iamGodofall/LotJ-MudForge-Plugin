@@ -270,7 +270,9 @@ do -- walking on after the old listing ended: Room.Info after the text still fin
   assert(#published.description == 1, "the description stops at the exits line")
   assert(published.exits[1].name == "Main Throughfare | Ring of Kafrene", "the exit is named")
   assert(#published.entities == 1 and published.entities[1]:find("directory"))
-  assert(table.concat(retracted, ",") == "7,8,9,10,11", "the whole room text leaves the terminal, not the prompt: " .. table.concat(retracted, ","))
+  -- The exits block named Charlie Block, so its text was taken at its exits line
+  -- (7-9 taken back, 10-11 gagged as they came); the late Room.Info keeps it.
+  assert(table.concat(retracted, ",") == "7,8,9", "the room text leaves the terminal, not the prompt: " .. table.concat(retracted, ","))
   print("PASS: an exits line seen while no room text was open is still read when Room.Info comes late")
 end
 
@@ -345,6 +347,31 @@ do -- ROOM-08: each HERE row keeps the game's own colours (the raw line), also w
   snap = published[#published]
   assert(snap.entities[1] == "A Rodian is sitting here." and snap.entityRaws[1]:find("\27[32m", 1, true))
   print("PASS: ROOM-08 HERE rows keep the game's colours")
+end
+
+do -- live 2026-12-03: no Room.Info for "TRAINING: Basic Commands"; the text alone moves the card
+  local app, published = make(true)
+  app.observeRoom({ vnum = 540, name = "Entering The Newbie Academy", planet = "Ring of Kafrene", exits = { north = 0, south = 0 } })
+  for _, line in ipairs({ "Entering The Newbie Academy", "Welcome to the Newbie Academy!", "Obvious exits:",
+    "North - TRAINING: Basic Commands", "South - Entering The Newbie Academy", "A Bothan is lurking here.", "" }) do app.readLine(line) end
+  assert(published[#published].name == "Entering The Newbie Academy")
+  app.readLine("TRAINING: Basic Commands  ")
+  app.readLine("LOOK lets you see the room you are in.")
+  app.readLine("")
+  assert(app.readLine("Obvious exits:") == true, "the block is the card's")
+  local snap = published[#published]
+  assert(snap.name == "TRAINING: Basic Commands" and snap.vnum == nil, "named from its title, trimmed: " .. tostring(snap.name))
+  assert(snap.description[1] == "LOOK lets you see the room you are in." and snap.planet == "Ring of Kafrene")
+  assert(app.readLine("North - Newbie Arrival Port | Ring of Kafrene ") == true)
+  assert(app.readLine("South - Entering The Newbie Academy") == true)
+  snap = published[#published]
+  assert(#snap.exits == 2 and snap.exits[1].dir == "north" and snap.exits[1].name == "Newbie Arrival Port | Ring of Kafrene")
+  -- An exits block that follows no known exit's title leaves the card alone.
+  app.readLine("")
+  app.readLine("Some text")
+  app.readLine("Obvious exits:")
+  assert(published[#published].name == "TRAINING: Basic Commands")
+  print("PASS: a room with no Room.Info is read from its text")
 end
 
 do -- ROOM-09: HERE follows who arrives and leaves, without a new look
