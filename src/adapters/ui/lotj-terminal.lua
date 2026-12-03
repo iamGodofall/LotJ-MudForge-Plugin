@@ -28,6 +28,11 @@ local CSS = [==[
   font:10px/13px "Share Tech Mono",Consolas,"Courier New",monospace;user-select:text;
   scrollbar-color:var(--term-edge) transparent}
 .lotj-term-out .line{white-space:pre-wrap;word-break:break-all;min-height:13px}
+/* A game table (PRACTICE, SLIST: 79 fixed columns) keeps its columns: no
+   wrap, the font shrinks to fit 80 columns in the log's width. */
+.lotj-term-out{container-type:inline-size}
+.lotj-term-out .line.pre{white-space:pre;word-break:normal;overflow:hidden;
+  font-size:clamp(6px,calc((100cqw - var(--pre-gutter,16px)) / 48),var(--pre-max,10px))}
 .lotj-term-out .echo{color:var(--term-hi)}
 .lotj-term-out .echo.out-ok{color:#8ff06a}
 .lotj-term-out .echo.out-incomplete{color:#ffd27a}
@@ -158,12 +163,17 @@ var LotjTerminal = (function () {
       for (var key in segment.style) span.style[key] = segment.style[key];
       row.appendChild(span);
     });
+    return parsed.segments.map(function (segment) { return segment.text; }).join("");
   }
+  // A row of a fixed-column game table (PRACTICE, SLIST): runs of 3+ spaces
+  // between words, a deep indent before a word, or a long rule of dashes.
+  var TABLE = /\S {3,}\S|^ {4,}\S|-{12,}/;
   function append(line) {
     var row = document.createElement("div");
     row.className = line.kind === "echo" || line.kind === "note" ? "line " + line.kind : "line";
     row.setAttribute("data-id", line.id);
-    fill(row, line);
+    var plain = fill(row, line);
+    if (!line.kind && TABLE.test(plain)) row.classList.add("pre");
     out.appendChild(row);
     byId[line.id] = row;
     if (typeof api.onAppend === "function") api.onAppend(row, line);

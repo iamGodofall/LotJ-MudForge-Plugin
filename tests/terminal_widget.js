@@ -183,3 +183,19 @@ console.log("PASS: plugin notes show in the RP LOG");
   assert.equal(t.receive({ event: "term.echo", id: 9, text: "gone" }), true, "a gone row is fine");
   console.log("PASS: a merged echo line shows every key command");
 }
+
+{ // live 2026-12-03: PRACTICE's fixed 79-column table must not wrap
+  const w = sandbox(markup);
+  widgetScript.run(LUA, w);
+  const t = w.LotjTerminal, o = w.document.getElementById("lotj-term-out");
+  t.receive({ event: "term.reset", secret: false, lines: [
+    { id: 1, text: "------------------------------------Skills ------------------------------------" },
+    { id: 2, text: "                 aid  20%                   beg  20%                  call  20%" },
+    { id: 3, text: "            blasters  20%          vibro-blades  20%" },
+    { id: 4, text: "To see a shorter practice list, type PRACTICE <class name>." },
+    { id: 5, text: "aid   20%", kind: "echo" },
+    { id: 6, text: "Han Solo says 'Punch it.'" },
+  ] });
+  assert.deepEqual(o.children.map(r => r.classList.contains("pre")), [true, true, true, false, false, false]);
+  console.log("PASS: game table rows keep their columns");
+}

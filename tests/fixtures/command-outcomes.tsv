@@ -1,6 +1,7 @@
 # DECK-29 command outcomes: outcome<TAB>source<TAB>command<TAB>answer lines (" | " between lines, "-" for none)
 # outcome: ok (worked), incomplete (missing argument, a usage hint), fail (the game refused it).
-# source: live = seen in a LotJ session (docs/lotj-questions.md, the live checks);
+# source: live = seen in a LotJ session (docs/lotj-questions.md, the live checks;
+#         scratch/live-captures/command-answers.md, 2026-12-03);
 #         mudlet = an upstream LotJ/lotj-mudlet-ui trigger line (tests/fixtures/game_lines.tsv);
 #         swr = the SWR 1.0 / SMAUG text LotJ grew from, to confirm live (DECK-29 asks for captures).
 # Only the lines between the echo and the next prompt are the answer.
@@ -18,10 +19,10 @@ fail	mudlet	west	That room is private right now.
 fail	swr	tell bob hi	They aren't here.
 fail	swr	kill bob	They aren't here.
 fail	swr	give sword bob	You do not have that item.
-fail	swr	drop sword	You do not have that item.
+fail	live	drop xyzzy	You do not have that item.
 fail	swr	wear helmet	You do not have that item.
 fail	swr	get sword	I see no sword here.
-fail	swr	look statue	You do not see that here.
+fail	live	look statue	You do not see that here.
 fail	swr	open north	You see no door there.
 fail	swr	follow bob	They aren't here.
 fail	swr	pilot	You must be in the pilot's seat of a ship to do that!
@@ -30,11 +31,11 @@ fail	swr	buy rifle	There is no shopkeeper here.
 fail	swr	practice blaster	You can't do that here.
 fail	swr	cast	You can't do that.
 incomplete	swr	tell	Tell whom what?
-incomplete	swr	get	Get what?
+incomplete	live	get	Syntax: get <object>
 incomplete	swr	drop	Drop what?
-incomplete	swr	give	Give what to whom?
+incomplete	live	give	Syntax: give <object> <character>
 incomplete	swr	wear	Wear, wield, or hold what?
-incomplete	swr	kill	Kill whom?
+incomplete	live	kill	Kill whom?
 incomplete	swr	say	Say what?
 incomplete	swr	look in	Look in what?
 incomplete	swr	follow	Follow whom?
@@ -49,7 +50,13 @@ ok	mudlet	launch	The ship leaves the platform far behind as it flies into space.
 ok	swr	say hello	You say 'hello'
 ok	swr	tell leia hi	You tell Leia 'hi'
 ok	swr	north	Mos Eisley Street | A dusty street winds between low buildings. | Exits: north south.
-ok	swr	save	-
+ok	live	save	Character saved.
 ok	swr	wear helmet	You wear a helmet on your head.
 ok	swr	inventory	You are carrying: | a comlink
 ok	swr	look	Han Solo says 'You can't go that way, kid.'
+incomplete	live	slist	Syntax: SLIST <ability name/ALL> [min level] [max level] | Syntax: SLIST FEATS <ability name/ALL> [min level] [max level]
+ok	live	rest	You sprawl out haphazardly.
+ok	live	stand	You gather yourself and stand up.
+ok	live	hail	[*] Available Destinations [*] | [----------------------------]
+incomplete	swr	give sword	Give what to whom?
+incomplete	swr	get all.	Get what?
