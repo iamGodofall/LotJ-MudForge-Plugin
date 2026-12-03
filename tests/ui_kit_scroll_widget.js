@@ -15,7 +15,8 @@ function page(markup) {
   env.observed = [];
   env.events = {};
   env.display = new Map();
-  env.getComputedStyle = el => ({ display: env.display.get(el) || "block" });
+  env.position = new Map();
+  env.getComputedStyle = el => ({ display: env.display.get(el) || "block", position: env.position.get(el) || "static" });
   env.addEventListener = (type, fn) => { env.events[type] = fn; };
   env.MutationObserver = class {
     constructor(fn) { env.mutated = fn; }
@@ -88,6 +89,23 @@ const flush = () => new Promise(r => setImmediate(r));
   env.LotjScroll.bind();
   assert.equal(env.made.length, 2, "a box is wrapped once");
   console.log("PASS: the host follows the box's class, hidden and display");
+
+  // A floating box (a dropdown menu) keeps floating: the library's own
+  // [data-overlayscrollbars]{position:relative} loads after the page's CSS and
+  // would put the host back in the flow (live: the theme menu stretched the top bar).
+  const menuPage = page('<div class="theme-menu" id="m" data-scroll hidden></div><div id="f" data-scroll></div>');
+  const menuLoaded = library(menuPage);
+  widgetScript.run(KIT, menuPage);
+  menuPage.position.set(menuPage.document.getElementById("m"), "absolute");
+  menuLoaded();
+  await flush();
+  menuPage.document.head.children[0].onload();
+  const menuHost = menuPage.document.getElementById("m").parentNode;
+  assert.equal(menuHost.className, "theme-menu lotj-scroll");
+  assert.deepEqual(menuHost.style.props, { position: "absolute" }, "the host keeps the box's position");
+  assert.equal(menuHost.style.priority, "important");
+  assert.deepEqual(menuPage.document.getElementById("f").parentNode.style.props, {}, "a box in the flow sets nothing");
+  console.log("PASS: a floating box's host keeps its position over the library's relative");
 
   // A page without scrolling boxes loads nothing.
   const bare = page('<div id="c"></div>');

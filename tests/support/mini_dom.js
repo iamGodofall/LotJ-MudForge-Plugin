@@ -21,7 +21,7 @@ class Element {
     this.text = "";
     this.value = attributes.value || "";
     this.hidden = "hidden" in attributes;
-    this.style = { props: {}, setProperty(name, value) { this.props[name] = value; } };
+    this.style = { props: {}, setProperty(name, value, priority) { this.props[name] = value; if (priority) this.priority = priority; } };
     this.classList = new ClassList(this);
   }
   get textContent() { return this.text; }

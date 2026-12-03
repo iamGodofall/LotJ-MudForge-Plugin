@@ -279,6 +279,10 @@ var LotjScroll = (function () {
   function wrap(view) {
     if (view.classList.contains("lotj-scroll-vp")) return;
     var top = view.scrollTop, host = document.createElement("div");
+    // A floating box (a dropdown) keeps floating: the library's own
+    // [data-overlayscrollbars]{position:relative} loads after the page's CSS.
+    var place = getComputedStyle(view).position;
+    if (/^(absolute|fixed|sticky)$/.test(place)) host.style.setProperty("position", place, "important");
     view.parentNode.insertBefore(host, view);
     host.appendChild(view);
     view.classList.add("lotj-scroll-vp");
