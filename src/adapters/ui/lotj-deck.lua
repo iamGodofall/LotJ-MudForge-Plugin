@@ -12,7 +12,8 @@
 -- navigation, systems, holomap) float above it and never dock.
 -- The player cannot move it unless they run `lotj-layout unlock`.
 -- ports: kit, font, aurebesh, newApp(publish) -> src/application/deck.lua,
---        size() -> { width, height }, terminal (own terminal component, optional)
+--        size() -> { width, height }, terminal (own terminal component, optional),
+--        narrow (the narrow deck's breakpoint in px, src/domain/deck.lua NARROW)
 
 local host = LotjHost or {}
 local createWidget = host.createWidget or createWidget
@@ -26,14 +27,14 @@ local showWidget = host.showWidget or showWidget
 local hideWidget = host.hideWidget or hideWidget
 
 local BODY = [==[
-<div id="deck" class="deck" data-place="ground">
+<div id="deck" class="deck" data-place="ground" data-pane="center">
 <!--part:top--><header class="top">
     <i class="led"></i><span class="conn" id="conn">CONNECTED · LOTJ</span>
     <span class="helm-title" id="helm-title"></span>
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
     <span class="top-clock" id="clock-est" title="Eastern time: LotJ's community plans by it (HELP TIME)."></span>
-    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button"><i>?</i>KEY COLOURS</button>
+    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button" aria-label="Key colours"><i>?</i>KEY COLOURS</button>
       <span class="legend-tip"><b>KEY COLOURS</b>
         <span><i class="sw amber"></i>AMBER · act here: search, follow, research, the datapad</span>
         <span><i class="sw blue"></i>BLUE · look, talk and travel: hail, rest, tell, help, the map</span>
@@ -42,7 +43,7 @@ local BODY = [==[
         <span><i class="sw off"></i>DARK · quiet tools: save, inventory</span>
         <span class="dim">Keys of one colour sit side by side.</span></span></span>
     <button class="theme" type="button" id="deck-off" title="Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.">◱ MUDFORGE</button>
-    <button class="theme" type="button" id="theme-btn" aria-haspopup="true">THEME NEUTRAL · ⚙</button>
+    <button class="theme" type="button" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">THEME NEUTRAL · ⚙</button>
     <div class="theme-menu" id="theme-menu" tabindex="-1" hidden></div>
   </header><!--/part-->
   <main class="main">
@@ -187,6 +188,7 @@ local BODY = [==[
         <span class="hint">TAB · ENTER</span>
       </form>
       <div class="dock" id="dock"></div>
+      <nav class="panes" id="panes" role="tablist" aria-label="Deck panels"></nav>
     </footer><!--/part-->
   </main>
 </div>
@@ -285,7 +287,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .dk:hover{filter:brightness(1.1)}
 .dk:active{transform:translateY(2px);
   box-shadow:inset 0 1px 0 #FFFFFF59,inset 0 -1px 0 #00000059,0 0 0 2px #0D0C0A,0 1px 0 2px #0D0C0A,0 0 6px var(--k-glow)}
-.dk:focus-visible{outline:1px dashed var(--cream);outline-offset:4px}
 .dk.amber{--k1:#FFDB80;--k2:#FF9E1F;--k3:#B25905;--k-glow:#FF9E1F73}
 .dk.blue{--k1:#A6E0FF;--k2:#3399FF;--k3:#0D4099;--k-glow:#3399FF73}
 .dk.green{--k1:#B2FFBF;--k2:#33D966;--k3:#0D732E;--k-glow:#33D96673}
@@ -739,6 +740,63 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   .rp-body .line .bar{grid-row:span 2}
   .rp-body .line .txt{grid-column:3/-1}
 }
+/* UI-01 · Keyboard focus: every key, row and control shows a ring while the keyboard is on it,
+   in the console's --focus-ring (src/domain/deck-themes.lua: 3:1 on its panels, wells and bars).
+   #deck outranks the lit-tab outlines, so a focused tab still shows where the keyboard is. */
+#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible{
+  outline:2px solid var(--focus-ring,#FFE7B0);outline-offset:2px}
+.cmdbar:focus-within{border-color:var(--focus-ring,#FFE7B0)}
+/* Hex and cut-corner keys clip whatever is drawn outside them: their ring goes inside. */
+[data-hw="droid"] #deck .dk:focus-visible,[data-hw="sith"] #deck .dk:focus-visible{outline-offset:-4px}
+/* UI-01 · Narrow deck (a phone, a tablet in portrait, a split screen): under the breakpoint
+   (src/domain/deck.lua NARROW) the three columns become one pane, picked on the tab bar at the
+   bottom under the command bar and the dock (the phone screens, scripts/ui/cards/mobile_se.py):
+   keys are 44 px touch targets and no text is under 11 px. Only the full deck is this
+   container: the parts (lotj-layout parts) keep their own narrow rules. */
+.panes{display:none}
+.deck:not(.part){container:deck / inline-size}
+@container deck (width < @NARROW@px){
+  .top{flex:0 0 auto;flex-wrap:wrap;gap:6px 10px;padding:20px 64px 6px 10px;font-size:11px;line-height:14px}
+  .top .conn,.top-clock{display:none}
+  .top-items{order:1;flex:1 1 100%;gap:6px 12px}
+  .top .theme{font-size:11px;min-height:24px}
+  .keys-legend{position:static}
+  .keys-legend .legend-btn{font-size:0;gap:0;padding:0 5px}
+  .keys-legend .legend-btn i{font-size:11px;line-height:12px;width:14px;height:14px}
+  .keys-legend .legend-tip{left:8px;right:8px;top:calc(100% + 4px);width:auto}
+  .theme-menu{left:8px;right:8px;width:auto;grid-template-columns:minmax(0,1fr)}
+  .theme-menu button{min-height:44px}
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"pane" "bottom";
+    font-size:11px;line-height:14px}
+  .left,.center,.right{grid-area:pane}
+  .left{overflow:auto}
+  .deck:not([data-pane="left"]) .left,.deck:not([data-pane="right"]) .right,
+  .deck:is([data-pane="left"],[data-pane="right"]) .center{display:none}
+  .sub,.meta,.room-area,.exit .o,.look-desc,.look-cond,.look-worn,.look-more,.holo-sub,.legend-btn,.legend-tip,.legend-tip b,
+  .sys-row,.sys-scale .ticks,.target-status,.rk,.char-row .slot,.char-cell b,.holo-floors button,.theme-menu button,.theme-menu .lore,
+  .theme-menu .tip,.rp-body .line::before,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:11px;line-height:14px}
+  .rp-body .lotj-term-out{font-size:13px;line-height:18px}
+  .dk{min-height:44px}
+  /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
+  .script .dk .lbl{font-family:var(--mono);font-weight:700}
+  .exit{height:auto;min-height:44px}
+  #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:6px;
+    padding:6px max(6px,var(--curve-pad,0px));--gap:max(6px,var(--curve-pad,0px))}
+  .bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
+  .cmdbar .hint{display:none}
+  .mode,#cmd{font-size:13px}
+  .dock{grid-column:1;justify-content:stretch}
+  .dock .dk{flex:1 1 0;min-width:0;height:44px;padding:0 4px}
+  .dock .dk .hint{display:none}
+  .dock > .dk:last-child{border-radius:var(--key-radius,3px)}
+  .panes{display:flex;gap:6px;grid-column:1}
+  .panes .dk{flex:1 1 0;min-width:0;height:44px;align-items:center}
+  .panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
+  .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}
+  .char,#auto{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}
+  .places{width:calc(100% - 8px)}
+}
 ]==]
 
 local SCRIPT = [==[<script>
@@ -835,6 +893,7 @@ local SCRIPT = [==[<script>
     fill("exits", exits, function (exit) {
       var row = el("div", "exit");
       row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0"); // Tab reaches it; Enter and Space press it (keyboard, below)
       row.appendChild(el("span", "d", exit.label));
       row.appendChild(el("span", "n", exit.name || exit.dir));
       row.appendChild(el("span", "o", exit.note));
@@ -1088,6 +1147,20 @@ local SCRIPT = [==[<script>
     if (mode >= modes.length) mode = 0;
     $("mode").textContent = modes[mode].label + " ▾";
   }
+  // UI-01 · narrow deck: under the breakpoint (the deck's container query) one pane
+  // shows at a time; the tab bar picks it at once and Lua keeps the choice.
+  function renderPanes(v) {
+    $("deck").setAttribute("data-pane", v.pane || "center");
+    fill("panes", v.panes || [], function (p) {
+      var b = key({ label: p.label, color: p.active ? "amber" : "off" }, function () {
+        $("deck").setAttribute("data-pane", p.id);
+        LotjUi.send("pane", { id: p.id });
+      });
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", p.active ? "true" : "false");
+      return b;
+    });
+  }
   var peekable = true; // the exits' PEEK keys (view.peek)
   var themeId = "neutral";
   // applyDeckTheme(message): the theme's tokens, its label and the menu.
@@ -1109,12 +1182,12 @@ local SCRIPT = [==[<script>
       b.title = t.suggested ? "The console whose lore your clan resembles" : (t.lore || t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", t.id === themeId ? "true" : "false");
-      b.addEventListener("click", function () { $("theme-menu").hidden = true; LotjUi.send("theme", { id: t.id }); });
+      b.addEventListener("click", function () { themeMenu(false, true); LotjUi.send("theme", { id: t.id }); });
       return b;
     });
     var close = el("button", "close", "✕ CLOSE");
     close.type = "button";
-    close.addEventListener("click", function () { $("theme-menu").hidden = true; });
+    close.addEventListener("click", function () { themeMenu(false, true); });
     $("theme-menu").appendChild(close);
   }
   // The 3D map (three.js, through LotjGfx.holo): rooms are closed boxes on a
@@ -1182,6 +1255,7 @@ local SCRIPT = [==[<script>
     renderMap(v.map, v.places);
     renderRadar(v);
     renderBottom(v);
+    renderPanes(v);
     LotjGfx.wear($("deck"));
     LotjGfx.fit($("deck"));
   }
@@ -1266,18 +1340,30 @@ local SCRIPT = [==[<script>
   $("map-turn-left").addEventListener("click", function () { holoMap().turn(-Math.PI / 4); });
   $("map-turn-right").addEventListener("click", function () { holoMap().turn(Math.PI / 4); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
-  $("theme-btn").addEventListener("click", function () {
+  // themeMenu(open, back): show or hide the THEME menu. Open, the keyboard goes to
+  // the current console (Escape then reaches the page); back puts it on THEME again.
+  function themeMenu(open, back) {
     var menu = $("theme-menu");
-    menu.hidden = !menu.hidden;
-    if (!menu.hidden) menu.focus(); // the keyboard follows, so Escape reaches the page
-  });
+    menu.hidden = !open;
+    $("theme-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var items = focusables(menu), current = null;
+      items.forEach(function (b) { if (!current && b.getAttribute("aria-pressed") === "true") current = b; });
+      (current || items[0] || menu).focus();
+    } else if (back) $("theme-btn").focus();
+  }
+  $("theme-btn").addEventListener("click", function () { themeMenu($("theme-menu").hidden); });
   // The menu closes on Escape and on a press or click anywhere but the menu and
   // its own button. Capture phase: the deck's own handlers stop some clicks, and
   // MudForge pulls focus back to its prompt (docs/mudforge-feedback.md 4.6).
-  document.addEventListener("keydown", function (event) { if (event.key === "Escape") $("theme-menu").hidden = true; }, true);
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || $("theme-menu").hidden) return;
+    var t = event.target;
+    themeMenu(false, !!(t && t.closest && t.closest(".theme-menu")));
+  }, true);
   function outside(event) {
     var t = event.target;
-    if (!(t && t.closest && t.closest('.theme-menu,[id="theme-btn"]'))) $("theme-menu").hidden = true;
+    if (!(t && t.closest && t.closest('.theme-menu,[id="theme-btn"]'))) themeMenu(false);
   }
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("click", outside, true);
@@ -1306,6 +1392,74 @@ local SCRIPT = [==[<script>
   $("auto-continue").addEventListener("click", function () { LotjUi.send("auto", { op: "continue" }); });
   $("char-refresh").addEventListener("click", function () { LotjUi.send("char", { op: "refresh" }); });
 
+  // UI-01 · keyboard. Every key is a button (or a row with role=button and
+  // tabindex), so Tab reaches it and the theme's focus ring shows it; Enter and
+  // Space press a row; the arrows move inside a key grid by where the keys are drawn.
+  var GRIDS = ".keyrow,.pilot,.dock,.exits,.panes,.theme-menu,.weapons,.radar-keys,.holo-floors,.auto-settings,.char-keys,[id=\"contacts\"],[id=\"places\"]";
+  function isKey(el) {
+    return !!el && (el.tagName === "BUTTON" || (el.getAttribute && el.getAttribute("role") === "button"));
+  }
+  function shown(el) {
+    for (var n = el; n && n !== document.body; n = n.parentNode || n.parent) if (n.hidden) return false;
+    return !el.getClientRects || el.getClientRects().length > 0;
+  }
+  // focusables(root): the keys under root that the keyboard can reach now, in page order.
+  function focusables(root) {
+    var out = [];
+    (function walk(node) {
+      var kids = node.children || [];
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.hidden) continue;
+        if ((isKey(el) || el.tagName === "INPUT") && !el.disabled && shown(el)) out.push(el);
+        walk(el);
+      }
+    })(root);
+    return out;
+  }
+  function box(el) {
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return r && (r.width || r.height) ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height } : null;
+  }
+  // step(items, from, key): the key an arrow moves to: the nearest one that way
+  // (left/right on the same row, else the next in reading order), or none.
+  function step(items, from, key) {
+    var at = items.indexOf(from), back = key === "ArrowLeft" || key === "ArrowUp", here = box(from);
+    var near = items[at + (back ? -1 : 1)] || null;
+    if (!here) return near;
+    var best = null, score = Infinity, across = key === "ArrowLeft" || key === "ArrowRight";
+    items.forEach(function (el) {
+      var o = el !== from && box(el);
+      if (!o) return;
+      var dx = o.x - here.x, dy = o.y - here.y, row = Math.abs(dy) < (here.h + o.h) / 4;
+      var ahead = across ? row && (back ? dx < -1 : dx > 1) : (back ? dy < -1 : dy > 1) && !row;
+      var s = across ? Math.abs(dx) : Math.abs(dy) * 10000 + Math.abs(dx);
+      if (ahead && s < score) { best = el; score = s; }
+    });
+    return best || (across ? near : null);
+  }
+  var ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  document.addEventListener("keydown", function (event) {
+    var t = event.target;
+    if (!t || !t.closest) return;
+    if ((event.key === "Enter" || event.key === " ") && t.tagName !== "BUTTON" && isKey(t)) {
+      t.click();
+      if (event.preventDefault) event.preventDefault();
+      return;
+    }
+    var grid = ARROWS[event.key] && isKey(t) && t.closest(GRIDS);
+    var next = grid && step(focusables(grid), t, event.key);
+    if (next) { next.focus(); if (event.preventDefault) event.preventDefault(); }
+  });
+  // focusKeys(): a plugin shortcut (Alt+Shift+K) puts the keyboard on the deck's
+  // keys: the frame first (MudForge keeps it in its prompt), then the first key shown.
+  function focusKeys() {
+    if (typeof window !== "undefined" && window.focus) window.focus();
+    var first = focusables(document.querySelectorAll(".main")[0] || $("deck"))
+      .filter(function (el) { return el.tagName !== "INPUT"; })[0];
+    if (first) first.focus();
+  }
+
   // focusCmd(): MudForge gives its own prompt the focus after a widget
   // click, so the deck takes it back (its frame first, then the bar).
   function focusCmd() {
@@ -1322,6 +1476,8 @@ local SCRIPT = [==[<script>
     else if (message.event === "tag") tag(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
+    else if (message.event === "keys") focusKeys();
+    else if (message.event === "themeMenu") themeMenu($("theme-menu").hidden, !$("theme-menu").hidden);
   });
   // Keys keep one width whether the label shows Aurebesh or the bolder
   // translation on hover and press (the kit locks every .lbl, and relocks
@@ -1451,6 +1607,7 @@ local function create(ports)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "channel" then app.selectChannel(data.name)
+    elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
     elseif event == "dock" then app.dock(data.id)
     elseif event == "lock" then app.lockTarget(data.name)
@@ -1466,9 +1623,11 @@ local function create(ports)
     end
   end
 
+  -- The narrow deck's breakpoint (src/domain/deck.lua NARROW) goes into its container query.
+  local css = CSS:gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
   local function page(body, withTerminal)
     return ports.kit.page({ font = ports.font,
-      css = ports.graphics.css .. (terminal and terminal.css or "") .. CSS, body = body,
+      css = ports.graphics.css .. (terminal and terminal.css or "") .. css, body = body,
       script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
@@ -1509,6 +1668,19 @@ local function create(ports)
     app.ready()
     if terminal then terminal.handle("term.ready", {}) end
     return true
+  end
+  -- shortcut(action, arg): a plugin shortcut (src/domain/deck.lua SHORTCUTS)
+  -- from MudForge's prompt: "pane" n | id, "theme" (the THEME menu), "keys"
+  -- (the keyboard to the deck's keys). Nothing while the deck is off.
+  function api.shortcut(action, arg)
+    if layout == "off" then return false end
+    if action == "pane" then
+      if type(arg) == "number" then return app.stepPane(arg) end
+      return app.pane(arg)
+    end
+    if action == "theme" then post({ event = "themeMenu" }); return true end
+    if action == "keys" then post({ event = "keys" }); return true end
+    return false
   end
   api.BUILT_IN = BUILT_IN
   return api

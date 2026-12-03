@@ -713,12 +713,16 @@ function init()
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       graphics = uiGraphics,
       layout = function() return layoutSaved.layout end,
+      narrow = deckRules.NARROW,
       inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
         return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel,
+          -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
+          pane = function() return layoutSaved.pane end,
+          savePane = function(id) saveLayout({ pane = id }) end,
           -- A key's command runs as if typed (aliases) and the RP LOG echoes it.
           send = function(command)
             local session = getSession()
@@ -840,6 +844,24 @@ function init()
             .. inset .. ", " .. deck.layout() .. ")")
         end
       end, "Deck layout: lotj-layout full | parts | off | unlock | lock | reset | inset <px>")
+      -- UI-01 · keyboard: MudForge keeps the keyboard in its own prompt (docs/mudforge-feedback.md
+      -- 4.6), so the deck's panes, its THEME menu and its keys are plugin shortcuts too (addMacro),
+      -- and command palette rows (Ctrl+K) with every console, all reachable without the mouse.
+      local addPaletteCommand = host.addPaletteCommand or addPaletteCommand
+      for _, shortcut in ipairs(deckRules.SHORTCUTS) do
+        local function run() return deck.shortcut(shortcut.action, shortcut.arg) end
+        if addMacro then addMacro(shortcut.key, run, { name = shortcut.title, description = shortcut.title }) end
+        if addPaletteCommand then
+          addPaletteCommand({ title = shortcut.title, subtitle = shortcut.key, section = "LOTJ deck", run = run })
+        end
+      end
+      if addPaletteCommand then
+        for _, entry in ipairs(deckThemes.list()) do
+          addPaletteCommand({ title = "LOTJ deck theme · " .. entry.label, subtitle = entry.lore, section = "LOTJ deck",
+            id = "lotj-deck-theme-" .. entry.id, keywords = { "theme", "console", entry.id },
+            run = function() chooseTheme(entry.id) end })
+        end
+      end
     end
   end
   -- ROOM-03: the automapper writes through the ground map's Mapper API port.

@@ -7,6 +7,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ## [Unreleased]
 
 ### Added
+- **Deck on a phone and by keyboard (UI-01):**
+  - under 720 px of width the deck shows one pane at a time: ROOM · RP LOG · MAP on the ground, HELM · RP LOG · RADAR aboard, picked on a tab bar under the command bar and the dock. Keys are 44 px tall, text is 11 px or larger, and labels read in Basic. The chosen pane is kept per character;
+  - every key is reachable by Tab, with a focus ring in each console's own contrast-checked colour; Enter and Space press exit rows; the arrows move inside key grids and the THEME menu;
+  - MudForge keeps the keyboard in its own prompt, so the deck has shortcuts too: Alt+Shift+Left/Right, R, L and M for the panes, Alt+Shift+T for the THEME menu and Alt+Shift+K for its keys. The same actions, and every console, are command palette rows (Ctrl+K).
 - **Fixed deck (base UI):** the player's whole screen is the accepted Figma screen "FIG-03 · Full screen 1440" (node 19:1870, neutral theme). It is one locked widget over the window, laid out declaratively and re-fitted on `windowResize`.
   - **On the ground:**
     - a status bar with HP, MV and FORCE bars;

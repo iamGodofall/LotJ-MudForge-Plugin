@@ -196,3 +196,30 @@ local bare = app.new({ rules = rules, publish = function() end, send = function(
 assert(bare.station("nav") == false and bare.dock("datapad") == false and bare.dock("auto") == false and bare.autoOp("stop") == false)
 bare.walk(1); bare.floor(1); bare.recenter()
 print("PASS: deck gathers state, publishes the view, tags chat and turns keys into commands")
+
+do -- UI-01: the narrow deck's pane, saved per character and back after a reload
+  local rules = dofile("src/domain/deck.lua")
+  local app = dofile("src/application/deck.lua")
+  local saved, published = { "left" }, {}
+  local function last() for i = #published, 1, -1 do if published[i].event == "view" then return published[i].view end end end
+  local deck = app.new({ rules = rules, publish = function(m) published[#published + 1] = m end, send = function() return true end,
+    pane = function() return saved[#saved] end, savePane = function(id) saved[#saved + 1] = id end })
+  deck.ready()
+  assert(last().pane == "left" and last().panes[1].active and last().panes[1].label == "ROOM", "the saved pane comes back")
+  assert(deck.pane("right") == true and last().pane == "right" and saved[#saved] == "right", "a choice is saved")
+  local count = #saved
+  assert(deck.pane("right") == true and #saved == count, "the same pane is not saved again")
+  assert(deck.pane("galaxy") == false and last().pane == "right", "no such pane")
+  assert(deck.stepPane(1) == true and last().pane == "left" and deck.stepPane(-1) == true and last().pane == "right")
+  deck.ship({ aboard = true, piloting = true, space = true }, {})
+  assert(last().panes[3].label == "RADAR" and last().panes[3].active, "the same column aboard: the radar")
+  -- Without the ports: the RP LOG, nothing saved.
+  local bare = app.new({ rules = rules, publish = function(m) published[#published + 1] = m end, send = function() return true end })
+  bare.ready()
+  assert(last().pane == "center" and bare.pane("left") == true and last().pane == "left")
+  local junk = app.new({ rules = rules, publish = function(m) published[#published + 1] = m end, send = function() return true end,
+    pane = function() return "galaxy" end })
+  junk.ready()
+  assert(last().pane == "center", "a saved value that is no pane falls back to the RP LOG")
+  print("PASS: the narrow deck's pane is saved per character and restored")
+end

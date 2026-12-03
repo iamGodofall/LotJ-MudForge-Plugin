@@ -496,7 +496,8 @@ assert.equal($("theme-menu").hidden, true, "a click outside closes the list");
 // carries its own CLOSE key.
 assert.ok(["pointerdown", "click", "keydown"].every(t => env.document.captured.includes(t)), "dismissal listens in the capture phase");
 $("theme-btn").click();
-assert.equal(env.document.activeElement, $("theme-menu"), "the open menu takes the keyboard so Escape reaches it");
+assert.ok(env.document.activeElement === kids("theme-menu")[1], "the open menu puts the keyboard on the current console");
+assert.equal($("theme-btn").getAttribute("aria-expanded"), "true");
 assert.equal($("theme-menu").getAttribute("tabindex"), "-1");
 env.document.dispatch("pointerdown", { target: kids("theme-menu")[0] });
 assert.equal($("theme-menu").hidden, false, "a press inside the menu leaves it open");
@@ -615,3 +616,107 @@ assert.equal($("auto").style.left, "0px", "released: no drag");
 $("char-head").dispatch("mousedown", { clientX: 1, clientY: 1, target: {} });
 deckBody.dispatch("mouseup");
 console.log("PASS: the AUTO panel draws loops and switches with tooltips and sends its keys");
+
+// UI-01 · the narrow deck: one pane at a time, chosen on a tab bar (scripts/ui/cards/mobile_se.py).
+{
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const tabs = () => $w("panes").children;
+  w.posted.splice(0);
+  w.receive({ event: "view", view: view() });
+  assert.equal($w("deck").getAttribute("data-pane"), "center", "an old view: the RP LOG");
+  assert.equal(tabs().length, 0);
+  assert.equal($w("panes").getAttribute("role"), "tablist");
+  const panes = [{ id: "left", label: "ROOM" }, { id: "center", label: "RP LOG", active: true }, { id: "right", label: "MAP" }];
+  w.receive({ event: "view", view: view({ pane: "center", panes }) });
+  assert.deepEqual(tabs().map(t => deep(t)), ["ROOM", "RP LOG", "MAP"]);
+  assert.deepEqual(tabs().map(t => t.getAttribute("role")), ["tab", "tab", "tab"]);
+  assert.deepEqual(tabs().map(t => t.getAttribute("aria-selected")), ["false", "true", "false"]);
+  assert.ok(tabs()[1].className.includes("amber") && tabs()[0].className.includes("off"), "the lit tab is the shown pane");
+  tabs()[0].click();
+  assert.equal($w("deck").getAttribute("data-pane"), "left", "the pane changes at once");
+  assert.deepEqual(w.posted.splice(0), [["pane", { id: "left" }]], "and Lua saves it");
+  console.log("PASS: the narrow deck's tab bar shows one pane and asks Lua to keep the choice");
+
+  // UI-01 · keyboard: Tab reaches every key (buttons, and exit rows with tabindex);
+  // Enter and Space press an exit row; arrows move inside a key grid.
+  w.receive({ event: "view", view: view({ pane: "center", panes,
+    keys: [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }, { id: "d", label: "D" }],
+    room: { name: "Bay", area: "", description: [], entities: [], exits: [{ dir: "north", label: "N", name: "Hall", note: "" }] },
+    dock: [{ id: "datapad", label: "DP" }, { id: "comms", label: "CM" }] }) });
+  const row = $w("exits").children[0];
+  assert.equal(row.getAttribute("tabindex"), "0", "an exit row is reachable by Tab");
+  w.posted.splice(0);
+  w.document.dispatch("keydown", { key: "Enter", target: row, preventDefault() {} });
+  w.document.dispatch("keydown", { key: " ", target: row, preventDefault() {} });
+  assert.deepEqual(w.posted.splice(0), [["exit", { dir: "north" }], ["exit", { dir: "north" }]], "Enter and Space press it");
+  w.document.dispatch("keydown", { key: "Enter", target: $w("actions").children[0] });
+  assert.deepEqual(w.posted.splice(0), [], "a real button presses itself: no second press");
+  w.document.dispatch("keydown", { key: "x", target: row });
+  w.document.dispatch("keydown", { key: "Enter" });
+  assert.deepEqual(w.posted.splice(0), []);
+  // A 2 x 2 grid of keys: arrows move by where the keys are drawn.
+  const grid = $w("actions").children;
+  grid.forEach((k, i) => { k.getBoundingClientRect = () => ({ left: (i % 2) * 60, top: Math.floor(i / 2) * 40, width: 50, height: 30 }); });
+  let prevented = 0;
+  const press = (key, target) => w.document.dispatch("keydown", { key, target, preventDefault() { prevented++; } });
+  press("ArrowRight", grid[0]);
+  assert.ok(w.document.activeElement === grid[1], "right: the key beside it");
+  press("ArrowDown", grid[1]);
+  assert.ok(w.document.activeElement === grid[3], "down: the key under it");
+  press("ArrowLeft", grid[3]);
+  assert.ok(w.document.activeElement === grid[2]);
+  press("ArrowUp", grid[2]);
+  assert.ok(w.document.activeElement === grid[0]);
+  press("ArrowRight", grid[1]);
+  assert.ok(w.document.activeElement === grid[2], "right at a row's end: the next row");
+  press("ArrowLeft", grid[2]);
+  assert.ok(w.document.activeElement === grid[1], "left at a row's start: the row before");
+  press("ArrowUp", grid[0]);
+  press("ArrowLeft", grid[0]);
+  assert.ok(w.document.activeElement === grid[1], "nothing above or before the first key: the focus stays");
+  assert.equal(prevented, 6, "the page does not scroll while the focus moves");
+  // Without a layout (a key list): reading order.
+  press("ArrowRight", $w("dock").children[0]);
+  assert.ok(w.document.activeElement === $w("dock").children[1]);
+  press("ArrowDown", $w("dock").children[1]);
+  assert.ok(w.document.activeElement === $w("dock").children[1], "the last key keeps the focus");
+  press("ArrowLeft", $w("dock").children[1]);
+  assert.ok(w.document.activeElement === $w("dock").children[0]);
+  press("ArrowRight", tabs()[0]);
+  assert.ok(w.document.activeElement === tabs()[1], "the tab bar too");
+  // A hidden key is skipped, and keys outside a grid or the command bar are left alone.
+  $w("look-box").hidden = false;
+  w.document.dispatch("keydown", { key: "ArrowDown", target: $w("cmd") });
+  w.document.dispatch("keydown", { key: "ArrowDown", target: $w("look-box") });
+  w.document.dispatch("keydown", { key: "ArrowDown", target: $w("deck-off") });
+  assert.ok(w.document.activeElement === tabs()[1], "no grid, no move");
+  console.log("PASS: keyboard: exit rows by Tab, Enter and Space; arrows move inside key grids");
+
+  // The plugin's shortcuts reach the page: the keys and the THEME menu.
+  w.receive({ event: "deckTheme", id: "neutral", label: "NEUTRAL", hw: "freighter", vars: {},
+    list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER" }] });
+  w.receive({ event: "keys" });
+  assert.ok(w.document.activeElement && w.document.activeElement.closest(".main"), "the keyboard lands on a deck key");
+  w.receive({ event: "themeMenu" });
+  assert.equal($w("theme-menu").hidden, false);
+  assert.ok(w.document.activeElement === $w("theme-menu").children[0], "on the current console");
+  const items = $w("theme-menu").children;
+  press("ArrowRight", items[0]);
+  assert.ok(w.document.activeElement === items[1], "arrows walk the consoles");
+  w.document.dispatch("keydown", { key: "Escape", target: items[1] });
+  assert.equal($w("theme-menu").hidden, true);
+  assert.ok(w.document.activeElement === $w("theme-btn"), "Escape gives the keyboard back to THEME");
+  assert.equal($w("theme-btn").getAttribute("aria-expanded"), "false");
+  w.receive({ event: "themeMenu" });
+  w.receive({ event: "themeMenu" });
+  assert.equal($w("theme-menu").hidden, true, "the shortcut closes it too");
+  w.document.dispatch("keydown", { key: "Escape" });
+  assert.ok(w.document.activeElement === $w("theme-btn"), "Escape with the menu shut moves nothing");
+  $w("theme-btn").click();
+  w.posted.splice(0);
+  $w("theme-menu").children[1].click();
+  assert.ok(w.document.activeElement === $w("theme-btn"), "after a choice the keyboard is back on THEME");
+  assert.deepEqual(w.posted.splice(0), [["theme", { id: "jedi" }]]);
+  console.log("PASS: plugin shortcuts focus the deck keys and open the THEME menu; the menu works by keyboard");
+}

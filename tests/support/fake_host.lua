@@ -154,6 +154,17 @@ local function new(options)
     end
     return false
   end
+  -- addPaletteCommand(options): the command palette (Ctrl+K); run(title) runs a row the way the player does.
+  host.palette = {}
+  define("addPaletteCommand", function(paletteOptions)
+    if type(paletteOptions) ~= "table" or type(paletteOptions.title) ~= "string" or type(paletteOptions.run) ~= "function" then return nil end
+    host.palette[#host.palette + 1] = paletteOptions
+    return "plugin:lotj:" .. (paletteOptions.id or paletteOptions.title)
+  end)
+  function host.runPalette(title)
+    for _, row in ipairs(host.palette) do if row.title == title then row.run(); return true end end
+    return false
+  end
   define("loadTable", function(name) return host.tables[name] end)
   define("saveTable", function(name, data)
     local copy = {}

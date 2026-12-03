@@ -208,6 +208,20 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Workaround:** the menu takes focus when it opens, listens in the capture phase for `pointerdown`, `click` and `keydown`, and ends with its own ✕ CLOSE key (`src/adapters/ui/lotj-deck.lua`).
 - **Request:** deliver Escape to the focused or topmost widget page before the prompt or the client's overlay takes it, or let `addMacro` bind Escape for a widget while it is shown (and skip the overlay toggle when a plugin handled it).
 
+### 4.7 A plugin can't give a widget the keyboard focus (2026-12-03)
+**Seen on:** the plugin API (guide sections on widgets, `focusPrompt` and macros); found while making the deck usable by keyboard alone (roadmap card UI-01).
+
+**Steps:**
+1. A player who uses only the keyboard wants to reach the deck's keys (an HTML widget over the whole window).
+2. The page's keys are `<button>`s, so Tab, Enter, Space and the arrows work once the iframe has focus.
+3. Look for a call that moves the keyboard into the widget.
+
+- **Expected:** something like `focusWidget(id)`, the opposite of `focusPrompt()`.
+- **Actual:** there is none. `focusPrompt()` only takes the focus back to the command line, the client returns focus to its prompt after a click in a widget (4.6), and `addMacro` can't bind Tab or the arrows on their own. So the page's own keyboard handling works only while the client lets the iframe keep the focus.
+- **Impact:** a keyboard-only player can't get into a widget's keys without the mouse.
+- **Workaround:** the deck adds plugin shortcuts with `addMacro` (Alt+Shift+Left/Right, R, L, M for its panels, Alt+Shift+T for the THEME menu, Alt+Shift+K to send the keyboard to its keys) and the same actions plus every console as command palette rows (`addPaletteCommand`, Ctrl+K). For Alt+Shift+K the page calls `window.focus()` and focuses its first key; whether the client lets the iframe keep that focus still has to be checked live (`src/lotj.lua`, `src/adapters/ui/lotj-deck.lua`).
+- **Request:** `focusWidget(id)` (and a `"focus"` / `"blur"` widget event), or a way to keep keyboard focus in an HTML widget the player has clicked until they press a client key such as Escape.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)
