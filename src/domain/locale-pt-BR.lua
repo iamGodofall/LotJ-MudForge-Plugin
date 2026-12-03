@@ -1173,15 +1173,21 @@ return {
   ["setting.ui_responses.label"] = "mostrar no REGISTRO RP a resposta de cada comando de tecla (barulhento)",
   ["setting.clean_mode.label"] = "tela limpa: sem desgaste, rebites, brilhos nem scanlines; as cores do tema ficam (UI-14)",
   ["setting.reading_aid.label"] = "ajuda de leitura para dislexia e TDAH: fonte legível, mais espaçamento, sem movimento, texto mais suave (UI-13)",
+  ["setting.offline_translator"] = "TRADUTOR OFFLINE",
+  ["setting.offline_translator.tip"] = "Traduz neste navegador quando ele não tem tradutor próprio (app de desktop do MudForge, Safari): o Bergamot da Mozilla, um download de ~73 MB, uma vez só, guardado no cache do navegador. Desligado: nada é baixado.",
+  ["setting.offline_translator.label"] = "tradutor offline para pt-BR onde o navegador não tem um: download de ~73 MB, uma vez só (I18N-04)",
   ["setting.data_reports.label"] = "anotar itens e modelos de nave desconhecidos para você mesmo relatar (DATA-02)",
 
   -- Tradução nos dois sentidos (I18N-04)
   ["tr.sent"] = "→ %{line}",
-  ["tr.unavailable"] = "Sem tradutor neste dispositivo: enviado como escrito. → %{line}",
+  ["tr.unavailable"] = "Sem tradutor neste dispositivo: enviado como escrito (lotj-set offline_translator on adiciona um). → %{line}",
   ["tr.failed.failed"] = "Não enviado: a tradução falhou. Digite \\%{line} para enviar como escrito.",
   ["tr.failed.timeout"] = "Não enviado: a tradução demorou demais. Digite \\%{line} para enviar como escrito.",
   ["tr.failed.download"] = "Não enviado: o pacote de idioma do tradutor ainda não está neste dispositivo. Clique uma vez no REG. RP para baixá-lo e envie de novo, ou digite \\%{line} para enviar como escrito.",
-  ["tr.state.unavailable"] = "Sem tradutor neste dispositivo: as linhas do jogo ficam em inglês e o que você escreve vai como escrito (o Chrome no computador tem um).",
+  ["tr.state.unavailable"] = "Sem tradutor neste dispositivo: as linhas do jogo ficam em inglês e o que você escreve vai como escrito (o Chrome no computador tem um, ou lotj-set offline_translator on: um download de ~73 MB).",
+  ["tr.state.bergamot.loading"] = "Tradutor offline: baixando cerca de 73 MB, uma vez só (fica no cache do navegador)...",
+  ["tr.state.bergamot.ready"] = "Tradutor offline pronto: linhas do jogo em português, o que você escreve vai em inglês.",
+  ["tr.state.bergamot.failed"] = "O tradutor offline não carregou (download ou navegador): as linhas do jogo ficam em inglês.",
   ["tr.state.download"] = "Clique uma vez no REG. RP para baixar o pacote de português do tradutor.",
   ["tr.state.failed"] = "O tradutor falhou: as linhas do jogo ficam em inglês.",
 

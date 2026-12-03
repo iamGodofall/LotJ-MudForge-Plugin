@@ -21,6 +21,7 @@ local LIST = {
   { key = "deck_hide_known", default = true, label = "the RP LOG hides what the deck already shows (prompt, radar)", name = "HIDE KNOWN LINES", tip = "The RP LOG hides what the deck already shows (prompt, radar rows)." },
   { key = "clean_mode", default = false, label = "clean screen: no wear, rivets, glows or scanlines; the theme's colours stay (UI-14)", name = "CLEAN SCREEN", tip = "Take every decoration off the screen (wear, rivets, ornaments, scanlines, glows) and keep the theme's colours." },
   { key = "reading_aid", default = false, label = "reading aid for dyslexia and ADHD: legible font, wider spacing, no motion, softer text (UI-13)", name = "READING AID", tip = "Easier reading: Atkinson Hyperlegible, wider letter and line spacing, no italics, nothing moving or flickering, less clutter, softer text colours." },
+  { key = "offline_translator", default = false, label = "offline translator for pt-BR where the browser has none: a ~73 MB download, once (I18N-04)", name = "OFFLINE TRANSLATOR", tip = "Translate in this browser when it has no translator of its own (MudForge's desktop app, Safari): Mozilla's Bergamot, a ~73 MB download, once, kept in the browser's cache. Off: nothing is downloaded." },
   { key = "data_reports", default = false, label = "note unknown items and ship models to report them yourself (DATA-02)", name = "DATA REPORTS", tip = "Note items and ship models the plugin does not know yet, to send them yourself as a GitHub issue (lotj-data)." },
 }
 

@@ -28,6 +28,12 @@ do -- typed in Portuguese, sent in English after the page answers
   for _, term in ipairs(setup.terms.keep) do listed[term] = true end
   assert(listed.Jedi and listed.comlink and listed.hyperspace, "I18N-05: protected terms go with it")
   assert(setup.terms.pt["Império"] == "Empire" and setup.terms.chat.vc == "você", "the pt glossary and chat abbreviations")
+  assert(setup.bergamot == false, "the offline translator is off until the player turns it on")
+  host.commands["lotj-set"]("offline_translator on")
+  setup = last(posted, "term.tr")
+  assert(setup.on == true and setup.bergamot == true, "lotj-set offline_translator on: the page may download Bergamot")
+  host.commands["lotj-set"]("offline_translator off")
+  assert(last(posted, "term.tr").bergamot == false)
   local before = #host.sends
   assert(host.env.onCommand(host.session.id, "dizer Oi") == false)
   local ask = last(posted, "term.translate")

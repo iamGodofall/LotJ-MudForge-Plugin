@@ -595,9 +595,10 @@ function init()
     if not speech.dry(args) then print("LOTJ " .. i18n.t("tr.dry.usage")) end
   end, i18n.t("cmd.lotj-translate"))
   events.ptTranslating = function()
-    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases, protectedTerms)
+    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases, protectedTerms, settings.get("offline_translator"))
   end
   events.ptTranslating()
+  settings.onChange("offline_translator", events.ptTranslating)
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
   if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
