@@ -1225,7 +1225,7 @@ function init()
   -- the game's own `bot` command; its commands run as typed (echoed).
   local botRules = loadModule("src/domain/bot.lua")
   local botApplication = loadModule("src/application/bot.lua")
-  local botLoop = botApplication.new({ rules = botRules,
+  local botLoop = botApplication.new({ rules = botRules, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1249,7 +1249,7 @@ function init()
   local function present() return not botLoop.afk() and not botFlag end
   local repairRules = loadModule("src/domain/autorepair.lua")
   local repairApplication = loadModule("src/application/autorepair.lua")
-  local autorepair = repairApplication.new({ rules = repairRules, present = present,
+  local autorepair = repairApplication.new({ rules = repairRules, present = present, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1265,7 +1265,7 @@ function init()
   -- NAV-11: lotj-fly, only while the player is present (flying is not a bot skill).
   local flightRules = loadModule("src/domain/autoflight.lua")
   local flightApplication = loadModule("src/application/autoflight.lua")
-  local autoflight = flightApplication.new({ rules = flightRules, present = present,
+  local autoflight = flightApplication.new({ rules = flightRules, present = present, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1287,7 +1287,7 @@ function init()
   -- UTIL-05: lotj-cargo trades along a route flown with lotj-fly, only while present.
   local cargoRules = loadModule("src/domain/autocargo.lua")
   local cargoApplication = loadModule("src/application/autocargo.lua")
-  local autocargo = cargoApplication.new({ rules = cargoRules, present = present,
+  local autocargo = cargoApplication.new({ rules = cargoRules, present = present, t = i18n.t,
     flight = { fly = autoflight.fly, ship = autoflight.ship },
     send = function(command)
       local session = getSession()

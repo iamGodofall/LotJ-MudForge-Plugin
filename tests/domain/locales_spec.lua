@@ -22,7 +22,9 @@ local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tu
   -- The deck themes (src/domain/deck-themes.lua).
   "^theme%.",
   -- The station consoles (src/domain/console-catalog.lua, flight-gates.lua).
-  "^console%.group%.", "^console%.gate%.", "^console%.station%." }
+  "^console%.group%.", "^console%.gate%.", "^console%.station%.",
+  -- The bot and the automations (src/application/bot.lua, autorepair.lua, autoflight.lua, autocargo.lua).
+  "^bot%.", "^repair%.", "^fly%.", "^cargo%." }
 local extra = {}
 for _, key in ipairs(I18n.missing(PT, EN)) do
   local catalog = false
