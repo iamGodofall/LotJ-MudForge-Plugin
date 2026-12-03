@@ -5,6 +5,8 @@
 --   flight-events (upstream lotj-mudlet-ui lines) -> a toast.
 -- A toast repeated within REPEAT_MS keeps its key and counts up (x2, x3...),
 -- so a burst of the same event is one line on screen.
+-- Text items carry `i18n`, their locale key (feed.*, I18N-02); the text is
+-- the English default.
 
 local REPEAT_MS = 4000
 
@@ -13,8 +15,8 @@ local COMBAT = {
     local text = event.damage ~= nil and tostring(event.damage) or event.raw or "?"
     return { type = "number", tone = "dealt", text = text }
   end,
-  miss = function() return { type = "number", tone = "miss", text = "MISS" } end,
-  dodge = function() return { type = "number", tone = "dodge", text = "DODGE" } end,
+  miss = function() return { type = "number", tone = "miss", text = "MISS", i18n = "feed.miss" } end,
+  dodge = function() return { type = "number", tone = "dodge", text = "DODGE", i18n = "feed.dodge" } end,
   hit_taken = function() return { type = "flash", tone = "hurt" } end,
 }
 
@@ -39,7 +41,7 @@ end
 
 local function flight(kind)
   local text = FLIGHT[kind]
-  return text and { type = "toast", tone = "system", text = text } or nil
+  return text and { type = "toast", tone = "system", text = text, i18n = "feed." .. kind } or nil
 end
 
 -- toast(last, toast, now, nextKey): the toast to show; `last` is never changed.

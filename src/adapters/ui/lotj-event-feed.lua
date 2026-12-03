@@ -48,7 +48,7 @@ local PAGE = [[
 <div id="flash"></div>
 <div id="numbers" aria-hidden="true"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
-<button id="terminal-toggle" type="button" aria-pressed="false">Hide terminal</button>
+<button id="terminal-toggle" type="button" aria-pressed="false" data-t="feed.hide"></button>
 <script>
 // Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
 // or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;
@@ -113,8 +113,10 @@ function LotjOnMessage(fn) {
     clearTimeout(toastTimers[id]);
     toastTimers[id] = setTimeout(function() { drop(el); delete toastTimers[id]; }, TOAST_MS);
   }
+  var collapsedNow = false;
   function showTerminal(collapsed) {
-    toggle.textContent = collapsed ? "Show terminal" : "Hide terminal";
+    collapsedNow = collapsed;
+    toggle.textContent = LotjI18n.t(collapsed ? "feed.show" : "feed.hide");
     toggle.setAttribute("aria-pressed", collapsed ? "true" : "false");
   }
   toggle.addEventListener("click", function() { mudforge.send("toggleTerminal", {}); });
@@ -123,12 +125,14 @@ function LotjOnMessage(fn) {
     if (data.event === "effect" && data.effect) showEffect(data.effect);
     if (data.event === "toast" && data.toast) showToast(data.toast);
     if (data.event === "terminal") showTerminal(data.collapsed === true);
+    if (data.event === "i18n") { LotjI18n.set(data.lang, data.strings); showTerminal(collapsedNow); }
   });
   mudforge.send("ready", { widget: "lotj-event-feed" });
 </script>
 </body></html>]]
 
--- init(id, { ready = fn, toggleTerminal = fn }): fill the page and listen.
+-- init(id, { ready = fn, toggleTerminal = fn, localize = fn(html) }): fill the
+-- page and listen. localize: the UI kit's (I18N-02).
 local function init(id, callbacks)
   widget, ready, handlers = id, false, callbacks or {}
   if not id or id == "" then return end
@@ -143,7 +147,7 @@ local function init(id, callbacks)
       focusPrompt()
     end
   end)
-  setWidgetProperty(id, "content", PAGE)
+  setWidgetProperty(id, "content", handlers.localize and handlers.localize(PAGE) or PAGE)
 end
 
 -- publish(message): effects are momentary, so nothing is queued before the page is ready.

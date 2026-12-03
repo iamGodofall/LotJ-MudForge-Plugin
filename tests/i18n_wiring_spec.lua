@@ -24,6 +24,10 @@ do -- nothing saved, an English client: en pages; lotj-lang pt relabels them
   local printed
   for _, call in ipairs(host.calls) do if call[1] == "print" then printed = call[2] end end
   assert(printed == "LOTJ idioma: pt-BR", "the answer is in the new language")
+  for _, name in ipairs({ "lotj-status-bar", "lotj-event-feed", "lotj-opponent" }) do
+    assert(host.widgets[name].properties.content:find("var LotjStrings=", 1, true), name .. " carries the strings")
+    assert(lastI18n(host, name) and lastI18n(host, name).lang == "pt-BR", name .. " follows the language")
+  end
   print("PASS: lotj-lang saves the language and relabels the kit windows")
 
   local fresh = fake_host.new({ tables = host.tables })

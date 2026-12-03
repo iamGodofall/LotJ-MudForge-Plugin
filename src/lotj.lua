@@ -532,7 +532,10 @@ function init()
   setActiveWidget(WIDGET_SPACE_RADAR)
 
   -- Initialize sub-widgets with widget IDs
-  statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin)
+  -- I18N-02: the pages the kit does not build get the strings with localize
+  -- and follow language changes.
+  statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin, uiKit.localize)
+  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT }) do uiKit.follow(id) end
   commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
@@ -540,18 +543,21 @@ function init()
     rules = eventFeedRules, combat = combatLine.classify, flight = flightEvents.classify,
     publish = eventFeedWidget.publish,
     now = function() return math.floor(os.clock() * 1000) end,
+    t = i18n.t,
     terminal = {
       hide = function() return hideWidget("terminal", true) end,
       show = function() return showWidget("terminal", true) end,
     },
   })
-  eventFeedWidget.init(WIDGET_EVENT_FEED, { ready = eventFeed.refresh, toggleTerminal = eventFeed.toggleTerminal })
+  eventFeedWidget.init(WIDGET_EVENT_FEED, { ready = eventFeed.refresh, toggleTerminal = eventFeed.toggleTerminal,
+    localize = uiKit.localize })
   opponentPanel = opponentApplication.new({
     enemy = vitalsHud.enemy, rules = opponentRules, publish = opponentWidget.publish, send = sendGameCommand,
     show = function() if WIDGET_OPPONENT then showWidget(WIDGET_OPPONENT) end end,
     hide = function() if WIDGET_OPPONENT then hideWidget(WIDGET_OPPONENT) end end,
   })
-  opponentWidget.init(WIDGET_OPPONENT, opponentRules.ACTIONS, { ready = opponentPanel.refresh, action = opponentPanel.action })
+  opponentWidget.init(WIDGET_OPPONENT, opponentRules.ACTIONS, { ready = opponentPanel.refresh, action = opponentPanel.action,
+    localize = uiKit.localize })
   registerCommand("lotj-feed", function(args)
     for _, line in ipairs(eventFeed.command(args)) do print("LOTJ " .. line) end
   end, "Event feed: lotj-feed terminal hides or shows the game terminal")
@@ -973,7 +979,7 @@ function init()
     if galaxyMap then galaxyMap.observeRoom(data) end
     if roomPanel then roomPanel.observeRoom(data) end
     if holomap then holomap.roomInfo(groundMapper.current()) end
-  end, groundMapper)
+  end, groundMapper, i18n.t("map.window"))
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
   local terminalTools = terminalApplication.new({

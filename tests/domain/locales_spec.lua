@@ -42,7 +42,7 @@ for key, entry in pairs(PT) do
   end
 end
 for key, entry in pairs(EN) do
-  assert(key:match("^[a-z][a-z0-9_]*%.[a-z0-9_.%-]+$"), "keys are dotted lower case: " .. key)
+  assert(key:match("^[a-z][a-z0-9_]*%.[%w_.%-]+$"), "keys are area.name: " .. key)
   assert(same(en[key], pt[key]), key .. ": pt-BR uses other placeholders")
   for _, list in ipairs({ values(entry), values(PT[key]) }) do
     for _, text in ipairs(list) do

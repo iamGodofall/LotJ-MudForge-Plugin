@@ -38,9 +38,10 @@ local function view(state)
   if not state then return nil end
   local gauges = {}
   for _, spec in ipairs(GAUGES) do gauges[#gauges + 1] = gauge(spec, state) end
-  local speed = "Sp: N/A"
-  if state.maxSpeed ~= nil then speed = "Sp: " .. tostring(state.speed or 0) .. "/" .. tostring(state.maxSpeed) end
-  return { gauges = gauges, speed = speed, piloting = state.piloting == true }
+  local value = "N/A"
+  if state.maxSpeed ~= nil then value = tostring(state.speed or 0) .. "/" .. tostring(state.maxSpeed) end
+  -- speedValue: the number alone, for a page that labels it in the interface language.
+  return { gauges = gauges, speed = "Sp: " .. value, speedValue = value, piloting = state.piloting == true }
 end
 
 return { merge = merge, view = view }

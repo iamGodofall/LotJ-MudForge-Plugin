@@ -96,4 +96,43 @@ return {
   ["launcher.holocron.title"] = "Holocron",
   ["launcher.guide"] = "GUIA",
   ["launcher.guide.title"] = "Guia do novato",
+
+  -- Barra de status
+  ["status.shield"] = "ESC",
+  ["status.hull"] = "CSC",
+  ["status.energy"] = "ENE",
+  ["status.pilot"] = "PILOTO",
+  ["status.pilot.aria"] = "Assento do piloto",
+  ["status.speed"] = "Vel: %{value}",
+  ["status.hp"] = "HP",
+  ["status.mv"] = "MV",
+  ["status.force"] = "FORÇA",
+  ["status.muted"] = "Mudo",
+
+  -- Feed de eventos
+  ["feed.hide"] = "Ocultar terminal",
+  ["feed.show"] = "Mostrar terminal",
+  ["feed.miss"] = "ERROU",
+  ["feed.dodge"] = "ESQUIVA",
+  ["feed.launch"] = "Decolagem",
+  ["feed.hyperjump"] = "Salto concluído",
+  ["feed.hyperReady"] = "Cálculo do hiperespaço concluído",
+  ["feed.chaff"] = "Chaff lançado",
+  ["feed.chaffClear"] = "Chaff dissipado",
+  ["feed.leftShip"] = "Você saiu da nave",
+  ["feed.connected"] = "Conectado",
+  ["feed.lost"] = "Conexão perdida",
+
+  -- Painel do oponente
+  ["opponent.none"] = "Nenhum oponente",
+  ["opponent.aria"] = "Vida do oponente",
+  ["opponent.kick"] = "Chutar",
+  ["opponent.bash"] = "Golpear",
+  ["opponent.disarm"] = "Desarmar",
+  ["opponent.gouge"] = "Cegar",
+  ["opponent.flurry"] = "Rajada",
+  ["opponent.flee"] = "Fugir",
+
+  -- Mapa terrestre
+  ["map.window"] = "LOTJ Mapa Terrestre",
 }

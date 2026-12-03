@@ -34,8 +34,8 @@ local HEAD = [[
   @media (prefers-reduced-motion: reduce) { #opponent-fill { transition: none; } }
   @media (pointer: coarse) { .actions button { min-height: 44px; } }
 </style></head><body>
-<div class="head"><span id="opponent-name">No opponent</span><span id="opponent-pct"></span></div>
-<div class="bar" role="meter" aria-label="Opponent health" aria-valuemin="0" aria-valuemax="100" id="opponent-bar"><div id="opponent-fill"></div></div>
+<div class="head"><span id="opponent-name" data-t="opponent.none"></span><span id="opponent-pct"></span></div>
+<div class="bar" role="meter" data-t-aria="opponent.aria" aria-valuemin="0" aria-valuemax="100" id="opponent-bar"><div id="opponent-fill"></div></div>
 <div class="actions">
 ]]
 
@@ -69,9 +69,11 @@ function LotjOnMessage(fn) {
   var pctEl = document.getElementById("opponent-pct");
   var barEl = document.getElementById("opponent-bar");
   var fillEl = document.getElementById("opponent-fill");
+  var last = { visible: false };
   function show(view) {
+    last = view;
     if (!view.visible) {
-      nameEl.textContent = "No opponent";
+      nameEl.textContent = LotjI18n.t("opponent.none");
       pctEl.textContent = "";
       fillEl.style.width = "0%";
       fillEl.className = "";
@@ -86,6 +88,7 @@ function LotjOnMessage(fn) {
   }
   LotjOnMessage(function(data) {
     if (data && data.event === "opponent" && data.view) show(data.view);
+    if (data && data.event === "i18n") { LotjI18n.set(data.lang, data.strings); show(last); }
   });
   mudforge.send("ready", { widget: "lotj-opponent" });
 </script>
@@ -98,13 +101,14 @@ end
 local function page(actions)
   local buttons = {}
   for _, action in ipairs(actions) do
-    buttons[#buttons + 1] = ('  <button type="button" data-mud-action="opponent" data-mud-data="%s" title="%s">%s</button>\n')
-      :format(escape(action.id), escape(action.command), escape(action.label))
+    -- The label is opponent.<id> (I18N-02); the tooltip is the game command.
+    buttons[#buttons + 1] = ('  <button type="button" data-mud-action="opponent" data-mud-data="%s" title="%s" data-t="opponent.%s"></button>\n')
+      :format(escape(action.id), escape(action.command), escape(action.id))
   end
   return HEAD .. table.concat(buttons) .. TAIL
 end
 
--- init(id, actions, { ready = fn, action = fn(id) }).
+-- init(id, actions, { ready = fn, action = fn(id), localize = fn(html) }).
 local function init(id, actions, handlers)
   widget, ready = id, false
   if not id or id == "" then return end
@@ -119,7 +123,7 @@ local function init(id, actions, handlers)
     if type(event) == "table" and event.action == "opponent" then handlers.action(event.data) end
     focusPrompt()
   end)
-  setWidgetProperty(id, "content", page(actions))
+  setWidgetProperty(id, "content", handlers.localize and handlers.localize(page(actions)) or page(actions))
 end
 
 local function publish(view)

@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-status-bar.lua";
 const source = fs.readFileSync(LUA, "utf8");
@@ -19,7 +20,7 @@ const get = id => elements.get(id);
 const posted = [];
 let onMessage;
 widgetScript.run(LUA, {
-  Math,
+  Math, LotjI18n: locale.i18n(),
   document: { getElementById: id => elements.get(id) },
   mudforge: { send: (event, data) => posted.push([event, data]), onMessage: listener => { onMessage = listener; } },
 });
@@ -47,7 +48,7 @@ console.log("PASS: vitals fill HP, MV, Force and the wimpy tick");
 
 // Ship row (SHIP-01): gauges with numbers, speed and the pilot light from the
 // HUD view; the comlink indicator is left to Char.Chat; visible=false hides it.
-const view = (piloting, gauges) => ({ speed: "Sp: 75/100", piloting, gauges });
+const view = (piloting, gauges) => ({ speed: "Sp: 75/100", speedValue: "75/100", piloting, gauges });
 onMessage({ event: "shipVisible", visible: true, hud: view(true, [
   { id: "shield", text: "25/50", pct: 50 }, { id: "hull", text: "10/10", pct: 100 },
   { id: "energy", text: "N/A" }, { id: "missing", text: "x", pct: 1 }]) });
@@ -90,9 +91,16 @@ onMessage({ event: "unknown" });
 console.log("PASS: opponent and comlink indicators follow their messages");
 
 // Lua lists reach the page as {"1":..,"2":..,"3":..}: the ship gauges still draw.
-onMessage({ event: "shipVisible", visible: true, hud: { speed: "Sp: 1/2", piloting: true,
+onMessage({ event: "shipVisible", visible: true, hud: { speed: "Sp: 1/2", speedValue: "1/2", piloting: true,
   gauges: { "1": { id: "shield", text: "1/2", pct: 50 }, "2": { id: "hull", text: "2/2", pct: 100 }, "3": { id: "energy", text: "N/A" } } } });
 assert.equal(get("hull-text").textContent, "2/2");
 assert.equal(get("shield-fill").style.width, "50%");
 onMessage({ event: "unknown", map: { "1": 1, "3": 3 } });
 console.log("PASS: Lua lists sent as numbered objects are drawn as lists");
+
+// I18N-02: the speed label and the muted comlink follow the language.
+assert.equal(get("speed-text").textContent, "Sp: 1/2");
+onMessage({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.equal(get("speed-text").textContent, "Vel: 1/2");
+assert.equal(get("comlink-indicator").textContent, "🔇 Mudo", "the last comlink state is drawn again");
+console.log("PASS: the status bar relabels on a language change");

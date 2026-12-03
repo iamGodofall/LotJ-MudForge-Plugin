@@ -97,12 +97,13 @@ end
 --- Initialize the ground map widget
 -- onRoomInfo(data): extra consumer of each Room.Info packet (GAL-02 planet, ROOM-01 panel).
 -- groundMapper: the ROOM-03 automapper use case, built on `port`.
-function initGroundMap(publishRoom, onRoomInfo, groundMapper)
+-- title (optional): the window title in the interface language (I18N-02).
+function initGroundMap(publishRoom, onRoomInfo, groundMapper, title)
   if groundMap then return end
   groundMap = createWidget({
     type = "map",
     name = "lotj-ground-map",
-    title = "LOTJ Ground Map",
+    title = title or "LOTJ Ground Map", -- i18n-ok: the English default of map.window
     position = { x = 20, y = 20 },
     size = { width = 400, height = 400 },
     zIndex = 18,

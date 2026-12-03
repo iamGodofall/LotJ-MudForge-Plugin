@@ -57,4 +57,43 @@ return {
   ["launcher.holocron.title"] = "Holocron",
   ["launcher.guide"] = "GUIDE",
   ["launcher.guide.title"] = "Newcomer guide",
+
+  -- Status bar (src/adapters/ui/lotj-status-bar.lua)
+  ["status.shield"] = "SH",
+  ["status.hull"] = "HL",
+  ["status.energy"] = "EN",
+  ["status.pilot"] = "PILOT",
+  ["status.pilot.aria"] = "Pilot seat",
+  ["status.speed"] = "Sp: %{value}",
+  ["status.hp"] = "HP",
+  ["status.mv"] = "MV",
+  ["status.force"] = "FORCE",
+  ["status.muted"] = "Muted",
+
+  -- Event feed (src/adapters/ui/lotj-event-feed.lua, src/domain/event-feed.lua)
+  ["feed.hide"] = "Hide terminal",
+  ["feed.show"] = "Show terminal",
+  ["feed.miss"] = "MISS",
+  ["feed.dodge"] = "DODGE",
+  ["feed.launch"] = "Launched",
+  ["feed.hyperjump"] = "Hyperjump complete",
+  ["feed.hyperReady"] = "Hyperspace calculations complete",
+  ["feed.chaff"] = "Chaff released",
+  ["feed.chaffClear"] = "Chaff cleared",
+  ["feed.leftShip"] = "You left the ship",
+  ["feed.connected"] = "Connected",
+  ["feed.lost"] = "Connection lost",
+
+  -- Opponent panel (src/adapters/ui/lotj-opponent.lua); actions: src/domain/opponent-panel.lua
+  ["opponent.none"] = "No opponent",
+  ["opponent.aria"] = "Opponent health",
+  ["opponent.kick"] = "Kick",
+  ["opponent.bash"] = "Bash",
+  ["opponent.disarm"] = "Disarm",
+  ["opponent.gouge"] = "Gouge",
+  ["opponent.flurry"] = "Flurry",
+  ["opponent.flee"] = "Flee",
+
+  -- Ground map (src/adapters/ui/lotj-ground-map.lua)
+  ["map.window"] = "LOTJ Ground Map",
 }

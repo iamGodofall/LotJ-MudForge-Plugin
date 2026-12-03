@@ -7,7 +7,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ## [Unreleased]
 
 ### Added
-- **Interface language (I18N-01):** `lotj-lang auto | en | pt` picks English or Brazilian Portuguese, saved per character. `auto` (the default) follows the client's locale: Portuguese gives pt-BR, anything else English. A change relabels every LOTJ window at once. In pt-BR so far (I18N-02): the newcomer guide (its steps too), the launcher, the window dock and every pad's ✕/DOCK/OFF keys; the rest follows. Terms: `docs/glossary-pt-BR.md`.
+- **Interface language (I18N-01):** `lotj-lang auto | en | pt` picks English or Brazilian Portuguese, saved per character. `auto` (the default) follows the client's locale: Portuguese gives pt-BR, anything else English. A change relabels every LOTJ window at once. In pt-BR so far (I18N-02): the newcomer guide (its steps too), the launcher, the window dock, every pad's ✕/DOCK/OFF keys, the status bar, the event feed's toasts and toggle, the opponent panel and the ground map's title; the rest follows. Terms: `docs/glossary-pt-BR.md`.
 - **Deck on a phone and by keyboard (UI-01):**
   - under 720 px of width the deck shows one pane at a time: ROOM · RP LOG · MAP on the ground, HELM · RP LOG · RADAR aboard, picked on a tab bar under the command bar and the dock. Keys are 44 px tall, text is 11 px or larger, and labels read in Basic. The chosen pane is kept per character;
   - every key is reachable by Tab, with a focus ring in each console's own contrast-checked colour; Enter and Space press exit rows; the arrows move inside key grids and the THEME menu;
