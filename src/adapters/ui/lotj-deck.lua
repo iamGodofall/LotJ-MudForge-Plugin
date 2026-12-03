@@ -47,7 +47,7 @@ local BODY = [==[
     <div class="theme-menu" id="theme-menu" tabindex="-1" data-scroll hidden></div>
   </header><!--/part-->
   <main class="main">
-<!--part:left-->    <section class="left panel">
+<!--part:left-->    <section class="left panel" data-scroll>
       <div class="col ground-only" id="room-col">
         <div class="screen room-card" data-scroll>
           <div class="room-name" id="room-name">NO ROOM DATA</div>
