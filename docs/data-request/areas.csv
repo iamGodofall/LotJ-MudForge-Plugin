@@ -1,0 +1,2 @@
+area_file,name,planet,vnum_low,vnum_high,level_low,level_high,theme,climate,public,tileset_hint,ambient_color,notes
+?.are,Coronet City,Corellia,?,?,1,30,city,temperate,yes,"city streets, durasteel and stone",#c8b98f,EXAMPLE row: replace or delete

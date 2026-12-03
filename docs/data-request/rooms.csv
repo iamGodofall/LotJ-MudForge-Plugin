@@ -1,0 +1,2 @@
+vnum,name,area,planet,sector,room_flags,exits,x,y,z,services,hail_spot,dark,public,tile_hint,notes
+?,Treasure Ship Row,Coronet City,Corellia,city,,north:?;south:?,0,0,0,"shop,bank",yes,no,yes,"busy street, shop fronts",EXAMPLE row: replace or delete

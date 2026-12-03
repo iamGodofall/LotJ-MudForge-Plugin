@@ -1,0 +1,2 @@
+model,ship_class,manufacturer,description,crew_min,max_passengers,hull,shields,energy,speed,hyperspeed,manuever,lasers,ion_cannons,missiles,torpedoes,rockets,chaff,cargo,hangar,rooms,length_m,public,icon_hint,silhouette_hint,color_primary,color_secondary,notes
+Z-95 Headhunter,fighter,Incom/Subpro,A sturdy old starfighter.,1,0,400,50,2500,80,2,85,2,0,2,0,0,0,0,no,2,11.8,yes,starfighter,"twin wings, cockpit forward, nose cone",#c9c4b8,#8b2e2e,EXAMPLE row: replace or delete

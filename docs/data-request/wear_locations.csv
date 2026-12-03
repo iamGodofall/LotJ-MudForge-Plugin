@@ -1,0 +1,2 @@
+slot,equipment_label,draw_layer,body_anchor,item_types,max_items,notes
+body,<worn on body>,30,torso,"armor,clothing",1,EXAMPLE row: replace or delete

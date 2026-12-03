@@ -1,0 +1,2 @@
+name,system,x,y,z,terrain,climate,governed_by,population,hail_spots,description,public,icon_hint,color_primary,color_secondary,rings,moons,notes
+Corellia,Corellia,?,?,?,"urban,plains",temperate,?,high,?,A temperate world of shipyards.,yes,blue-green planet,#4f7fb0,#7ba05b,no,0,EXAMPLE row: replace or delete
