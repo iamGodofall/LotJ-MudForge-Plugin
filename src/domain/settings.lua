@@ -19,6 +19,7 @@ local LIST = {
   { key = "deck", default = true, label = "the fixed console screen (deck) in place of MudForge's widgets", name = "DECK", tip = "The full-screen console instead of MudForge's own windows (reload to apply)." },
   { key = "ui_responses", default = false, label = "show every key command's answer in the RP LOG (noisy)", name = "SHOW KEY ANSWERS", tip = "Noisy: under each command a key or button sends, the game's answer (also what the deck keeps off the RP LOG), and key commands no longer share one line. Turn it on when a click seems to do nothing." },
   { key = "deck_hide_known", default = true, label = "the RP LOG hides what the deck already shows (prompt, radar)", name = "HIDE KNOWN LINES", tip = "The RP LOG hides what the deck already shows (prompt, radar rows)." },
+  { key = "clean_mode", default = false, label = "clean screen: no wear, rivets, glows or scanlines; the theme's colours stay (UI-14)", name = "CLEAN SCREEN", tip = "Take every decoration off the screen (wear, rivets, ornaments, scanlines, glows) and keep the theme's colours." },
   { key = "data_reports", default = false, label = "note unknown items and ship models to report them yourself (DATA-02)", name = "DATA REPORTS", tip = "Note items and ship models the plugin does not know yet, to send them yourself as a GitHub issue (lotj-data)." },
 }
 

@@ -701,6 +701,17 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="salvage"] .dk::before{content:"";position:absolute;left:-3px;top:2px;width:14px;height:6px;background:#E8D24ACC;transform:rotate(-20deg)}
 [data-hw="salvage"] .dk .lbl{color:#EEF4EF;text-shadow:0 1px 0 #000}
 [data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px);opacity:.7}
+/* UI-14 · clean mode (html[data-clean], the kit's LotjLook): the console's
+   decorative layers go (material and wear plates, scanlines and vignettes,
+   rivets and pinstripes, key stripes and patches, title ornaments); the
+   kit's clean rule already zeroes wear, grain, glows and shadows. The
+   theme's colours stay. */
+html[data-clean] .holo::after,html[data-clean] .holo::before,
+html[data-clean] .casing::before,html[data-clean] .casing::after,
+html[data-clean] .panel::before,html[data-clean] .panel::after,
+html[data-clean] .screen::before,html[data-clean] .screen::after,
+html[data-clean] [data-hw] .dk::before,html[data-clean] .dk::after,
+html[data-clean] [data-hw] .sub::before,html[data-clean] [data-hw] .sub::after{content:none!important;background:none!important}
 
 /* Rounded consoles (box radius >= 8 px): text keeps out of the corner arcs, padding >= radius x .3 + 4 px,
    and a section label starts clear of the curve of the box it straddles. Square consoles keep --pad-y/--pad-x. */
