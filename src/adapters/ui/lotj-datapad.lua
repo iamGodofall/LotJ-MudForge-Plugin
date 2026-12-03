@@ -13,7 +13,7 @@ local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>DATAPAD</span><span class="grip-lines"></span>
     <span class="dim-ink">SLOT <b id="slot-head">1</b></span></div>
-  <div class="bezel"><div class="crt"><div class="screen">
+  <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div class="tabs" role="tablist">
       <button class="tab" type="button" role="tab" data-tab="files" aria-selected="true">FILES</button>
       <button class="tab" type="button" role="tab" data-tab="inbox" aria-selected="false">INBOX</button>

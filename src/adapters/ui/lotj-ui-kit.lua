@@ -117,6 +117,35 @@ button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){.soft.armed{animation:none}}
 ]==]
 
+local SCROLL_CSS = [==[
+/* Our own scrollbars (LotjScroll below). The host carries the box's classes,
+   so its place, size, padding and frame; the box inside it (the viewport)
+   drops its own frame so nothing is drawn twice. The bar is a recessed slot
+   with a ribbed, lit handle in the console's colours (--lotj-sb, --lotj-sb-hi;
+   default: the pad's phosphor). */
+.lotj-scroll[hidden]{display:none!important}
+.lotj-scroll:not([hidden]){display:flex!important}
+/* The library sets the box's width, side margins and padding inline (from the
+   host's padding): only the top margin is cleared here. */
+.lotj-scroll-vp{position:relative!important;flex:auto!important;align-self:stretch!important;
+  height:auto!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;
+  margin-top:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  animation:none!important;transform:none!important;isolation:auto!important;outline:none}
+.lotj-scroll-vp:not([data-overlayscrollbars-viewport~=arrange])::before,
+.lotj-scroll-vp:not([data-overlayscrollbars-viewport~=noContent])::after{content:none!important}
+/* .os-scrollbar.os-theme-lotj: above the library's own .os-scrollbar defaults, which load later. */
+.os-scrollbar.os-theme-lotj{--os-size:8px;--os-padding-perpendicular:2px;--os-padding-axis:3px;
+  --os-track-border-radius:2px;--os-handle-border-radius:2px;--os-track-bg:rgba(0,0,0,.4);
+  --os-track-bg-hover:rgba(0,0,0,.55);--os-track-bg-active:rgba(0,0,0,.55);
+  --os-handle-bg:var(--lotj-sb,var(--ph-dim));--os-handle-bg-hover:var(--lotj-sb-hi,var(--ph));
+  --os-handle-bg-active:var(--lotj-sb-hi,var(--ph));--os-handle-min-size:24px;--os-handle-interactive-area-offset:4px}
+.os-scrollbar.os-theme-lotj .os-scrollbar-track{box-shadow:inset 0 1px 2px #000}
+.os-scrollbar.os-theme-lotj .os-scrollbar-handle{box-shadow:0 0 4px var(--lotj-sb-glow,var(--ph-glow));
+  background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.35) 3px 4px)}
+.os-scrollbar-horizontal.os-theme-lotj .os-scrollbar-handle{
+  background-image:repeating-linear-gradient(90deg,transparent 0 3px,rgba(0,0,0,.35) 3px 4px)}
+]==]
+
 local SCRIPT = [==[<script>
 // Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
 // or as {"1":..,"2":..}. LotjNorm turns those back into arrays, recursively;
@@ -222,7 +251,74 @@ var LotjUi = (function () {
   return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
     lockAll: lockAll };
 })();
+// <LotjScroll>
+// Our own scrollbars (live 2026-12-03: the browser's grey bar looked wrong in
+// the consoles). OverlayScrollbars 2.17.1 (jsDelivr) draws the bar of every
+// [data-scroll] box (data-scroll="xy": both ways; default: up and down only).
+// The box stays the scroller (its id, children and scrollTop) and becomes the
+// library's viewport inside a host that takes its classes, so the host keeps
+// the box's place, size, padding and frame; the host follows the box's
+// classes, hidden flag and display. Offline, the boxes keep the browser's bar.
+var LotjScroll = (function () {
+  var BASE = "https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/";
+  var BARS = { theme: "os-theme-lotj", autoHide: "leave", autoHideDelay: 700, clickScroll: true };
+  var make = null, views = [];
+  function axes(view) {
+    var on = view.getAttribute("data-scroll") || "y";
+    return { x: on.indexOf("x") >= 0 ? "scroll" : "hidden", y: on.indexOf("y") >= 0 ? "scroll" : "hidden" };
+  }
+  // sync(view): the host's class and hidden flag from the box (written only on a change: no mutation loop).
+  function sync(view) {
+    var host = view.parentNode;
+    var name = view.className.replace(/\s*\blotj-scroll-vp\b/g, "") + " lotj-scroll";
+    if (host.className !== name) host.className = name;
+    var hidden = view.hidden || getComputedStyle(view).display === "none";
+    if (host.hidden !== hidden) host.hidden = hidden;
+  }
+  function syncAll() { views.forEach(sync); }
+  function wrap(view) {
+    if (view.classList.contains("lotj-scroll-vp")) return;
+    var top = view.scrollTop, host = document.createElement("div");
+    view.parentNode.insertBefore(host, view);
+    host.appendChild(view);
+    view.classList.add("lotj-scroll-vp");
+    view.scrollTop = top;
+    views.push(view);
+    sync(view);
+    make({ target: host, elements: { viewport: view } }, { overflow: axes(view), scrollbars: BARS });
+  }
+  function bind() {
+    if (make) document.querySelectorAll("[data-scroll]").forEach(wrap);
+  }
+  function start(lib) {
+    make = lib.OverlayScrollbars;
+    bind();
+    // Any attribute may change what hides a box (a class, hidden, or a parent's data-pane).
+    new MutationObserver(syncAll).observe(document.body, { attributes: true, subtree: true });
+    addEventListener("resize", syncAll);
+  }
+  // The stylesheet and the module both load before any box is wrapped.
+  if (document.querySelectorAll("[data-scroll]").length) {
+    var waiting = 2, lib = null, link = document.createElement("link");
+    var ready = function () { if (--waiting === 0) start(lib); };
+    link.rel = "stylesheet";
+    link.href = BASE + "styles/overlayscrollbars.min.css";
+    link.onload = ready;
+    document.head.appendChild(link);
+    (typeof LotjImport === "function" ? LotjImport : function (url) { return import(url); })(BASE + "+esm")
+      .then(function (module) { lib = module; ready(); }, function () {});
+  }
+  return { bind: bind };
+})();
+// </LotjScroll>
 </script>]==]
+
+-- scroll: our scrollbars for a page the kit does not build (the Comms Hub):
+-- the CSS and the LotjScroll script, cut from the kit script above.
+local scroll = {
+  css = SCROLL_CSS,
+  script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>") .. "</script>",
+}
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
 local CLOSE = '<button id="lotj-close" type="button" data-window="off" aria-label="Close" title="Close">✕</button>'
@@ -242,7 +338,7 @@ local function page(options)
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
-    .. cssVars(themeVars(options.theme)) .. CSS .. (options.css or "")
+    .. cssVars(themeVars(options.theme)) .. CSS .. SCROLL_CSS .. (options.css or "")
     .. "</style></head><body" .. bodyClass(options) .. ">" .. (closes(options) and CLOSE or "") .. options.body
     .. SCRIPT .. (options.script or "")
     .. "</body></html>"
@@ -320,4 +416,4 @@ local function window(config)
   }
 end
 
-return { window = window, page = page, themeVars = themeVars, THEMES = THEMES }
+return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll }

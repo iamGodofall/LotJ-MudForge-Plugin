@@ -15,12 +15,22 @@ local comlinkRows = nil -- COMMS-02: last list for this character, sent once the
 local history = {}      -- the last HISTORY_LIMIT chat messages, replayed when the page (re)loads
 local page, pageSkin    -- the hub's HTML and its skin (reskin redraws it)
 
+-- withScroll(html, scroll): the kit's own scrollbars (lotj-ui-kit.lua scroll:
+-- { css, script }) in the hub's page, which the kit does not build.
+local function withScroll(html, scroll)
+  if not scroll then return html end
+  local style = html:find("</style>", 1, true)
+  html = html:sub(1, style - 1) .. scroll.css .. html:sub(style)
+  local body = html:find("</body>", 1, true)
+  return html:sub(1, body - 1) .. scroll.script .. html:sub(body)
+end
+
 
 -- FND-03: module functions are locals; other modules reach them only
 -- through the table this file returns (no cross-module globals).
 local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, selectCommsTab, handleUnreadBadge
 
-function initCommsHub(id, skin)
+function initCommsHub(id, skin, scroll)
   commsHub = id
   ready, pending, history, pageSkin = false, {}, {}, skin
   if not id or id == "" then return end
@@ -87,6 +97,8 @@ function initCommsHub(id, skin)
   .mods-slot { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--lotj-border); }
   @media (prefers-reduced-motion: reduce) { .tab-content { transition: none; } }
   @media (pointer: coarse) { .tab { min-height: 44px; min-width: 44px; } }
+  /* Our scrollbars (lotj-ui-kit.lua scroll) in the hub's colours. */
+  .os-scrollbar { --lotj-sb: var(--lotj-border); --lotj-sb-hi: var(--lotj-accent); }
 </style></head><body>
 <div class="tabs" id="tabs">
   <div class="tab active" data-tab="all">All</div>
@@ -101,15 +113,15 @@ function initCommsHub(id, skin)
   <div class="tab" data-tab="autopilot">AutoPilot</div>
   <div class="tab" data-tab="comlinks">Comlinks</div>
 </div>
-<div class="tab-content active" id="tab-all"></div>
-<div class="tab-content" id="tab-local"></div>
-<div class="tab-content" id="tab-commnet"></div>
-<div class="tab-content" id="tab-clan"></div>
-<div class="tab-content" id="tab-broadcast"></div>
-<div class="tab-content" id="tab-ooc"></div>
-<div class="tab-content" id="tab-tell"></div>
-<div class="tab-content" id="tab-imm"></div>
-<div class="tab-content" id="tab-stats">
+<div class="tab-content active" data-scroll id="tab-all"></div>
+<div class="tab-content" data-scroll id="tab-local"></div>
+<div class="tab-content" data-scroll id="tab-commnet"></div>
+<div class="tab-content" data-scroll id="tab-clan"></div>
+<div class="tab-content" data-scroll id="tab-broadcast"></div>
+<div class="tab-content" data-scroll id="tab-ooc"></div>
+<div class="tab-content" data-scroll id="tab-tell"></div>
+<div class="tab-content" data-scroll id="tab-imm"></div>
+<div class="tab-content" data-scroll id="tab-stats">
   <div class="stats-row"><span class="label">Damage dealt</span><span class="value" id="stat-damage-dealt">0</span></div>
   <div class="stats-row"><span class="label">Attacks</span><span class="value" id="stat-attacks">0</span></div>
   <div class="stats-row"><span class="label">Hits given</span><span class="value" id="stat-hits-given">0</span></div>
@@ -122,10 +134,10 @@ function initCommsHub(id, skin)
   <div class="stats-row"><span class="label">Dodge rate</span><span class="value" id="stat-dodge-rate">0</span></div>
   <div class="stats-row"><span class="label">Avg damage taken</span><span class="value" id="stat-avg-taken">0</span></div>
 </div>
-<div class="tab-content" id="tab-autopilot">
+<div class="tab-content" data-scroll id="tab-autopilot">
   <div id="autopilot-content"><p style="color:var(--lotj-muted);font-size:0.85em">No active route.</p></div>
 </div>
-<div class="tab-content" id="tab-comlinks"></div>
+<div class="tab-content" data-scroll id="tab-comlinks"></div>
 <div class="mods-slot" id="mods-slot"></div>
 <script>
 // Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
@@ -268,8 +280,8 @@ function LotjOnMessage(fn) {
   mudforge.send("ready", { widget: "lotj-comms" });
 </script>
 </body></html>]]
-  page = html
-  setWidgetProperty(commsHub, "content", skin and skin.apply(html) or html)
+  page = withScroll(html, scroll)
+  setWidgetProperty(commsHub, "content", skin and skin.apply(page) or page)
 end
 
 -- reskin(skin): redraw the hub in another skin (a deck theme); the page

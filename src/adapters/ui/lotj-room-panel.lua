@@ -18,14 +18,14 @@ local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>ROOM</span><span class="grip-lines"></span>
     <span id="room-meta" class="dim-ink">-</span></div>
-  <div class="bezel"><div class="crt"><div id="room-screen" class="screen">
+  <div class="bezel"><div class="crt"><div id="room-screen" class="screen" data-scroll>
     <div id="room-status" class="room-status"></div>
     <div id="room-name" class="room-name">NO ROOM DATA</div>
-    <div id="room-desc" class="room-desc" aria-live="polite"></div>
+    <div id="room-desc" class="room-desc" data-scroll aria-live="polite"></div>
     <div class="dim">EXITS</div>
     <div id="room-exits" class="room-exits"></div>
     <div class="dim">HERE</div>
-    <div id="room-entities" class="room-entities"></div>
+    <div id="room-entities" class="room-entities" data-scroll></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>

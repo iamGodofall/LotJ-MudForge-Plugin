@@ -12,7 +12,7 @@ local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>NEWCOMER GUIDE</span><span class="grip-lines"></span>
     <span class="dim-ink">STEP <b id="count">1/1</b></span></div>
-  <div class="bezel"><div class="crt"><div class="screen">
+  <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div id="title" class="title"></div>
     <div id="dots" class="dots" aria-hidden="true"></div>
     <p id="text" class="text"></p>

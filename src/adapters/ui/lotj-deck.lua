@@ -44,15 +44,15 @@ local BODY = [==[
         <span class="dim">Keys of one colour sit side by side.</span></span></span>
     <button class="theme" type="button" id="deck-off" title="Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.">◱ MUDFORGE</button>
     <button class="theme" type="button" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">THEME NEUTRAL · ⚙</button>
-    <div class="theme-menu" id="theme-menu" tabindex="-1" hidden></div>
+    <div class="theme-menu" id="theme-menu" tabindex="-1" data-scroll hidden></div>
   </header><!--/part-->
   <main class="main">
-<!--part:left-->    <section class="left panel">
+<!--part:left-->    <section class="left panel" data-scroll>
       <div class="col ground-only" id="room-col">
-        <div class="screen room-card">
+        <div class="screen room-card" data-scroll>
           <div class="room-name" id="room-name">NO ROOM DATA</div>
           <div class="room-area" id="room-area"></div>
-          <div class="room-desc" id="room-desc"></div>
+          <div class="room-desc" id="room-desc" data-scroll></div>
           <div class="sub amber" id="here-label">HERE</div>
           <div class="here" id="room-here"></div>
         </div>
@@ -60,7 +60,7 @@ local BODY = [==[
         <div class="casing exits" id="exits"></div>
         <div class="sub amber">ACTIONS</div>
         <div class="keyrow" id="actions"></div>
-        <div class="casing look grow-box" id="look-box" hidden>
+        <div class="casing look grow-box" id="look-box" data-scroll hidden>
           <div class="box-head"><span class="amber">LOOKING AT</span><span class="meta" id="look-meta"></span></div>
           <div class="look-name" id="look-name"></div>
           <div class="look-cond" id="look-cond" hidden></div>
@@ -91,7 +91,7 @@ local BODY = [==[
           <div class="box-head"><span class="amber">CREW ABOARD</span><span class="meta">from the ship's own lists</span></div>
           <div class="dim">no crew list from the game yet</div>
         </div>
-        <div class="inset aconf grow-box">
+        <div class="inset aconf grow-box" data-scroll>
           <div class="box-head"><span class="amber">AUTOPILOT CONFIG</span></div>
           <div class="dim">ACONFIG ▸ reads the 11 options</div>
         </div>
@@ -105,13 +105,13 @@ local BODY = [==[
           <span class="grow"></span>
           <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl">REFRESH</span></button>
           <button class="dk red char-btn" type="button" id="char-close"><span class="lbl">CLOSE</span></button></div>
-        <div class="char-body" id="char-body"></div>
+        <div class="char-body" id="char-body" data-scroll></div>
       </div>
       <div class="char" id="auto" hidden>
         <div class="char-head" id="auto-head" title="Drag to move"><span class="title">AUTOMATIONS</span><span class="auto-status" id="auto-status"></span>
           <span class="grow"></span>
           <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl">CLOSE</span></button></div>
-        <div class="char-body">
+        <div class="char-body" data-scroll>
           <div class="char-sub">BOT LOOPS · only the skills HELP BOTTING allows</div>
           <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
             <button class="dk off char-btn" type="button" id="auto-continue" title="Pick up the loop where it stopped (after an interruption or a pause)."><span class="lbl">CONTINUE</span></button>
@@ -138,7 +138,7 @@ local BODY = [==[
           <div id="map-view" class="holo-view" role="img" aria-label="Area map"></div>
           <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div><div id="map-offline" class="holo-empty" hidden>3D MAP OFFLINE · NO NETWORK FOR THREE.JS</div>
           <div id="map-floors" class="holo-floors"></div>
-          <div class="places" id="places-menu" hidden>
+          <div class="places" id="places-menu" data-scroll hidden>
             <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">click = walk there</span></div>
             <div id="places"></div>
           </div>
@@ -167,7 +167,7 @@ local BODY = [==[
           </div>
           <div class="radar-keys" id="radar-keys"></div>
         </div>
-        <div class="inset tbox grow-box" id="target-box">
+        <div class="inset tbox grow-box" id="target-box" data-scroll>
           <div class="target-status" id="target-status">TARGET</div>
           <div class="target-name" id="target-name">NO TARGET</div>
           <div class="target-info" id="target-info">click a contact to lock it</div>
@@ -206,6 +206,8 @@ local CSS = [==[
 html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidden}
 .deck{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--ink);font:10px/13px var(--mono)}
 .amber{color:var(--amber)}.dim{color:var(--muted)}.ink{color:var(--ink)}
+/* Our scrollbars (lotj-ui-kit.lua LotjScroll) in the console theme's colours. */
+.deck .os-scrollbar{--lotj-sb:var(--edge);--lotj-sb-hi:var(--amber);--lotj-sb-glow:transparent}
 /* Theme picker: neutral or a clan console (top right). */
 .top .theme{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0}
 .top .theme:hover{color:var(--cream)}

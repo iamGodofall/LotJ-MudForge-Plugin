@@ -15,7 +15,7 @@
 -- reach it. Theme: the neutral console: amber on #0a0804.
 
 local MARKUP = [==[
-<div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" role="log" aria-live="off"></div></div>
+<div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" data-scroll role="log" aria-live="off"></div></div>
 ]==]
 
 local CSS = [==[

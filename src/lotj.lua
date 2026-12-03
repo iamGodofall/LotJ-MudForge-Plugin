@@ -509,7 +509,7 @@ function init()
 
   -- Initialize sub-widgets with widget IDs
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin)
-  commsWidget.init(WIDGET_COMMS_HUB, padSkin)
+  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({

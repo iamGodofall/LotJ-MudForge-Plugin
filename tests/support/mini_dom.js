@@ -39,7 +39,15 @@ class Element {
   }
   click() { return this.dispatch("click"); }
   focus() { this.document.activeElement = this; }
-  appendChild(child) { child.parent = this; this.children.push(child); return child; }
+  get parentNode() { return this.parent; }
+  appendChild(child) { if (child.parent) child.remove(); child.parent = this; this.children.push(child); return child; }
+  insertBefore(child, ref) {
+    if (child.parent) child.remove();
+    child.parent = this;
+    const at = this.children.indexOf(ref);
+    this.children.splice(at < 0 ? this.children.length : at, 0, child);
+    return child;
+  }
   removeChild(child) { this.children = this.children.filter(c => c !== child); child.parent = null; return child; }
   remove() {
     if (!this.parent) return;
@@ -86,6 +94,7 @@ function createDocument(markup) {
     createElementNS(namespace, tag) { return new Element(tag, {}, this); }, // SVG pages
   };
   document.documentElement = new Element("html", {}, document);
+  document.head = new Element("head", {}, document);
   document.body = new Element("body", { class: "script" }, document);
   const stack = [document.body];
   document.body.parent = document.documentElement;
