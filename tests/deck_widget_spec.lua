@@ -17,9 +17,14 @@ for _, call in ipairs(host.calls) do if call[1] == "hideWidget" then hidden[call
 -- lines reaching onLine (MudForge 2.0.6923, docs/mudforge-feedback.md).
 assert(not hidden.terminal, "MudForge's terminal is never hidden")
 assert(not hidden.map, "nor its map: walkTo needs a map widget mounted")
-for _, id in ipairs({ "chat", "group", "status", "lotj-status-bar", "lotj-room-panel", "lotj-launcher",
-  "lotj-datapad", "lotj-holocron", "lotj-tutorial", "lotj-holomap", "lotj-comms", "lotj-navigation" }) do
+for _, id in ipairs({ "chat", "group", "status", "lotj-status-bar", "lotj-room-panel", "lotj-launcher" }) do
   assert(hidden[id], id .. " is hidden behind the deck")
+end
+-- UI-16: the pads float inside the deck's own page, closed until a key opens them.
+for _, id in ipairs({ "lotj-datapad", "lotj-station-console", "lotj-holocron", "lotj-tutorial", "lotj-holomap",
+  "lotj-comms", "lotj-navigation" }) do
+  assert(host.widgets[id].hosted == true and host.widgets[id].visible == false and not hidden[id],
+    id .. " is a closed pad inside the deck, not a MudForge widget")
 end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")

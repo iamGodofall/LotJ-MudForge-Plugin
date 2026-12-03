@@ -115,7 +115,10 @@ local function create(ports)
   local app = ports.newApp({
     publish = function(message) if window then window.post(message) end end,
     show = show,
-    hide = function() if window then hideWidget(window.id) end end,
+    -- UI-16: a pad inside the deck hides through its own handle.
+    hide = function()
+      if window and window.hide then window.hide() elseif window then hideWidget(window.id) end
+    end,
   })
   window = ports.kit.window({
     name = "lotj-tutorial", title = ports.kit.t("tutorial.window"), label = ports.kit.t("tutorial.label"),

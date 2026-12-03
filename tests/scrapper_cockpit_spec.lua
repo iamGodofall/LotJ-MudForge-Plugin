@@ -66,6 +66,8 @@ local env = setmetatable({
     -- The first show places it inside the window (QA-05); fit-panel then asks for its full size.
     if width == 650 and height == 635 then fitted_panel = true end
   end,
+  -- Navigation as a MudForge widget: without the deck (UI-16 pads live inside the deck page).
+  loadTable = function(name) if name == "lotj-settings" then return { deck = false } end end,
   getCurrentRoom = function() return { name = "Main Thoroughfare", zone = "Ring of Kafrene" } end,
   addTimer = function(interval, callback)
     if interval == 40 then return "" end -- the own terminal's line batch: flushed at once here
