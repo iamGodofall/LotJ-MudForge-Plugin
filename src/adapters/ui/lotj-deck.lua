@@ -878,7 +878,7 @@ local SCRIPT = [==[<script>
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
   var cockpit = typeof LotjCockpit === "object" ? LotjCockpit : null; // SHIP-02, on the RP LOG's page
   var t = LotjI18n.t;
-  var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
+  var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, channel = "all", pending = {}, dragging = false;
   // Without the terminal on this page (the command bar as its own part), the
   // command goes to Lua and the bar keeps its own history.
   var history = [], back = 0;
@@ -1354,6 +1354,7 @@ local SCRIPT = [==[<script>
   function renderBottom(v) {
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
     // DECK-21: "tell:<name>" is a person's tab: their tells only.
+    channel = v.channel;
     var person = /^tell:(.+)$/.exec(v.channel);
     $("rp").setAttribute("data-filter", person ? "with" : v.channel);
     $("rp").setAttribute("data-with", person ? person[1] : "");
@@ -1574,6 +1575,11 @@ local SCRIPT = [==[<script>
   function cycle() {
     mode = (mode + 1) % modes.length;
     $("mode").textContent = modes[mode].label + " ▾";
+    // DECK-21: on a person's tab the log follows the mode: another TELL opens
+    // its tab, any other mode shows the whole log again (no hidden answers).
+    if (!/^tell:/.test(channel)) return;
+    var next = /^tell:/.test(modes[mode].id) ? modes[mode].id : "all";
+    if (next !== channel) LotjUi.send("channel", { name: next });
   }
   $("slot").addEventListener("submit", function (event) {
     event.preventDefault();
