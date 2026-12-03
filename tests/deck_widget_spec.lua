@@ -379,6 +379,22 @@ do -- deck theme: neutral by default, a clan console from the picker or lotj-dec
   again.post(D, "ready", {})
   assert(again.last(D, "deckTheme").id == "cis", "the saved theme comes back")
   assert(again.widgets["lotj-datapad"].properties.content:find("--ph:#ffa64a", 1, true), "pads open in the saved console")
+  -- A hidden pad's page loads (again) when shown, in the console it was made
+  -- with, and misses the theme posts made meanwhile (DECK-19 client check):
+  -- its ready gets the current console.
+  again.commands["lotj-deck-theme"]("salvage")
+  local function answer(id)
+    local before = #(again.messages[id] or {})
+    again.post(id, "ready", {})
+    for index = before + 1, #(again.messages[id] or {}) do
+      local message = again.messages[id][index]
+      if message.event == "theme" then return message end
+    end
+  end
+  local reopened = answer("lotj-holomap")
+  assert(reopened and reopened.vars["holo-line"] == "#5FE08A" and reopened.vars.ph == "#6ff09a",
+    "a pad that loads gets the current console, holo screen included")
+  assert(answer("lotj-datapad").vars.ph == "#6ff09a", "every pad")
   print("PASS: the deck theme is chosen, saved and restored")
 end
 
