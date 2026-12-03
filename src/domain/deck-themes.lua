@@ -123,7 +123,7 @@ local THEMES = {
       "#6ef08a", "#c6ffcf", "#3a9a50", "#1e5a2a", "rgba(70,230,106,.45)", "#ffa640", "#d0701a") },
 
   mandalorian = { label = "MANDALORIAN", hw = "beskar", clans = {},
-    lore = "Mandalorian clans: hand-forged beskar, Damascus grain, curved plates, clan red.",
+    lore = "Mandalorian clans: a beskar frame and screen rims, charcoal panels, clan red.",
     words = { "mandalor", "beskar", "death watch" }, hints = { "clan of", "house of", "bounty", "hunter" },
     vars = merge(BASE, {
       case = "#1A1C1F", bar = "#232629", panel = "#24272A", stroke = "#8E979F", ["stroke-lo"] = "#5B6268",

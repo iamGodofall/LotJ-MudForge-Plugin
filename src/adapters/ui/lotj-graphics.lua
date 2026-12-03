@@ -176,9 +176,11 @@ local SCRIPT = [==[<script>
     };
   }
   // ---- Grain: hand-forged beskar (MANDALORIAN). ----------------------------
-  // grainPainter(createNoise2D) -> a painter for Damascus steel: contour bands
-  // of a noise field warped by itself, flowing across the face, with dark folds
-  // and bright highlights. Like wearPainter it runs inside the worklet.
+  // grainPainter(createNoise2D) -> a painter for Damascus steel: a soft sheen,
+  // then broad bands of light and dark steel that flow and fold across the
+  // plate (a low-frequency noise field warped by itself, shaded by a sine, so
+  // each cell differs from the next by a little: no speckle). Like
+  // wearPainter it runs inside the worklet.
   function grainPainter(createNoise2D) {
     var state = 11;
     var noise = createNoise2D(function () { state = (state * 1664525 + 1013904223) % 4294967296; return state / 4294967296; });
@@ -189,17 +191,25 @@ local SCRIPT = [==[<script>
       paint(ctx, size, props) {
         var w = size.width, h = size.height, amount = num(props, "--grain-amount", 0);
         if (amount <= 0 || w < 4 || h < 4) return;
-        var s = num(props, "--wear-seed", 0) * 0.37, bands = num(props, "--grain-bands", 6);
+        var s = num(props, "--wear-seed", 0) * 0.37, bands = num(props, "--grain-bands", 2);
         var dark = colour(props, "--grain-dark", "#0E1012"), light = colour(props, "--grain-light", "#C9D2D8");
-        var step = w * h > 200000 ? 3 : 2; // a big casing gets coarser cells, so a repaint stays quick
+        var area = w * h, step = area <= 30000 ? 2 : area <= 200000 ? 3 : 4; // a big plate gets bigger cells, so a repaint stays quick
+        // A soft sheen across the plate.
+        var sheen = ctx.createLinearGradient(0, 0, w, h);
+        sheen.addColorStop(0, "rgba(0,0,0,0)");
+        sheen.addColorStop(0.45, light);
+        sheen.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = amount * 0.35;
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, w, h);
         for (var y = 0; y < h; y += step) {
           for (var x = 0; x < w; x += step) {
-            var u = x / 90, v = y / 60, warp = noise(u * 0.7 + s, v * 0.7 - s) * 1.4;
-            var f = (noise(u * 0.35 + warp * 0.5, v + warp) + 1) * bands + u * 0.8;
-            var d = Math.abs(f - Math.floor(f) - 0.5) * 2; // 1 on a contour, 0 between two
-            if (d > 0.82) { ctx.fillStyle = light; ctx.globalAlpha = (d - 0.82) / 0.18 * amount; }
-            else if (d < 0.25) { ctx.fillStyle = dark; ctx.globalAlpha = (0.25 - d) / 0.25 * amount * 0.8; }
-            else continue;
+            var u = (x + s * 40) / 900, v = (y - s * 30) / 900, warp = noise(u * 0.8, v * 0.8) * 0.9;
+            var t = Math.sin(((noise(u + warp * 0.5, v + warp * 0.6) + 1) * bands + u * 0.8) * Math.PI * 2);
+            var a = Math.abs(t) * amount;
+            if (a < 0.02) continue;
+            ctx.fillStyle = t > 0 ? light : dark;
+            ctx.globalAlpha = t > 0 ? a * 0.7 : a;
             ctx.fillRect(x, y, step, step);
           }
         }
@@ -616,16 +626,15 @@ local CSS = [==[
 [data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3}
 [data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC}
 [data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
-[data-hw="beskar"]{--wear-amount:.22;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
-[data-hw="beskar"]{--grain-amount:.24;--grain-dark:#08090A;--grain-light:#AEB8C0;--grain-bands:6}
-/* Without the CSS Paint API (WebKit, Firefox) the paint() layers drop out and panels show
-   their plain colours. Beskar keeps a forged look: soft, unruled blotches of gradient. */
+[data-hw="beskar"]{--wear-amount:.1;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
+[data-hw="beskar"]{--grain-amount:.3;--grain-dark:#08090A;--grain-light:#C9D2D8;--grain-bands:2}
+/* Without the CSS Paint API (WebKit, Firefox) the paint() layers drop out. Beskar's frame,
+   top plate and screen rims keep a smooth, unruled steel of plain gradients. */
 @supports not (background-image:paint(lotj-wear)){
-[data-hw="beskar"] :is(.panel,.casing)::before{background-image:radial-gradient(ellipse 60% 40% at 20% 30%,#AEB8C01A,transparent 70%),
-  radial-gradient(ellipse 50% 70% at 78% 62%,#00000040,transparent 70%),radial-gradient(ellipse 40% 30% at 55% 12%,#AEB8C014,transparent 70%),
-  radial-gradient(ellipse 35% 45% at 12% 85%,#00000030,transparent 70%)}
-[data-hw="beskar"] :is(.dk)::after{background-image:radial-gradient(ellipse 70% 50% at 28% 30%,#FFFFFF40,transparent 70%),
-  radial-gradient(ellipse 60% 60% at 80% 80%,#00000026,transparent 70%)}
+[data-hw="beskar"] :is(.deck){background-image:radial-gradient(ellipse 70% 45% at 25% 30%,#AEB8C01F,transparent 70%),
+  radial-gradient(ellipse 60% 70% at 80% 65%,#0000004D,transparent 70%),radial-gradient(ellipse 50% 35% at 60% 10%,#AEB8C014,transparent 70%)}
+[data-hw="beskar"] :is(.top){background-image:linear-gradient(100deg,#2A2E32 0%,#4A5056 30%,#2A2E32 55%,#3E4348 80%,#26292C 100%)}
+[data-hw="beskar"] .screen::before,[data-hw="beskar"] .holo::before{background-image:linear-gradient(135deg,#9AA3AB,#3A3E42 40%,#B8C2CA 65%,#4A5056)}
 }
 [data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2}
 [data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C}

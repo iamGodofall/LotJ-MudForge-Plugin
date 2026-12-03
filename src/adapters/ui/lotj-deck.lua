@@ -496,12 +496,21 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
 [data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
 
-/* MANDALORIAN · beskar: hand-forged, not ruled. Charcoal plates with curved corners and
-   Damascus grain (the lotj-grain worklet, under the wear), thin salmon-red pinstripes that
-   follow the curves, a T-visor mark and amber light grids by each label, a forge-sigil badge. */
+/* MANDALORIAN · beskar for what must be tough: the frame, the top plate and the rims round
+   the screens are Damascus beskar (the lotj-grain worklet: broad, smooth waves). Panels are
+   matte charcoal with curved corners and a thin salmon-red pinstripe; keys are painted
+   charcoal with a clan-red edge and a glow of their colour; a T-visor mark and amber lights
+   by each label; a forge-sigil badge. */
+[data-hw="beskar"] .deck{background-image:paint(lotj-grain);--grain-amount:.35}
+[data-hw="beskar"] .main{gap:6px;padding:6px}
+[data-hw="beskar"] .top{background-image:paint(lotj-grain),linear-gradient(180deg,var(--case) 0 20px,#3A3F44 20px,#26292C);--grain-amount:.4}
 [data-hw="beskar"] .panel{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--inset)}
 [data-hw="beskar"] .casing{border-color:#3A3E42;box-shadow:inset 0 0 0 2px #17191B,inset 0 0 0 3px #D9705F66,var(--casing)}
-[data-hw="beskar"] .panel::before,[data-hw="beskar"] .casing::before{background-image:paint(lotj-wear),paint(lotj-grain)}
+[data-hw="beskar"] :is(.screen,.holo){position:relative;isolation:isolate}
+[data-hw="beskar"] :is(.screen,.holo)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;padding:4px;--grain-amount:.45;
+  background-image:paint(lotj-grain),linear-gradient(135deg,#9AA3AB,#3A3E42 40%,#B8C2CA 65%,#4A5056);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 [data-hw="beskar"] .sub{text-transform:uppercase;font-size:12px;color:#E6EBEF}
 [data-hw="beskar"] .sub::before{content:"";display:inline-block;width:9px;height:8px;margin-right:5px;vertical-align:0;border-radius:2px;
   background:linear-gradient(#B3202A,#B3202A) top/100% 3px no-repeat,linear-gradient(#B3202A,#B3202A) center top/3px 100% no-repeat}
@@ -512,10 +521,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230B0B0C' stroke='%23B3202A' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23E0A030' stroke-width='2.5'/%3E%3Cpath d='M17 25Q32 49 47 25Q32 39 17 25Z' fill='%23E8E0CC'/%3E%3Cpath d='M32 13L36 29L32 42L28 29Z' fill='%23E8E0CC'/%3E%3Crect x='23' y='45' width='18' height='4' rx='2' fill='%23E8E0CC'/%3E%3C/svg%3E") center/contain no-repeat}
 [data-hw="beskar"] .top::after{content:"";flex:0 0 28px;height:9px;border-radius:4px;opacity:.75;
   background:repeating-linear-gradient(90deg,#E0A030 0 2px,#3A2A10 2px 4px)}
-[data-hw="beskar"] .dk{background:radial-gradient(ellipse at 30% 20%,#EEF2F4 0%,#B9C1C7 45%,#7E868D 100%);
-  color:#14171A;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2);--grain-amount:.3;--grain-dark:#5A6168;--grain-light:#FFFFFF}
-[data-hw="beskar"] .dk::after{background-image:paint(lotj-wear),paint(lotj-grain)}
-[data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
+[data-hw="beskar"] .dk{background:linear-gradient(180deg,#363A3E,#202326);
+  color:#E6EBEF;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2);box-shadow:inset 0 -7px 9px -7px var(--k-glow),0 1px 0 #00000080;--wear-amount:.08}
+[data-hw="beskar"] .dk .lbl{color:#E6EBEF;text-shadow:0 1px 0 #000}
+[data-hw="beskar"] .dk .hint{color:#AEB6BD}
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
 
 /* HUTT CARTEL · palace: gold arches, cartouche labels, ornate double gold, gem keys, swamp-green screens. */

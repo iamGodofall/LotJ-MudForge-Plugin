@@ -77,7 +77,7 @@ through, the Senate and the Jedi Order are nearly clean.
 | SEPARATIST | droid | hexagonal ochre plates | Geonosian asymmetric curves, honeycomb hull, amber sensors | Audiowide | Confederacy of Independent Systems |
 | EMPIRE | bridge | white square keys with an LED strip | gunmetal vents, cut-corner green vector screens | Orbitron | (no clan in the game now) |
 | REBELLION | rebel | grey metal with an orange tab | squadron stripe, stencil titles, green targeting CRT | Saira Stencil One | rebels, resistance |
-| MANDALORIAN | beskar | forged silver with a clan-red edge, Damascus grain | hand-forged charcoal plates: Damascus grain, curved corners, salmon-red pinstripes, T-visor marks, amber light grids and slat vent, forge-sigil badge | Teko | Mandalorian clans, bounty hunters |
+| MANDALORIAN | beskar | painted charcoal with a clan-red edge and a glow of the key's colour | beskar (smooth Damascus waves) only where it must be tough: the frame, the top plate and the screen rims; matte charcoal panels with curved corners and salmon-red pinstripes; T-visor marks, amber light grids, slat vent, forge-sigil badge | Teko | Mandalorian clans, bounty hunters |
 | HUTT CARTEL | palace | gold gems | gold arches, ornate double gold, swamp-green screens | Marcellus SC | Hutt kajidics, cartels |
 | SITH | sith | black glass with a crimson edge | obsidian shards, crimson glow | Cinzel | Sith, dark-side orders |
 | BLACK SUN | syndicate | neon outline keys | black glass, a gold sun in each corner | Oxanium | crime syndicates |
