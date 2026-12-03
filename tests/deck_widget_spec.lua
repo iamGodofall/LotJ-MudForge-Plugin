@@ -27,6 +27,44 @@ assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1
 assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 2,
   "narrow windows: the side columns give way, the room column and the RP LOG rearrange")
 
+do -- what the live check in the web client found (DECK-22)
+  local function rule(selector)
+    return content:match("\n" .. selector:gsub("[%p]", "%%%0") .. "{([^}]*)}")
+  end
+  -- MudForge lays a 20 px drag band over a widget's top edge and its ⚙ 32-56 px from the right.
+  assert((rule(".top") or ""):find("padding:20px 64px 0 12px", 1, true),
+    "the top bar's keys sit under MudForge's drag band and clear of its ⚙")
+  assert(not (rule(".top") or ""):find("overflow:hidden", 1, true)
+    and (rule(".top-items") or ""):find("overflow:hidden", 1, true),
+    "the KEY COLOURS card drops out of the top bar; only the status items are clipped")
+  for _, name in ipairs({ "rust", "dirt", "streak" }) do
+    local texture = content:match("%-%-tx%-" .. name .. ':url%("(.-)"%)') or ""
+    local slope = tonumber(texture:match("feFuncA type='linear' slope='([%d.]+)'"))
+    assert(slope and slope <= 0.5, name .. " stains stay faint")
+  end
+  for selector, body in content:gmatch("([^{}\n]+){([^}]*)}") do
+    if selector:find(".screen", 1, true) then
+      for _, stain in ipairs({ "--tx-rust", "--tx-dirt", "--tx-streak" }) do
+        assert(not body:find(stain, 1, true), selector .. ": screens stay clean glass, no " .. stain)
+      end
+    end
+  end
+  assert((rule(".dk.mapkey") or ""):find("min-width:max-content", 1, true), "map keys are as wide as their words")
+  assert((rule(".dk.mapkey.zoom") or ""):find("flex:0 0 28px", 1, true), "the zoom keys stay small squares")
+  assert(content:find('[data-hw="plasteel"] .top .legend-btn{', 1, true), "KEY COLOURS reads on white plasteel")
+  local consoles = 0
+  for hw in content:gmatch('%[data%-hw="(%w+)"%] %.dk{') do
+    local key, all = "", ""
+    for body in content:gmatch('%[data%-hw="' .. hw .. '"%] %.dk{([^}]*)}') do key = key .. body end
+    for body in content:gmatch('%[data%-hw="' .. hw .. '"%] %.dk[^{\n]-{([^}]*)}') do all = all .. body end
+    if key:find("background", 1, true) then
+      consoles = consoles + 1
+      assert(all:find("var(--k", 1, true), hw .. " keys repaint the key but still show its colour")
+    end
+  end
+  assert(consoles >= 10, "the check saw the repainted keys")
+end
+
 host.post(D, "ready", {})
 assert(host.last(D, "view").view.place == "ground")
 host.post(D, "term.ready", {})
