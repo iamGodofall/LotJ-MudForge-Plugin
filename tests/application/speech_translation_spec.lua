@@ -75,3 +75,16 @@ do -- the notes come from the locale tables when t is given
   assert(seen[1] == "tr.sent" and notes[1] == "tr.sent:say Hi")
   print("PASS: the notes are translated")
 end
+
+do -- dry(line): translated and noted, never sent; plain text is a say
+  local app, sent, notes, asked = setup({ noTimer = true })
+  assert(app.dry("dizer Oi") == true and app.dry("Oi, tudo bem?") == true and app.dry("\\say Oi") == true)
+  assert(asked[2].text == "Oi, tudo bem?" and asked[3].text == "Oi", "a test never sends raw")
+  app.answer({ id = asked[1].id, text = "Hi" })
+  app.answer({ id = asked[2].id, error = "download" })
+  app.answer({ id = asked[3].id, text = "Hi" })
+  assert(#sent == 0)
+  assert(notes[1] == "Test, not sent: → say Hi" and notes[2] == "Test, not sent: the translator answered download.")
+  assert(app.dry("  ") == false and app.dry(nil) == false)
+  print("PASS: a test translation is noted, never sent")
+end

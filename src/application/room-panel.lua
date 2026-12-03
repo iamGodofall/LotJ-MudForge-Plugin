@@ -123,18 +123,24 @@ local function new(ports)
   -- in the Newbie Academy). When an exits block opens outside any room text,
   -- the title is the latest line before it that a known exit named; the card
   -- then takes that room from its text (no vnum: the map keeps its place).
+  local looked, lookTitle = false, nil -- a bare look was sent; the first line it printed
+  local function adopt(text)
+    room = { name = (text:gsub("^%s+", ""):gsub("%s+$", "")), planet = room.planet, exits = {}, description = {} }
+    exitNames, effect, lookTitle = {}, nil, nil
+    catchUp()
+    phase = "listing" -- the exits block this line opens
+    return true
+  end
   local function textRoom()
+    -- After a reload no exit names it yet: a bare look's first line is its title.
+    for index = #recent - 1, 1, -1 do
+      if lookTitle and recent[index].text == lookTitle then return adopt(lookTitle) end
+    end
     for index = #recent - 1, 1, -1 do
       local text = recent[index].text
       for _, where in pairs(exitNames) do
         local short = where:match("^(.-)%s*|") or where
-        if rules.isNameLine(text, where) or rules.isNameLine(text, short) then
-          room = { name = (text:gsub("^%s+", ""):gsub("%s+$", "")), planet = room.planet, exits = {}, description = {} }
-          exitNames, effect = {}, nil
-          catchUp()
-          phase = "listing" -- the exits block this line opens
-          return true
-        end
+        if rules.isNameLine(text, where) or rules.isNameLine(text, short) then return adopt(text) end
       end
     end
     return false
@@ -194,6 +200,7 @@ local function new(ports)
   -- with its ANSI colours (optional).
   local function readLine(line, id, raw)
     if type(line) ~= "string" then return false end
+    if looked and line:match("%S") then looked, lookTitle = false, line end
     local found = classify(line)
     if found.kind == "room" and statusRules then observeStatus(found) end
     -- The name line is the room card's title: it leaves the terminal too.
@@ -214,10 +221,12 @@ local function new(ports)
     if #recent > RECENT then table.remove(recent, 1) end
     -- LotJ puts a blank line and more text between the description and its
     -- "Obvious exits:" block, so the exits line can open the listing later.
-    if not phase and room and room.entities and rules.isExitsLine(line) then
+    if not phase and room and rules.isExitsLine(line) then
       if textRoom() then publish(); return ports.gag() == true end
-      phase = "listing"
-      return ports.gag() == true
+      if room.entities then
+        phase = "listing"
+        return ports.gag() == true
+      end
     end
     if phase then
       local described = consume(line, found.kind, raw)
@@ -276,7 +285,14 @@ local function new(ports)
     }
   end
 
-  return { observeRoom = observeRoom, readLine = readLine, snapshot = snapshot, move = move, menu = menu,
+  -- command(text): a sent command; a bare look (LOOK, L) marks its first line as a title.
+  local function command(text)
+    if type(text) ~= "string" or not (text:lower():match("^%s*look%s*$") or text:lower():match("^%s*l%s*$")) then return false end
+    looked, lookTitle = true, nil
+    return true
+  end
+
+  return { observeRoom = observeRoom, readLine = readLine, command = command, snapshot = snapshot, move = move, menu = menu,
     debug = debug }
 end
 

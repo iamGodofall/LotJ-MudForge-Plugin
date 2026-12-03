@@ -565,6 +565,11 @@ function init()
     schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
   events.ptSpeech = function(command) return i18n.locale() == "pt-BR" and speech.take(command) end
   events.ptAnswer = speech.answer
+  -- lotj-translate <line>: the translation of a free-text line, noted in the RP LOG, never sent.
+  registerCommand("lotj-translate", function(args)
+    if type(args) == "table" then args = table.concat(args, " ") end
+    if not speech.dry(args) then print("LOTJ " .. i18n.t("tr.dry.usage")) end
+  end, i18n.t("cmd.lotj-translate"))
   events.ptTranslating = function()
     ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases)
   end
@@ -1440,6 +1445,8 @@ function init()
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
   events.subscribe("send", function(text) if hailPanel then hailPanel.command(text) end end)
+  -- A bare look names a room the game sends no Room.Info for (live 2026-12-03).
+  events.subscribe("send", function(text) if roomPanel then roomPanel.app.command(text) end end)
   -- The flight update line ("Speed: 75  Fuel Level: 97%  Coords: x y z") is the
   -- ship's live position for the radar; with the deck on it leaves the RP LOG,
   -- which SHIP SYSTEMS already covers.
