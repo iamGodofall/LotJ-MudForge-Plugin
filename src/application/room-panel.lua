@@ -150,7 +150,10 @@ local function new(ports)
     if room and rules.isNameLine(line, room.name) then
       startRoomText()
       room.flags = rules.flags(line)
-      recent = {}
+      -- Kept: the next room may share this name (live 2026-12-03, Shadowhaven
+      -- Hotel Lobby), and its Room.Info, arriving after the text, then finds
+      -- this line and replays the text into the new room.
+      recent = { { text = line, id = id } }
       publish()
       return ports.gag() == true
     end

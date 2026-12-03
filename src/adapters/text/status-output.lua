@@ -77,7 +77,14 @@ local practice = {
 local PARSERS = { inventory = inventory, equipment = equipment, score = score, practice = practice }
 
 -- position(line): the posture a line of ours tells (SMAUG wording, LotJ's base), or nil.
+-- LotJ's own wording first (recorded live 2026-12-03,
+-- tests/fixtures/status-output/posture-lotj.tsv): waking stands you up, and
+-- "If you want to go to sleep, try laying down first." changes nothing.
 local POSTURES = {
+  { "^You sprawl out haphazardly", "resting" }, { "^You lie back and sprawl out to rest", "resting" },
+  { "^You slump over and fall dead asleep", "sleeping" }, { "^You close your eyes and drift into slumber", "sleeping" },
+  { "^You wake and climb quickly to your feet", "standing" }, { "^You gather yourself and stand up", "standing" },
+  { "^You move quickly to your feet", "standing" },
   { "^You are already sound asleep", "sleeping" }, { "^You are already asleep", "sleeping" },
   { "^You go to sleep", "sleeping" }, { "^You lie down and go to sleep", "sleeping" },
   { "^You sit down and rest", "resting" }, { "^You rest%.", "resting" }, { "^You are already resting", "resting" },

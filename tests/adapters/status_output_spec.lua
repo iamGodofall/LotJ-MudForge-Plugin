@@ -82,3 +82,18 @@ do -- posture lines (SMAUG wording, LotJ's base) tell the position
   assert(status.position("Ana sits down.") == nil and status.position(nil) == nil)
   print("PASS: posture lines give the position")
 end
+
+do -- DECK-8: LotJ's own posture lines, recorded live 2026-12-03 (fixture posture-lotj.tsv)
+  local count = 0
+  for line in io.lines("tests/fixtures/status-output/posture-lotj.tsv") do
+    line = line:gsub("\r$", "")
+    local text, position = line:match("^([^#][^\t]*)\t(%S+)$")
+    if text then
+      count = count + 1
+      local want = position ~= "-" and position or nil
+      assert(status.position(text) == want, text .. " -> " .. tostring(status.position(text)))
+    end
+  end
+  assert(count == 10, "every recorded line is checked")
+  print("PASS: LotJ posture lines give the position (wake leaves you standing)")
+end
