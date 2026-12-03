@@ -35,7 +35,7 @@ local BODY = [==[
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
     <span class="top-clock" id="clock-est" data-t-title="deck.clock"></span>
-    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button" data-t-aria="deck.colours.aria"><i>?</i><span data-t="deck.colours"></span></button>
+    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button" data-t-aria="deck.colours.aria" data-t-tip="deck.colours.tip"><i>?</i><span data-t="deck.colours"></span></button>
       <span class="legend-tip"><b data-t="deck.colours"></b>
         <span><i class="sw amber"></i><span data-t="deck.colours.amber"></span></span>
         <span><i class="sw blue"></i><span data-t="deck.colours.blue"></span></span>
@@ -44,7 +44,7 @@ local BODY = [==[
         <span><i class="sw off"></i><span data-t="deck.colours.off"></span></span>
         <span class="dim" data-t="deck.colours.note"></span></span></span>
     <button class="theme" type="button" id="deck-off" data-t-title="deck.mudforge">◱ MUDFORGE</button><!-- i18n-ok: the client's name -->
-    <button class="theme" type="button" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu"></button>
+    <button class="theme" type="button" id="theme-btn" data-t-tip="deck.theme.tip" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu"></button>
     <div class="theme-menu" id="theme-menu" tabindex="-1" data-scroll hidden></div>
   </header><!--/part-->
   <main class="main">
@@ -67,7 +67,7 @@ local BODY = [==[
           <div class="look-name" id="look-name"></div>
           <div class="look-cond" id="look-cond" hidden></div>
           <div class="look-desc" id="look-desc" data-t="deck.look.empty"></div>
-          <button class="look-more" type="button" id="look-more" hidden data-t="deck.look.more"></button>
+          <button class="look-more" type="button" id="look-more" data-t-tip="deck.look.more.tip" hidden data-t="deck.look.more"></button>
           <div class="look-worn" id="look-worn"></div>
           <div class="keyrow" id="look-keys"></div>
         </div>
@@ -76,16 +76,16 @@ local BODY = [==[
         <div class="keyrow tabs" id="stations"></div>
         <div class="pilot" id="pilot"></div>
         <div class="inset calc">
-          <button class="link amber" id="calc" type="button" data-t="deck.calc"></button>
+          <button class="link amber" id="calc" type="button" data-t-tip="deck.calc.tip" data-t="deck.calc"></button>
           <div class="calc-state" id="calc-state" data-t="deck.calc.none"></div>
-          <button class="dk amber hyper" id="hyper" type="button"><span class="lbl" data-t="deck.hyperspace"></span></button>
+          <button class="dk amber hyper" id="hyper" type="button" data-t-tip="deck.hyperspace.tip"><span class="lbl" data-t="deck.hyperspace"></span></button>
         </div>
         <div class="inset systems">
           <div class="box-head"><span class="amber" data-t="deck.systems"></span><span class="meta" data-t="deck.systems.meta"></span></div>
           <div class="sys-scale"><span></span><span class="ticks"><b>0</b><b>25</b><b>50</b><b>75</b><b>100</b></span><span></span></div>
           <div id="systems"></div>
           <div class="sys-row throttle" id="throttle" hidden><span class="sys-l" data-t="deck.speed"></span>
-            <input type="range" id="speed" min="0" max="100" step="1" value="0" data-t-aria="deck.speed.aria">
+            <input type="range" id="speed" min="0" max="100" step="1" value="0" data-t-aria="deck.speed.aria" data-t-tip="deck.speed.tip">
             <span class="sys-v" id="speed-v">0</span></div>
           <div class="sys-row"><span class="sys-l" data-t="deck.hyper"></span><span id="sys-hyper" class="dim" data-t="deck.hyper.waiting"></span><span></span></div>
         </div>
@@ -106,14 +106,14 @@ local BODY = [==[
       <div class="char" id="char" hidden>
         <div class="char-head" id="char-head" data-t-title="deck.drag"><span class="title" data-t="deck.char"></span><span class="keyrow char-tabs" id="char-tabs"></span>
           <span class="grow"></span>
-          <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl" data-t="deck.refresh"></span></button>
-          <button class="dk red char-btn" type="button" id="char-close"><span class="lbl" data-t="deck.close"></span></button></div>
+          <button class="dk blue char-btn" type="button" id="char-refresh" data-t-tip="deck.refresh.tip"><span class="lbl" data-t="deck.refresh"></span></button>
+          <button class="dk red char-btn" type="button" id="char-close" data-t-tip="deck.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" id="char-body" data-scroll></div>
       </div>
       <div class="char" id="auto" hidden>
         <div class="char-head" id="auto-head" data-t-title="deck.drag"><span class="title" data-t="deck.auto"></span><span class="auto-status" id="auto-status"></span>
           <span class="grow"></span>
-          <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl" data-t="deck.close"></span></button></div>
+          <button class="dk red char-btn" type="button" id="auto-close" data-t-tip="deck.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" data-scroll>
           <div class="char-sub" data-t="deck.auto.loops"></div>
           <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
@@ -141,7 +141,7 @@ local BODY = [==[
       <div class="col ground-only holo">
         <div class="holo-head"><div><div class="holo-title" id="map-title" data-t="deck.map.empty"></div>
           <div class="holo-sub" id="map-sub"></div></div>
-          <span class="legend-wrap"><button class="legend-btn" type="button"><i>?</i><span data-t="deck.legend"></span></button>
+          <span class="legend-wrap"><button class="legend-btn" type="button" data-t-tip="deck.legend.tip"><i>?</i><span data-t="deck.legend"></span></button>
             <span class="legend-tip"><b data-t="deck.map.legend"></b>
               <span data-t="deck.map.legend.here"></span><span data-t="deck.map.legend.room"></span>
               <span data-t="deck.map.legend.stairs"></span><span data-t="deck.map.legend.trail"></span>
@@ -157,18 +157,18 @@ local BODY = [==[
             <div id="places"></div>
           </div>
         </div>
-        <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl" data-t="deck.map.floor.key"></span></button>
+        <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck" data-t-tip="deck.map.floor.key.tip"><span class="lbl" data-t="deck.map.floor.key"></span></button>
           <button class="dk blue mapkey" type="button" id="map-recenter" data-t-title="deck.map.recenter.tip"><span class="lbl" data-t="deck.map.recenter"></span></button>
           <button class="dk blue mapkey" type="button" id="map-places" data-t-title="deck.map.places.tip"><span class="lbl" data-t="deck.map.places"></span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-turn-left" data-t-aria="deck.map.left" data-t-title="deck.map.turn.tip"><span class="lbl">⟲</span></button>
           <button class="dk blue mapkey zoom" type="button" id="map-turn-right" data-t-aria="deck.map.right" data-t-title="deck.map.turn"><span class="lbl">⟳</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" data-t-aria="deck.map.in"><span class="lbl">+</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" data-t-aria="deck.map.out"><span class="lbl">−</span></button></div>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" data-t-aria="deck.map.in" data-t-tip="deck.map.in"><span class="lbl">+</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" data-t-aria="deck.map.out" data-t-tip="deck.map.out"><span class="lbl">−</span></button></div>
       </div>
       <div class="col ship-only">
         <div class="screen radar">
           <div class="box-head"><span class="title" data-t="deck.radar"></span><span class="meta" id="radar-meta"></span>
-            <span class="legend-wrap"><button class="legend-btn amber-btn" type="button"><i>?</i><span data-t="deck.legend"></span></button>
+            <span class="legend-wrap"><button class="legend-btn amber-btn" type="button" data-t-tip="deck.legend.tip"><i>?</i><span data-t="deck.legend"></span></button>
               <span class="legend-tip"><b data-t="deck.radar.legend"></b>
                 <span data-t="deck.radar.legend.stem"></span><span data-t="deck.radar.legend.us"></span>
                 <span data-t="deck.radar.legend.target"></span><span data-t="deck.radar.legend.world"></span>
@@ -186,19 +186,19 @@ local BODY = [==[
           <div class="target-name" id="target-name" data-t="deck.target.none"></div>
           <div class="target-info" id="target-info" data-t="deck.target.click"></div>
           <div class="keyrow">
-            <button class="dk red" type="button" id="t-lock"><span class="lbl" data-t="deck.key.target"></span></button>
-            <button class="dk amber" type="button" id="t-face"><span class="lbl" data-t="deck.key.face"></span></button>
-            <button class="dk red" type="button" id="t-next"><span class="lbl" data-t="deck.key.weapon"></span></button></div>
+            <button class="dk red" type="button" id="t-lock" data-t-tip="deck.key.target.tip"><span class="lbl" data-t="deck.key.target"></span></button>
+            <button class="dk amber" type="button" id="t-face" data-t-tip="deck.key.face.tip"><span class="lbl" data-t="deck.key.face"></span></button>
+            <button class="dk red" type="button" id="t-next" data-t-tip="deck.key.weapon.tip"><span class="lbl" data-t="deck.key.weapon"></span></button></div>
           <div class="sub dim" data-t="deck.weapon"></div>
           <div class="weapons" id="weapons"></div>
-          <button class="dk red fire" type="button" id="t-fire"><span class="lbl" id="fire-label"></span></button>
+          <button class="dk red fire" type="button" id="t-fire" data-t-tip="deck.key.fire.tip"><span class="lbl" id="fire-label"></span></button>
         </div>
       </div>
     </section><!--/part-->
 <!--part:command-->    <footer class="bottom panel">
       <form class="cmdbar" id="slot">
-        <button class="mode" id="mode" type="button">CMD ▾</button><!-- i18n-ok: the mode is set by the script -->
-        <input id="cmd" autocomplete="off" spellcheck="false" data-t-aria="deck.cmd.aria">
+        <button class="mode" id="mode" type="button" data-t-tip="deck.mode.tip">CMD ▾</button><!-- i18n-ok: the mode is set by the script -->
+        <input id="cmd" autocomplete="off" spellcheck="false" data-t-aria="deck.cmd.aria" data-t-tip="deck.cmd.tip">
         <span class="hint">TAB · ENTER</span><!-- i18n-ok: key names -->
       </form>
       <div class="dock" id="dock"></div>
@@ -1085,11 +1085,12 @@ local SCRIPT = [==[<script>
       var row = el("div", "exit");
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0"); // Tab reaches it; Enter and Space press it (keyboard, below)
+      row.setAttribute("data-tip", t("deck.dir.tip", { dir: exit.name || exit.label }));
       row.appendChild(el("span", "d", exit.label));
       row.appendChild(el("span", "n", exit.name || exit.dir));
       row.appendChild(el("span", "o", exit.note));
       if (peekable) {
-        var peek = key({ label: "PEEK", color: "amber" }, function () { LotjUi.send("exit", { dir: exit.dir, peek: true }); });
+        var peek = key({ label: "PEEK", color: "amber", tip: t("deck.exit.peek.tip") }, function () { LotjUi.send("exit", { dir: exit.dir, peek: true }); });
         peek.addEventListener("click", function (event) { event.stopPropagation(); });
         row.appendChild(peek);
       }
@@ -1110,7 +1111,7 @@ local SCRIPT = [==[<script>
   }
   // CHARACTER: the panel the dock's INV key opens (src/application/character.lua).
   function charKey(label, color, op, a, b) {
-    return key({ label: label, color: color }, function () { LotjUi.send("char", { op: op, a: a, b: b }); });
+    return key({ label: label, color: color, tip: t("deck.char." + a + ".tip") }, function () { LotjUi.send("char", { op: op, a: a, b: b }); });
   }
   // charRow(text, slot, keys, kind, group): kind draws its icon first (UI-10).
   function charRow(text, slot, keys, kind, group) {
@@ -1132,11 +1133,12 @@ local SCRIPT = [==[<script>
     c.appendChild(el("span", "", value === undefined || value === null ? "—" : String(value)));
     return c;
   }
+  function tabTip(name) { return t("deck.char.tab.tip", { name: name }); }
   function renderCharacter(c) {
     $("char").hidden = !c || !c.open;
     if (!c || !c.open) return;
     fill("char-tabs", c.tabs, function (t) {
-      return key({ label: t.label, color: "amber", active: t.id === c.tab }, function () { LotjUi.send("char", { op: "tab", a: t.id }); });
+      return key({ label: t.label, color: "amber", active: t.id === c.tab, tip: tabTip(t.label) }, function () { LotjUi.send("char", { op: "tab", a: t.id }); });
     });
     var body = $("char-body"), data = c[c.tab];
     body.textContent = "";
@@ -1281,7 +1283,7 @@ local SCRIPT = [==[<script>
   }
   function renderPilot(v) {
     fill("stations", v.stations, function (s) {
-      return key({ label: s.label, color: s.active ? "amber" : "off" }, function () { LotjUi.send("station", { id: s.id }); });
+      return key({ label: s.label, color: s.active ? "amber" : "off", tip: t("deck.station.tip", { name: s.label }) }, function () { LotjUi.send("station", { id: s.id }); });
     });
     fill("pilot", byColour(v.keys), deckKey);
     // CALCULATE and HYPERSPACE are there only when they can be used.
@@ -1327,6 +1329,7 @@ local SCRIPT = [==[<script>
       var b = el("button", "", z > 0 ? "+" + z : String(z));
       b.type = "button";
       b.setAttribute("aria-pressed", z === map.floor ? "true" : "false");
+      b.setAttribute("data-tip", t("deck.map.floor.tip", { floor: z }));
       b.addEventListener("click", function () { LotjUi.send("floor", { z: z }); });
       return b;
     });
@@ -1410,7 +1413,7 @@ local SCRIPT = [==[<script>
   function renderPanes(v) {
     $("deck").setAttribute("data-pane", v.pane || "center");
     fill("panes", v.panes || [], function (p) {
-      var b = key({ label: p.label, color: p.active ? "amber" : "off" }, function () {
+      var b = key({ label: p.label, color: p.active ? "amber" : "off", tip: p.tip || t("deck.pane.tip", { name: p.label }) }, function () {
         $("deck").setAttribute("data-pane", p.id);
         LotjUi.send("pane", { id: p.id });
       });

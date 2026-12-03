@@ -116,6 +116,42 @@ do -- skills: practice is probed when an action needs a skill, and its answer is
   assert(rec.saved[#rec.saved].skills["first aid"], "saved for the character")
 end
 
+do -- a class-filtered practice adds to the learned skills; a full one replaces them (live 2026-12-03)
+  local rec = make({ needed = {} })
+  rec.app.observe("Char.Info", { name = "Testchar" })
+  local function practice(rows)
+    local lines = { "------------------------------------Skills ------------------------------------" }
+    for _, row in ipairs(rows) do lines[#lines + 1] = row end
+    lines[#lines + 1] = "To see a shorter practice list, type PRACTICE <class name>."
+    lines[#lines + 1] = "Health: 100%  Movement: 100%"
+    rec.lines(lines)
+  end
+  rec.app.command("practice")
+  practice({ "                 aid  20%                   beg  20%                 throw  20%" })
+  rec.app.command("PRACTICE combat")
+  practice({ "               throw  25%                  kick  20%" })
+  local skills = rec.app.facts().skills
+  assert(skills.aid and skills.beg, "practice combat keeps the other classes")
+  assert(skills.throw and skills.kick, "and adds what the class lists")
+  assert(rec.saved[#rec.saved].skills.beg, "the merged set is saved")
+  rec.app.command("prac medical")
+  practice({ "                 aid  20%" })
+  assert(rec.app.facts().skills.kick, "an abbreviated filter merges too")
+  rec.app.command("practice")
+  practice({ "                 aid  20%" })
+  skills = rec.app.facts().skills
+  assert(skills.aid and not skills.kick and not skills.beg, "a full practice replaces the set")
+  rec.app.command("practice combat")
+  rec.app.command("look")
+  practice({ "               throw  20%" })
+  assert(rec.app.facts().skills.throw and rec.app.facts().skills.aid,
+    "a command typed before the answer arrives does not change what it answers")
+  practice({ "                beg  20%" })
+  assert(not rec.app.facts().skills.aid, "the filter is used once: the next answer is a full list")
+  rec.app.command(nil)
+  print("PASS: a class-filtered practice merges into the learned skills")
+end
+
 do -- an unanswered probe closes after the window; nothing else is sent on its own
   local rec = make()
   rec.app.observe("Char.Info", { name = "Kel" })

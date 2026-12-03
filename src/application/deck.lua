@@ -49,24 +49,39 @@ local function new(ports)
 
   local function tr(key, vars, default)
     if ports.t then return ports.t(key, vars, default) end
-    return default
+    if not vars or type(default) ~= "string" then return default end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
   end
   local function copy(item)
     local out = {}
     for k, v in pairs(item) do out[k] = v end
     return out
   end
-  -- keyed(list, prefix): keys with their label, hint and tip by id (the REST
-  -- key's WAKE state by its own key, deck.posture.wake).
+  -- autoTip(it, kind): UI-11, a tip for a key with none of its own, from
+  -- what it does: the command it sends, the window it opens, the mode it sets.
+  local function autoTip(it, kind)
+    local does = it.does or {}
+    it.does = nil
+    if does.send then return tr("deck.key.sends.tip", { command = does.send }, 'Sends "%{command}" to the game.') end
+    if does.prefill then
+      return tr("deck.key.prefill.tip", { command = does.prefill }, 'Puts "%{command}" in the command bar for you to finish.')
+    end
+    if kind == "dock" then return tr("deck.dock.open.tip", { name = it.hint or it.label }, "Open or close the %{name}.") end
+    if kind == "mode" then return tr("deck.mode.key.tip", { name = it.label }, "Command bar mode %{name}: what you type goes out with it.") end
+    if kind == "pane" then return tr("deck.pane.tip", { name = it.label }, "Show %{name} on the main screen.") end
+    return tr("deck.key.do.tip", { name = it.label }, "%{name}: do it now in the game.")
+  end
+  -- keyed(list, prefix, kind): keys with their label, hint and tip by id (the
+  -- REST key's WAKE state by its own key, deck.posture.wake); every key gets a tip.
   local keyed
-  function keyed(list, prefix)
+  function keyed(list, prefix, kind)
     local out = {}
     for i, item in ipairs(list) do
       local it, key = copy(item), item.posture and ("deck.posture." .. item.posture) or (prefix .. item.id)
       it.label = tr(key, nil, item.label)
       if item.hint then it.hint = tr(key .. ".hint", nil, item.hint) end
-      if item.tip then it.tip = tr(key .. ".tip", nil, item.tip) end
-      if item.menu then it.menu = keyed(item.menu, prefix) end
+      if item.tip then it.tip = tr(key .. ".tip", nil, item.tip) else it.tip = autoTip(it, kind) end
+      if item.menu then it.menu = keyed(item.menu, prefix, kind) end
       out[i] = it
     end
     return out
@@ -110,7 +125,7 @@ local function new(ports)
     return room
   end
   local function panesView(context)
-    return keyed(rules.panes(context, state.pane), "deck.pane." .. context.place .. ".")
+    return keyed(rules.panes(context, state.pane), "deck.pane." .. context.place .. ".", "pane")
   end
 
   local function unreadTotal()
@@ -136,7 +151,7 @@ local function new(ports)
       tip = "Bot loops (research, ponder, study) and the plugin switches, as keys." }
     list[#list + 1] = { id = "settings", label = "SET", hint = "settings", color = "off",
       tip = "Settings: switches, key colours and text colours." }
-    list = keyed(list, "deck.dock.")
+    list = keyed(list, "deck.dock.", "dock")
     if comlink > 0 then list[2].label = list[2].label .. "·" .. comlink end
     return list
   end
@@ -146,8 +161,10 @@ local function new(ports)
     for _, filter in ipairs(rules.FILTERS) do
       local count = state.unread[filter.id]
       local label = tr("deck.filter." .. filter.id, nil, filter.label)
+      local tip = filter.id == "all" and tr("deck.filter.all.tip", nil, "Show every line in the RP LOG.")
+        or tr("deck.filter.tip", { name = label }, "Show only %{name} lines in the RP LOG.")
       out[#out + 1] = { id = filter.id, label = count and (label .. "·" .. count) or label,
-        color = filter.color, active = state.channel == filter.id }
+        color = filter.color, active = state.channel == filter.id, tip = tip }
     end
     for _, person in ipairs(state.whispers) do
       local count, label = state.unread[person.id], "@" .. person.name:upper()
@@ -159,7 +176,7 @@ local function new(ports)
   end
   -- modes(): the command bar's modes, then TELL <NAME> for each person whispered.
   local function modes()
-    local out = keyed(rules.MODES, "deck.mode.")
+    local out = keyed(rules.MODES, "deck.mode.", "mode")
     for _, person in ipairs(state.whispers) do
       out[#out + 1] = { id = person.id, label = tr("deck.mode.tell", nil, "TELL") .. " " .. person.name:upper(),
         prefix = "tell " .. person.name .. " " }
