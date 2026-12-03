@@ -8,7 +8,10 @@
 -- ports: rules (src/adapters/text/character-output.lua), send(command) -> bool,
 -- prefill(text), publish(view), isPrompt(line) -> bool,
 -- schedule(ms, fn) -> cancel function or nil; t(key, vars, default) (I18N-02,
--- optional): tab labels by key (char.tab.<id>), the English here as default.
+-- optional): tab labels by key (char.tab.<id>), the English here as default;
+-- kinds (UI-10, optional: src/domain/item-kind.lua): each item gets its kind
+-- and colour group, each attribute its icon and group, and the view an icons
+-- table { field = { icon, group } } for the stats tab's fixed fields.
 
 local TABS = {
   -- The inventory tab also lists what you wear: equipment is read right after it.
@@ -18,6 +21,7 @@ local TABS = {
   { id = "who", label = "WHO", command = "who", parse = "who" },
 }
 local MAX_LINES, WINDOW_MS = 80, 2500
+local FIELDS = { "name", "race", "align", "hp", "mv", "credits", "bank", "weight", "status", "mind", "speaking" }
 local SENDS = { look = "look", wear = "wear", remove = "remove" }
 local PREFILLS = { drop = "drop", tell = "tell" }
 
@@ -31,6 +35,27 @@ local function new(ports)
   local data, capture = {}, nil
   local api = {}
 
+  local icons = nil
+  if ports.kinds then
+    icons = {}
+    for _, field in ipairs(FIELDS) do icons[field] = { ports.kinds.stat(field) } end
+  end
+
+  -- mark(id, parsed): with the kinds port, icons and colour groups on the rows.
+  local function mark(id, parsed)
+    local kinds = ports.kinds
+    if not kinds or type(parsed) ~= "table" then return parsed end
+    if id == "inventory" or id == "equipment" then
+      for _, item in ipairs(parsed) do
+        item.kind = kinds.kind(item.name, item.slot)
+        item.group = kinds.group(item.kind)
+      end
+    elseif id == "stats" then
+      for _, entry in ipairs(parsed.stats or {}) do entry.icon, entry.group = kinds.stat(entry.name) end
+    end
+    return parsed
+  end
+
   local function view()
     local tabs = {}
     for _, entry in ipairs(TABS) do
@@ -39,7 +64,7 @@ local function new(ports)
     end
     return { open = open, tab = current, tabs = tabs, loading = loading or false,
       inventory = data.inventory or false, equipment = data.equipment or false,
-      stats = data.stats or false, who = data.who or false }
+      stats = data.stats or false, who = data.who or false, icons = icons }
   end
   local function publish() ports.publish(view()) end
 
@@ -48,7 +73,7 @@ local function new(ports)
     if not done then return end
     capture = nil
     if done.cancel then done.cancel() end
-    data[done.tab.id] = ports.rules[done.tab.parse](done.lines)
+    data[done.tab.id] = mark(done.tab.id, ports.rules[done.tab.parse](done.lines))
     loading = nil
     if done.tab.also and api.refresh(done.tab.also) then return end
     publish()

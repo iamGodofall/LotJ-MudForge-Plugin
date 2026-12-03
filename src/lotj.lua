@@ -241,6 +241,9 @@ function init()
   })
   i18n.setLocale(language.resolved())
   uiKit.language({ lang = i18n.locale, strings = i18n.strings, t = i18n.t, detected = language.clientLocale })
+  -- UI-10: list icons (game-icons.net subset) for pages built with icons = true.
+  local listIcons = loadModule("src/adapters/ui/lotj-icons.lua")
+  uiKit.icons(listIcons)
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
@@ -780,6 +783,7 @@ function init()
     -- CHARACTER panel: inventory, equipment, stats and who without typing.
     local characterOutput = loadModule("src/adapters/text/character-output.lua")
     local characterApplication = loadModule("src/application/character.lua")
+    local itemKinds = loadModule("src/domain/item-kind.lua")
     -- A panel's command runs as if typed (the RP LOG echoes it); false while offline.
     local function gameSend(command)
       local session = getSession()
@@ -788,6 +792,7 @@ function init()
       return true
     end
     characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
+      kinds = itemKinds, -- UI-10: icon and colour per item
       send = gameSend,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
       publish = function(view)

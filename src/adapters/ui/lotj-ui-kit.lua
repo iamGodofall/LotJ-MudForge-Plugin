@@ -38,6 +38,7 @@ local TITLE_BAR = 30
 -- titles, dock labels, command descriptions) with kit.t. Each page gets the
 -- strings at build time and again on relabel(); with no port, en and none.
 local i18n = nil
+local iconSet = nil -- icons(set): src/adapters/ui/lotj-icons.lua, for pages built with icons = true
 local targets = {} -- widget ids relabel() reaches: every kit window, plus follow(id)
 
 local function themeVars(name)
@@ -124,6 +125,15 @@ button,input{font:inherit;color:inherit}
 #lotj-close:hover{color:#ff3b30;border-color:#ff3b30}
 #lotj-close:focus-visible{outline:1px dashed var(--ph-hi);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.soft.armed{animation:none}}
+/* List icons (UI-10, LotjIcon): game-icons.net shapes in the colour of their
+   group (--kind-*, per deck theme in src/domain/deck-themes.lua; these
+   fallbacks for a pad), lit like the phosphor around them. */
+.ico{display:inline-flex;flex:none;width:1.3em;height:1.3em;vertical-align:-.25em;color:var(--kind-misc,#8A7A50);
+  filter:drop-shadow(0 0 2px currentColor)}
+.ico svg{width:100%;height:100%;display:block}
+.ico.kind-arms{color:var(--kind-arms,#FF5E4D)}.ico.kind-wear{color:var(--kind-wear,#7FB6E6)}
+.ico.kind-supply{color:var(--kind-supply,#7BE08F)}.ico.kind-tech{color:var(--kind-tech,#5FD6E6)}
+.ico.kind-value{color:var(--kind-value,#F7C948)}
 ]==]
 
 local SCROLL_CSS = [==[
@@ -422,6 +432,19 @@ var LotjTip = (function () {
   return { show: show, hide: hide };
 })();
 // </LotjTip>
+// LotjIcon(name, group): an icon for a list row (UI-10), a <span class="ico">
+// holding the SVG of LotjIconSet[name] (game-icons.net, CC BY 3.0, given to
+// pages built with icons = true; the box icon when the name is unknown) in the
+// colour of its group (arms, wear, supply, tech, value, misc). Decorative:
+// aria-hidden, the row's text says what it is.
+function LotjIcon(name, group) {
+  var set = typeof LotjIconSet === "object" && LotjIconSet ? LotjIconSet : {};
+  var span = document.createElement("span"), body = set[name] || set.item;
+  span.className = "ico kind-" + (group || "misc");
+  span.setAttribute("aria-hidden", "true");
+  if (body) span.innerHTML = '<svg viewBox="0 0 512 512" focusable="false">' + body + "</svg>"; // i18n-ok: SVG markup
+  return span;
+}
 // <LotjScroll>
 // Our own scrollbars (live 2026-12-03: the browser's grey bar looked wrong in
 // the consoles). OverlayScrollbars 2.17.1 (jsDelivr) draws the bar of every
@@ -571,6 +594,7 @@ local function page(options)
     .. cssVars(themeVars(options.theme)) .. CSS .. SCROLL_CSS .. (options.css or "")
     .. "</style></head><body" .. bodyClass(options) .. ">" .. (closes(options) and CLOSE or "") .. options.body
     .. "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang=" .. jsString(lang) .. ";</script>"
+    .. (options.icons and iconSet and ("<script>var LotjIconSet=" .. jsStrings(iconSet.icons or {}) .. ";</script>") or "")
     .. SCRIPT .. (options.script or "")
     .. "</body></html>"
 end
@@ -671,6 +695,8 @@ end
 -- followed page gets the current strings (after a language change).
 -- follow(id): a page built with page() outside window() (the deck) joins relabel.
 local function language(port) i18n = port end
+-- icons(set): the icon module (src/adapters/ui/lotj-icons.lua); a page asks for it with icons = true.
+local function icons(set) iconSet = set end
 local function t(key, vars, default)
   if i18n then return i18n.t(key, vars, default) end
   return default or key
@@ -683,4 +709,4 @@ local function relabel()
 end
 
 return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
-  language = language, follow = follow, relabel = relabel, jsString = jsString, t = t, localize = localize }
+  language = language, icons = icons, follow = follow, relabel = relabel, jsString = jsString, t = t, localize = localize }

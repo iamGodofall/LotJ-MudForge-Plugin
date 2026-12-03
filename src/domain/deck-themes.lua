@@ -319,6 +319,56 @@ for _, theme in pairs(THEMES) do
   end
 end
 
+-- List colours (UI-10): the deck's inventory, equipment and stats rows draw an
+-- icon per item kind (src/domain/item-kind.lua) in its group's colour,
+-- --kind-<group>. Each base hue is tinted 20% toward the console's accent
+-- (--amber), so it belongs to the theme, then lightened (darkened on a light
+-- row) until it reaches 3:1 on the row it sits on (WCAG non-text contrast).
+local KIND_BASE = { arms = "#FF5E4D", wear = "#7FB6E6", supply = "#7BE08F", tech = "#5FD6E6", value = "#F7C948" }
+
+local function rgb(hex)
+  local r, g, b = tostring(hex):match("^#(%x%x)(%x%x)(%x%x)")
+  return { tonumber(r, 16), tonumber(g, 16), tonumber(b, 16) }
+end
+local function toHex(c) return ("#%02X%02X%02X"):format(c[1], c[2], c[3]) end
+local function mix(a, b, t)
+  local out = {}
+  for i = 1, 3 do out[i] = math.floor(a[i] + (b[i] - a[i]) * t + 0.5) end
+  return out
+end
+local function luminance(c)
+  local sum = { 0.2126, 0.7152, 0.0722 }
+  local total = 0
+  for i = 1, 3 do
+    local v = c[i] / 255
+    v = v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+    total = total + sum[i] * v
+  end
+  return total
+end
+-- contrast(a, b): the WCAG contrast ratio of two "#RRGGBB" colours.
+local function contrast(a, b)
+  local x, y = luminance(rgb(a)), luminance(rgb(b))
+  if x < y then x, y = y, x end
+  return (x + 0.05) / (y + 0.05)
+end
+
+local function kindColour(base, accent, row)
+  local c = mix(rgb(base), rgb(accent), 0.2)
+  local toward = luminance(rgb(row)) < 0.4 and { 255, 255, 255 } or { 0, 0, 0 }
+  for _ = 1, 20 do
+    if contrast(toHex(c), row) >= 3 then break end
+    c = mix(c, toward, 0.15)
+  end
+  return toHex(c)
+end
+
+for _, theme in pairs(THEMES) do
+  local vars = theme.vars
+  for name, base in pairs(KIND_BASE) do vars["kind-" .. name] = kindColour(base, vars.amber, vars.row) end
+  vars["kind-misc"] = kindColour(vars.note, vars.note, vars.row)
+end
+
 local ORDER = { "neutral", "republic", "jedi", "cis", "empire", "rebel", "mandalorian", "hutt", "sith",
   "blacksun", "naboo", "moncal", "firstorder", "raiders", "durafly", "merrsonn", "mining", "salvage" }
 
@@ -374,4 +424,4 @@ local function list(clan, t)
   return out
 end
 
-return { get = get, id = id, list = list, suggest = suggest, ORDER = ORDER }
+return { get = get, id = id, list = list, suggest = suggest, ORDER = ORDER, contrast = contrast }
