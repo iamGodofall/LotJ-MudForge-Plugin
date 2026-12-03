@@ -27,6 +27,8 @@
 --   t(key, vars, default) -> text (src/domain/i18n.lua; optional): the view's
 --                      labels by key, the English of the catalogs as the default (I18N-02)
 --   cockpit  src/domain/cockpit.lua (optional, SHIP-02): the canopy view in the pilot seat
+--   skillBar src/domain/skill-bar.lua .new(data) and skills() -> the learned skills set
+--            (game-state, from `practice`): the skills bar (DECK-27; both optional)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
 -- COMMS-04: the broadcasts kept as projector chips until dismissed.
@@ -191,6 +193,15 @@ local function new(ports)
       speed = rules.systems(state).speed })
   end
 
+  -- DECK-27: the learned live-use skills by class, the class names by key.
+  local function learned() return ports.skills and ports.skills() end
+  local function skillsView()
+    if not ports.skillBar then return {} end
+    local groups = ports.skillBar.bar(learned())
+    for _, group in ipairs(groups) do group.label = tr("deck.skills.class." .. group.id, nil, group.class) end
+    return groups
+  end
+
   local function view()
     local context = now()
     local look = lookView()
@@ -203,6 +214,7 @@ local function new(ports)
       -- SAYTO / TELL / GIVE: only for another person (DECK-11).
       lookKeys = look and look.who == "person" and keyed(rules.lookKeys(context, ports.allowed), "deck.act.") or {},
       radarKeys = keyed(rules.radarKeys(context, ports.allowed), "deck.act."),
+      skills = skillsView(),
       stations = stations(),
       room = roomView(),
       map = state.map or false, places = rules.places(state.map),
@@ -436,6 +448,15 @@ local function new(ports)
       if station.id == id and station.open then return open(station.open) end
     end
     return false
+  end
+
+  -- skill(id): a skills bar key: the skill's command, sent or prefilled.
+  function api.skill(id)
+    local action = ports.skillBar and ports.skillBar.press(learned(), id)
+    if not action then return false end
+    if action.send then return ports.send(action.send) == true end
+    ports.publish({ event = "prefill", text = action.prefill })
+    return true
   end
 
   function api.dock(id)

@@ -161,6 +161,8 @@ function init()
   local deckApplication = loadModule("src/application/deck.lua")
   local deckWidget = loadModule("src/adapters/ui/lotj-deck.lua")
   local cockpitRules = loadModule("src/domain/cockpit.lua")
+  local skillBarRules = loadModule("src/domain/skill-bar.lua")
+  local skillBarData = loadModule("src/domain/skill-bar-data.lua")
   local cockpitUi = loadModule("src/adapters/ui/lotj-cockpit.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
@@ -925,6 +927,8 @@ function init()
             return false
           end,
           position = function() return gameState.facts().position end,
+          -- DECK-27: the skills bar from the learned skills (`practice`).
+          skillBar = skillBarRules.new(skillBarData), skills = function() return gameState.facts().skills end,
           me = function() return deckLink.me end,
           entity = function(choice) return roomPanel ~= nil and roomPanel.app.menu(choice) end,
           isPrompt = roomRules.isPromptLine,

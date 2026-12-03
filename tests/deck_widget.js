@@ -1196,3 +1196,23 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(menus[2].a, 28);
   console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
 }
+
+{ // DECK-27: the skills bar at the bottom: the learned live skills by class; a click uses one.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  w.receive({ event: "view", view: view() });
+  assert.equal($w("skills").hidden, true, "no skills known: no bar");
+  w.receive({ event: "view", view: view({ skills: [
+    { id: "combat", label: "Combat", keys: [{ id: "kick", label: "KICK" }, { id: "throw", label: "THROW ▸" }] },
+    { id: "medical", label: "Medical", keys: [{ id: "first aid", label: "FIRST AID ▸" }] }] }) });
+  assert.equal($w("skills").hidden, false);
+  const groups = $w("skills").children;
+  assert.equal(groups.length, 2);
+  assert.equal(deep(groups[0].children[0]), "Combat", "the class names its group");
+  assert.equal(groups[0].children.length, 3);
+  assert.ok(groups[1].children[1].title.length > 0, "a skill key has a tip");
+  w.posted.splice(0);
+  groups[1].children[1].click();
+  assert.deepEqual(w.posted.splice(0), [["skill", { id: "first aid" }]]);
+  console.log("PASS: the skills bar shows the classes' keys and sends the skill");
+}

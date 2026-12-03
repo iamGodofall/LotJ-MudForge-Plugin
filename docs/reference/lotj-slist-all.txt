@@ -1,0 +1,86 @@
+SKILL LISTING: 
+-----------------------------------------------------------------------
+Combat skills:
+   1) throw                   1) blasters                1) vibro-blades         
+   5) scan                    7) kick                    7) mount                
+  10) grenades               20) force pikes            25) bowcasters           
+  30) rescue                 35) snipe                  40) advanced vibroblade  
+  45) advanced blaster       45) advanced forcepike     47) bash                 
+  50) second attack          50) advanced bowcaster     55) dodge                
+  60) disarm                 70) dual wield             75) gouge                
+  80) berserk                80) enhanced damage        85) mines                
+  90) grip                  100) unarmed combat        105) hitall               
+ 105) blaster mastery       110) forcepike mastery     115) aim                  
+ 115) bowcaster mastery     140) blastdoor             150) flurry               
+Piloting skills:
+   1) navigation              1) ship systems            1) small spacecraft     
+   1) weapon systems         10) space combat 1         20) dock                 
+  30) fly                    35) tractor beams          50) ship maintenance     
+  55) medium spacecraft      65) roll                   70) squadrons            
+  75) mobile refuel          80) shipdodge              85) corvette spacecraft  
+ 100) large spacecraft      100) space combat 2        130) heavy spacecraft     
+ 150) space combat 3       
+Engineering skills:
+   1) makeclothing            1) makecontainer           4) makecanteen          
+   6) makecircuit             9) makeflashlight         10) makeholster          
+  13) makecomlink            15) makegoggles            20) repairarmor          
+  20) repairdoor             25) repairweapon           30) makedatapad          
+  30) makejewelry            32) enhancearmor           40) repairstructure      
+  45) gemcutting             45) makeblade              50) repairhatch          
+  50) tuneship               55) repairhull             60) repairdroid          
+  65) makeforcepike          67) makeblaster            75) makelandmine         
+  80) makegrenade            85) upgradeship            90) makebowcaster        
+ 100) makearmor             110) buildstructure        120) upgradedroid         
+ 125) imbue                 130) makedroid             130) restring             
+ 135) buildship            
+Bounty hunting skills:
+  25) doorbash               25) tradebounty            30) claimbounty          
+  55) poison_weapon          55) track                  80) limber               
+  80) sprint                 80) true_examine           85) backstab             
+  95) circle                100) advanced unarmed      100) vibroblade mastery   
+ 110) retreat               120) unarmed mastery       125) lunge                
+ 130) enhanced tracking     140) jetpack mastery       145) integrated optics    
+ 150) ambush               
+Smuggling skills:
+   1) beg                     1) dig                     3) search               
+   7) climb                  10) slip                   15) hide                 
+  20) peek                   40) steal                  50) spice refining       
+  65) palm                   90) disguise               90) pick ship lock       
+ 100) hijack                110) thieves eye           115) sneak                
+ 120) trafficking           145) pirateship            150) escape_binding       
+ 150) slowdraw             
+Leadership skills:
+   1) call                    1) research                1) teach                
+   5) makefood               10) makedrink              25) jail                 
+  30) smalltalk              70) bribe                 100) broadcast            
+ 110) propaganda           
+Espionage skills:
+   1) duplicate              20) swipe                  30) tail                 
+  40) conceal                50) makebinders            60) sabotage             
+  75) makecamera             80) install_camera         85) doorcut              
+  90) sharp eye             100) monitor_camera        120) camera_sweep         
+ 130) blackjack             150) makecutter           
+Slicer skills:
+   1) showclan                1) showplanet             15) secure               
+  15) slice                  25) lookup                 30) remodulate           
+  30) short                  50) locateship             70) fakesignal           
+  80) hack                   90) encrypt_file           99) networkhack          
+ 100) disable_security      100) jam                   100) lifthack             
+ 100) security              105) decrypt_file          110) crackdatapad         
+ 120) protect_account       135) matchvector           140) tapdata              
+Medical skills:
+   1) aid                     1) first aid              10) diagnose             
+  25) makemedpac             30) revive                 50) advanced first aid   
+  55) inject                 75) healwound             100) cyber                
+ 125) expert first aid     
+Science skills:
+   1) ponder                 30) advanced electronics   30) chemistry            
+  30) construction           30) data                   30) destruction          
+  30) edibles                30) education              30) electronics          
+  30) enhancement            30) equipment              30) forensics            
+  30) guidance               30) machines               30) medical              
+  30) minerals               30) narcotics              30) spacecraft           
+  30) study                  30) transportation        150) develop              
+ 150) hypothesize           150) theorize             
+-----------------------------------------------------------------------
+There are 202 skills listed above.
