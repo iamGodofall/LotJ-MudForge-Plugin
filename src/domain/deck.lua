@@ -22,7 +22,7 @@
 local ACTIONS = {
   { id = "search", label = "SEARCH", command = "search", color = "amber" },
   { id = "scan", label = "SCAN ▸", prefill = "scan", color = "amber" },
-  { id = "rest", label = "SIT/REST", command = "rest", color = "blue" },
+  { id = "rest", label = "REST", command = "rest", color = "blue" },
   { id = "follow", label = "FOLLOW▸", prefill = "follow", color = "amber" },
   { id = "hail", label = "HAIL", command = "hail", color = "blue" },
   { id = "save", label = "SAVE", command = "save", color = "off" },
@@ -107,16 +107,18 @@ local function context(state)
   }
 end
 
--- SIT/REST stands you up while sitting or resting and wakes you while asleep.
+-- DECK-26: REST/WAKE is one toggle. While resting or asleep it reads WAKE and is
+-- lit (resting stands you up, asleep wakes you); otherwise REST. It keeps its
+-- blue cap so the colour-sorted grid never moves (an amber STAND key used to jump).
 local POSTURE = {
-  resting = { label = "STAND", command = "stand", color = "amber" },
-  sitting = { label = "STAND", command = "stand", color = "amber" },
-  sleeping = { label = "WAKE", command = "wake", color = "amber" },
+  resting = { label = "WAKE", command = "stand", posture = "wake" },
+  sleeping = { label = "WAKE", command = "wake", posture = "wake" },
 }
 local function posed(key, now)
-  local swap = key.id == "rest" and POSTURE[now.position]
-  if not swap then return key end
-  return { id = key.id, label = swap.label, command = swap.command, color = swap.color, posture = swap.command }
+  if key.id ~= "rest" then return key end
+  local swap = POSTURE[now.position]
+  if not swap then return { id = key.id, label = key.label, command = key.command, color = key.color, active = false } end
+  return { id = key.id, label = swap.label, command = swap.command, color = key.color, active = true, posture = swap.posture }
 end
 
 local function available(key, now)
@@ -139,8 +141,10 @@ local function keyList(list, now, allowed)
   for _, listed in ipairs(list) do
     local key = posed(listed, now)
     local ok = usable(key, now) and (not allowed or allowed(key.id) ~= false)
-    local item = ok and { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true }
-    if item then item.posture = key.posture; out[#out + 1] = item end
+    if ok then
+      out[#out + 1] = { id = key.id, label = key.label, hint = key.hint, color = key.color, wide = key.wide == true,
+        active = key.active, posture = key.posture }
+    end
   end
   return out
 end

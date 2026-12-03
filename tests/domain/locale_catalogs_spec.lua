@@ -22,7 +22,7 @@ for _, list in ipairs({ Deck.ACTIONS, Deck.LOOK_KEYS, Deck.PILOT, Deck.HELM, Dec
     if key.hint then need("deck.act." .. key.id .. ".hint") end
   end
 end
-for _, swap in pairs(Deck.POSTURE) do need("deck.posture." .. swap.command) end
+for _, swap in pairs(Deck.POSTURE) do need("deck.posture." .. swap.posture) end
 for _, station in ipairs(Deck.STATIONS) do need("deck.station." .. station.id) end
 for _, filter in ipairs(Deck.FILTERS) do need("deck.filter." .. filter.id) end
 for channel in pairs(Deck.TAGS) do need("deck.tag." .. channel) end

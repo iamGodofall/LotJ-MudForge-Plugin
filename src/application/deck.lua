@@ -42,8 +42,8 @@ local function new(ports)
     for k, v in pairs(item) do out[k] = v end
     return out
   end
-  -- keyed(list, prefix): keys with their label, hint and tip by id (a posture
-  -- swap of SIT/REST by its own key).
+  -- keyed(list, prefix): keys with their label, hint and tip by id (the REST
+  -- key's WAKE state by its own key, deck.posture.wake).
   local function keyed(list, prefix)
     local out = {}
     for i, item in ipairs(list) do
