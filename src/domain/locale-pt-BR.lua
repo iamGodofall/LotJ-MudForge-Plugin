@@ -673,4 +673,6 @@ return {
   ["setting.deck.tip"] = "O console de tela cheia no lugar das janelas do próprio MudForge (recarregue para aplicar).",
   ["setting.deck_hide_known"] = "ESCONDER O QUE JÁ APARECE",
   ["setting.deck_hide_known.tip"] = "O REGISTRO RP esconde o que o deck já mostra (prompt, linhas do radar).",
+  ["setting.data_reports"] = "RELATOS DE DADOS",
+  ["setting.data_reports.tip"] = "Anota itens e modelos de nave que o plugin ainda não conhece, para você mesmo enviar numa issue do GitHub (lotj-data).",
 }
