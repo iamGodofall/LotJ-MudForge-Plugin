@@ -4,10 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-datapad.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
@@ -79,3 +80,19 @@ env.receive(null);
 env.receive({ event: "theme", vars: { ph: "#ff5a45" } });
 assert.equal(document.documentElement.style.props["--ph"], "#ff5a45");
 console.log("PASS: slot, confirm, invalid, sent and offline replies render");
+
+// pt-BR (I18N-02): keys, notes and replies relabel; a field's name is its label.
+assert.equal($("readout").textContent, "NOT CONNECTED · nothing sent");
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.equal(all('[data-tab="files"]')[0].textContent, "ARQUIVOS");
+assert.equal(all('[data-act="delete"]')[0].textContent, "APAGAR");
+assert.equal($("target").getAttribute("aria-label"), "Mostrar a quem");
+env.receive({ event: "confirm", action: "delete", command: "datamem delete 7" });
+assert.equal($("readout").textContent, "APERTE APAGAR DE NOVO · datamem delete 7");
+env.receive({ event: "invalid", field: "amount" });
+assert.equal($("readout").textContent, "VERIFIQUE CÓPIAS · nada enviado");
+env.receive({ event: "sent", command: "datamem view 7" });
+assert.equal($("readout").textContent, "ENVIADO · datamem view 7");
+env.receive({ event: "offline" });
+assert.equal($("readout").textContent, "DESCONECTADO · nada enviado");
+console.log("PASS: pt-BR labels and replies");

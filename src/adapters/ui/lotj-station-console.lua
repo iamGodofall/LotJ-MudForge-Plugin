@@ -14,15 +14,15 @@ local registerCommand = host.registerCommand or registerCommand
 
 local BODY = [==[
 <div class="case console">
-  <div class="head" data-grip><span>CONSOLE</span><span class="grip-lines"></span><span id="title" class="dim-ink">-</span></div>
+  <div class="head" data-grip><span data-t="console.head"></span><span class="grip-lines"></span><span id="title" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
-    <div id="groups" class="tabs" role="tablist" aria-label="Groups"></div>
-    <div id="stations" class="tabs sub" role="tablist" aria-label="Stations"></div>
-    <div class="row"><input id="find" class="field grow" placeholder="find a command or help topic" aria-label="Find a command">
-      <button id="device" class="soft" type="button" hidden>OPEN DATAPAD</button></div>
-    <div id="live" class="live" aria-label="Game readouts" hidden></div>
+    <div id="groups" class="tabs" role="tablist" data-t-aria="console.groups"></div>
+    <div id="stations" class="tabs sub" role="tablist" data-t-aria="console.stations"></div>
+    <div class="row"><input id="find" class="field grow" data-t-placeholder="console.find" data-t-aria="console.find.aria">
+      <button id="device" class="soft" type="button" hidden data-t="console.device"></button></div>
+    <div id="live" class="live" data-t-aria="console.live" hidden></div>
     <div id="about" class="note"></div>
-    <div id="grid" class="grid" role="group" aria-label="Station commands"></div>
+    <div id="grid" class="grid" role="group" data-t-aria="console.grid"></div>
     <div id="passive" class="note"></div>
     <div id="results" class="results" hidden></div>
     <div id="form" class="form" hidden>
@@ -30,14 +30,14 @@ local BODY = [==[
       <div id="variants" class="softs"></div>
       <div id="fields" class="fields"></div>
       <div id="notes" class="note"></div>
-      <div class="row"><button id="go" class="soft" type="button">SEND</button>
-        <button id="back" class="soft" type="button">CANCEL</button></div>
+      <div class="row"><button id="go" class="soft" type="button" data-t="console.send"></button>
+        <button id="back" class="soft" type="button" data-t="console.cancel"></button></div>
     </div>
-    <div id="readout" class="readout" aria-live="polite">READY · the game answers in the main window</div>
+    <div id="readout" class="readout" aria-live="polite" data-t="console.ready"></div>
   </div></div></div>
   <div class="keys">
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -188,7 +188,7 @@ local SCRIPT = [==[<script>
     $("title").textContent = message.title;
     $("about").textContent = message.about || "";
     $("device").hidden = message.id !== "datapad";
-    $("passive").textContent = message.passive.length ? "PASSIVE · " + message.passive.join(" · ") : "";
+    $("passive").textContent = message.passive.length ? LotjI18n.t("console.passive", { list: message.passive.join(" · ") }) : "";
     var grid = $("grid");
     grid.textContent = "";
     message.keys.forEach(function (k, i) {
@@ -239,10 +239,10 @@ local SCRIPT = [==[<script>
   function renderResults(list) {
     var results = $("results");
     results.textContent = "";
-    if (!list.length) results.appendChild(el("div", "note", "nothing found"));
+    if (!list.length) results.appendChild(el("div", "note", LotjI18n.t("console.nothing")));
     list.forEach(function (hit) {
       var b = el("button", "hit", hit.kind === "key" ? hit.label + " · " + hit.title + (hit.hint ? " · " + hit.hint : "")
-        : "HOLOCRON · " + hit.topic);
+        : LotjI18n.t("console.holocron", { topic: hit.topic }));
       b.addEventListener("click", function () {
         $("find").value = "";
         if (hit.kind === "key") { pending = { id: hit.station, index: hit.index }; open(hit.station); }
@@ -269,18 +269,20 @@ local SCRIPT = [==[<script>
     else if (message.event === "results") renderResults(message.list);
     else if (message.event === "live") renderLive(message.items);
     else if (message.event === "gates") { if (station && station.id === message.station) applyGates(message.list); }
-    else if (message.event === "confirm") say("PRESS AGAIN TO SEND · " + message.command, true);
-    else if (message.event === "sent") { showForm(false); say("SENT · " + message.command); }
-    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
+    else if (message.event === "confirm") say(LotjI18n.t("console.again", { command: message.command }), true);
+    else if (message.event === "sent") { showForm(false); say(LotjI18n.t("console.sent", { command: message.command })); }
+    else if (message.event === "offline") say(LotjI18n.t("console.offline"), true);
     else if (message.event === "invalid") {
-      if (message.reason === "inactive") { say(message.label + " · command inactive in the game", true); return; }
+      if (message.reason === "inactive") { say(LotjI18n.t("console.inactive", { label: message.label }), true); return; }
       if (message.reason === "blocked") { say(message.label + " · " + message.text, true); return; }
       var input = inputs[message.field - 1];
       if (input) { input.classList.add("invalid"); input.focus(); }
-      say("CHECK " + (key && key.variants[variant - 1].args[message.field - 1] || { name: "?" }).name
-        + " · " + ({ required: "required", number: "a whole number", range: "out of range" })[message.reason] + " · nothing sent", true);
+      say(LotjI18n.t("console.check", { field: (key && key.variants[variant - 1].args[message.field - 1] || { name: "?" }).name,
+        reason: LotjI18n.t("console.reason." + message.reason) }), true);
     }
   });
+  // A new language: Lua sends the stations and the open one again.
+  LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -299,7 +301,7 @@ local function create(ports)
     if live then live.focus(app.current()) end
   end
   window = ports.kit.window({
-    name = "lotj-station-console", title = "LOTJ Console", label = "CONSOLE",
+    name = "lotj-station-console", title = ports.kit.t("console.window"), label = ports.kit.t("console.label"),
     position = ports.position or { x = 40, y = 80 }, size = { width = 640, height = 500 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
@@ -334,7 +336,7 @@ local function create(ports)
     if ports.dock then ports.dock.remove(window.id) end
     window.show()
   end
-  registerCommand("lotj-console", show, "Open the LOTJ station console (optional station, e.g. lotj-console pilot)")
+  registerCommand("lotj-console", show, ports.kit.t("console.command"))
   return { id = window.id, show = show, live = live, script = window.script, regate = app.regate }
 end
 

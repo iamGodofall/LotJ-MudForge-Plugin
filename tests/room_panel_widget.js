@@ -5,10 +5,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-room-panel.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
@@ -88,3 +89,11 @@ $("room-entities").children[0].click();
 assert.equal(menus[2].items.length, 2, "no actions, only the label");
 assert.deepEqual(take(), [], "the menu answer comes back as menuselect, not luamsg");
 console.log("PASS: entity rows open a menu with the sourced commands");
+
+// pt-BR (I18N-02): the chrome relabels and Lua is asked for the room again.
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.deepEqual(take(), [["ready", {}]], "a new language asks Lua to send the room again");
+env.receive({ event: "room", room: { status: { ship: "Red Fury", aboard: true, dark: true } } });
+assert.equal($("room-name").textContent, "SEM DADOS DA SALA");
+assert.deepEqual(chips(), ["NAVE Red Fury", "ESCURO"]);
+console.log("PASS: pt-BR chrome and status chips");

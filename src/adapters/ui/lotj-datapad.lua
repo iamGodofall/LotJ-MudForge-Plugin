@@ -11,76 +11,76 @@ local registerCommand = host.registerCommand or registerCommand
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>DATAPAD</span><span class="grip-lines"></span>
-    <span class="dim-ink">SLOT <b id="slot-head">1</b></span></div>
+  <div class="head" data-grip><span data-t="datapad.head"></span><span class="grip-lines"></span>
+    <span class="dim-ink"><span data-t="datapad.slot"></span> <b id="slot-head">1</b></span></div>
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div class="tabs" role="tablist">
-      <button class="tab" type="button" role="tab" data-tab="files" aria-selected="true">FILES</button>
-      <button class="tab" type="button" role="tab" data-tab="inbox" aria-selected="false">INBOX</button>
-      <button class="tab" type="button" role="tab" data-tab="disks" aria-selected="false">DISKS</button>
-      <button class="tab" type="button" role="tab" data-tab="security" aria-selected="false">SECURITY</button>
-      <button class="tab" type="button" role="tab" data-tab="status" aria-selected="false">STATUS</button>
+      <button class="tab" type="button" role="tab" data-tab="files" aria-selected="true" data-t="datapad.tab.files"></button>
+      <button class="tab" type="button" role="tab" data-tab="inbox" aria-selected="false" data-t="datapad.tab.inbox"></button>
+      <button class="tab" type="button" role="tab" data-tab="disks" aria-selected="false" data-t="datapad.tab.disks"></button>
+      <button class="tab" type="button" role="tab" data-tab="security" aria-selected="false" data-t="datapad.tab.security"></button>
+      <button class="tab" type="button" role="tab" data-tab="status" aria-selected="false" data-t="datapad.tab.status"></button>
       <span class="grow"></span>
-      <label class="dim">SLOT <input id="slot" class="field num" inputmode="numeric" value="1" aria-label="Slot number"></label>
+      <label class="dim"><span data-t="datapad.slot"></span> <input id="slot" class="field num" inputmode="numeric" value="1" data-t-aria="datapad.slot.aria"></label>
     </div>
 
     <section data-panel="files" class="cols">
       <div class="col">
-        <div class="dim"># SLOT <b class="slot-label">1</b> · FILE</div>
+        <div class="dim"># <span data-t="datapad.slot"></span> <b class="slot-label">1</b> · <span data-t="datapad.file"></span></div>
         <div class="softs">
-          <button class="soft" type="button" data-act="view">VIEW</button>
-          <button class="soft" type="button" data-act="write">EDIT</button>
-          <button class="soft" type="button" data-act="send">SEND</button>
-          <button class="soft" type="button" data-act="download">DOWNLOAD</button>
-          <button class="soft" type="button" data-act="eject">EJECT</button>
-          <button class="soft danger" type="button" data-act="delete">DELETE</button>
+          <button class="soft" type="button" data-act="view" data-t="datapad.view"></button>
+          <button class="soft" type="button" data-act="write" data-t="datapad.write"></button>
+          <button class="soft" type="button" data-act="send" data-t="datapad.send"></button>
+          <button class="soft" type="button" data-act="download" data-t="datapad.download"></button>
+          <button class="soft" type="button" data-act="eject" data-t="datapad.eject"></button>
+          <button class="soft danger" type="button" data-act="delete" data-t="datapad.delete"></button>
         </div>
-        <div class="row"><span class="dim">SHOW TO</span><input id="target" class="field" aria-label="Show to">
-          <button class="soft" type="button" data-act="show" data-arg="target">SHOW</button></div>
-        <div class="row"><span class="dim">COPIES</span><input id="amount" class="field num" placeholder="1" aria-label="Copies">
-          <button class="soft" type="button" data-act="copy" data-arg="amount">COPY</button></div>
-        <div class="note">EDIT = datamem write # · SEND beams the file · SHOW lets someone here read it</div>
+        <div class="row"><span class="dim" data-t="datapad.target"></span><input id="target" class="field" data-t-aria="datapad.target.aria">
+          <button class="soft" type="button" data-act="show" data-arg="target" data-t="datapad.show"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.amount"></span><input id="amount" class="field num" placeholder="1" data-t-aria="datapad.amount.aria">
+          <button class="soft" type="button" data-act="copy" data-arg="amount" data-t="datapad.copy"></button></div>
+        <div class="note" data-t="datapad.files.note"></div>
       </div>
       <div class="col">
-        <div class="dim">WRITE · SLOT <b class="slot-label">1</b></div>
-        <div class="row"><span class="dim">TO</span><input id="to" class="field" aria-label="To">
-          <button class="soft" type="button" data-act="to" data-arg="text" data-input="to">SET</button></div>
-        <div class="row"><span class="dim">FROM</span><input id="from" class="field" aria-label="From">
-          <button class="soft" type="button" data-act="from" data-arg="text" data-input="from">SET</button></div>
-        <div class="row"><span class="dim">SUBJECT</span><input id="subject" class="field" aria-label="Subject">
-          <button class="soft" type="button" data-act="subject" data-arg="text" data-input="subject">SET</button></div>
-        <button class="soft wide" type="button" data-act="new">+ WRITE NEW</button>
-        <div class="note">The body is typed in the game's own editor after EDIT or WRITE NEW.</div>
+        <div class="dim"><span data-t="datapad.compose"></span> · <span data-t="datapad.slot"></span> <b class="slot-label">1</b></div>
+        <div class="row"><span class="dim" data-t="datapad.to"></span><input id="to" class="field" data-t-aria="datapad.to.aria">
+          <button class="soft" type="button" data-act="to" data-arg="text" data-input="to" data-t="datapad.set"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.from"></span><input id="from" class="field" data-t-aria="datapad.from.aria">
+          <button class="soft" type="button" data-act="from" data-arg="text" data-input="from" data-t="datapad.set"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.subject"></span><input id="subject" class="field" data-t-aria="datapad.subject.aria">
+          <button class="soft" type="button" data-act="subject" data-arg="text" data-input="subject" data-t="datapad.set"></button></div>
+        <button class="soft wide" type="button" data-act="new" data-t="datapad.new"></button>
+        <div class="note" data-t="datapad.compose.note"></div>
       </div>
     </section>
     <section data-panel="inbox" hidden>
-      <button class="soft" type="button" data-act="receive">RECEIVE</button>
-      <div class="note">datamem receive · takes a file someone beamed to your datapad</div>
+      <button class="soft" type="button" data-act="receive" data-t="datapad.receive"></button>
+      <div class="note" data-t="datapad.inbox.note"></div>
     </section>
     <section data-panel="disks" hidden>
-      <div class="row"><span class="dim">DISK</span><input id="keyword" class="field" aria-label="Disk keyword">
-        <button class="soft" type="button" data-act="load" data-arg="keyword">LOAD</button></div>
-      <div class="note">datamem load &lt;disk&gt; · a data disk from your inventory</div>
+      <div class="row"><span class="dim" data-t="datapad.keyword"></span><input id="keyword" class="field" data-t-aria="datapad.keyword.aria">
+        <button class="soft" type="button" data-act="load" data-arg="keyword" data-t="datapad.load"></button></div>
+      <div class="note" data-t="datapad.disks.note"></div>
     </section>
     <section data-panel="security" hidden>
-      <button class="soft" type="button" data-act="setbiometrics">SET BIOMETRICS</button>
-      <div class="note">datamem setbiometrics · only you can read this datapad</div>
+      <button class="soft" type="button" data-act="setbiometrics" data-t="datapad.setbiometrics"></button>
+      <div class="note" data-t="datapad.security.note"></div>
     </section>
     <section data-panel="status" hidden>
-      <button class="soft" type="button" data-act="datastat">DATASTAT</button>
-      <div class="note">datastat · memory and slots used</div>
+      <button class="soft" type="button" data-act="datastat" data-t="datapad.datastat"></button>
+      <div class="note" data-t="datapad.status.note"></div>
     </section>
-    <div id="readout" class="readout" aria-live="polite">READY · replies from the game appear in the main window</div>
+    <div id="readout" class="readout" aria-live="polite" data-t="datapad.ready"></div>
   </div></div></div>
   <div class="keys">
-    <button class="key amber" type="button" data-step="-1"><span class="lbl">PREV</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key amber" type="button" data-step="1"><span class="lbl">NEXT</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key green" type="button" data-act="view"><span class="lbl">OPEN</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key blue" type="button" data-act="receive"><span class="lbl">RECEIVE</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key white" type="button" data-goto="disks"><span class="lbl">LOAD</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key amber" type="button" data-step="-1"><span class="lbl" data-t="datapad.key.prev"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key amber" type="button" data-step="1"><span class="lbl" data-t="datapad.key.next"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key green" type="button" data-act="view"><span class="lbl" data-t="datapad.key.open"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key blue" type="button" data-act="receive"><span class="lbl" data-t="datapad.key.receive"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-goto="disks"><span class="lbl" data-t="datapad.key.load"></span><span class="well"><span class="cap"></span></span></button>
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -112,6 +112,13 @@ local SCRIPT = [==[<script>
   function say(text, warn) {
     readout.textContent = text;
     if (warn) readout.classList.add("warn"); else readout.classList.remove("warn");
+  }
+  // label(action): the key's own (translated) text; fieldName(id): the field's
+  // translated name, or the id for a value with no field on the page.
+  function label(action) { return LotjI18n.t("datapad." + action).toUpperCase(); }
+  function fieldName(id) {
+    var name = all('[data-t="datapad.' + id + '"]')[0];
+    return (name ? name.textContent : String(id)).toUpperCase();
   }
   function disarm() { all(".armed").forEach(function (el) { el.classList.remove("armed"); }); }
   function showTab(name) {
@@ -156,18 +163,18 @@ local SCRIPT = [==[<script>
     } else if (message.event === "confirm") {
       disarm();
       all('[data-act="' + message.action + '"]').forEach(function (el) { el.classList.add("armed"); });
-      say("PRESS " + message.action.toUpperCase() + " AGAIN · " + message.command, true);
+      say(LotjI18n.t("datapad.again", { action: label(message.action), command: message.command }), true);
     } else if (message.event === "sent") {
       disarm(); all(".field.invalid").forEach(function (el) { el.classList.remove("invalid"); });
-      say("SENT · " + message.command);
+      say(LotjI18n.t("datapad.sent", { command: message.command }));
     } else if (message.event === "invalid") {
       disarm();
       var field = document.getElementById(message.field);
       if (field) { field.classList.add("invalid"); field.focus(); }
       if (message.field === "slot") setSlot(current);
-      say("CHECK " + String(message.field).toUpperCase() + " · nothing sent", true);
+      say(LotjI18n.t("datapad.check", { field: fieldName(message.field) }), true);
     } else if (message.event === "offline") {
-      disarm(); say("NOT CONNECTED · nothing sent", true);
+      disarm(); say(LotjI18n.t("datapad.offline"), true);
     }
   });
   LotjUi.bindWindow();
@@ -182,7 +189,7 @@ local function create(ports)
     if window then window.post(message) end
   end)
   window = ports.kit.window({
-    name = "lotj-datapad", title = "LOTJ Datapad", label = "DATAPAD",
+    name = "lotj-datapad", title = ports.kit.t("datapad.window"), label = ports.kit.t("datapad.label"),
     position = ports.position or { x = 20, y = 60 }, size = { width = 600, height = 470 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
@@ -204,7 +211,7 @@ local function create(ports)
   registerCommand("lotj-datapad", function()
     if ports.dock then ports.dock.remove(window.id) end
     window.show()
-  end, "Open the LOTJ datapad")
+  end, ports.kit.t("datapad.command"))
   return window
 end
 

@@ -4,10 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-holocron.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
@@ -72,3 +73,15 @@ env.receive(null);
 env.receive({ event: "theme", vars: { ph: "#ff5a45" } });
 assert.equal(document.documentElement.style.props["--ph"], "#ff5a45");
 console.log("PASS: sent, offline and link replies");
+
+// pt-BR (I18N-02): the chrome relabels and Lua is asked for the lists again.
+take();
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.deepEqual(take(), [["ready", {}]], "a new language asks Lua to send the lists again");
+assert.equal($("help").textContent, "AJUDA NO JOGO");
+assert.equal($("topics").getAttribute("aria-label"), "Tópicos");
+env.receive({ event: "topic", detail: false });
+assert.equal($("d-title").textContent, "ESCOLHA UM TÓPICO");
+env.receive({ event: "linked", topic: "RULES" });
+assert.equal($("readout").textContent, "LINK NO REGISTRO RP · RULES");
+console.log("PASS: pt-BR chrome and replies");
