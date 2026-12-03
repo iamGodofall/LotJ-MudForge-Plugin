@@ -184,6 +184,8 @@ function init()
   local tutorialWidget = loadModule("src/adapters/ui/lotj-tutorial.lua")
   local settingsPadApplication = loadModule("src/application/settings-pad.lua")
   local settingsPadWidget = loadModule("src/adapters/ui/lotj-settings-pad.lua")
+  local uiColorRules = loadModule("src/domain/ui-colors.lua")
+  local uiColorApplication = loadModule("src/application/ui-colors.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -320,6 +322,20 @@ function init()
   -- With the deck the pads open as just the pad: frameless floating windows,
   -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
   local deckThemes = loadModule("src/domain/deck-themes.lua")
+  -- UI-12: the player's key and text colours over the deck theme, per world (lotj-colors).
+  local colorRules = uiColorRules.new(deckThemes)
+  local colors = uiColorApplication.new({ rules = colorRules,
+    load = function() return loadTable and loadTable("lotj-colors") end,
+    save = function(values) return saveTable and saveTable("lotj-colors", values) end })
+  -- colorThemes: deckThemes whose get() lays the player's colours over the theme's vars.
+  local colorThemes = {}
+  for key, value in pairs(deckThemes) do colorThemes[key] = value end
+  colorThemes.get = function(name)
+    local theme, out = deckThemes.get(name), {}
+    for key, value in pairs(theme) do out[key] = value end
+    out.vars = colorRules.vars(theme.vars, colors.get())
+    return out
+  end
   local pads = {}
   local padConsole = {} -- padConsole.id: the deck theme the pads show now
   local function padTheme(name)
@@ -618,7 +634,8 @@ function init()
     position = { x = datapadX + 140, y = datapadY + 10 },
     newApp = function(view)
       return settingsPadApplication.new({ settings = settings, rules = settingsRules, t = i18n.t,
-        publish = view.publish, show = view.show })
+        publish = view.publish, show = view.show, colors = colors, colorRules = colorRules,
+        themeVars = function() return deckThemes.get(deckThemes.id(padConsole.id) or "neutral").vars end })
     end,
   })
   -- The tutorial never opens by itself: the GUIDE launcher key and `lotj-tutorial` open it.
@@ -851,6 +868,7 @@ function init()
       systems = toggle(console, undock(console)),
       map = holomap and toggle(holomap, holomap.open) or groundMap.open,
       help = toggle(holocron, openHolocron),
+      settings = toggle(settingsPad, settingsPad and settingsPad.open),
     }
     -- lotj-layout: the inset above MudForge's bottom bar and full | parts, saved per world.
     local layoutSaved = loadTable and loadTable("lotj-layout") or {}
@@ -927,7 +945,7 @@ function init()
       return true
     end
     deck = deckWidget.create({
-      themes = deckThemes,
+      themes = colorThemes,
       theme = function() return layoutSaved.theme or "neutral" end,
       clan = function() return deckClan end,
       onTheme = chooseTheme,
@@ -995,6 +1013,8 @@ function init()
         deck.theme(layoutSaved.theme or "neutral")
       end)
       deckLink.shown = function() return deck.layout() ~= "off" end
+      -- UI-12: a new key or text colour repaints the deck at once.
+      colors.onChange(function() deck.theme(layoutSaved.theme or "neutral") end)
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       -- Item and place windows (datapad, console, Holocron, tutorial, comms,

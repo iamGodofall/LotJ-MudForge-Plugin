@@ -317,10 +317,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .dk:hover{filter:brightness(1.1)}
 .dk:active{transform:translateY(2px);
   box-shadow:inset 0 1px 0 #FFFFFF59,inset 0 -1px 0 #00000059,0 0 0 2px #0D0C0A,0 1px 0 2px #0D0C0A,0 0 6px var(--k-glow)}
-.dk.amber{--k1:#FFDB80;--k2:#FF9E1F;--k3:#B25905;--k-glow:#FF9E1F73}
-.dk.blue{--k1:#A6E0FF;--k2:#3399FF;--k3:#0D4099;--k-glow:#3399FF73}
-.dk.green{--k1:#B2FFBF;--k2:#33D966;--k3:#0D732E;--k-glow:#33D96673}
-.dk.red{--k1:#FF9980;--k2:#EB2E24;--k3:#800D0A;--k-glow:#EB2E2473}
+/* UI-12: the player's key colours (SETTINGS pad, src/domain/ui-colors.lua) come as --key-COLOUR-1/2/3/glow; these are the defaults. */
+.dk.amber{--k1:var(--key-amber-1,#FFDB80);--k2:var(--key-amber-2,#FF9E1F);--k3:var(--key-amber-3,#B25905);--k-glow:var(--key-amber-glow,#FF9E1F73)}
+.dk.blue{--k1:var(--key-blue-1,#A6E0FF);--k2:var(--key-blue-2,#3399FF);--k3:var(--key-blue-3,#0D4099);--k-glow:var(--key-blue-glow,#3399FF73)}
+.dk.green{--k1:var(--key-green-1,#B2FFBF);--k2:var(--key-green-2,#33D966);--k3:var(--key-green-3,#0D732E);--k-glow:var(--key-green-glow,#33D96673)}
+.dk.red{--k1:var(--key-red-1,#FF9980);--k2:var(--key-red-2,#EB2E24);--k3:var(--key-red-3,#800D0A);--k-glow:var(--key-red-glow,#EB2E2473)}
 .dk.off{--k1:#4A4D50;--k2:#393D40;--k3:#1D1E20;--k-glow:transparent;color:#B8B2A6}
 .dk.off .lbl{text-shadow:0 -1px 0 #000}.dk.off .hint{color:#8A8478}
 .script .dk .lbl{font-family:"LotjAurebesh",var(--mono)}

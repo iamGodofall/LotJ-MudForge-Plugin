@@ -79,3 +79,66 @@ do -- storage refused: the pad says the change lasts only this session
   assert(sent[#sent].note == "Not saved: it lasts until MudForge closes.")
   print("PASS: a refused save shows on the pad")
 end
+
+do -- UI-12 colours: KEYS and TEXT tabs over the colours use case
+  local themes = dofile("src/domain/deck-themes.lua")
+  local colorRules = dofile("src/domain/ui-colors.lua").new(themes)
+  local Colors = dofile("src/application/ui-colors.lua")
+  local stored = { keys = { red = "#FF0000" } }
+  local colors = Colors.new({ rules = colorRules, load = function() return stored end, save = function() return true end })
+  local settings = Settings.new({ rules = rules, load = function() return nil end, save = function() return true end })
+  local sent = {}
+  local pad = Pad.new({ settings = settings, rules = rules, colors = colors, colorRules = colorRules,
+    themeVars = function() return themes.get("neutral").vars end,
+    t = function(_, vars, default) return fill(default, vars) end,
+    publish = function(message) sent[#sent + 1] = message end })
+  pad.ready()
+  local view = sent[#sent]
+  assert(#view.tabs == 3 and view.tabs[2].id == "keys" and view.tabs[3].id == "text" and view.tabs[3].label == "TEXT")
+  assert(view.changed == 0, "GENERAL counts its switches")
+  pad.tab("keys")
+  view = sent[#sent]
+  assert(view.tab == "keys" and view.changed == 1)
+  assert(view.keys[4].id == "red" and view.keys[4].value == "#FF0000" and view.keys[4].name == "RED KEYS" and view.keys[4].changed)
+  pad.color("keys", "blue", "#00ccff")
+  assert(colors.get().keys.blue == "#00CCFF" and sent[#sent].changed == 2)
+  pad.color("keys", "blue", "bad")
+  assert(sent[#sent].note == "Not a colour: bad")
+  pad.colorDefault("keys", "blue")
+  assert(colors.get().keys.blue == nil and sent[#sent].changed == 1)
+  pad.reset()
+  assert(colors.get().keys.red == nil and sent[#sent].note == "1 colours back to their defaults.")
+  pad.tab("text")
+  view = sent[#sent]
+  assert(view.tab == "text" and view.text[1].id == "paper" and view.text[1].name == "GAME TEXT")
+  pad.color("text", "paper", "#FFFFFF")
+  local count = #sent
+  colors.set("text", "note", "#FFFFFF")
+  assert(#sent == count + 1 and sent[#sent].changed == 2, "outside colour changes redraw")
+  pad.reset()
+  assert(next(colors.get().text) == nil)
+  pad.reset()
+  assert(sent[#sent].note == "Every colour already has its default.")
+  pad.tab("nope")
+  assert(sent[#sent].tab == "text", "an unknown tab is ignored")
+  pad.tab("general")
+  pad.reset()
+  assert(sent[#sent].tab == "general" and sent[#sent].note == "Every switch already has its default.")
+  print("PASS: KEYS and TEXT tabs pick, clear and restore colours")
+end
+
+do -- refused colour saves show on the pad
+  local themes = dofile("src/domain/deck-themes.lua")
+  local colorRules = dofile("src/domain/ui-colors.lua").new(themes)
+  local colors = dofile("src/application/ui-colors.lua").new({ rules = colorRules, load = function() return nil end, save = function() return false end })
+  local settings = Settings.new({ rules = rules, load = function() return nil end, save = function() return true end })
+  local sent = {}
+  local pad = Pad.new({ settings = settings, rules = rules, colors = colors, colorRules = colorRules,
+    themeVars = function() return themes.get("neutral").vars end, publish = function(m) sent[#sent + 1] = m end })
+  pad.tab("keys")
+  pad.color("keys", "amber", "#FFAA00")
+  assert(sent[#sent].note == "Not saved: it lasts until MudForge closes.")
+  pad.reset()
+  assert(sent[#sent].note == "Not saved: it lasts until MudForge closes.")
+  print("PASS: refused colour saves are reported")
+end

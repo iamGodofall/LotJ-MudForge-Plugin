@@ -29,7 +29,7 @@ local BODY = [==[
 </div>
 ]==]
 
--- Dense rows: NAME | what it does | ON/OFF. A switch away from its default
+-- Dense rows. GENERAL: NAME | what it does | ON/OFF. A switch away from its default
 -- carries a ◆ so RESTORE DEFAULTS shows what it would undo.
 local CSS = [==[
 .dim-ink{color:var(--hull-ink);font-size:10px}
@@ -44,6 +44,15 @@ local CSS = [==[
 .set .st{text-align:center;font-size:10px;border:1px solid var(--ph-edge);border-radius:2px;padding:1px 0}
 .set.on .st{background:var(--ph);color:var(--scr-3);text-shadow:none;box-shadow:0 0 6px var(--ph-glow)}
 .set.moved .nm::before{content:"◆ ";color:var(--ph-hi)}
+/* KEYS and TEXT: NAME | colour well | #HEX | DEFAULT. */
+.pick{display:grid;grid-template-columns:118px 46px minmax(0,1fr) auto;gap:8px;align-items:center;
+  border:1px solid var(--ph-edge);border-radius:3px;background:rgba(0,0,0,.35);padding:3px 6px}
+.pick .nm{color:var(--ph);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick.moved .nm::before{content:"◆ ";color:var(--ph-hi)}
+.pick input{width:46px;height:20px;padding:0;border:1px solid var(--ph-edge);background:none;cursor:pointer}
+.pick .hex{font-size:11px;color:var(--ph-dim)}
+.pick .soft{padding:1px 7px;font-size:10px}
+.pick .soft:disabled{opacity:.35;cursor:default}
 .readout{border-top:1px solid var(--ph-edge);padding-top:4px;color:var(--ph-dim);font-size:11px;min-height:14px}
 .nav{display:flex;gap:6px;align-items:center;margin-top:4px}
 .grow{flex:1}
@@ -74,6 +83,25 @@ local SCRIPT = [==[<script>
     return button;
   }
 
+  // pick(group, item): a colour row (UI-12); the colour input takes lower case.
+  function pick(group, item) {
+    var box = el("div", "pick" + (item.changed ? " moved" : ""));
+    box.appendChild(el("span", "nm", item.name));
+    var input = el("input");
+    input.setAttribute("type", "color");
+    input.setAttribute("aria-label", item.name);
+    input.value = item.value.toLowerCase();
+    input.addEventListener("change", function () { LotjUi.send("color", { group: group, id: item.id, value: input.value }); });
+    box.appendChild(input);
+    box.appendChild(el("span", "hex", item.value));
+    var back = el("button", "soft", t("settings.color.default"));
+    back.setAttribute("data-tip", t("settings.color.default.tip"));
+    back.disabled = !item.changed;
+    back.addEventListener("click", function () { LotjUi.send("colorDefault", { group: group, id: item.id }); });
+    box.appendChild(back);
+    return box;
+  }
+
   function render(view) {
     var tabs = $("tabs");
     tabs.textContent = "";
@@ -81,11 +109,13 @@ local SCRIPT = [==[<script>
       var button = el("button", "tab" + (tab.id === view.tab ? " active" : ""), tab.label);
       button.setAttribute("role", "tab");
       button.setAttribute("aria-selected", tab.id === view.tab ? "true" : "false");
+      button.addEventListener("click", function () { LotjUi.send("tab", { id: tab.id }); });
       tabs.appendChild(button);
     });
     var rows = $("rows");
     rows.textContent = "";
-    view.general.forEach(function (item) { rows.appendChild(row(item)); });
+    if (view.tab === "general") view.general.forEach(function (item) { rows.appendChild(row(item)); });
+    else view[view.tab].forEach(function (item) { rows.appendChild(pick(view.tab, item)); });
     $("changed").textContent = String(view.changed);
     $("reset").disabled = view.changed === 0;
     $("readout").textContent = view.note || "";
@@ -128,6 +158,12 @@ local function create(ports)
         app.toggle(data.key)
       elseif event == "reset" then
         app.reset()
+      elseif event == "tab" then
+        app.tab(data.id)
+      elseif event == "color" then
+        app.color(data.group, data.id, data.value)
+      elseif event == "colorDefault" then
+        app.colorDefault(data.group, data.id)
       end
     end,
   })
