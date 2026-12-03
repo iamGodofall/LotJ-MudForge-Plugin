@@ -78,7 +78,7 @@ end
 
 do -- dry(line): translated and noted, never sent; plain text is a say
   local app, sent, notes, asked = setup({ noTimer = true })
-  assert(app.dry("dizer Oi") == true and app.dry("Oi, tudo bem?") == true and app.dry("\say Oi") == true)
+  assert(app.dry("dizer Oi") == true and app.dry("Oi, tudo bem?") == true and app.dry("\\say Oi") == true)
   assert(asked[2].text == "Oi, tudo bem?" and asked[3].text == "Oi", "a test never sends raw")
   app.answer({ id = asked[1].id, text = "Hi" })
   app.answer({ id = asked[2].id, error = "download" })
