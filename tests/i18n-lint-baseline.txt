@@ -2,13 +2,9 @@
 3 src/adapters/ui/lotj-console-skin.lua
 62 src/adapters/ui/lotj-datapad.lua
 124 src/adapters/ui/lotj-deck.lua
-3 src/adapters/ui/lotj-event-feed.lua
 4 src/adapters/ui/lotj-graphics.lua
-1 src/adapters/ui/lotj-ground-map.lua
 19 src/adapters/ui/lotj-holocron.lua
 12 src/adapters/ui/lotj-holomap.lua
-3 src/adapters/ui/lotj-opponent.lua
 13 src/adapters/ui/lotj-room-panel.lua
 66 src/adapters/ui/lotj-scrapper-cockpit.lua
 22 src/adapters/ui/lotj-station-console.lua
-10 src/adapters/ui/lotj-status-bar.lua

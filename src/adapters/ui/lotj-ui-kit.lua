@@ -185,6 +185,7 @@ function LotjOnMessage(fn) {
 // apply() fills [data-t] text and the aria-label, title and placeholder of
 // [data-t-aria], [data-t-title], [data-t-placeholder]. onChange(fn) runs after
 // a language change, so a page re-renders what its script wrote.
+// <LotjI18n>
 var LotjI18n = (function () {
   var strings = typeof LotjStrings === "object" && LotjStrings ? LotjStrings : {};
   var lang = typeof LotjLang === "string" ? LotjLang : "en";
@@ -223,6 +224,7 @@ var LotjI18n = (function () {
   return { t: t, apply: apply, set: set, lang: function () { return lang; },
     onChange: function (fn) { listeners.push(fn); } };
 })();
+// </LotjI18n>
 var LotjUi = (function () {
   var root = document.documentElement;
   // Keys keep one width whether the label shows Aurebesh or the translation:
@@ -506,6 +508,21 @@ local function window(config)
   }
 end
 
+-- localize(html): a page the kit does not build (status bar, event feed,
+-- opponent, Comms Hub, navigation) gets the strings and LotjI18n right after
+-- <body>, and its data-t attributes filled just before </body>. The page
+-- hands the "i18n" message to LotjI18n.set itself, and its widget must
+-- follow(id) to be relabelled.
+local I18N_JS = SCRIPT:match("// <LotjI18n>%s(.-)// </LotjI18n>")
+local function localize(html)
+  local lang = i18n and i18n.lang() or "en"
+  local bundle = "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang="
+    .. jsString(lang) .. "; " .. I18N_JS .. "</script>"
+  html = html:gsub("<html[^>]*>", function() return "<html lang=" .. jsString(lang) .. ">" end, 1)
+  html = html:gsub("<body[^>]*>", function(tag) return tag .. bundle end, 1)
+  return (html:gsub("</body>", function() return "<script>LotjI18n.apply();</script></body>" end, 1))
+end
+
 -- language(port): see "Strings" at the top. relabel(): every kit window and
 -- followed page gets the current strings (after a language change).
 -- follow(id): a page built with page() outside window() (the deck) joins relabel.
@@ -522,4 +539,4 @@ local function relabel()
 end
 
 return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
-  language = language, follow = follow, relabel = relabel, jsString = jsString, t = t }
+  language = language, follow = follow, relabel = relabel, jsString = jsString, t = t, localize = localize }

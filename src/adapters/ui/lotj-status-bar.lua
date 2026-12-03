@@ -16,7 +16,8 @@ local rules, shipState, vitalsState = nil, nil, nil
 local initStatusBar, onGMCPUpdateCharVitals, onGMCPUpdateShipInfo, resetStatusBarShip, onGMCPUpdateCharEnemy, onGMCPUpdateCharChat
 
 -- skin (optional): src/adapters/ui/lotj-console-skin.lua, the console look.
-function initStatusBar(id, hudRules, skin)
+-- localize (optional): the UI kit's localize (I18N-02), the strings and LotjI18n.
+function initStatusBar(id, hudRules, skin, localize)
   statusBar = id
   rules = hudRules
   shipState, vitalsState = nil, nil
@@ -65,30 +66,30 @@ function initStatusBar(id, hudRules, skin)
   @media (pointer: coarse) { .gauge { min-height: 44px; } }
 </style></head><body>
 <div id="ship-row" class="ship-row">
-  <span class="ship-label">SH</span>
+  <span class="ship-label" data-t="status.shield"></span>
   <div class="gauge-bar ship-bar"><div class="gauge-fill shield" id="shield-fill" style="width:0%"></div></div>
   <span class="ship-value" id="shield-text">N/A</span>
-  <span class="ship-label">HL</span>
+  <span class="ship-label" data-t="status.hull"></span>
   <div class="gauge-bar ship-bar"><div class="gauge-fill hull" id="hull-fill" style="width:0%"></div></div>
   <span class="ship-value" id="hull-text">N/A</span>
-  <span class="ship-label">EN</span>
+  <span class="ship-label" data-t="status.energy"></span>
   <div class="gauge-bar ship-bar"><div class="gauge-fill energy" id="energy-fill" style="width:0%"></div></div>
   <span class="ship-value" id="energy-text">N/A</span>
-  <span class="pilot" id="pilot-light" role="status" aria-label="Pilot seat">PILOT</span>
-  <span class="ship-value" id="speed-text">Sp: N/A</span>
+  <span class="pilot" id="pilot-light" role="status" data-t-aria="status.pilot.aria" data-t="status.pilot"></span>
+  <span class="ship-value" id="speed-text"></span>
   <span class="comlink" id="comlink-indicator">🔇</span>
 </div>
 <div class="vitals-row">
   <div class="gauge" id="gauge-hp">
-    <div class="gauge-label"><span>❤️ HP</span><span id="hp-text">0/0</span></div>
+    <div class="gauge-label"><span>❤️ <span data-t="status.hp"></span></span><span id="hp-text">0/0</span></div>
     <div class="gauge-bar" style="position:relative"><div class="gauge-fill hp" id="hp-fill" style="width:0%"></div><div class="wimpy-tick" id="wimpy-tick"></div></div>
   </div>
   <div class="gauge" id="gauge-mv">
-    <div class="gauge-label"><span>🏃 MV</span><span id="mv-text">0/0</span></div>
+    <div class="gauge-label"><span>🏃 <span data-t="status.mv"></span></span><span id="mv-text">0/0</span></div>
     <div class="gauge-bar"><div class="gauge-fill mv" id="mv-fill" style="width:0%"></div></div>
   </div>
   <div class="gauge" id="gauge-force" style="display:none">
-    <div class="gauge-label"><span>✨ FORCE</span><span id="force-text">0/0</span></div>
+    <div class="gauge-label"><span>✨ <span data-t="status.force"></span></span><span id="force-text">0/0</span></div>
     <div class="gauge-bar"><div class="gauge-fill force" id="force-fill" style="width:0%"></div></div>
   </div>
 </div>
@@ -134,7 +135,18 @@ function LotjOnMessage(fn) {
     }
     if (data.event === "enemyInfo") updateOpponent(data.visible, data.enemy);
     if (data.event === "comlink" && data.channel) updateComlink(data.channel);
+    if (data.event === "i18n") {
+      LotjI18n.set(data.lang, data.strings);
+      speed(lastSpeed);
+      if (lastChannel) updateComlink(lastChannel);
+    }
   });
+  var lastSpeed = "N/A", lastChannel = null;
+  function speed(value) {
+    lastSpeed = value;
+    document.getElementById("speed-text").textContent = LotjI18n.t("status.speed", { value: value });
+  }
+  speed(lastSpeed);
   function setGauge(name, g) {
     document.getElementById(name + "-fill").style.width = (g ? g.pct : 0) + "%";
     document.getElementById(name + "-text").textContent = g ? g.text : "";
@@ -158,7 +170,7 @@ function LotjOnMessage(fn) {
       fill.style.width = (g.pct === undefined || g.pct === null ? 0 : g.pct) + "%";
       text.textContent = g.text;
     });
-    if (hud.speed) document.getElementById("speed-text").textContent = hud.speed;
+    if (hud.speedValue) speed(hud.speedValue);
     document.getElementById("pilot-light").className = hud.piloting ? "pilot on" : "pilot";
   }
   function updateOpponent(visible, enemy) {
@@ -171,11 +183,13 @@ function LotjOnMessage(fn) {
   }
   function updateComlink(channel) {
     var el = document.getElementById("comlink-indicator");
-    if (channel && channel.active) { el.textContent = "📡 " + (channel.name || ""); el.className = "comlink"; }
-    else { el.textContent = "🔇 Muted"; el.className = "comlink"; }
+    lastChannel = channel;
+    if (channel.active) { el.textContent = "📡 " + (channel.name || ""); el.className = "comlink"; }
+    else { el.textContent = "🔇 " + LotjI18n.t("status.muted"); el.className = "comlink"; }
   }
 </script>
 </body></html>]]
+  if localize then html = localize(html) end
   setWidgetProperty(statusBar, "content", skin and skin.apply(html) or html)
 
   -- Register luamsg handler for bound value updates

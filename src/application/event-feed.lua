@@ -1,18 +1,27 @@
 -- Event feed use case (HUD-02). Ports: combat(line) and flight(line)
 -- classifiers, publish(message) for the feed widget, now() in milliseconds,
--- terminal.hide()/show() for MudForge's built-in "terminal" widget.
+-- terminal.hide()/show() for MudForge's built-in "terminal" widget,
+-- t(key, vars, default) (optional, I18N-02) for the text items' `i18n` keys.
 -- Messages: { event = "effect", effect }, { event = "toast", toast },
 -- { event = "terminal", collapsed }.
 
 local function new(deps)
   local rules, publish, now = deps.rules, deps.publish, deps.now
   local lastHp, lastToast, nextKey, collapsed = nil, nil, 1, false
+  local t = deps.t or function(_, _, default) return default end
+
+  -- tr(item): its text in the interface language.
+  local function tr(item)
+    if item and item.i18n then item.text = t(item.i18n, nil, item.text) end
+    return item
+  end
 
   local function effect(item)
-    if item then publish({ event = "effect", effect = item }) end
+    if item then publish({ event = "effect", effect = tr(item) }) end
   end
 
   local function toast(item)
+    tr(item)
     local shown = rules.toast(lastToast, item, now(), nextKey)
     if not shown then return end
     if shown.key == nextKey then nextKey = nextKey + 1 end
@@ -20,7 +29,7 @@ local function new(deps)
     publish({ event = "toast", toast = shown })
   end
 
-  local function system(text) toast({ type = "toast", tone = "system", text = text }) end
+  local function system(text, key) toast({ type = "toast", tone = "system", text = text, i18n = key }) end
 
   local app = {}
 
@@ -35,11 +44,11 @@ local function new(deps)
     lastHp = data.hp
   end
 
-  function app.connected() system("Connected") end
+  function app.connected() system("Connected", "feed.connected") end
 
   function app.disconnected()
     lastHp = nil
-    system("Connection lost")
+    system("Connection lost", "feed.lost")
   end
 
   function app.refresh() publish({ event = "terminal", collapsed = collapsed }) end

@@ -2,6 +2,7 @@
 // terminal toggle draw what Lua sends, within their limits.
 const assert = require("node:assert/strict");
 const widgetScript = require("./support/widget_script.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-event-feed.lua";
 const byId = new Map();
@@ -21,6 +22,7 @@ const timers = [];
 let clock = 1000, onMessage;
 const posted = [];
 widgetScript.run(LUA, {
+  LotjI18n: locale.i18n(),
   document: {
     getElementById: id => byId.get(id) || null,
     createElement: () => element(),
@@ -86,6 +88,12 @@ onMessage(null);
 onMessage({ event: "effect" });
 onMessage({ event: "toast" });
 console.log("PASS: the terminal toggle sends one message and shows the state");
+
+// I18N-02: the toggle follows the language and keeps its state.
+onMessage({ event: "terminal", collapsed: true });
+onMessage({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.equal(get("terminal-toggle").textContent, "Mostrar terminal");
+console.log("PASS: the terminal toggle relabels on a language change");
 
 // Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
 onMessage({ event: "unknown", list: { "1": 1, "2": { "1": "a" }, "3": null }, holes: [null, 1], map: { "1": 1, "3": 3 } });

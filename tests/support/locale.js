@@ -82,4 +82,19 @@ function install(env, lang = "en") {
   return env;
 }
 
-module.exports = { parse, strings, install };
+// i18n(lang): the kit's own LotjI18n (src/adapters/ui/lotj-ui-kit.lua,
+// between its LotjI18n markers) with the tables, for a page test whose DOM
+// is a stub: what the kit's localize() puts in those pages.
+function i18n(lang = "en") {
+  const vm = require("node:vm");
+  const kit = fs.readFileSync("src/adapters/ui/lotj-ui-kit.lua", "utf8");
+  const code = /\/\/ <LotjI18n>([\s\S]*?)\/\/ <\/LotjI18n>/.exec(kit)[1];
+  const context = {
+    LotjStrings: strings(lang), LotjLang: lang, Number, String, Math,
+    document: { querySelectorAll: () => [], documentElement: { setAttribute() {} } },
+  };
+  vm.runInNewContext(code, context);
+  return context.LotjI18n;
+}
+
+module.exports = { parse, strings, install, i18n };
