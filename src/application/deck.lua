@@ -18,6 +18,8 @@
 --                      (optional; a key it answers false for is not shown)
 --   pane() -> id | nil, savePane(id)   the narrow deck's pane, kept per character (optional)
 --   me() -> the character's name (GMCP Char.Info; optional): looking at yourself
+--   hints(lines) -> { { label, command | prefill } }   the commands a room's text suggests
+--                      (src/domain/room-hints.lua, ROOM-07; optional)
 --   hailOp(op, a) -> true   the HAIL screen (src/application/hail.lua): "open" | "close" | "go" index (optional)
 --   entity(choice) -> true   a HERE row's menu choice "<action>:<index>" (the room panel's menu)
 --   t(key, vars, default) -> text (src/domain/i18n.lua; optional): the view's
@@ -86,6 +88,7 @@ local function new(ports)
       exits[i].label = tr("deck.dir." .. exit.dir, nil, exit.label)
     end
     room.exits = exits
+    room.hints = ports.hints and ports.hints(room.description) or {}
     return room
   end
   local function panesView(context)
@@ -374,6 +377,17 @@ local function new(ports)
     if peek and ports.allowed and ports.allowed("scan") == false then return false end
     local command = rules.exit(dir, peek)
     return command ~= nil and ports.send(command) == true
+  end
+
+  -- hint(index): a key the room's text suggested (ROOM-07): sends it, or
+  -- prefills a command that needs a place.
+  function api.hint(index)
+    local room = roomView()
+    local hint = room and room.hints[tonumber(index) or 0]
+    if not hint then return false end
+    if hint.command then return ports.send(hint.command) == true end
+    ports.publish({ event = "prefill", text = hint.prefill })
+    return true
   end
 
   -- entity(choice): a HERE row's menu choice (ROOM-02), handled by the room panel.

@@ -256,6 +256,15 @@ kids("look-keys")[0].click();
 assert.deepEqual(take(), [["key", { id: "tell", arg: "Bo" }]], "the key carries the name");
 env.receive({ event: "view", view: view({ room: { name: "Hall", area: "", description: ["One", "line.", "", "Two."], entities: [], exits: [] } }) });
 assert.deepEqual(texts($("room-desc")), ["One line.", "Two."], "a blank line starts a paragraph");
+assert.equal($("room-hints").hidden, true, "no hints: no row");
+// ROOM-07: the commands the room's text suggests are keys under it.
+env.receive({ event: "view", view: view({ room: { name: "Academy", area: "", description: ["Type HAIL."], entities: [], exits: [],
+  hints: [{ label: "HAIL", command: "hail" }, { label: "HAIL ▸", prefill: "hail " }] } }) });
+assert.equal($("room-hints").hidden, false);
+assert.equal(kids("room-hints").length, 2);
+assert.ok(kids("room-hints")[0].title.length > 0, "a hint key has a tip");
+kids("room-hints")[1].click();
+assert.deepEqual(take(), [["hint", { index: 2 }]]);
 // Helm screen: stations, pilot keys, calculate, systems, radar, target.
 env.receive({ event: "view", view: view({
   place: "ship", combat: true, channel: "tell",

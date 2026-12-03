@@ -786,3 +786,23 @@ do -- ROOM-06: HAIL opens its own screen with the destinations; a click hails th
   me.post(D, "hail", { op = "dance" })
   print("PASS: HAIL lists its destinations in a window; a click sends hail <place>")
 end
+
+do -- ROOM-07: a command the room's text suggests is a key under the description
+  local me = fake_host.new()
+  me.loadPlugin()
+  me.post(D, "ready", {})
+  for _, line in ipairs({ "Entering The Newbie Academy", "Welcome! To travel quickly, type HAIL by itself, or",
+    "type 'HAIL (LOCATION)' when you know where to go.", "Obvious exits:", "North - Academy Hall",
+    "Health: 100%  Movement: 100%" }) do me.line(line) end
+  me.gmcp("Room.Info", { vnum = 540, name = "Entering The Newbie Academy", exits = { "north" } })
+  local hints = me.last(D, "view").view.room.hints
+  assert(#hints == 2 and hints[1].label == "HAIL" and hints[2].label == "HAIL ▸", #hints)
+  me.post(D, "hint", { index = 1 })
+  assert(me.executed[#me.executed] == "hail")
+  me.post(D, "hint", { index = 2 })
+  assert(me.last(D, "prefill").text == "hail ")
+  local before = #me.executed
+  me.post(D, "hint", { index = 9 })
+  assert(#me.executed == before, "no such hint: nothing sent")
+  print("PASS: the room's suggested commands are keys: HAIL sends, HAIL ▸ prefills")
+end

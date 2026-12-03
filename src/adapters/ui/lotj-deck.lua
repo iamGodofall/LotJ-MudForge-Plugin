@@ -53,6 +53,7 @@ local BODY = [==[
           <div class="room-name" id="room-name" data-t="deck.room.empty"></div>
           <div class="room-area" id="room-area"></div>
           <div class="room-desc" id="room-desc" data-scroll></div>
+          <div class="keyrow room-hints" id="room-hints" hidden></div>
           <div class="sub amber" id="here-label" data-t="deck.here"></div>
           <div class="here" id="room-here"></div>
         </div>
@@ -281,6 +282,9 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .room-desc{color:var(--paper);margin-top:12px;flex:0 1 auto;min-height:70px;overflow:auto}
 .here{flex:0 0 auto}
 .room-desc div{line-height:14px}
+/* ROOM-07: the commands the room's text suggests, as keys under it. */
+.room-hints{flex:0 0 auto;flex-wrap:wrap;gap:4px;margin-top:6px}
+.room-hints .dk{height:22px;min-width:0;align-items:center;padding:0 8px}
 #here-label{margin:14px 0 6px}
 .here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:context-menu}
 .here div:hover{color:var(--amber)}
@@ -923,6 +927,11 @@ local SCRIPT = [==[<script>
     $("room-name").textContent = room ? room.name : t("deck.room.empty");
     $("room-area").textContent = room ? room.area : "";
     fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
+    var hints = room && room.hints || [];
+    $("room-hints").hidden = !hints.length;
+    fill("room-hints", hints.map(function (h, i) { return [h, i + 1]; }), function (pair) {
+      return key({ label: pair[0].label, color: "amber", tip: t("deck.hints.tip") }, function () { LotjUi.send("hint", { index: pair[1] }); });
+    });
     // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
     var actions = room && room.actions || [];
     fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
@@ -1809,6 +1818,7 @@ local function create(ports)
     elseif event == "char" then app.characterOp(data.op, data.a, data.b)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "hail" then app.hailOp(data.op, data.a)
+    elseif event == "hint" then app.hint(data.index)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "follow" then app.follow(data.id, data.index)
     elseif event == "channel" then app.selectChannel(data.name)

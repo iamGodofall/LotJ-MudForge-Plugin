@@ -68,6 +68,9 @@ jobs:
       - name: Check the Holocron catalog matches the help metadata (ONB-03)
         run: python3 tests/test_build_holocron.py -v
 
+      - name: Check the room-hint verbs match the help metadata (ROOM-07)
+        run: python3 tests/test_build_command_words.py -v
+
       - name: Check the starter map module matches the upstream export (HOLOMAP)
         run: python3 tests/test_build_starter_map.py -v
 

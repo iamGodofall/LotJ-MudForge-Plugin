@@ -810,6 +810,9 @@ function init()
         return function() removeTimer(timer) end
       end,
     })
+    -- ROOM-07: the commands a room's text suggests, among the game's own verbs.
+    local roomHints = loadModule("src/domain/room-hints.lua")
+    local commandWords = loadModule("src/domain/command-words.lua")
     local deck
     local deckClan -- the character's clan (GMCP Char.Info), for the theme menu's suggestion
     events.subscribe("gmcp:Char.Info", function(data)
@@ -869,6 +872,7 @@ function init()
           recenter = holomap and function() holomap.app.recenter() end,
           allowed = allowed,
           autoOp = function(op, a) return automationPanel ~= nil and automationPanel.op(op, a) end,
+          hints = function(lines) return roomHints.find(lines, commandWords) end,
           hailOp = function(op, a)
             if op == "open" then return hailPanel.open() end
             if op == "go" then return hailPanel.go(a) end
