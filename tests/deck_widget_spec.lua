@@ -78,12 +78,60 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
     assert(sun:find(corner, 1, true), "BLACK SUN: a gold sun in each corner (" .. corner .. ")")
   end
   assert(sun:find("pointer-events:none", 1, true) and sun:find("z-index:2", 1, true), "BLACK SUN: the suns lie over the content, unclickable")
+  -- The RP LOG, the room card, the radar and the map are screens on the same casing (re-test).
+  local small = rule('[data-hw="syndicate"] .screen::after,[data-hw="syndicate"] .holo::after')
+  for _, corner in ipairs({ "circle at 5px 5px", "circle at calc(100% - 5px) 5px",
+    "circle at 5px calc(100% - 5px)", "circle at calc(100% - 5px) calc(100% - 5px)" }) do
+    assert(small:find(corner, 1, true), "BLACK SUN: a sun in each screen corner (" .. corner .. ")")
+  end
+  -- A screen's text starts 8 px in: its suns end 6 px from the corner, clear of it.
+  assert(small:find("transparent 6px", 1, true) and small:find("pointer-events:none", 1, true) and small:find("z-index:2", 1, true),
+    "BLACK SUN: screen suns are small, over the content and unclickable")
+  assert(rule('[data-hw="syndicate"] .screen'):find("position:relative", 1, true), "BLACK SUN: each screen holds its own suns")
+  -- The dock's hints ("automations") touched a 12 px key corner (re-test): the key grows
+  -- to its words and keeps 0.3 r + 5 px from each side (a 40 px key is at most 20 px round).
+  local dock = rule(".dock .dk")
+  assert(dock:find("width:auto", 1, true) and dock:find("min-width:58px", 1, true), "dock keys grow to their hint")
+  assert(dock:find("padding:0 var(--key-pad,9px)", 1, true), "dock keys pad by their console's curve")
+  local keyThemes = dofile("src/domain/deck-themes.lua")
+  for _, id in ipairs(keyThemes.ORDER) do
+    local theme, r = keyThemes.get(id), 0
+    for n in tostring(theme.vars["key-radius"]):gmatch("(%d+)px") do r = math.max(r, math.min(20, tonumber(n))) end
+    local pad = tonumber(content:match('%[data%-hw="' .. theme.hw .. '"%]{%-%-key%-pad:(%d+)px}') or "9")
+    assert(pad >= r * 0.3 + 5, id .. ": dock key words clear its " .. r .. "px corners")
+  end
   for _, hw in ipairs({ "senate", "temple", "royal", "order" }) do
     local amount = tonumber(content:match('%[data%-hw="' .. hw .. '"%]{%-%-wear%-amount:([%d.]+)'))
     assert(amount and amount <= 0.15, hw .. " is nearly clean")
   end
   assert(rule('[data-hw="rebel"] .dk::before'):find("#E8891C", 1, true), "REBELLION: grey keys with an orange tab")
   assert(rule('[data-hw="beskar"] .dk'):find("border-left:3px solid #B3202A", 1, true), "MANDALORIAN: beskar keys with a clan-red edge")
+  -- MANDALORIAN is hand-forged, not the Empire's ruled order (user, 2026-12-03): no straight
+  -- stripes or notches on its plates; Damascus grain under the wear; curves; salmon pinstripes.
+  for selector, body in content:gmatch('\n(%[data%-hw="beskar"%][^{\n]*){([^}]*)}') do
+    assert(not body:find("clip-path", 1, true), "MANDALORIAN: no cut notches (" .. selector .. ")")
+    if not selector:find("::after", 1, true) or selector:find(".dk", 1, true) then
+      assert(not body:find("repeating-linear-gradient", 1, true), "MANDALORIAN: no ruled stripes (" .. selector .. ")")
+    end
+  end
+  local plate = rule('[data-hw="beskar"] .panel::before,[data-hw="beskar"] .casing::before')
+  assert(plate:find("background-image:paint(lotj-wear),paint(lotj-grain)", 1, true), "MANDALORIAN: plates show beskar grain under their wear")
+  assert(rule('[data-hw="beskar"] .dk::after'):find("paint(lotj-grain)", 1, true), "MANDALORIAN: keys are forged too")
+  assert(content:find('%[data%-hw="beskar"%]{%-%-grain%-amount:[%d.]+;%-%-grain%-dark:#%x+;%-%-grain%-light:#%x+'), "MANDALORIAN: dark gunmetal, bright highlights")
+  assert(rule('[data-hw="beskar"] .panel'):find("#D9705F", 1, true) and rule('[data-hw="beskar"] .casing'):find("#D9705F", 1, true),
+    "MANDALORIAN: a thin salmon-red pinstripe on every plate")
+  local visor = rule('[data-hw="beskar"] .sub::before')
+  assert(visor:find("#B3202A", 1, true) and visor:find("3px 100%", 1, true), "MANDALORIAN: a T-visor mark before each section label")
+  local lights = rule('[data-hw="beskar"] .sub::after')
+  assert(lights:find("#F0B040", 1, true) and lights:find("#E8E0CC", 1, true) and lights:find("#E0303A", 1, true),
+    "MANDALORIAN: a tight grid of amber lights with a white and a red square")
+  assert(rule('[data-hw="beskar"] .top::after'):find("#E0A030", 1, true), "MANDALORIAN: an amber slat vent on the top bar")
+  -- The clan badge: an original forge sigil (not a traced emblem), bone white on black in a red and a gold ring.
+  local badge = rule('[data-hw="beskar"] .top::before')
+  assert(badge:find("data:image/svg+xml", 1, true) and badge:find("flex:0 0 22px", 1, true), "MANDALORIAN: a badge leads the top bar, in its own space")
+  for _, colour in ipairs({ "%23B3202A", "%23E0A030", "%23E8E0CC", "%230B0B0C" }) do
+    assert(badge:find(colour, 1, true), "MANDALORIAN: the badge carries " .. colour)
+  end
   local patch = rule('[data-hw="scrap"] .dk::before')
   assert(patch:find("dashed", 1, true), "PIRATES: patched caps")
   -- On a 40x18 key the label fills x 10..31: the patch sits on the corner, outside it (screen test).
@@ -108,7 +156,7 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   assert(rule(".left,.room-card,.exits,.look,.radar,.contacts,.tbox,.inset,.holo"):find("padding:max(var(--curve-pad,0px)", 1, true),
     "rounded boxes pad by their curve")
   assert(rule(".sub"):find("position:relative;z-index:1", 1, true)
-    and rule(':is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub')
+    and rule(':is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub')
       :find("margin-left:var(--curve-pad)", 1, true),
     "section labels sit clear of the curve, over the border")
   -- The THEME menu opens under its own button, which stays a toggle (user report).

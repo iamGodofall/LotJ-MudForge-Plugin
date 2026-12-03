@@ -166,8 +166,38 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   const named = ctx();
   new Painter().paint(named, { width: 120, height: 40 }, props({ "--wear-amount": "0.5", "--wear-rust": "rgb(120,60,20)" }));
   assert.ok(named.grads.some(g => stops(g) === "rgb(120,60,20) rgba(0,0,0,0)"), "a rust colour that is not #rrggbb fades to clear");
-  // The worklet module carries the painter and simplex-noise from jsDelivr.
+  // ---- Grain: beskar's Damascus contour waves (MANDALORIAN). -----------------
+  const Grain = gfx.grainPainter(noise2);
+  assert.ok(["--grain-amount", "--grain-dark", "--grain-light", "--grain-bands", "--wear-seed"].every(n => Grain.inputProperties.includes(n)));
+  const forged = { "--grain-amount": ".6", "--grain-dark": "#101214", "--grain-light": "#DDE4EA", "--grain-bands": "7", "--wear-seed": "12" };
+  const steel = ctx();
+  new Grain().paint(steel, { width: 200, height: 120 }, props(forged));
+  assert.ok(steel.ops.length > 50 && steel.ops.every(o => o.op === "rect"), "the grain is a field of small cells");
+  assert.ok(steel.ops.some(o => o.style === "#101214") && steel.ops.some(o => o.style === "#DDE4EA"), "dark lines and bright highlights");
+  assert.ok(steel.ops.every(o => o.alpha > 0 && o.alpha <= 0.6), "no cell is stronger than the grain amount");
+  assert.ok(steel.ops.every(o => o.path[1][0] - o.path[0][0] === 2), "fine cells on a panel");
+  assert.equal(steel.globalAlpha, 1, "the context is left opaque");
+  const rows = x => steel.ops.filter(o => o.style === "#DDE4EA" && o.path[0][0] === x).map(o => o.path[0][1]).join(",");
+  assert.notEqual(rows(0), rows(100), "the bands wave across the face: not straight rules");
+  assert.ok(Math.max(...steel.ops.map(o => o.path[1][0])) >= 198 && Math.max(...steel.ops.map(o => o.path[1][1])) >= 118, "edge to edge");
+  const gsig = c => JSON.stringify(c.ops.slice(0, 80).map(o => [o.style, o.path]));
+  const other = ctx();
+  new Grain().paint(other, { width: 200, height: 120 }, props(Object.assign({}, forged, { "--wear-seed": "500" })));
+  assert.notEqual(gsig(other), gsig(steel), "another seed, another forging");
+  const wide = ctx();
+  new Grain().paint(wide, { width: 600, height: 400 }, props(forged));
+  assert.ok(wide.ops.every(o => o.path[1][0] - o.path[0][0] === 3), "coarser cells on a big casing, so the worklet stays quick");
+  const ungrained = ctx();
+  new Grain().paint(ungrained, { width: 200, height: 120 }, props({}));
+  new Grain().paint(ungrained, { width: 3, height: 120 }, props(forged));
+  assert.equal(ungrained.ops.length, 0, "no grain set, or too small: nothing painted");
+  const dflt = ctx();
+  new Grain().paint(dflt, { width: 120, height: 40 }, props({ "--grain-amount": "0.5", "--grain-bands": "x" }));
+  assert.ok(dflt.ops.some(o => o.style === "#0E1012") && dflt.ops.some(o => o.style === "#C9D2D8"), "defaults: gunmetal and steel");
+  console.log("PASS: beskar paints its own Damascus grain, waving, at its own size");
+  // The worklet module carries the painters and simplex-noise from jsDelivr.
   const source = gfx.wearModule();
+  assert.ok(source.includes("var grainPainter = function grainPainter(createNoise2D)") && source.includes('registerPaint("lotj-grain", grainPainter(createNoise2D));'));
   assert.ok(source.startsWith('import { createNoise2D } from "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm";'));
   assert.ok(source.includes("var wearPainter = function wearPainter(createNoise2D)") && source.includes('registerPaint("lotj-wear", wearPainter(createNoise2D));'));
   // wear(root): loads the worklet once; a seed per element, stable across views.

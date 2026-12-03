@@ -491,6 +491,27 @@ assert.equal($("theme-menu").hidden, true, "Escape closes the list");
 $("theme-btn").click();
 env.document.dispatch("click", { target: $("deck") });
 assert.equal($("theme-menu").hidden, true, "a click outside closes the list");
+// In MudForge the deck's own handlers stop clicks and the client pulls focus
+// away: the menu listens in the capture phase, takes focus when it opens, and
+// carries its own CLOSE key.
+assert.ok(["pointerdown", "click", "keydown"].every(t => env.document.captured.includes(t)), "dismissal listens in the capture phase");
+$("theme-btn").click();
+assert.equal(env.document.activeElement, $("theme-menu"), "the open menu takes the keyboard so Escape reaches it");
+assert.equal($("theme-menu").getAttribute("tabindex"), "-1");
+env.document.dispatch("pointerdown", { target: kids("theme-menu")[0] });
+assert.equal($("theme-menu").hidden, false, "a press inside the menu leaves it open");
+env.document.dispatch("pointerdown", { target: $("deck") });
+assert.equal($("theme-menu").hidden, true, "a press outside closes it before any handler can stop the click");
+$("theme-btn").click();
+env.document.dispatch("pointerdown", { target: env.document });
+assert.equal($("theme-menu").hidden, true, "a press on the page itself (no element) closes it too");
+$("theme-btn").click();
+const close = kids("theme-menu")[kids("theme-menu").length - 1];
+assert.ok(close.className.includes("close") && deep(close).includes("✕ CLOSE"), "the menu ends with a CLOSE key");
+take();
+close.click();
+assert.equal($("theme-menu").hidden, true, "CLOSE closes the list");
+assert.deepEqual(take(), [], "and picks no console");
 env.receive({ event: "deckTheme" });
 assert.equal($("theme-btn").textContent, "THEME NEUTRAL · ⚙", "an empty message falls back to neutral");
 assert.equal(env.document.documentElement.getAttribute("data-hw"), "freighter");
