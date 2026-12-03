@@ -241,6 +241,8 @@ function init()
   })
   i18n.setLocale(language.resolved())
   uiKit.language({ lang = i18n.locale, strings = i18n.strings, t = i18n.t, detected = language.clientLocale })
+  -- UI-10: list icons (game-icons.net subset) for pages built with icons = true.
+  uiKit.icons(loadModule("src/adapters/ui/lotj-icons.lua"))
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
@@ -787,6 +789,7 @@ function init()
       return true
     end
     characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
+      kinds = loadModule("src/domain/item-kind.lua"), -- UI-10: icon and colour per item
       send = gameSend,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
       publish = function(view)

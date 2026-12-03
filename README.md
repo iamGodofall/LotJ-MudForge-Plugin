@@ -354,6 +354,13 @@ GMCP dispatch, grouped terminal readouts, the HTML message interface, and
 manual scan requests against a stubbed host. The JavaScript test checks the
 view controls and projection of different elevations.
 
+## Credits
+
+- List icons: [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors,
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (a subset embedded by
+  `scripts/ui/embed_icons.py`).
+- Aurebesh AF Canon font by AurekFonts, CC-0.
+
 ## Sources
 
 [1] https://mudforge.org/docs/ai-plugin-guide.md — MudForge — AI Plugin & Library Authoring Guide

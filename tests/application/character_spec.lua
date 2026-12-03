@@ -95,3 +95,37 @@ do -- I18N-02: with t, the tab labels in pt-BR; without, the catalog's English
   assert(make().app.view().tabs[1].label == "INVENTORY")
   print("PASS: the CHARACTER tabs speak pt-BR with t")
 end
+
+do -- UI-10: with an item-kind port, items and stats carry their icon and colour group
+  local kinds = dofile("src/domain/item-kind.lua")
+  local rec = { views = {} }
+  local app = Character.new({ rules = rules, kinds = kinds,
+    send = function() return true end, prefill = function() end,
+    publish = function(view) rec.views[#rec.views + 1] = view end,
+    isPrompt = function(line) return line:match("^Health:") ~= nil end })
+  app.open()
+  app.line("You are carrying:"); app.line("     A portable datapad"); app.line("     (2) A small flashlight")
+  app.line("Health: 1")
+  app.line("You are using:"); app.line("<worn on head>      A duraplast combat helmet (superb)")
+  app.line("Health: 1")
+  local view = rec.views[#rec.views]
+  assert(view.inventory[1].kind == "data" and view.inventory[1].group == "tech")
+  assert(view.inventory[2].kind == "light")
+  assert(view.equipment[1].kind == "head" and view.equipment[1].group == "wear")
+  app.select("stats")
+  app.line("Hit Points: 1600 of 1600     Move: 1000 of 1000")
+  app.line("Str: 21  Dex: 12  Con: 22  Int: 19  Wis: 22  Cha: 16  Lck: ??  Frc: ??")
+  app.line("Health: 1")
+  view = rec.views[#rec.views]
+  assert(view.stats.stats[1].name == "STR" and view.stats.stats[1].icon == "str" and view.stats.stats[1].group == "arms")
+  assert(view.icons.hp[1] == "hp" and view.icons.hp[2] == "arms" and view.icons.credits[1] == "credits")
+  print("PASS: items and stats carry their icon and colour group")
+end
+
+do -- without the port, nothing changes
+  local rec = make()
+  rec.app.open()
+  rec.app.line("You are carrying:"); rec.app.line("     A portable datapad"); rec.app.line("Health: 1")
+  assert(rec.last().inventory[1].kind == nil and rec.last().icons == nil)
+  print("PASS: no item-kind port, no icons")
+end
