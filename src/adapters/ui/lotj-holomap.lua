@@ -1,7 +1,8 @@
 -- lotj-holomap.lua
--- Holomap (HOLOMAP): our own map window, a blue 3D hologram drawn by
+-- Holomap (HOLOMAP): our own map window, a 3D hologram drawn by
 -- three.js (LotjGfx.holo, src/adapters/ui/lotj-graphics.lua: the same map as
--- the deck's) inside a kit console window: closed room boxes on stacked
+-- the deck's, in the deck theme's holo colours; blue without them) inside a
+-- kit console window: closed room boxes on stacked
 -- floors; drag pans, right-drag turns, the wheel zooms. It reads the current area and floor
 -- through the Mapper API (getAreaRooms, getMapRoom, getRoomSymbol), merges the
 -- upstream starter map into MudForge's map on the map's first load
@@ -43,14 +44,16 @@ local BODY = [==[
 </div>
 ]==]
 
--- The hologram keeps its own blue whatever the console theme: a projection,
--- not a phosphor screen.
+-- The hologram is a projection, not a phosphor screen: it takes the deck
+-- theme's holo screen (holo-* tokens, src/domain/deck-themes.lua), blue
+-- without one.
 local CSS = [==[
 .dim-ink{color:var(--hull-ink);font-size:10px;text-transform:uppercase}
 #holo-head{cursor:grab;touch-action:none}
 .gap{flex:1}
-.holo{--ph:#6fd8ff;--ph-hi:#d4f6ff;--ph-dim:#3f8fb8;--ph-edge:#1d5378;--ph-glow:rgba(95,212,255,.55);
-  --scr-1:#072640;--scr-2:#03121f;--scr-3:#01060c}
+.holo{--ph:var(--holo-hi,#6fd8ff);--ph-hi:var(--holo-ink,#d4f6ff);--ph-dim:var(--holo-dim,#3f8fb8);
+  --ph-edge:var(--holo-edge,#1d5378);--ph-glow:rgba(95,212,255,.55);
+  --scr-1:var(--holo-bg1,#072640);--scr-2:var(--holo-bg2,#03121f);--scr-3:#01060c}
 .holo-stage{position:relative;flex:1;min-height:0;overflow:hidden;
   background:
     repeating-linear-gradient(30deg,rgba(111,216,255,.07) 0 1px,transparent 1px 18px),
@@ -64,7 +67,7 @@ local CSS = [==[
 .holo-floors{position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid var(--ph-edge);background:rgba(3,18,31,.7);color:var(--ph-dim);
   padding:1px 3px;cursor:pointer;font-size:10px}
-.holo-floors button[aria-pressed="true"]{color:#01060c;background:var(--ph);box-shadow:0 0 8px var(--ph-glow);
+.holo-floors button[aria-pressed="true"]{color:var(--scr-3);background:var(--ph);box-shadow:0 0 8px var(--ph-glow);
   text-shadow:none}
 .legend-wrap{position:absolute;left:6px;bottom:4px}
 .legend-btn{border:1px solid rgba(111,216,255,.35);background:rgba(111,216,255,.08);color:var(--ph);opacity:.55;
@@ -81,16 +84,26 @@ local CSS = [==[
 
 local SCRIPT = [==[<script>
 (function () {
-  // The hologram's own blues (the room you are in glows white).
-  var COLOURS = { room: "#0E4560", edge: "#6FD8FF", here: "#D4F6FF", hereEdge: "#FFFFFF", line: "#4FB8E8", plate: "#6FD8FF", trail: "#D4F6FF" };
+  // The map's colours: the deck theme's holo tokens, read where the kit puts
+  // the theme (8-digit hex loses its alpha); the hologram's own blues (the
+  // room you are in glows white) without them.
+  function colours() {
+    var cs = typeof getComputedStyle === "function" ? getComputedStyle(document.documentElement) : null;
+    function v(name, fallback) {
+      var x = cs ? String(cs.getPropertyValue(name) || "").trim() : "";
+      return /^#[0-9a-f]{8}$/i.test(x) ? x.slice(0, 7) : x || fallback;
+    }
+    return { room: v("--map-top", "#0E4560"), edge: v("--map-edge", "#6FD8FF"), here: v("--map-here", "#D4F6FF"), hereEdge: "#FFFFFF",
+      line: v("--holo-line", "#4FB8E8"), plate: v("--holo-hi", "#6FD8FF"), trail: v("--holo-trail", "#D4F6FF") };
+  }
   var metaEl = document.getElementById("holo-meta");
   var emptyEl = document.getElementById("holo-empty");
   var offlineEl = document.getElementById("holo-offline");
   var floorsEl = document.getElementById("holo-floors");
   var legendEl = document.getElementById("holo-legend");
-  var shown = null;
+  var shown = null, lastShape = null;
   var map = LotjGfx.holo(document.getElementById("holo-view"), {
-    colors: function () { return COLOURS; },
+    colors: colours,
     onWalk: function (vnum) { LotjUi.send("walk", { vnum: vnum }); },
     onFail: function () { offlineEl.hidden = false; },
   });
@@ -109,7 +122,7 @@ local SCRIPT = [==[<script>
     if (view.area) meta.push(String(view.area).toUpperCase());
     if (view.current !== undefined && view.current !== null) meta.push("#" + view.current);
     metaEl.textContent = meta.length ? meta.join(" · ") : "-";
-    var shape = LotjGfx.layout(view);
+    var shape = lastShape = LotjGfx.layout(view);
     map.draw(shape);
     emptyEl.hidden = shape.rooms.length > 0;
     // Another area or floor: the camera goes there; otherwise it stays where you left it.
@@ -145,6 +158,11 @@ local SCRIPT = [==[<script>
   }
 
   LotjOnMessage(function (message) {
+    if (message && message.event === "theme") {
+      LotjUi.handle(message);
+      if (lastShape) map.draw(lastShape); // the same view in the new colours
+      return;
+    }
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "view") render(message.view || {});
     else if (message.event === "legend") renderLegend(message.legend || []);
