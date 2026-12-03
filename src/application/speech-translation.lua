@@ -91,6 +91,7 @@ local function new(ports)
   -- dry(line): a free-text line (plain text is a say) translated, never sent.
   local function dry(command)
     if type(command) ~= "string" or not command:match("%S") then return false end
+    command = command:gsub("^%s*\\", "") -- a test never sends raw: "\say Oi" is tested as "say Oi"
     return take(command, true) or take("say " .. command, true)
   end
   return { take = take, dry = dry, answer = answer, waiting = function() return #queue end }
