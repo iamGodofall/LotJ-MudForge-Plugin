@@ -1671,16 +1671,15 @@ local function create(ports)
   end
   -- shortcut(action, arg): a plugin shortcut (src/domain/deck.lua SHORTCUTS)
   -- from MudForge's prompt: "pane" n | id, "theme" (the THEME menu), "keys"
-  -- (the keyboard to the deck's keys). Nothing while the deck is off.
+  -- (the keyboard to the deck's keys; the actions are SHORTCUTS'). Nothing while the deck is off.
   function api.shortcut(action, arg)
     if layout == "off" then return false end
     if action == "pane" then
       if type(arg) == "number" then return app.stepPane(arg) end
       return app.pane(arg)
     end
-    if action == "theme" then post({ event = "themeMenu" }); return true end
-    if action == "keys" then post({ event = "keys" }); return true end
-    return false
+    post({ event = action == "theme" and "themeMenu" or "keys" })
+    return true
   end
   api.BUILT_IN = BUILT_IN
   return api
