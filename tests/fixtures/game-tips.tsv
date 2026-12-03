@@ -1,6 +1,11 @@
-# COMMS-05 tip lines: tip text (or "-" for not a tip)<TAB>line
-# The in-game tip format is not captured yet (asked live 2026-12-03); these
+# COMMS-05 tip lines: tip text (or "-" for not a tip)<TAB>line ("\27" stands for ESC)
+# The `tip on` format is not captured yet (asked live 2026-12-03); those rows
 # follow the "TIP:" style of the LotJ guides and common MUD tip channels.
+# Live 2026-12-03 (scratch/live-captures/comms-tips-broadcasts.md): the recurring hint line,
+# grey with RPC and OOC in cyan, sometimes bold.
+If you have any questions, you can ask on the RPC or OOC channels.	If you have any questions, you can ask on the RPC or OOC channels.
+If you have any questions, you can ask on the RPC or OOC channels.	\27[1;30mIf you have any questions, you can ask on the \27[36mRPC\27[1;30m or \27[36mOOC\27[1;30m channels.
+-	If you have any questions, ask Bob.
 Use HELP NEWBIE to learn the basics.	Tip: Use HELP NEWBIE to learn the basics.
 You can research research!	TIP: You can research research!
 The GIVE command takes the item first.	[TIP] The GIVE command takes the item first.
