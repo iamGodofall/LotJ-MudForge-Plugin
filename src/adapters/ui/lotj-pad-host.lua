@@ -135,6 +135,13 @@ var LotjPads = (function () {
     p.box.style.top = p.y + "px";
     p.box.style.width = p.w + "px";
     p.box.style.height = p.h + "px";
+    // A phone draws the pad full width (the narrow CSS): its real width keeps
+    // it inside the deck too (live 2026-12-03: left 13px stuck out 13px).
+    var real = p.box.offsetWidth || 0;
+    if (real > p.w && p.x + real > window.innerWidth) {
+      p.x = Math.max(0, window.innerWidth - real);
+      p.box.style.left = p.x + "px";
+    }
   }
   // raise(box): one stack for the pads and the deck's own floating panels.
   function raise(box) {
