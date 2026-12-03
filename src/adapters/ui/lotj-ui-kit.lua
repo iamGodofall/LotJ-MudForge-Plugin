@@ -41,6 +41,7 @@ local TITLE_BAR = 30
 local i18n = nil
 local iconSet = nil -- icons(set): src/adapters/ui/lotj-icons.lua, for pages built with icons = true
 local targets = {} -- widget ids relabel() reaches: every kit window, plus follow(id)
+local lookState = {} -- UI-14: { clean }, set by look(); new pages start in it
 
 local function themeVars(name)
   return THEMES[name] or THEMES.neutral
@@ -135,6 +136,13 @@ button,input{font:inherit;color:inherit}
 .ico.kind-arms{color:var(--kind-arms,#FF5E4D)}.ico.kind-wear{color:var(--kind-wear,#7FB6E6)}
 .ico.kind-supply{color:var(--kind-supply,#7BE08F)}.ico.kind-tech{color:var(--kind-tech,#5FD6E6)}
 .ico.kind-value{color:var(--kind-value,#F7C948)}
+/* UI-14 · clean mode (setting clean_mode, kit.look): no decoration, the
+   theme's colours kept. No wear or grain painting (the painters read these
+   amounts), no glows or shadows, no scanlines or hull pinstripes. */
+html[data-clean] *{--wear-amount:0!important;--grain-amount:0!important;text-shadow:none!important;
+  box-shadow:none!important;filter:none!important}
+html[data-clean] .crt::after{content:none}
+html[data-clean] .grip-lines{background:none}
 ]==]
 
 local SCROLL_CSS = [==[
@@ -239,6 +247,17 @@ var LotjI18n = (function () {
     onChange: function (fn) { listeners.push(fn); } };
 })();
 // </LotjI18n>
+// LotjLook (UI-14): the page's look, on <html>: data-clean (clean mode).
+// set(look) from the "look" message; onChange(fn) hears every change.
+var LotjLook = (function () {
+  var root = document.documentElement, look = {}, listeners = [];
+  function set(next) {
+    look = { clean: next.clean === true };
+    if (look.clean) root.setAttribute("data-clean", ""); else root.removeAttribute("data-clean");
+    listeners.forEach(function (fn) { fn(look); });
+  }
+  return { set: set, get: function () { return look; }, onChange: function (fn) { listeners.push(fn); } };
+})();
 var LotjUi = (function () {
   var root = document.documentElement;
   // Keys keep one width whether the label shows Aurebesh or the translation:
@@ -319,6 +338,7 @@ var LotjUi = (function () {
     if (message.event === "theme") { applyTheme(message.vars || {}); return true; }
     if (message.event === "script") { setScript(message.on); return true; }
     if (message.event === "i18n") { LotjI18n.set(message.lang, message.strings); return true; }
+    if (message.event === "look") { LotjLook.set(message); return true; }
     return false;
   }
   return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
@@ -597,7 +617,7 @@ end
 -- floating pad's ✕ first).
 local function page(options)
   local lang = i18n and i18n.lang() or "en"
-  return "<!doctype html><html lang=" .. jsString(lang) .. "><head><meta charset=\"utf-8\">"
+  return "<!doctype html><html lang=" .. jsString(lang) .. (lookState.clean and " data-clean" or "") .. "><head><meta charset=\"utf-8\">"
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
     .. cssVars(themeVars(options.theme)) .. CSS .. SCROLL_CSS .. (options.css or "")
@@ -716,6 +736,15 @@ end
 local function follow(id) if type(id) == "function" or (id and id ~= "") then targets[#targets + 1] = id end end
 -- detected(lang): the locale a page reported (bindWindow), for the "auto" language.
 local function detected(lang) if i18n then i18n.detected(lang) end end
+-- look(state): UI-14, { clean = bool }: pages built from now on start in it,
+-- and every kit window and followed page gets it now.
+local function look(state)
+  lookState = { clean = type(state) == "table" and state.clean == true }
+  local message = { event = "look", clean = lookState.clean }
+  for _, id in ipairs(targets) do
+    if type(id) == "function" then id(message) else sendWidgetMessage(id, message) end
+  end
+end
 local function relabel()
   if not i18n then return end
   local message = { event = "i18n", lang = i18n.lang(), strings = i18n.strings() }
@@ -725,4 +754,4 @@ local function relabel()
 end
 
 return { window = window, page = page, themeVars = themeVars, THEMES = THEMES, scroll = scroll,
-  language = language, icons = icons, follow = follow, detected = detected, relabel = relabel, jsString = jsString, t = t, localize = localize }
+  language = language, icons = icons, follow = follow, look = look, detected = detected, relabel = relabel, jsString = jsString, t = t, localize = localize }

@@ -254,6 +254,9 @@ function init()
   -- UI-10: list icons (game-icons.net subset) for pages built with icons = true.
   local listIcons = loadModule("src/adapters/ui/lotj-icons.lua")
   uiKit.icons(listIcons)
+  -- UI-14: clean mode on every kit page and the deck, now and on each change.
+  uiKit.look({ clean = settings.get("clean_mode") })
+  settings.onChange("clean_mode", function(on) uiKit.look({ clean = on }) end)
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
