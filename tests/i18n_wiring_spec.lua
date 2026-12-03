@@ -24,7 +24,7 @@ do -- nothing saved, an English client: en pages; lotj-lang pt relabels them
   local printed
   for _, call in ipairs(host.calls) do if call[1] == "print" then printed = call[2] end end
   assert(printed == "LOTJ idioma: pt-BR", "the answer is in the new language")
-  for _, name in ipairs({ "lotj-status-bar", "lotj-event-feed", "lotj-opponent" }) do
+  for _, name in ipairs({ "lotj-status-bar", "lotj-event-feed", "lotj-opponent", "lotj-deck", "lotj-part-top", "lotj-part-log" }) do
     assert(host.widgets[name].properties.content:find("var LotjStrings=", 1, true), name .. " carries the strings")
     assert(lastI18n(host, name) and lastI18n(host, name).lang == "pt-BR", name .. " follows the language")
   end
@@ -34,6 +34,8 @@ do -- nothing saved, an English client: en pages; lotj-lang pt relabels them
   fresh.loadPlugin()
   page = fresh.widgets["lotj-holocron"].properties.content
   assert(page:find('<html lang="pt-BR">', 1, true) and page:find('"kit.close":"Fechar"', 1, true), "the next session starts in pt-BR")
+  assert(fresh.widgets["lotj-room-panel"].config.title == "LOTJ Sala" and fresh.widgets["lotj-part-log"].config.title == "LOTJ Registro RP",
+    "window titles in the saved language")
   print("PASS: the next session builds the pages in the saved language")
 end
 

@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const DECK = "src/adapters/ui/lotj-deck.lua";
 const TERM = "src/adapters/ui/lotj-terminal.lua";
@@ -43,7 +44,7 @@ function page(withTerminal, only) {
   const part = only ? /<!--part:NAME-->([\s\S]*?)<!--\/part-->/.source.replace("NAME", only) : null;
   const back = /local BACK = '([^']*)'/.exec(fs.readFileSync(DECK, "utf8"))[1];
   const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main>" + back + "</div>" : body;
-  const env = sandbox(html.replace("@TERMINAL@", withTerminal ? markup : ""));
+  const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "")));
   env.Date = FakeDate;
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
@@ -898,4 +899,24 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   w.receive({ event: "view", view: view({ map: Object.assign(map(9), {}) }) });
   assert.equal(w.gfx.follows.length, 1, "a room not on the map: nothing to follow");
   console.log("PASS: the deck map follows your room after a move");
+}
+
+{ // I18N-02: a new language relabels the chrome and draws the last view and theme again.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  w.receive({ event: "deckTheme", id: "jedi", label: "JEDI ORDER", list: [{ id: "jedi", label: "JEDI ORDER", suggested: true }] });
+  w.receive({ event: "view", view: view({ place: "ship", map: { area: "", floor: 2, floors: [2], nodes: [], links: [], trail: [] } }) });
+  w.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+  assert.equal($w("conn").textContent, "CONECTADO · LOTJ");
+  assert.equal($w("theme-btn").textContent, "TEMA JEDI ORDER · ⚙");
+  assert.equal($w("map-title").textContent, "SEM DADOS DO MAPA");
+  assert.equal($w("map-sub").textContent, "CONVÉS 2");
+  assert.equal($w("target-name").textContent, "SEM ALVO");
+  assert.equal($w("sys-hyper").textContent, "○ não pronto");
+  assert.equal($w("cmd").getAttribute("aria-label"), "Comando");
+  assert.ok($w("theme-menu").children.some(b => b.title === "O console cuja história lembra a do seu clã"));
+  const fresh = page(false);
+  fresh.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+  assert.equal(fresh.document.getElementById("theme-btn").textContent, "TEMA NEUTRO · ⚙", "no theme yet: neutral");
+  console.log("PASS: pt-BR deck chrome, view and theme");
 }

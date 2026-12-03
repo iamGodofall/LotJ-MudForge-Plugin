@@ -29,43 +29,43 @@ local hideWidget = host.hideWidget or hideWidget
 local BODY = [==[
 <div id="deck" class="deck" data-place="ground" data-pane="center">
 <!--part:top--><header class="top">
-    <i class="led"></i><span class="conn" id="conn">CONNECTED · LOTJ</span>
+    <i class="led"></i><span class="conn" id="conn" data-t="deck.conn"></span>
     <span class="helm-title" id="helm-title"></span>
     <span class="top-items" id="top-items"></span>
     <span class="grow"></span>
-    <span class="top-clock" id="clock-est" title="Eastern time: LotJ's community plans by it (HELP TIME)."></span>
-    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button" aria-label="Key colours"><i>?</i>KEY COLOURS</button>
-      <span class="legend-tip"><b>KEY COLOURS</b>
-        <span><i class="sw amber"></i>AMBER · act here: search, follow, research, the datapad</span>
-        <span><i class="sw blue"></i>BLUE · look, talk and travel: hail, rest, tell, help, the map</span>
-        <span><i class="sw green"></i>GREEN · money and storage: bank, locker</span>
-        <span><i class="sw red"></i>RED · risky or final: quit, fire, flee</span>
-        <span><i class="sw off"></i>DARK · quiet tools: save, inventory</span>
-        <span class="dim">Keys of one colour sit side by side.</span></span></span>
-    <button class="theme" type="button" id="deck-off" title="Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.">◱ MUDFORGE</button>
-    <button class="theme" type="button" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">THEME NEUTRAL · ⚙</button>
+    <span class="top-clock" id="clock-est" data-t-title="deck.clock"></span>
+    <span class="legend-wrap keys-legend"><button class="legend-btn" type="button" data-t-aria="deck.colours.aria"><i>?</i><span data-t="deck.colours"></span></button>
+      <span class="legend-tip"><b data-t="deck.colours"></b>
+        <span><i class="sw amber"></i><span data-t="deck.colours.amber"></span></span>
+        <span><i class="sw blue"></i><span data-t="deck.colours.blue"></span></span>
+        <span><i class="sw green"></i><span data-t="deck.colours.green"></span></span>
+        <span><i class="sw red"></i><span data-t="deck.colours.red"></span></span>
+        <span><i class="sw off"></i><span data-t="deck.colours.off"></span></span>
+        <span class="dim" data-t="deck.colours.note"></span></span></span>
+    <button class="theme" type="button" id="deck-off" data-t-title="deck.mudforge">◱ MUDFORGE</button><!-- i18n-ok: the client's name -->
+    <button class="theme" type="button" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu"></button>
     <div class="theme-menu" id="theme-menu" tabindex="-1" data-scroll hidden></div>
   </header><!--/part-->
   <main class="main">
 <!--part:left-->    <section class="left panel" data-scroll>
       <div class="col ground-only" id="room-col">
         <div class="screen room-card" data-scroll>
-          <div class="room-name" id="room-name">NO ROOM DATA</div>
+          <div class="room-name" id="room-name" data-t="deck.room.empty"></div>
           <div class="room-area" id="room-area"></div>
           <div class="room-desc" id="room-desc" data-scroll></div>
-          <div class="sub amber" id="here-label">HERE</div>
+          <div class="sub amber" id="here-label" data-t="deck.here"></div>
           <div class="here" id="room-here"></div>
         </div>
-        <div class="sub amber">EXITS</div>
+        <div class="sub amber" data-t="deck.exits"></div>
         <div class="casing exits" id="exits"></div>
-        <div class="sub amber">ACTIONS</div>
+        <div class="sub amber" data-t="deck.actions"></div>
         <div class="keyrow" id="actions"></div>
         <div class="casing look grow-box" id="look-box" data-scroll hidden>
-          <div class="box-head"><span class="amber">LOOKING AT</span><span class="meta" id="look-meta"></span></div>
+          <div class="box-head"><span class="amber" data-t="deck.look"></span><span class="meta" id="look-meta"></span></div>
           <div class="look-name" id="look-name"></div>
           <div class="look-cond" id="look-cond" hidden></div>
-          <div class="look-desc" id="look-desc">look at someone or something and it stays here</div>
-          <button class="look-more" type="button" id="look-more" hidden>MORE ▸</button>
+          <div class="look-desc" id="look-desc" data-t="deck.look.empty"></div>
+          <button class="look-more" type="button" id="look-more" hidden data-t="deck.look.more"></button>
           <div class="look-worn" id="look-worn"></div>
           <div class="keyrow" id="look-keys"></div>
         </div>
@@ -74,121 +74,121 @@ local BODY = [==[
         <div class="keyrow tabs" id="stations"></div>
         <div class="pilot" id="pilot"></div>
         <div class="inset calc">
-          <button class="link amber" id="calc" type="button">CALCULATE ▸</button>
-          <div class="calc-state" id="calc-state">no jump calculated</div>
-          <button class="dk amber hyper" id="hyper" type="button"><span class="lbl">HYPERSPACE</span></button>
+          <button class="link amber" id="calc" type="button" data-t="deck.calc"></button>
+          <div class="calc-state" id="calc-state" data-t="deck.calc.none"></div>
+          <button class="dk amber hyper" id="hyper" type="button"><span class="lbl" data-t="deck.hyperspace"></span></button>
         </div>
         <div class="inset systems">
-          <div class="box-head"><span class="amber">SHIP SYSTEMS</span><span class="meta">GMCP Ship.* · live</span></div>
+          <div class="box-head"><span class="amber" data-t="deck.systems"></span><span class="meta" data-t="deck.systems.meta"></span></div>
           <div class="sys-scale"><span></span><span class="ticks"><b>0</b><b>25</b><b>50</b><b>75</b><b>100</b></span><span></span></div>
           <div id="systems"></div>
-          <div class="sys-row throttle" id="throttle" hidden><span class="sys-l">SPEED</span>
-            <input type="range" id="speed" min="0" max="100" step="1" value="0" aria-label="Speed">
+          <div class="sys-row throttle" id="throttle" hidden><span class="sys-l" data-t="deck.speed"></span>
+            <input type="range" id="speed" min="0" max="100" step="1" value="0" data-t-aria="deck.speed.aria">
             <span class="sys-v" id="speed-v">0</span></div>
-          <div class="sys-row"><span class="sys-l">HYPER</span><span id="sys-hyper" class="dim">○ not ready</span><span></span></div>
+          <div class="sys-row"><span class="sys-l" data-t="deck.hyper"></span><span id="sys-hyper" class="dim" data-t="deck.hyper.waiting"></span><span></span></div>
         </div>
         <div class="inset crew">
-          <div class="box-head"><span class="amber">CREW ABOARD</span><span class="meta">from the ship's own lists</span></div>
-          <div class="dim">no crew list from the game yet</div>
+          <div class="box-head"><span class="amber" data-t="deck.crew"></span><span class="meta" data-t="deck.crew.meta"></span></div>
+          <div class="dim" data-t="deck.crew.none"></div>
         </div>
         <div class="inset aconf grow-box" data-scroll>
-          <div class="box-head"><span class="amber">AUTOPILOT CONFIG</span></div>
-          <div class="dim">ACONFIG ▸ reads the 11 options</div>
+          <div class="box-head"><span class="amber" data-t="deck.aconfig"></span></div>
+          <div class="dim" data-t="deck.aconfig.note"></div>
         </div>
       </div>
     </section><!--/part-->
 <!--part:log-->    <section class="center screen rp">
-      <div class="rp-head"><span class="title">RP LOG</span><span class="keyrow filters" id="filters"></span></div>
-      <div class="rp-body" id="rp" data-filter="all">@TERMINAL@</div>
+      <div class="rp-head"><span class="title" data-t="deck.rp"></span><span class="keyrow filters" id="filters"></span></div>
+      <div class="rp-body" id="rp" data-filter="all"><!-- i18n-ok: the terminal goes here -->@TERMINAL@</div>
       <div class="char" id="char" hidden>
-        <div class="char-head" id="char-head" title="Drag to move"><span class="title">CHARACTER</span><span class="keyrow char-tabs" id="char-tabs"></span>
+        <div class="char-head" id="char-head" data-t-title="deck.drag"><span class="title" data-t="deck.char"></span><span class="keyrow char-tabs" id="char-tabs"></span>
           <span class="grow"></span>
-          <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl">REFRESH</span></button>
-          <button class="dk red char-btn" type="button" id="char-close"><span class="lbl">CLOSE</span></button></div>
+          <button class="dk blue char-btn" type="button" id="char-refresh"><span class="lbl" data-t="deck.refresh"></span></button>
+          <button class="dk red char-btn" type="button" id="char-close"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" id="char-body" data-scroll></div>
       </div>
       <div class="char" id="auto" hidden>
-        <div class="char-head" id="auto-head" title="Drag to move"><span class="title">AUTOMATIONS</span><span class="auto-status" id="auto-status"></span>
+        <div class="char-head" id="auto-head" data-t-title="deck.drag"><span class="title" data-t="deck.auto"></span><span class="auto-status" id="auto-status"></span>
           <span class="grow"></span>
-          <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl">CLOSE</span></button></div>
+          <button class="dk red char-btn" type="button" id="auto-close"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" data-scroll>
-          <div class="char-sub">BOT LOOPS · only the skills HELP BOTTING allows</div>
+          <div class="char-sub" data-t="deck.auto.loops"></div>
           <div class="keyrow auto-keys"><span class="keyrow auto-keys" id="auto-loops"></span>
-            <button class="dk off char-btn" type="button" id="auto-continue" title="Pick up the loop where it stopped (after an interruption or a pause)."><span class="lbl">CONTINUE</span></button>
-            <button class="dk red char-btn" type="button" id="auto-stop" title="Stop the loop and clear the game's bot flag (bot stop)."><span class="lbl">STOP</span></button></div>
-          <div class="char-sub">GAME SETUP</div>
+            <button class="dk off char-btn" type="button" id="auto-continue" data-t-title="deck.auto.continue.tip"><span class="lbl" data-t="deck.auto.continue"></span></button>
+            <button class="dk red char-btn" type="button" id="auto-stop" data-t-title="deck.auto.stop.tip"><span class="lbl" data-t="deck.auto.stop"></span></button></div>
+          <div class="char-sub" data-t="deck.auto.setup"></div>
           <div class="keyrow auto-keys" id="auto-setup"></div>
-          <div class="char-sub">SWITCHES · hover a switch to read what it does</div>
+          <div class="char-sub" data-t="deck.auto.switches"></div>
           <div class="auto-settings" id="auto-settings"></div>
         </div>
       </div>
     </section><!--/part-->
 <!--part:right-->    <section class="right">
       <div class="col ground-only holo">
-        <div class="holo-head"><div><div class="holo-title" id="map-title">NO MAP DATA</div>
+        <div class="holo-head"><div><div class="holo-title" id="map-title" data-t="deck.map.empty"></div>
           <div class="holo-sub" id="map-sub"></div></div>
-          <span class="legend-wrap"><button class="legend-btn" type="button"><i>?</i>LEGEND</button>
-            <span class="legend-tip"><b>MAP · LEGEND</b>
-              <span>lit box = you are here</span><span>box = a mapped room · click = walk</span>
-              <span>▲ ▼ stairs up / down</span><span>- - - your last 3 steps, oldest fades</span>
-              <span>drag = pan · right-drag = turn · wheel = zoom</span>
+          <span class="legend-wrap"><button class="legend-btn" type="button"><i>?</i><span data-t="deck.legend"></span></button>
+            <span class="legend-tip"><b data-t="deck.map.legend"></b>
+              <span data-t="deck.map.legend.here"></span><span data-t="deck.map.legend.room"></span>
+              <span data-t="deck.map.legend.stairs"></span><span data-t="deck.map.legend.trail"></span>
+              <span data-t="deck.map.legend.mouse"></span>
               <span id="map-places" class="map-places"></span></span></span>
         </div>
         <div class="holo-stage">
-          <div id="map-view" class="holo-view" role="img" aria-label="Area map"></div>
-          <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div><div id="map-offline" class="holo-empty" hidden>3D MAP OFFLINE · NO NETWORK FOR THREE.JS</div>
+          <div id="map-view" class="holo-view" role="img" data-t-aria="deck.map.aria"></div>
+          <div id="map-empty" class="holo-empty" data-t="deck.map.walk"></div><div id="map-offline" class="holo-empty" hidden data-t="deck.map.offline"></div>
           <div id="map-floors" class="holo-floors"></div>
           <div class="places" id="places-menu" data-scroll hidden>
-            <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">click = walk there</span></div>
+            <div class="box-head"><span class="holo-hi" data-t="deck.places"></span><span class="meta holo-dim" data-t="deck.places.meta"></span></div>
             <div id="places"></div>
           </div>
         </div>
-        <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl">DECK ▴▾</span></button>
-          <button class="dk blue mapkey" type="button" id="map-recenter" title="Centre the map on your room, zoomed in."><span class="lbl">RECENTER</span></button>
-          <button class="dk blue mapkey" type="button" id="map-places" title="The named places mapped on this deck: click one to walk there."><span class="lbl">PLACES ▾</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-turn-left" aria-label="Turn left" title="Turn the map (or right-drag / Shift+drag to turn and tilt)"><span class="lbl">⟲</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-turn-right" aria-label="Turn right" title="Turn the map"><span class="lbl">⟳</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" aria-label="Zoom in"><span class="lbl">+</span></button>
-          <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" aria-label="Zoom out"><span class="lbl">−</span></button></div>
+        <div class="keyrow"><button class="dk blue mapkey" type="button" id="map-deck"><span class="lbl" data-t="deck.map.floor.key"></span></button>
+          <button class="dk blue mapkey" type="button" id="map-recenter" data-t-title="deck.map.recenter.tip"><span class="lbl" data-t="deck.map.recenter"></span></button>
+          <button class="dk blue mapkey" type="button" id="map-places" data-t-title="deck.map.places.tip"><span class="lbl" data-t="deck.map.places"></span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-turn-left" data-t-aria="deck.map.left" data-t-title="deck.map.turn.tip"><span class="lbl">⟲</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-turn-right" data-t-aria="deck.map.right" data-t-title="deck.map.turn"><span class="lbl">⟳</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-in" data-t-aria="deck.map.in"><span class="lbl">+</span></button>
+          <button class="dk blue mapkey zoom" type="button" id="map-zoom-out" data-t-aria="deck.map.out"><span class="lbl">−</span></button></div>
       </div>
       <div class="col ship-only">
         <div class="screen radar">
-          <div class="box-head"><span class="title">RADAR</span><span class="meta" id="radar-meta"></span>
-            <span class="legend-wrap"><button class="legend-btn amber-btn" type="button"><i>?</i>LEGEND</button>
-              <span class="legend-tip"><b>RADAR · LEGEND</b>
-                <span>stem = altitude relative to us (Δz)</span><span>arrow = our ship</span>
-                <span>red ring = current target</span><span>green = planet / station</span>
-                <span>click = target · TARGET / FACE / FIRE below</span></span></span></div>
-          <div class="radar-stage"><div id="radar-view" class="holo-view" role="img" aria-label="Radar"></div>
-            <div id="radar-offline" class="holo-empty" hidden>3D RADAR OFFLINE · NO NETWORK FOR THREE.JS</div></div>
+          <div class="box-head"><span class="title" data-t="deck.radar"></span><span class="meta" id="radar-meta"></span>
+            <span class="legend-wrap"><button class="legend-btn amber-btn" type="button"><i>?</i><span data-t="deck.legend"></span></button>
+              <span class="legend-tip"><b data-t="deck.radar.legend"></b>
+                <span data-t="deck.radar.legend.stem"></span><span data-t="deck.radar.legend.us"></span>
+                <span data-t="deck.radar.legend.target"></span><span data-t="deck.radar.legend.world"></span>
+                <span data-t="deck.radar.legend.click"></span></span></span></div>
+          <div class="radar-stage"><div id="radar-view" class="holo-view" role="img" data-t-aria="deck.radar.aria"></div>
+            <div id="radar-offline" class="holo-empty" hidden data-t="deck.radar.offline"></div></div>
           <div class="inset contacts">
-            <div class="box-head"><span id="contacts-title" class="ink">CONTACTS · 0</span><span class="meta">dist Δz</span></div>
+            <div class="box-head"><span id="contacts-title" class="ink"></span><span class="meta" data-t="deck.contacts.meta"></span></div>
             <div id="contacts"></div>
           </div>
           <div class="radar-keys" id="radar-keys"></div>
         </div>
         <div class="inset tbox grow-box" id="target-box" data-scroll>
-          <div class="target-status" id="target-status">TARGET</div>
-          <div class="target-name" id="target-name">NO TARGET</div>
-          <div class="target-info" id="target-info">click a contact to lock it</div>
+          <div class="target-status" id="target-status" data-t="deck.target"></div>
+          <div class="target-name" id="target-name" data-t="deck.target.none"></div>
+          <div class="target-info" id="target-info" data-t="deck.target.click"></div>
           <div class="keyrow">
-            <button class="dk red" type="button" id="t-lock"><span class="lbl">TARGET</span></button>
-            <button class="dk amber" type="button" id="t-face"><span class="lbl">FACE</span></button>
-            <button class="dk red" type="button" id="t-next"><span class="lbl">FIRE ▾</span></button></div>
-          <div class="sub dim">WEAPON</div>
+            <button class="dk red" type="button" id="t-lock"><span class="lbl" data-t="deck.key.target"></span></button>
+            <button class="dk amber" type="button" id="t-face"><span class="lbl" data-t="deck.key.face"></span></button>
+            <button class="dk red" type="button" id="t-next"><span class="lbl" data-t="deck.key.weapon"></span></button></div>
+          <div class="sub dim" data-t="deck.weapon"></div>
           <div class="weapons" id="weapons"></div>
-          <button class="dk red fire" type="button" id="t-fire"><span class="lbl" id="fire-label">FIRE LASER</span></button>
+          <button class="dk red fire" type="button" id="t-fire"><span class="lbl" id="fire-label"></span></button>
         </div>
       </div>
     </section><!--/part-->
 <!--part:command-->    <footer class="bottom panel">
       <form class="cmdbar" id="slot">
-        <button class="mode" id="mode" type="button">CMD ▾</button>
-        <input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command">
-        <span class="hint">TAB · ENTER</span>
+        <button class="mode" id="mode" type="button">CMD ▾</button><!-- i18n-ok: the mode is set by the script -->
+        <input id="cmd" autocomplete="off" spellcheck="false" data-t-aria="deck.cmd.aria">
+        <span class="hint">TAB · ENTER</span><!-- i18n-ok: key names -->
       </form>
       <div class="dock" id="dock"></div>
-      <nav class="panes" id="panes" role="tablist" aria-label="Deck panels"></nav>
+      <nav class="panes" id="panes" role="tablist" data-t-aria="deck.panes.aria"></nav>
     </footer><!--/part-->
   </main>
 </div>
@@ -820,6 +820,7 @@ local SCRIPT = [==[<script>
     return document.getElementById(id) || absent[id] || (absent[id] = document.createElement("div"));
   };
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
+  var t = LotjI18n.t;
   var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
   // Without the terminal on this page (the command bar as its own part), the
   // command goes to Lua and the bar keeps its own history.
@@ -860,7 +861,8 @@ local SCRIPT = [==[<script>
   // est(): Eastern time, the clock LotJ's community uses (HELP TIME).
   function est() {
     try {
-      return "EST " + new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+      return "EST " + new Intl.DateTimeFormat( // i18n-ok: the time zone
+        "en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
     } catch (e) { return ""; }
   }
   function tickClock() { $("clock-est").textContent = est(); }
@@ -896,7 +898,7 @@ local SCRIPT = [==[<script>
     return out;
   }
   function renderRoom(room) {
-    $("room-name").textContent = room ? room.name : "NO ROOM DATA";
+    $("room-name").textContent = room ? room.name : t("deck.room.empty");
     $("room-area").textContent = room ? room.area : "";
     fill("room-desc", prose(room ? room.description : []), function (line) { return el("div", "", line); });
     // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
@@ -935,7 +937,7 @@ local SCRIPT = [==[<script>
       row.addEventListener("click", function () { LotjUi.send("exit", { dir: exit.dir }); });
       return row;
     });
-    if (!exits.length) $("exits").appendChild(el("div", "none", room ? "no obvious exits" : "—"));
+    if (!exits.length) $("exits").appendChild(el("div", "none", room ? t("deck.exits.none") : "—"));
   }
   // bump(effect): ROOM-04, once per refused move (the effect's seq).
   var bumped = 0;
@@ -975,46 +977,46 @@ local SCRIPT = [==[<script>
     });
     var body = $("char-body"), data = c[c.tab];
     body.textContent = "";
-    if (c.loading === c.tab || !data) { body.appendChild(el("div", "char-empty", c.loading === c.tab ? "reading…" : "press REFRESH")); return; }
+    if (c.loading === c.tab || !data) { body.appendChild(el("div", "char-empty", c.loading === c.tab ? t("deck.char.reading") : t("deck.char.refresh"))); return; }
     if (c.tab === "inventory") {
-      if (!data.length) body.appendChild(el("div", "char-empty", "you carry nothing"));
+      if (!data.length) body.appendChild(el("div", "char-empty", t("deck.char.carry.none")));
       data.forEach(function (item) {
         body.appendChild(charRow(item.name + (item.count > 1 ? " ×" + item.count : ""), null,
-          [charKey("LOOK", "blue", "act", "look", item.key), charKey("WEAR", "amber", "act", "wear", item.key), charKey("DROP ▸", "off", "act", "drop", item.key)]));
+          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.wear"), "amber", "act", "wear", item.key), charKey(t("deck.char.drop"), "off", "act", "drop", item.key)]));
       });
       if (c.equipment && c.equipment.length) {
-        body.appendChild(el("div", "char-sub", "WORN"));
+        body.appendChild(el("div", "char-sub", t("deck.char.worn")));
         c.equipment.forEach(function (item) {
           body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
-            [charKey("LOOK", "blue", "act", "look", item.key), charKey("REMOVE", "amber", "act", "remove", item.key)]));
+            [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)]));
         });
       }
     } else if (c.tab === "equipment") {
-      if (!data.length) body.appendChild(el("div", "char-empty", "you wear nothing"));
+      if (!data.length) body.appendChild(el("div", "char-empty", t("deck.char.wear.none")));
       data.forEach(function (item) {
         body.appendChild(charRow(item.name + (item.condition ? " (" + item.condition + ")" : ""), item.slot,
-          [charKey("LOOK", "blue", "act", "look", item.key), charKey("REMOVE", "amber", "act", "remove", item.key)]));
+          [charKey(t("deck.char.look"), "blue", "act", "look", item.key), charKey(t("deck.char.remove"), "amber", "act", "remove", item.key)]));
       });
     } else if (c.tab === "stats") {
       var grid = el("div", "char-grid");
-      [["NAME", data.name], ["RACE", data.race], ["ALIGN", data.align], ["HP", data.hp !== undefined ? data.hp + " / " + data.maxHp : null],
-        ["MV", data.move !== undefined ? data.move + " / " + data.maxMove : null], ["CREDITS", data.credits], ["BANK", data.bank],
-        ["WEIGHT", data.weight !== undefined ? data.weight + " / " + data.maxWeight : null], ["STATUS", data.position], ["MIND", data.mental],
-        ["SPEAKING", data.speaking]].forEach(function (pair) { grid.appendChild(cell(pair[0], pair[1])); });
+      [["name", data.name], ["race", data.race], ["align", data.align], ["hp", data.hp !== undefined ? data.hp + " / " + data.maxHp : null],
+        ["mv", data.move !== undefined ? data.move + " / " + data.maxMove : null], ["credits", data.credits], ["bank", data.bank],
+        ["weight", data.weight !== undefined ? data.weight + " / " + data.maxWeight : null], ["status", data.position], ["mind", data.mental],
+        ["speaking", data.speaking]].forEach(function (pair) { grid.appendChild(cell(t("deck.char.field." + pair[0]), pair[1])); });
       body.appendChild(grid);
-      body.appendChild(el("div", "char-sub", "ATTRIBUTES"));
+      body.appendChild(el("div", "char-sub", t("deck.char.attributes")));
       var stats = el("div", "char-grid");
       (data.stats || []).forEach(function (st) { stats.appendChild(cell(st.name, st.value)); });
       body.appendChild(stats);
-      body.appendChild(el("div", "char-sub", "CLASSES"));
+      body.appendChild(el("div", "char-sub", t("deck.char.classes")));
       var classes = el("div", "char-grid");
-      (data.classes || []).forEach(function (cl) { classes.appendChild(cell(cl.name.toUpperCase(), "level " + cl.level + " / " + cl.max)); });
+      (data.classes || []).forEach(function (cl) { classes.appendChild(cell(cl.name.toUpperCase(), t("deck.char.level", { level: cl.level, max: cl.max }))); });
       body.appendChild(classes);
     } else {
       (data.sections || []).forEach(function (section) {
         body.appendChild(el("div", "char-sub", section.title.toUpperCase()));
         section.people.forEach(function (p) {
-          body.appendChild(charRow(p.text, null, p.name ? [charKey("TELL ▸", "amber", "act", "tell", p.name), charKey("LOOK", "blue", "act", "look", p.name)] : []));
+          body.appendChild(charRow(p.text, null, p.name ? [charKey(t("deck.char.tell"), "amber", "act", "tell", p.name), charKey(t("deck.char.look"), "blue", "act", "look", p.name)] : []));
         });
       });
       (data.notes || []).forEach(function (text) { body.appendChild(el("div", "char-empty", text)); });
@@ -1034,7 +1036,7 @@ local SCRIPT = [==[<script>
       return key({ label: k.label, color: "blue", tip: k.tip }, function () { LotjUi.send("auto", { op: "setup", a: k.id }); });
     });
     fill("auto-settings", a.settings, function (s) {
-      return key({ label: s.name, hint: s.on ? "ON" : "OFF", color: s.on ? "amber" : "off", active: s.on, tip: s.tip },
+      return key({ label: s.name, hint: s.on ? t("deck.on") : t("deck.off"), color: s.on ? "amber" : "off", active: s.on, tip: s.tip },
         function () { LotjUi.send("auto", { op: "toggle", a: s.key }); });
     });
   }
@@ -1061,7 +1063,7 @@ local SCRIPT = [==[<script>
     desc.textContent = ""; worn.textContent = "";
     if (!look || !look.lines.length) {
       desc.className = "look-desc"; more.hidden = true; cond.hidden = true;
-      desc.textContent = look ? "…" : "look at someone or something and it stays here";
+      desc.textContent = look ? "…" : t("deck.look.empty");
       return;
     }
     if (lookKey !== look.name) { lookOpen = false; lookKey = look.name; }
@@ -1072,7 +1074,7 @@ local SCRIPT = [==[<script>
       size += look.lines[i - 1].length;
     });
     more.hidden = size <= 160;
-    more.textContent = lookOpen ? "LESS ▴" : "MORE ▸";
+    more.textContent = lookOpen ? t("deck.look.less") : t("deck.look.more");
     desc.className = "look-desc has" + (more.hidden || lookOpen ? "" : " clamp");
     cond.hidden = !parts.condition;
     cond.textContent = parts.condition ? look.lines[parts.condition - 1] : "";
@@ -1090,7 +1092,7 @@ local SCRIPT = [==[<script>
     // CALCULATE and HYPERSPACE are there only when they can be used.
     $("calc").hidden = !v.helmKeys.length;
     var ready = v.systems.hyper;
-    $("calc-state").textContent = ready ? "calculations complete" : "no jump calculated";
+    $("calc-state").textContent = ready ? t("deck.calc.done") : t("deck.calc.none");
     $("hyper").hidden = !ready;
     fill("systems", v.systems.rows, function (row) {
       var line = el("div", "sys-row" + (row.pct < 25 ? " low" : "")), segs = el("span", "segs");
@@ -1109,13 +1111,13 @@ local SCRIPT = [==[<script>
       $("speed-v").textContent = String(speed.value);
     }
     slider.disabled = !v.throttle;
-    $("sys-hyper").textContent = ready ? "● ready" : "○ not ready";
+    $("sys-hyper").textContent = ready ? t("deck.hyper.ready") : t("deck.hyper.waiting");
     $("sys-hyper").className = ready ? "on" : "dim";
   }
   function renderMap(map, places) {
     var title = map && map.area ? String(map.area).split("|")[0].trim() : "";
-    $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
-    $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
+    $("map-title").textContent = title ? title.toUpperCase() : t("deck.map.empty");
+    $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? t("deck.map.floor", { floor: map.floor }) : "";
     var nodes = map && map.nodes ? map.nodes : [];
     lastLayout = LotjGfx.layout(map);
     holoMap().draw(lastLayout);
@@ -1137,7 +1139,7 @@ local SCRIPT = [==[<script>
       var b = el("button", "place" + (p.here ? " here" : ""));
       b.type = "button";
       b.appendChild(el("span", "", (p.here ? "▸ " : "") + p.name));
-      b.appendChild(el("span", "c", p.here ? "you" : p.rooms + (p.rooms === 1 ? " room" : " rooms")));
+      b.appendChild(el("span", "c", p.here ? t("deck.places.you") : t("deck.places.rooms", { count: p.rooms })));
       b.addEventListener("click", function () { $("places-menu").hidden = true; LotjUi.send("walk", { vnum: p.vnum }); });
       return b;
     });
@@ -1145,8 +1147,8 @@ local SCRIPT = [==[<script>
   function renderRadar(v) {
     var contacts = v.contacts, range = 1000;
     contacts.forEach(function (c) { if (c.dist > range) range = c.dist; });
-    $("radar-meta").textContent = contacts.length ? "RNG " + range : "no scan yet";
-    $("contacts-title").textContent = "CONTACTS · " + contacts.length;
+    $("radar-meta").textContent = contacts.length ? t("deck.radar.range", { range: range }) : t("deck.radar.none");
+    $("contacts-title").textContent = t("deck.contacts", { count: contacts.length });
     lastRadar = { range: range, contacts: contacts.map(function (c) {
       return { name: c.name, label: c.name.toUpperCase() + " " + signed(c.dz), dx: c.dx, dy: c.dy, dz: c.dz, target: c.target === true,
         world: c.category === "planet" || c.category === "star" || /station/i.test(c.name) };
@@ -1155,7 +1157,7 @@ local SCRIPT = [==[<script>
     fill("contacts", contacts, function (c) {
       var b = el("button", "contact" + (c.target ? " target" : ""));
       b.type = "button";
-      b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " TARGET" : "")));
+      b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " " + t("deck.contact.target") : "")));
       b.appendChild(el("span", "", c.dist + " " + signed(c.dz)));
       b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
       return b;
@@ -1171,16 +1173,16 @@ local SCRIPT = [==[<script>
     var target = v.target, locked = null;
     contacts.forEach(function (c) { if (c.target) locked = c; });
     var named = target && target.name;
-    $("target-status").textContent = "TARGET" + (target && target.status && target.status !== "none" ? " · " + String(target.status).toUpperCase() : "");
-    $("target-name").textContent = named ? String(target.name).toUpperCase() : "NO TARGET";
-    $("target-info").textContent = locked ? locked.dist + " u · Δz " + signed(locked.dz) : named ? "not on the last scan" : "click a contact to lock it";
+    $("target-status").textContent = t("deck.target") + (target && target.status && target.status !== "none" ? " · " + String(target.status).toUpperCase() : "");
+    $("target-name").textContent = named ? String(target.name).toUpperCase() : t("deck.target.none");
+    $("target-info").textContent = locked ? locked.dist + " u · Δz " + signed(locked.dz) : named ? t("deck.target.lost") : t("deck.target.click");
     fill("weapons", v.weapons, function (w) {
       var b = el("button", "weapon" + (w === v.weapon ? " on" : ""), w);
       b.type = "button";
       b.addEventListener("click", function () { LotjUi.send("weapon", { name: w }); });
       return b;
     });
-    $("fire-label").textContent = "FIRE " + String(v.weapon).toUpperCase();
+    $("fire-label").textContent = t("deck.fire", { weapon: String(v.weapon).toUpperCase() });
   }
   function renderBottom(v) {
     fill("filters", v.filters, function (f) { return key(f, function () { LotjUi.send("channel", { name: f.id }); }); });
@@ -1205,7 +1207,7 @@ local SCRIPT = [==[<script>
     });
   }
   var peekable = true; // the exits' PEEK keys (view.peek)
-  var themeId = "neutral";
+  var themeId = "neutral", lastTheme = null;
   // applyDeckTheme(message): the theme's tokens, its label and the menu.
   function applyDeckTheme(message) {
     var vars = message.vars || {}, root = document.documentElement;
@@ -1215,20 +1217,21 @@ local SCRIPT = [==[<script>
     if (holo && lastLayout) holo.draw(lastLayout);
     if (radar && lastRadar) radar.draw(lastRadar.contacts, lastRadar.range);
     themeId = message.id || themeId;
-    $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
+    lastTheme = message;
+    $("theme-btn").textContent = t("deck.theme", { name: message.label || t("deck.theme.neutral") });
     fill("theme-menu", message.list || [], function (t) {
       var b = el("button", t.suggested ? "suggested" : ""), sw = el("span", "sw");
       (t.swatch || []).forEach(function (c) { var i = el("i"); i.style.background = c; sw.appendChild(i); });
       b.appendChild(sw);
       b.appendChild(el("span", "", (t.suggested ? "★ " : "") + t.label));
       b.appendChild(el("span", "lore", t.lore || ""));
-      b.title = t.suggested ? "The console whose lore your clan resembles" : (t.lore || t.label);
+      b.title = t.suggested ? LotjI18n.t("deck.theme.suggested") : (t.lore || t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", t.id === themeId ? "true" : "false");
       b.addEventListener("click", function () { themeMenu(false, true); LotjUi.send("theme", { id: t.id }); });
       return b;
     });
-    var close = el("button", "close", "✕ CLOSE");
+    var close = el("button", "close", "✕ " + t("deck.close"));
     close.type = "button";
     close.addEventListener("click", function () { themeMenu(false, true); });
     $("theme-menu").appendChild(close);
@@ -1595,6 +1598,16 @@ local SCRIPT = [==[<script>
   // Keys keep one width whether the label shows Aurebesh or the bolder
   // translation on hover and press (the kit locks every .lbl, and relocks
   // when the page changes).
+  // Text the view does not carry, and a new language: draw it all again.
+  function relabel() {
+    $("theme-btn").textContent = t("deck.theme", { name: lastTheme && lastTheme.label || t("deck.theme.neutral") });
+    $("contacts-title").textContent = t("deck.contacts", { count: 0 });
+    $("fire-label").textContent = t("deck.fire", { weapon: "LASER" });
+    if (lastTheme) applyDeckTheme(lastTheme);
+    if (view) render(view);
+  }
+  relabel();
+  LotjI18n.onChange(relabel);
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -1609,11 +1622,11 @@ local BUILT_IN = { "chat", "group", "status" }
 -- The deck's parts (lotj-layout parts): each is one marked section of BODY
 -- shown as its own MudForge widget the player moves, resizes and docks.
 local PARTS = {
-  { name = "top", title = "LOTJ Status" },
-  { name = "left", title = "LOTJ Room · Station" },
-  { name = "log", title = "LOTJ RP Log" },
-  { name = "right", title = "LOTJ Map · Radar" },
-  { name = "command", title = "LOTJ Command" },
+  { name = "top" },
+  { name = "left" },
+  { name = "log" },
+  { name = "right" },
+  { name = "command" },
 }
 -- MudForge's title bar takes TITLE_BAR px of a widget's size.
 local TITLE_BAR = 30
@@ -1637,7 +1650,7 @@ end
 -- partBody(name, terminal): one part's markup inside the deck's frame.
 -- Every part carries a FULL DECK key, so the way back never depends on
 -- which tiles MudForge shows.
-local BACK = '<button class="dk off back-full" id="back-full" type="button" title="lotj-layout full"><span class="lbl">FULL DECK</span></button>'
+local BACK = '<button class="dk off back-full" id="back-full" type="button" title="lotj-layout full"><span class="lbl" data-t="deck.full"></span></button>' -- i18n-ok: the title is the command
 local function partBody(name, terminalMarkup)
   local section = BODY:match("<!%-%-part:" .. name .. "%-%->(.-)<!%-%-/part%-%->")
   section = section:gsub("@TERMINAL@", function() return terminalMarkup end)
@@ -1655,7 +1668,7 @@ local function create(ports)
   local saved = ports.layout and ports.layout()
   local layout = (only or saved == "parts") and "parts" or (saved == "off" and "off" or "full")
   local id = createWidget({
-    type = "html", name = "lotj-deck", title = "LOTJ Deck",
+    type = "html", name = "lotj-deck", title = ports.kit.t("deck.window"),
     position = { x = 0, y = 0 }, size = { width = size.width, height = size.height },
     zIndex = 5, transparent = false, visible = layout == "full",
     appearance = { showTitleBar = false, autoHideSettingsCog = true, movable = false, resizable = false },
@@ -1666,7 +1679,7 @@ local function create(ports)
   local function makePart(part)
     local place = places[part.name]
     local partId = createWidget({
-      type = "html", name = "lotj-part-" .. part.name, title = part.title,
+      type = "html", name = "lotj-part-" .. part.name, title = ports.kit.t("deck.part." .. part.name),
       position = { x = place.x, y = place.y }, size = { width = place.w, height = place.h },
       zIndex = 6, transparent = false, visible = layout == "parts",
     })
@@ -1675,6 +1688,9 @@ local function create(ports)
   for _, part in ipairs(PARTS) do
     if not only or part.name == only then makePart(part) end
   end
+  -- A new language (lotj-lang) relabels the deck and every part.
+  ports.kit.follow(id)
+  for _, part in ipairs(parts) do ports.kit.follow(part.id) end
 
   local function each(fn)
     if layout == "full" then return fn(id) end

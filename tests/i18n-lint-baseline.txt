@@ -1,6 +1,5 @@
 26 src/adapters/ui/lotj-comms-hub.lua
 3 src/adapters/ui/lotj-console-skin.lua
-124 src/adapters/ui/lotj-deck.lua
 4 src/adapters/ui/lotj-graphics.lua
 12 src/adapters/ui/lotj-holomap.lua
 66 src/adapters/ui/lotj-scrapper-cockpit.lua
