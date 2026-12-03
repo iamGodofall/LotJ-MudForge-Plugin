@@ -322,3 +322,27 @@ do -- a second room with the same name, its text before Room.Info (live 2026-12-
   assert(snap.description[1] == "Tall windows." and snap.entities[1] == "A bellhop is here." and snap.exits[1].name == "Lobby")
   print("PASS: a room sharing the last room's name keeps its text when Room.Info comes after it")
 end
+
+do -- ROOM-08: each HERE row keeps the game's own colours (the raw line), also when replayed
+  local published = {}
+  local app = application.new({
+    rules = rules, classify = gameLine.classify,
+    publish = function(snapshot) published[#published + 1] = snapshot end,
+    gag = function() return true end, send = function() return true end, prefill = function() end,
+  })
+  app.observeRoom({ vnum = 9, name = "Cantina", exits = { "north" } })
+  app.readLine("Cantina")
+  app.readLine("Exits: north.")
+  app.readLine("A Twi'lek is standing here.", 4, "\27[1;34mA Twi'lek\27[0m is standing here.")
+  app.readLine("A crate.")
+  local snap = published[#published]
+  assert(snap.entityRaws[1] == "\27[1;34mA Twi'lek\27[0m is standing here." and snap.entityRaws[2] == "A crate.")
+  -- Room.Info after its text: the replay keeps the raw lines too.
+  app.readLine("Back Room", 5, "Back Room")
+  app.readLine("Exits: south.")
+  app.readLine("A Rodian is sitting here.", 7, "\27[32mA Rodian\27[0m is sitting here.")
+  app.observeRoom({ vnum = 10, name = "Back Room", exits = { "south" } })
+  snap = published[#published]
+  assert(snap.entities[1] == "A Rodian is sitting here." and snap.entityRaws[1]:find("\27[32m", 1, true))
+  print("PASS: ROOM-08 HERE rows keep the game's colours")
+end
