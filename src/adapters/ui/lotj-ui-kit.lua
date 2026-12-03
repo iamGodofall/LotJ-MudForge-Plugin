@@ -125,13 +125,16 @@ local SCROLL_CSS = [==[
    default: the pad's phosphor). */
 .lotj-scroll[hidden]{display:none!important}
 .lotj-scroll:not([hidden]){display:flex!important}
-.lotj-scroll-vp{position:relative!important;flex:auto!important;align-self:stretch!important;width:100%!important;
+/* The library sets the box's width, side margins and padding inline (from the
+   host's padding): only the top margin is cleared here. */
+.lotj-scroll-vp{position:relative!important;flex:auto!important;align-self:stretch!important;
   height:auto!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;
-  margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  margin-top:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
   animation:none!important;transform:none!important;isolation:auto!important;outline:none}
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=arrange])::before,
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=noContent])::after{content:none!important}
-.os-theme-lotj{--os-size:8px;--os-padding-perpendicular:2px;--os-padding-axis:3px;
+/* .os-scrollbar.os-theme-lotj: above the library's own .os-scrollbar defaults, which load later. */
+.os-scrollbar.os-theme-lotj{--os-size:8px;--os-padding-perpendicular:2px;--os-padding-axis:3px;
   --os-track-border-radius:2px;--os-handle-border-radius:2px;--os-track-bg:rgba(0,0,0,.4);
   --os-track-bg-hover:rgba(0,0,0,.55);--os-track-bg-active:rgba(0,0,0,.55);
   --os-handle-bg:var(--lotj-sb,var(--ph-dim));--os-handle-bg-hover:var(--lotj-sb-hi,var(--ph));
