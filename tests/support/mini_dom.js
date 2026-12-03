@@ -31,6 +31,7 @@ class Element {
   get id() { return this.attributes.id; }
   getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
+  removeAttribute(name) { delete this.attributes[name]; }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
   dispatch(type, event = {}) {
     const full = { target: this, preventDefault() { this.prevented = true; }, ...event };
