@@ -16,4 +16,11 @@ for _, title in ipairs({ "Ground · Docking Bay 94", "Helm · in space, target l
 end
 assert(out:find('"event":"tag"', 1, true) and out:find('"event":"term.reset"', 1, true) and out:find('"event":"view"', 1, true))
 assert(out:find('"speed":{"max":250,"value":120}', 1, true), "the helm fixture reaches the throttle")
+-- Every console opens in the preview: the deck's own deckTheme message per theme (DECK-20).
+local themes = dofile("src/domain/deck-themes.lua")
+for _, id in ipairs(themes.ORDER) do
+  local hw = themes.get(id).hw
+  assert(out:find('"' .. id .. '":{"event":"deckTheme","hw":"' .. hw .. '","id":"' .. id .. '"', 1, true),
+    id .. " is in the preview with its " .. hw .. " hardware")
+end
 print("PASS: the preview builder renders the deck and runs every fixture")

@@ -65,6 +65,24 @@ do -- what the live check in the web client found (DECK-22)
   assert(consoles >= 10, "the check saw the repainted keys")
 end
 
+do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
+  local function rule(selector)
+    return content:match("\n" .. selector:gsub("[%p]", "%%%0") .. "{([^}]*)}") or ""
+  end
+  local sun = rule('[data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel')
+  for _, corner in ipairs({ "circle at 14px 14px", "circle at calc(100% - 14px) 14px",
+    "circle at 14px calc(100% - 14px)", "circle at calc(100% - 14px) calc(100% - 14px)" }) do
+    assert(sun:find(corner, 1, true), "BLACK SUN: a gold sun in each corner (" .. corner .. ")")
+  end
+  for _, hw in ipairs({ "senate", "temple", "royal", "order" }) do
+    local amount = tonumber(content:match('%[data%-hw="' .. hw .. '"%]{%-%-wear%-amount:([%d.]+)'))
+    assert(amount and amount <= 0.15, hw .. " is nearly clean")
+  end
+  assert(rule('[data-hw="rebel"] .dk::before'):find("#E8891C", 1, true), "REBELLION: grey keys with an orange tab")
+  assert(rule('[data-hw="beskar"] .dk'):find("border-left:3px solid #B3202A", 1, true), "MANDALORIAN: beskar keys with a clan-red edge")
+  assert(rule('[data-hw="scrap"] .dk::before'):find("dashed", 1, true), "PIRATES: patched caps")
+end
+
 host.post(D, "ready", {})
 assert(host.last(D, "view").view.place == "ground")
 host.post(D, "term.ready", {})

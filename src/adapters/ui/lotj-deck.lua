@@ -490,6 +490,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="rebel"] .sub{color:#E8891C}
 [data-hw="rebel"] .dk{background:linear-gradient(180deg,#8E9092 0%,#5E6062 100%);color:#F2F0EA;border:1px solid #1A1A1A;
   border-top:4px solid var(--k2);box-shadow:0 2px 0 #000,inset 0 1px 0 #FFFFFF33}
+[data-hw="rebel"] .dk::before{content:"";position:absolute;left:-1px;top:-4px;bottom:-1px;width:4px;background:#E8891C}
 [data-hw="rebel"] .dk .lbl{color:#F2F0EA;text-shadow:0 1px 0 #000}
 [data-hw="rebel"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,#000000AA 100%)}
 
@@ -499,7 +500,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="beskar"] .sub{border-bottom:2px solid #B3202A;padding-bottom:2px;text-transform:uppercase;font-size:12px}
 [data-hw="beskar"] .box-head{border-top:3px solid #B3202A;padding-top:4px}
 [data-hw="beskar"] .dk{background:repeating-linear-gradient(90deg,#FFFFFF10 0 1px,transparent 1px 3px),linear-gradient(180deg,#D7DEE3,#8A939B);
-  color:#14171A;border:1px solid #000;border-bottom:3px solid var(--k2)}
+  color:#14171A;border:1px solid #000;border-left:3px solid #B3202A;border-bottom:3px solid var(--k2)}
 [data-hw="beskar"] .dk .lbl{color:#14171A;text-shadow:none}
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
 
@@ -522,7 +523,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="sith"] .title,[data-hw="sith"] .room-name{text-transform:uppercase;text-shadow:0 0 8px #E01E2A88}
 
 /* BLACK SUN · syndicate: black glass, a gold sun in each corner, neon outline keys and labels. */
-[data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel{background-image:radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
+[data-hw="syndicate"] .casing,[data-hw="syndicate"] .panel{background-image:radial-gradient(circle at 14px 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
+  radial-gradient(circle at calc(100% - 14px) 14px,#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
+  radial-gradient(circle at 14px calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px),
+  radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#D4AF37 0 3px,#D4AF3733 4px,transparent 12px)}
 [data-hw="syndicate"] .sub{color:#39FF88;text-shadow:0 0 5px #39FF88;border-bottom:1px solid #39FF8866}
 [data-hw="syndicate"] .dk{background:#0B0E0C;color:var(--k2);border:1px solid var(--k2);box-shadow:0 0 8px var(--k-glow),inset 0 0 6px var(--k-glow)}
 [data-hw="syndicate"] .dk .lbl{color:inherit;text-shadow:0 0 4px currentColor}
@@ -559,6 +563,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="scrap"] .sub{display:inline-block;align-self:flex-start;padding:1px 8px;background:#8A1E14;color:#F2D8C8;transform:rotate(-2deg)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
+[data-hw="scrap"] .dk::before{content:"";position:absolute;right:3px;bottom:3px;width:10px;height:7px;background:#5A3A2ACC;border:1px dashed #B89A86;transform:rotate(4deg)}
 
 /* SHIPYARD · big engineering: white plasteel with panel seams, dark screens in white bezels, orange safety marks. */
 [data-hw="plasteel"] .top{color:#1C2126;border-bottom:2px solid #E5671A}
