@@ -47,7 +47,17 @@ local function read(line)
   if line:match("^%[Incoming Transmission from ") or line:match("^%[Outgoing Transmission to ") then
     return { channel = "clan", text = line }
   end
-  if line:match("^Broadcasting Network %b[]") then return { channel = "broadcast", text = line } end
+  -- COMMS-04: "Broadcasting Network [<source>]: <text>" (upstream trigger) and
+  -- "[Broadcast from <planet>] <text>" (HELP GODMODE); skill and pirated
+  -- broadcasts add "(Private Signal)" (HELP LEADPLANET).
+  local private = line:find("(Private Signal)", 1, true) ~= nil
+  local cast = private and line:gsub("%s*%(Private Signal%)%s*", " "):gsub("^%s+", "") or line
+  local source, rest = cast:match("^Broadcasting Network %[(.-)%]%s*:?%s*(.-)%s*$")
+  if not source then source, rest = cast:match("^%[Broadcast from (.-)%]%s*(.-)%s*$") end
+  if source then
+    rest = rest:gsub("^:%s*", "")
+    return { channel = "broadcast", sender = source, text = rest, private = private }
+  end
   if line:match("^%(IMM%) %S+: .+") or line:match("^%( IMM | CHAT %).+'.+'$") or
       line:match("^ImmNet%b[]: .+") or line:match("^ImmNet%b[]<%d+>: .+") or
       line:match("^CouncilNet%b[]: .+") or line:match("^%(R|P|C%) .+: .+") or

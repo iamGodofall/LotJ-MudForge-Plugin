@@ -464,6 +464,12 @@ assert(host.widgets.terminal == nil or host.widgets.terminal.visible ~= false)
 assert(host.tables["lotj-layout"].layout == "parts", "saved")
 assert(host.widgets[P .. "log"].properties.content:find('id="lotj-term-out"', 1, true), "the log part holds the terminal")
 assert(not host.widgets[P .. "command"].properties.content:find('id="lotj-term-out"', 1, true))
+-- COMMS-04: broadcasts project on the full deck and the top part only.
+assert(content:find('id="holocast"', 1, true) and content:find("var LotjHolocast", 1, true), "the full deck projects broadcasts")
+assert(host.widgets[P .. "top"].properties.content:find("var LotjHolocast", 1, true), "the top part too")
+for _, name in ipairs({ "left", "log", "right", "command" }) do
+  assert(not host.widgets[P .. name].properties.content:find('id="holocast"', 1, true), name .. " part: no projector")
+end
 assert(host.last(P .. "left", "view").view.place, "every part gets the view")
 host.line("Ruhn waves again.")
 host.fireTimers()
