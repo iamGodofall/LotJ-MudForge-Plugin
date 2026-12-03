@@ -107,3 +107,13 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | place | local | |
 | stairs up/down | escada sobe/desce | |
 | deck (andar da nave/estação) | convés | |
+| file / slot (datapad) | arquivo / slot | |
+| inbox | entrada | |
+| eject | ejetar | |
+| aboard | a bordo | |
+| dark (sala) | escuro | |
+| follow(ing) | seguindo | |
+| passive | passivo | |
+| ready | pronto | |
+| sent / nothing sent | enviado / nada enviado | |
+| press again | aperte de novo | |

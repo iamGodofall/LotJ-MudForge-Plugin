@@ -10,30 +10,30 @@ local registerCommand = host.registerCommand or registerCommand
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>HOLOCRON</span><span class="grip-lines"></span>
-    <span class="dim-ink" id="where">GAME HELP</span></div>
+  <div class="head" data-grip><span data-t="holocron.head"></span><span class="grip-lines"></span>
+    <span class="dim-ink" id="where" data-t="holocron.where"></span></div>
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div class="panes">
-      <nav id="categories" class="list cats" data-scroll aria-label="Categorias"></nav>
-      <div id="topics" class="list" data-scroll role="listbox" aria-label="Topics"></div>
+      <nav id="categories" class="list cats" data-scroll data-t-aria="holocron.categories"></nav>
+      <div id="topics" class="list" data-scroll role="listbox" data-t-aria="holocron.topics"></div>
       <section id="detail" class="detail">
         <div id="d-cat" class="dim"></div>
-        <div id="d-title" class="title">PICK A TOPIC</div>
+        <div id="d-title" class="title" data-t="holocron.pick"></div>
         <div class="softs">
-          <button class="soft" type="button" id="help" disabled>IN-GAME HELP</button>
-          <button class="soft" type="button" id="page" disabled>OFFICIAL PAGE</button>
+          <button class="soft" type="button" id="help" disabled data-t="holocron.help"></button>
+          <button class="soft" type="button" id="page" disabled data-t="holocron.page"></button>
         </div>
-        <div class="dim">SEE ALSO</div>
+        <div class="dim" data-t="holocron.see"></div>
         <div id="see" class="chips"></div>
-        <div class="note">The help text lives in the game and on the official site; this is the index.</div>
+        <div class="note" data-t="holocron.note"></div>
       </section>
     </div>
-    <div id="readout" class="readout" aria-live="polite">PRONTO</div>
+    <div id="readout" class="readout" aria-live="polite" data-t="holocron.ready"></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -105,7 +105,7 @@ local SCRIPT = [==[<script>
     see.textContent = "";
     $("help").disabled = !detail; $("page").disabled = !detail;
     if (!detail) {
-      $("d-title").textContent = "PICK A TOPIC"; $("d-cat").textContent = "";
+      $("d-title").textContent = LotjI18n.t("holocron.pick"); $("d-cat").textContent = "";
       return;
     }
     $("d-title").textContent = detail.topic;
@@ -116,7 +116,7 @@ local SCRIPT = [==[<script>
       chip.addEventListener("click", function () { LotjUi.send("topic", { index: link.index }); });
       see.appendChild(chip);
     });
-    if (!detail.seeAlso.length) see.appendChild(el("span", "dim", "none"));
+    if (!detail.seeAlso.length) see.appendChild(el("span", "dim", LotjI18n.t("holocron.none")));
     select($("topics"), detail.index);
   }
 
@@ -128,10 +128,12 @@ local SCRIPT = [==[<script>
     if (message.event === "categories") renderCategories(message.list, message.current);
     else if (message.event === "category") renderTopics(message);
     else if (message.event === "topic") renderDetail(message.detail);
-    else if (message.event === "sent") say("SENT · " + message.command);
-    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
-    else if (message.event === "linked") say("LINK IN THE RP LOG · " + message.topic);
+    else if (message.event === "sent") say(LotjI18n.t("holocron.sent", { command: message.command }));
+    else if (message.event === "offline") say(LotjI18n.t("holocron.offline"), true);
+    else if (message.event === "linked") say(LotjI18n.t("holocron.linked", { topic: message.topic }));
   });
+  // A new language: Lua sends the lists and the open topic again.
+  LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -144,7 +146,7 @@ local function create(ports)
     if window then window.post(message) end
   end)
   window = ports.kit.window({
-    name = "lotj-holocron", title = "LOTJ Holocron", label = "HOLOCRON",
+    name = "lotj-holocron", title = ports.kit.t("holocron.window"), label = ports.kit.t("holocron.label"),
     position = ports.position or { x = 60, y = 100 }, size = { width = 640, height = 440 },
     zIndex = 15, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
@@ -171,7 +173,7 @@ local function create(ports)
     window.show()
     app.find(args)
   end
-  registerCommand("lotj-holocron", open, "Open the LOTJ Holocron (lotj-holocron [topic])")
+  registerCommand("lotj-holocron", open, ports.kit.t("holocron.command"))
   return { id = window.id, show = window.show, open = open, script = window.script }
 end
 

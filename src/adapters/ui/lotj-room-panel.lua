@@ -16,21 +16,21 @@ local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>ROOM</span><span class="grip-lines"></span>
+  <div class="head" data-grip><span data-t="room.head"></span><span class="grip-lines"></span>
     <span id="room-meta" class="dim-ink">-</span></div>
   <div class="bezel"><div class="crt"><div id="room-screen" class="screen" data-scroll>
     <div id="room-status" class="room-status"></div>
-    <div id="room-name" class="room-name">NO ROOM DATA</div>
+    <div id="room-name" class="room-name" data-t="room.empty"></div>
     <div id="room-desc" class="room-desc" data-scroll aria-live="polite"></div>
-    <div class="dim">EXITS</div>
+    <div class="dim" data-t="room.exits"></div>
     <div id="room-exits" class="room-exits"></div>
-    <div class="dim">HERE</div>
+    <div class="dim" data-t="room.here"></div>
     <div id="room-entities" class="room-entities" data-scroll></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -98,11 +98,11 @@ local SCRIPT = [==[<script>
   }
   function renderStatus(status, effect) {
     statusEl.textContent = "";
-    if (status.ship) chip("SHIP " + status.ship);
-    else if (status.aboard) chip("ABOARD");
-    if (status.following) chip("FOLLOW " + status.following);
-    if (status.taxi) chip("TAXI");
-    if (status.dark) chip("DARK", true);
+    if (status.ship) chip(LotjI18n.t("room.ship", { name: status.ship }));
+    else if (status.aboard) chip(LotjI18n.t("room.aboard"));
+    if (status.following) chip(LotjI18n.t("room.follow", { name: status.following }));
+    if (status.taxi) chip(LotjI18n.t("room.taxi"));
+    if (status.dark) chip(LotjI18n.t("room.dark"), true);
     if (status.dark) screenEl.classList.add("dark"); else screenEl.classList.remove("dark");
     if (effect && effect.seq !== lastEffect) {
       lastEffect = effect.seq;
@@ -114,7 +114,7 @@ local SCRIPT = [==[<script>
   }
 
   function render(room) {
-    nameEl.textContent = room.name || "NO ROOM DATA";
+    nameEl.textContent = room.name || LotjI18n.t("room.empty");
     var meta = [];
     if (room.planet) meta.push(String(room.planet).toUpperCase());
     if (room.vnum !== undefined && room.vnum !== null) meta.push("#" + room.vnum);
@@ -134,7 +134,7 @@ local SCRIPT = [==[<script>
       button.setAttribute("type", "button");
       button.setAttribute("data-dir", exit.dir);
       button.setAttribute("title", exit.dir + (exit.name ? " · " + exit.name : ""));
-      // LotJ names a destination "Room | Area": the key shows the room, the tooltip all of it.
+      // LotJ names a destination "Room | Area": the key shows the room, the tooltip all of it. i18n-ok
       var place = exit.name ? String(exit.name).split("|")[0].trim() : "";
       button.textContent = String(exit.short).toUpperCase() + (place ? " · " + place : "");
       button.addEventListener("click", function () { LotjUi.send("move", { dir: exit.dir }); });
@@ -146,6 +146,8 @@ local SCRIPT = [==[<script>
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "room") render(message.room || {});
   });
+  // A new language: Lua sends the room again.
+  LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -163,7 +165,7 @@ local function create(ports)
     if window then window.post({ event = "room", room = snapshot }) end
   end, shown)
   window = ports.kit.window({
-    name = "lotj-room-panel", title = "LOTJ Room", label = "ROOM",
+    name = "lotj-room-panel", title = ports.kit.t("room.window"), label = ports.kit.t("room.label"),
     position = ports.position or { x = 20, y = 60 }, size = { width = 360, height = 300 },
     zIndex = 16, visible = true,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
@@ -185,7 +187,7 @@ local function create(ports)
     if ports.dock then ports.dock.remove(window.id) end
     window.show()
   end
-  registerCommand("lotj-room", open, "Open the LOTJ room panel")
+  registerCommand("lotj-room", open, ports.kit.t("room.command"))
   return { id = window.id, app = app, script = window.script, show = open,
     observeRoom = app.observeRoom, readLine = app.readLine }
 end

@@ -4,10 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-station-console.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
@@ -194,3 +195,14 @@ env.receive(null);
 env.receive({ event: "other" });
 assert.deepEqual(take(), []);
 console.log("PASS: the datapad station opens the device; other messages are ignored");
+
+// pt-BR (I18N-02): the chrome relabels and Lua is asked for the stations again.
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.deepEqual(take(), [["ready", {}]], "a new language asks Lua to send the stations again");
+assert.equal($("find").getAttribute("placeholder"), "busque um comando ou tópico de ajuda");
+assert.equal($("go").textContent, "ENVIAR");
+env.receive({ event: "offline" });
+assert.equal($("readout").textContent, "OFFLINE · nada enviado");
+env.receive({ event: "results", list: [] });
+assert.equal($("results").children[0].textContent, "nada encontrado");
+console.log("PASS: pt-BR chrome and replies");
