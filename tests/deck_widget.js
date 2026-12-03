@@ -257,6 +257,29 @@ assert.deepEqual(take(), [["key", { id: "tell", arg: "Bo" }]], "the key carries 
 env.receive({ event: "view", view: view({ room: { name: "Hall", area: "", description: ["One", "line.", "", "Two."], entities: [], exits: [] } }) });
 assert.deepEqual(texts($("room-desc")), ["One line.", "Two."], "a blank line starts a paragraph");
 assert.equal($("room-hints").hidden, true, "no hints: no row");
+// HUD-05 live 2026-12-03: the top bar is one row; the items past its right
+// edge hide behind a "+N" chip that lists them in its tip.
+{
+  const proto = Object.getPrototypeOf($("top-items"));
+  const realRect = proto.getBoundingClientRect;
+  $("top-items").rect = { left: 0, right: 250 };
+  proto.getBoundingClientRect = function () {
+    if (this.rect) return this.rect;
+    const at = this.parent ? this.parent.children.indexOf(this) : 0;
+    return { left: at * 60, right: at * 60 + 50 };
+  };
+  const labels = ["HP 1/2", "MV 1/2", "TONE NONE", "OOC 6", "LANG BASIC", "MIND 0"];
+  env.receive({ event: "view", view: view({ top: { items: labels.map(label => ({ label })) } }) });
+  const shown = kids("top-items").filter(k => k.style.display !== "none");
+  assert.deepEqual(shown.map(k => k.className), ["top-item", "top-item", "top-item", "top-item more"]);
+  assert.equal(shown[3].textContent, "+3");
+  assert.equal(shown[3].title, "OOC 6\nLANG BASIC\nMIND 0");
+  $("top-items").rect = { left: 0, right: 400 };
+  env.receive({ event: "view", view: view({ top: { items: labels.map(label => ({ label })) } }) });
+  assert.equal(kids("top-items").length, 6, "all fit: no chip");
+  proto.getBoundingClientRect = realRect;
+  delete $("top-items").rect;
+}
 // ROOM-07: the commands the room's text suggests are keys under it.
 env.receive({ event: "view", view: view({ room: { name: "Academy", area: "", description: ["Type HAIL."], entities: [], exits: [],
   hints: [{ label: "HAIL", command: "hail" }, { label: "HAIL ▸", prefill: "hail " }] } }) });
