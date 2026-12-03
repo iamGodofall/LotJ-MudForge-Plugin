@@ -38,10 +38,10 @@ local function new(ports)
 
   local api = {}
 
-  -- start(): the consent question on first install, once, in both languages.
+  -- start(): the consent question on first install, once, in the interface language.
   function api.start()
     if state.asked or ports.consent() == true then return false end
-    local prompt = rules.prompt()
+    local prompt = rules.prompt(ports.locale())
     for _, text in ipairs(prompt.lines) do ports.print(text) end
     ports.link(prompt.yes.label, prompt.yes.action, prompt.later)
     ports.link(prompt.no.label, prompt.no.action, prompt.later)

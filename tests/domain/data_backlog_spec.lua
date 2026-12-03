@@ -91,12 +91,19 @@ end
 assert(seen == rules.LIMIT, "every entry in some part")
 print("PASS: pre-filled issue links, split and checked")
 
--- Messages in both languages; the consent prompt always shows both.
+-- Messages in both languages; the consent prompt in the active language only.
 for _, lang in ipairs({ "en", "pt-BR" }) do
   for key in pairs(rules.MESSAGES.en) do assert(type(rules.MESSAGES[lang][key]) == "string", lang .. " " .. key) end
 end
 assert(rules.message("pt-BR", "on"):find("ligado", 1, true) and rules.message("fr", "on") == rules.MESSAGES.en.on)
-local prompt = rules.prompt()
-assert(#prompt.lines == 2 and prompt.lines[1]:find("Ajude", 1, true) and prompt.lines[2]:find("Help", 1, true))
-assert(prompt.yes.action == "lotj-data yes" and prompt.no.action == "lotj-data no")
-print("PASS: messages in pt-BR and en, a bilingual consent prompt")
+local pt = rules.prompt("pt-BR")
+assert(#pt.lines == 1 and pt.lines[1]:find("Ajude", 1, true) and not pt.lines[1]:find("Help", 1, true))
+assert(pt.yes.label == "[SIM]" and pt.no.label == "[NÃO]")
+local en = rules.prompt("en")
+assert(#en.lines == 1 and en.lines[1]:find("Help", 1, true) and not en.lines[1]:find("Ajude", 1, true))
+assert(en.yes.label == "[YES]" and en.no.label == "[NO]")
+assert(rules.prompt("fr").lines[1] == en.lines[1] and rules.prompt(nil).yes.label == "[YES]", "English otherwise")
+for _, prompt in ipairs({ pt, en }) do
+  assert(prompt.yes.action == "lotj-data yes" and prompt.no.action == "lotj-data no" and prompt.later:find("lotj-data", 1, true))
+end
+print("PASS: messages in pt-BR and en, the consent prompt in the active language")
