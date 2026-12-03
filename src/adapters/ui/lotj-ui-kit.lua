@@ -531,7 +531,7 @@ local function t(key, vars, default)
   if i18n then return i18n.t(key, vars, default) end
   return default or key
 end
-local function follow(id) targets[#targets + 1] = id end
+local function follow(id) if id and id ~= "" then targets[#targets + 1] = id end end
 local function relabel()
   if not i18n then return end
   local message = { event = "i18n", lang = i18n.lang(), strings = i18n.strings() }

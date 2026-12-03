@@ -74,8 +74,9 @@ local TOKENS = {
 -- Bare windows (deck on): no title bar or border; a hull strip on top is
 -- the grip. It posts "grip" deltas; skin.move(id, data) moves the widget.
 local GRIP = [==[
-<div id="lotj-grip" title="Drag to move"></div>
-<button id="lotj-close" type="button" title="Close" aria-label="Close">✕</button>
+<!-- i18n-ok: English until LotjI18n (a localized page) relabels them -->
+<div id="lotj-grip" title="Drag to move" data-t-title="deck.drag"></div><!-- i18n-ok -->
+<button id="lotj-close" type="button" title="Close" aria-label="Close" data-t-title="kit.close" data-t-aria="kit.close">✕</button><!-- i18n-ok -->
 <script>
 (function () {
   var grip = document.getElementById("lotj-grip"), last = null;

@@ -41,3 +41,7 @@ end
 for _, shortcut in ipairs(Deck.SHORTCUTS) do need("deck.shortcut." .. shortcut.id) end
 assert(#missing == 0, "pt-BR lacks: " .. table.concat(missing, ", "))
 print("PASS: every deck view catalog entry has its pt-BR text")
+
+for _, entry in ipairs(dofile("src/domain/holomap.lua").LEGEND) do need("map.legend." .. entry.symbol) end
+assert(#missing == 0, "pt-BR lacks: " .. table.concat(missing, ", "))
+print("PASS: every holomap legend entry has its pt-BR text")

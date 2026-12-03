@@ -535,8 +535,8 @@ function init()
   -- I18N-02: the pages the kit does not build get the strings with localize
   -- and follow language changes.
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin, uiKit.localize)
-  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT }) do uiKit.follow(id) end
-  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll)
+  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT, WIDGET_COMMS_HUB }) do uiKit.follow(id) end
+  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll, uiKit.localize)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({
