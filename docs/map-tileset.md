@@ -68,6 +68,23 @@ documented in the help. These names follow the places the repo already knows: th
 (Ring of Kafrene, the Newbie Academy, the Rusty Jawa Cantina, the Shadowhaven Hotel, the Ship Rental
 Garage), the room tags and the public galaxy's planets.
 
+## Keys for LotJ's game data (DATA-02)
+
+`docs/data-request/schema.md` (DATA-02) gives rooms a `sector` and `services`, and areas a `theme`.
+`pack.json` maps each value to a tile, so LotJ's data slots in when it arrives:
+
+- `lotj.sectors`: every terrain name, plus SMAUG's sector names (`water_swim` → swim,
+  `water_noswim` → noswim, `oceanfloor` → underwater, `dunno` → notset...).
+- `lotj.themes`: city, spaceport, cantina, jungle, desert, swamp, ice, forest, mountains, underground,
+  station (→ metal), ship, ruins, academy, hangar, space...
+- `lotj.services`: shop, bank, workshop, hotel, garage and shipyard (→ hangar sign), hospital (→ bacta)...
+
+Which terrain a room gets (`pick_terrain` in the generator): its sector, unless its area's theme is the
+same kind of place (indoors: inside, building, metal, cantina, ship, cockpit, academy, hangar; streets:
+city, town, spaceport), when the theme wins. So an `inside` room of a `cantina` area is cantina floor,
+while a `desert` room by a `spaceport` stays desert. With no sector the theme decides; with neither,
+`notset`. Names are read in any case.
+
 ## Not in this pass
 
 - The second sheet (`sprites`): trees and rocks on open ground, small details, fringes between terrains,

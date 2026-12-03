@@ -96,6 +96,47 @@ class PackFormatTest(unittest.TestCase):
             self.assertTrue(places[name]["label"], name)
 
 
+class GameDataKeysTest(unittest.TestCase):
+    """DATA-02 (docs/data-request/schema.md): rooms carry `sector` and `services`,
+    areas carry `theme`. The pack maps each value to one of its own tiles."""
+
+    def setUp(self):
+        self.pack = sw_tileset.build_pack()
+        self.lotj = self.pack["lotj"]
+
+    def test_every_schema_sector_has_a_terrain(self):
+        for sector in ("inside", "city", "field", "forest", "hills", "mountain", "water", "underwater",
+                       "air", "desert", "swamp", "water_swim", "water_noswim", "oceanfloor",
+                       "underground", "dunno"):
+            self.assertIn(self.lotj["sectors"][sector], self.pack["terrains"], sector)
+
+    def test_every_terrain_name_is_its_own_sector(self):
+        for name in self.pack["terrains"]:
+            self.assertEqual(self.lotj["sectors"][name], name)
+
+    def test_every_schema_theme_has_a_terrain(self):
+        for theme in ("city", "spaceport", "cantina", "jungle", "desert", "swamp", "ice", "forest",
+                      "mountains", "underground", "station", "ship", "ruins"):
+            self.assertIn(self.lotj["themes"][theme], self.pack["terrains"], theme)
+
+    def test_every_schema_service_has_a_sign(self):
+        for service in ("shop", "bank", "workshop", "hotel", "garage", "shipyard", "hospital", "bacta",
+                        "library", "locker"):
+            self.assertIn(self.lotj["services"][service], self.lotj["places"], service)
+
+    def test_pick_lets_the_theme_dress_its_own_kind_of_room(self):
+        pick = sw_tileset.pick_terrain
+        self.assertEqual(pick(self.pack, "inside", "cantina"), "cantina")  # a cantina's rooms
+        self.assertEqual(pick(self.pack, "city", "spaceport"), "spaceport")
+        self.assertEqual(pick(self.pack, "inside", "station"), "metal")  # a station's corridors
+        self.assertEqual(pick(self.pack, "desert", "spaceport"), "desert")  # the sand outside
+        self.assertEqual(pick(self.pack, "water_swim", None), "swim")
+        self.assertEqual(pick(self.pack, None, "jungle"), "jungle")
+        self.assertEqual(pick(self.pack, "Inside", "Cantina"), "cantina")  # any case
+        self.assertEqual(pick(self.pack, "unheard of", "nor this"), "notset")
+        self.assertEqual(pick(self.pack, None, None), "notset")
+
+
 class SheetTest(unittest.TestCase):
     def setUp(self):
         self.pack = sw_tileset.build_pack()

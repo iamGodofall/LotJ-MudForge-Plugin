@@ -671,6 +671,44 @@ LOTJ_TERRAINS = {
                                                light="#3a7bd5"), False, light(1, 1))),
 }
 
+# DATA-02 game data (docs/data-request/schema.md): a room's `sector`, its
+# area's `theme` and the room's `services`, each mapped to one of our tiles.
+# Every terrain name is also a sector of its own; SMAUG's sector names follow.
+SECTORS = {
+    "water_swim": "swim", "water_noswim": "noswim", "oceanfloor": "underwater", "dunno": "notset",
+    "unknown": "notset", "hill": "hill", "mountains": "mountain", "plains": "field", "glacier": "ice",
+    "snow": "tundra", "volcanic": "lava", "space": "space",
+}
+THEMES = {
+    "city": "city", "spaceport": "spaceport", "cantina": "cantina", "jungle": "jungle", "desert": "desert",
+    "swamp": "swamp", "ice": "ice", "forest": "forest", "mountains": "mountain", "underground": "underground",
+    "station": "metal", "ship": "ship", "ruins": "ruins", "academy": "academy", "hangar": "hangar",
+    "space": "space", "town": "town", "ocean": "ocean", "cave": "cave", "sewer": "sewer",
+}
+SERVICES = {
+    "shop": "shop", "bank": "bank", "workshop": "workshop", "hotel": "hotel", "garage": "hangar",
+    "shipyard": "hangar", "hangar": "hangar", "hospital": "bacta", "bacta": "bacta", "library": "library",
+    "locker": "locker", "cantina": "cantina", "spaceport": "spaceport", "academy": "academy",
+}
+# A theme dresses only rooms of its own kind: a cantina's indoor rooms become
+# cantina floor, but the desert outside a spaceport stays desert.
+FAMILIES = [
+    {"inside", "building", "metal", "notset", "cantina", "ship", "cockpit", "academy", "hangar"},
+    {"city", "town", "spaceport"},
+]
+
+
+def pick_terrain(pack, sector, theme):
+    """The terrain to draw for a room: its sector, dressed by its area's theme."""
+    lotj = pack["lotj"]
+    by_sector = lotj["sectors"].get((sector or "").strip().lower())
+    by_theme = lotj["themes"].get((theme or "").strip().lower())
+    if by_theme and (by_sector is None or by_sector == by_theme
+                     or any(by_sector in f and by_theme in f for f in FAMILIES)):
+        return by_theme
+    return by_sector or pack["fallback"]
+
+
 # Place markers: hand-drawn 16 x 16 signboards, for a room's amenity (LotJ HELP 8
 # room tags HOTEL, Bacta, LIBRARY, WORKSHOP, LOCKER, BANK) and the places the
 # deck shows. A dark holo plate, a phosphor rim (the deck's neutral console),
@@ -874,6 +912,9 @@ def build_pack():
         "lotj": {
             "terrains": {name: base for name, (base, _) in sorted(LOTJ_TERRAINS.items())},
             "places": places,
+            "sectors": dict(sorted({**{n: n for n in terrains}, **SECTORS}.items())),
+            "themes": dict(sorted(THEMES.items())),
+            "services": dict(sorted(SERVICES.items())),
             "source": "Drawn by scripts/map/sw_tileset.py: code-drawn pixel art, no AI image generation.",
         },
     }
