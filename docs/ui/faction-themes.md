@@ -6,6 +6,10 @@ the section labels, the frames, the keys and the screens, not just colours. Code
 clan suggestion) and the `[data-hw=…]` rules in
 `src/adapters/ui/lotj-deck.lua`.
 
+To see one, build the local preview (`python scripts/dev/build_preview.py
+--serve`) and open `deck.html#<scene>:<console>`, e.g. `#helm:sith`; the deck's
+THEME menu switches it in place. The preview is the design reference.
+
 Any player may pick any console. When GMCP `Char.Info` names the character's
 clan, the theme menu stars the console whose lore the clan resembles
 (`suggest(clan)`): first the clans a console was made for, then faction words

@@ -577,7 +577,7 @@ local CSS = [==[
 .dk{--wear-edge:5}
 [data-hw="freighter"]{--wear-amount:.45;--wear-edge:12;--wear-rust:#5A4A30;--wear-pit:#17130D;--wear-chip:#B8B09A;--wear-grime:.25}
 [data-hw="senate"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#8C939C;--wear-pit:#5C636C;--wear-chip:#FFFFFF}
-[data-hw="temple"]{--wear-amount:.4;--wear-edge:14;--wear-rust:#5E4A32;--wear-pit:#2A2118;--wear-chip:#D9BE8C;--wear-grime:.15}
+[data-hw="temple"]{--wear-amount:.12;--wear-edge:10;--wear-rust:#5E4A32;--wear-pit:#2A2118;--wear-chip:#D9BE8C}
 [data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3}
 [data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC}
 [data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
