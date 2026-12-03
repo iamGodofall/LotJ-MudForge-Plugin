@@ -83,7 +83,7 @@ won't draw what it doesn't know.
 
 To spot what's missing from the data, the plugin can list items and ship
 models a player sees that aren't in its database yet. This is **off unless
-the player says yes** (asked once, in Portuguese and English, revocable at
+the player says yes** (asked once, in the player's language, revocable at
 any time). It records only an item's name and keywords, a ship's model, and
 the room number where it was seen. It never records other players' names,
 tells, room descriptions, custom ship names, the account email or anything

@@ -1,5 +1,5 @@
 -- DATA-02 acceptance: the opt-in reports of unknown items and ship models.
--- First install asks once in Portuguese and English; nothing is noted or sent
+-- First install asks once, in the interface language; nothing is noted or sent
 -- without consent; a radar row notes the ship model, never its own name; the
 -- only way out is a pre-filled GitHub issue link the player clicks; turning
 -- data_reports off clears the list. The plugin never sends anything itself.
@@ -23,7 +23,7 @@ local host = fake_host.new()
 local env = host.loadPlugin()
 assert(not printed(host, "Help draw the game") and host.tables["lotj-data-backlog"] == nil, "not during the login text")
 host.gmcp("Char.Info", { name = "Tester" })
-assert(printed(host, "Ajude a desenhar o jogo") and printed(host, "Help draw the game"), "asked on first install")
+assert(printed(host, "Help draw the game") and not printed(host, "Ajude a desenhar"), "asked on first install, in the active language only")
 assert(host.links[1].action == "lotj-data yes" and host.links[2].action == "lotj-data no")
 assert(host.tables["lotj-data-backlog"].asked == true)
 

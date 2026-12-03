@@ -156,17 +156,26 @@ local function message(lang, key)
   return (MESSAGES[lang] or MESSAGES.en)[key]
 end
 
--- prompt(): the consent question, always in Portuguese and English.
-local function prompt()
+local PROMPTS = {
+  ["pt-BR"] = {
+    text = "Ajude a desenhar o jogo: o LOTJ pode anotar itens e modelos de nave que ainda não conhece (nome, palavras-chave, número da sala). "
+      .. "Nada é enviado sozinho: você revisa e envia por um link do GitHub. Nunca anota nomes de jogadores, tells, descrições de sala nem o e-mail da conta.",
+    yes = "[SIM]", no = "[NÃO]",
+  },
+  en = {
+    text = "Help draw the game: LOTJ can note items and ship models it does not know yet (name, keywords, room number). "
+      .. "Nothing is sent by itself: you review it and send it through a GitHub link. It never notes player names, tells, room descriptions or the account email.",
+    yes = "[YES]", no = "[NO]",
+  },
+}
+
+-- prompt(lang): the consent question in the interface language (English for any other).
+local function prompt(lang)
+  local words = PROMPTS[lang] or PROMPTS.en
   return {
-    lines = {
-      "Ajude a desenhar o jogo: o LOTJ pode anotar itens e modelos de nave que ainda não conhece (nome, palavras-chave, número da sala). "
-        .. "Nada é enviado sozinho: você revisa e envia por um link do GitHub. Nunca anota nomes de jogadores, tells, descrições de sala nem o e-mail da conta.",
-      "Help draw the game: LOTJ can note items and ship models it does not know yet (name, keywords, room number). "
-        .. "Nothing is sent by itself: you review it and send it through a GitHub link. It never notes player names, tells, room descriptions or the account email.",
-    },
-    yes = { label = "[SIM / YES]", action = "lotj-data yes" },
-    no = { label = "[NÃO / NO]", action = "lotj-data no" },
+    lines = { words.text },
+    yes = { label = words.yes, action = "lotj-data yes" },
+    no = { label = words.no, action = "lotj-data no" },
     later = "lotj-data on | off · lotj-set data_reports",
   }
 end

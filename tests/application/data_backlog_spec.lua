@@ -25,16 +25,21 @@ local function printedText(rec) return table.concat(rec.printed, "\n") end
 local INVENTORY = { inventory = { { name = "a durasteel toolkit", key = "toolkit" } },
   equipment = { { slot = "worn on hands", name = "A pair of combat gloves", key = "gloves" } } }
 
--- First install: the bilingual question, once.
+-- First install: the question, once, in the active language only.
 local rec = make()
 assert(rec.app.start() == true)
-assert(printedText(rec):find("Ajude a desenhar", 1, true) and printedText(rec):find("Help draw the game", 1, true))
+assert(printedText(rec):find("Help draw the game", 1, true) and not printedText(rec):find("Ajude", 1, true))
+assert(#rec.printed == 1, "one line, not two languages")
 assert(rec.links[1].action == "lotj-data yes" and rec.links[2].action == "lotj-data no")
 assert(rec.stored.asked == true, "asked once")
 local again = make({ stored = rec.stored })
 assert(again.app.start() == false and #again.printed == 0, "not asked again")
 assert(make({ consent = true }).app.start() == false, "already said yes in settings")
-print("PASS: the consent question is asked once, in Portuguese and English")
+local pt = make({ lang = "pt-BR" })
+pt.app.start()
+assert(printedText(pt):find("Ajude a desenhar", 1, true) and not printedText(pt):find("Help", 1, true))
+assert(pt.links[1].label == "[SIM]" and pt.links[2].label == "[NÃO]")
+print("PASS: the consent question is asked once, in the active language")
 
 -- Without consent nothing is noted, and send makes no link.
 rec = make()
