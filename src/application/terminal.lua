@@ -7,7 +7,9 @@
 --                             after Room.Info); lines still in the batch never
 --                             reach the page
 --   ready()                   a page opened: the whole scrollback
---   submit(text)              a typed command: echoed (unless secret) and run
+--   submit(text, source?)     a typed command: echoed (unless secret) and run;
+--                             source "ui": a key or button sent it (DECK-28):
+--                             silent ones next to each other share one line
 --   note(text)                a message from the plugin itself (kind "note")
 --   echoed(count) -> { { id, text, sent } }: the last echoes, oldest first (lotj-debug echo)
 --   command(name, args) -> true when it echoed: a plugin command ran; one the
@@ -32,6 +34,10 @@
 --   outcome   optional src/domain/command-outcome.lua (DECK-29); without it
 --             echoes get no outcome
 --   isPrompt  isPrompt(clean) -> true for the game's prompt (with outcome)
+--   verbose   optional verbose() -> true: every key command's answer shows
+--             under it (setting ui_responses), lines kept off the RP LOG
+--             too, and nothing collapses (DECK-28)
+--   t         optional t(key, vars, default) for the plugin's own words
 local BATCH_MS = 40
 -- A command with no prompt after this long closes with what came (DECK-29).
 local ANSWER_MS = 4000
@@ -60,7 +66,14 @@ local function new(ports)
     ports.publish({ event = "lines", lines = lines })
   end
 
-  local function queue(entry)
+  -- DECK-28: the last entry the RP LOG shows (prompts aside) and, per echo,
+  -- the one before it: two silent key commands next to each other merge.
+  local last, before = nil, {}
+  local function queue(entry, prompt)
+    if not prompt then
+      if entry.kind == "echo" then before[entry.id] = last end
+      last = entry.id
+    end
     buffer.add(entry)
     pending[#pending + 1] = entry
     pendingIds[entry.id] = true
@@ -74,9 +87,16 @@ local function new(ports)
     ports.publish({ event = "secret", on = on })
   end
 
+  local waiting = {}
   local function line(raw, id, clean)
-    queue({ id = id or reserve(), text = raw })
+    local prompt = ports.isPrompt ~= nil and type(clean) == "string" and ports.isPrompt(clean)
+    queue({ id = id or reserve(), text = raw }, prompt)
     if rules.secretPrompt(clean) then setSecret(true) end
+    -- DECK-28: an answer line the RP LOG shows (the ones it does not are
+    -- what ui_responses adds under a key command).
+    local item = waiting[1]
+    local heardLast = item and item.lines[#item.lines]
+    if heardLast and heardLast == clean then item.shown[#item.lines] = true end
   end
 
   local function retract(ids)
@@ -107,6 +127,9 @@ local function new(ports)
   local function key(name, args)
     return (tostring(name):gsub("^/", ""):lower() .. " " .. tostring(args or "")):gsub("%s+", " "):gsub("%s+$", "")
   end
+  local function note(text)
+    if type(text) == "string" and text ~= "" then queue({ id = reserve(), text = text, kind = "note" }) end
+  end
   local function echoes() return not ports.echo or ports.echo() end
   local function echo(text)
     local entry = { id = reserve(), text = text }
@@ -115,8 +138,18 @@ local function new(ports)
     return entry
   end
 
-  -- DECK-29: the commands in flight, oldest first: { entry, prompts, lines }.
-  local rulesOut, waiting = ports.outcome, {}
+  -- DECK-29: the commands in flight, oldest first: { entry, prompts, lines, shown }.
+  local rulesOut = ports.outcome
+  local t = ports.t or function(_, _, default) return default end
+  local function verbose() return ports.verbose ~= nil and ports.verbose() == true end
+  -- DECK-28: the line silent key commands share, while nothing came after it.
+  local group
+  local function merge(entry)
+    retract({ entry.id })
+    last = group.id
+    group.text = group.text .. " · " .. entry.text
+    if not pendingIds[group.id] then ports.publish({ event = "echo", id = group.id, text = group.text }) end
+  end
   local function settle(item, result)
     for index, other in ipairs(waiting) do
       if other == item then table.remove(waiting, index); break end
@@ -125,13 +158,25 @@ local function new(ports)
     if entry.outcome then return end
     entry.outcome = result or rulesOut.classify(item.lines)
     entry.answer = rulesOut.answer(item.lines)
+    local silent = entry.outcome == "ok" and entry.answer == ""
+    if entry.ui and verbose() then
+      local hidden = {}
+      for index, text in ipairs(item.lines) do if not item.shown[index] then hidden[#hidden + 1] = text end end
+      local answer = rulesOut.answer(hidden)
+      note(answer ~= "" and t("term.ui.hidden", { answer = answer }, "↳ " .. answer)
+        or t("term.ui.none", nil, "↳ no answer from the game"))
+    elseif entry.ui and silent and group and before[entry.id] == group.id and last == entry.id then
+      merge(entry)
+      return
+    end
+    group = entry.ui and silent and not verbose() and entry or nil
     if not pendingIds[entry.id] then
       ports.publish({ event = "outcome", id = entry.id, outcome = entry.outcome, answer = entry.answer })
     end
   end
   local function await(entry, text)
     if not rulesOut then return nil end
-    local item = { entry = entry, prompts = rulesOut.commands(text), lines = {} }
+    local item = { entry = entry, prompts = rulesOut.commands(text), lines = {}, shown = {} }
     waiting[#waiting + 1] = item
     ports.schedule(ANSWER_MS, function() settle(item) end)
     return item
@@ -147,12 +192,14 @@ local function new(ports)
     end
   end
 
-  local function submit(text)
+  local function submit(text, source)
     text = type(text) == "string" and text or ""
     if secret then
       setSecret(false)
     elseif text ~= "" and echoes() then
-      local item = await(echo(text), text)
+      local entry = echo(text)
+      if source == "ui" then entry.ui = true end
+      local item = await(entry, text)
       typed[#typed + 1] = { key = key(text:match("^%s*(%S*)%s*(.-)%s*$")), item = item }
       if #typed > TYPED then table.remove(typed, 1) end
     end
@@ -174,10 +221,6 @@ local function new(ports)
     local entry = echo("/" .. name .. (args ~= "" and (" " .. args) or ""))
     if rulesOut then entry.outcome, entry.answer = "ok", "" end
     return true
-  end
-
-  local function note(text)
-    if type(text) == "string" and text ~= "" then queue({ id = reserve(), text = text, kind = "note" }) end
   end
 
   -- echoed(count): the last count echoes the scrollback holds, oldest first,

@@ -468,7 +468,9 @@ function init()
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
         run = function(command) (executeCommand or send)(command) end,
         -- DECK-29: each command's answer until its prompt, for its colour and hover.
-        outcome = commandOutcome, isPrompt = roomRules.isPromptLine })
+        outcome = commandOutcome, isPrompt = roomRules.isPromptLine,
+        -- DECK-28: lotj-set ui_responses on shows every key command's answer.
+        verbose = function() return settings.get("ui_responses") end, t = i18n.t })
     end,
   })
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
@@ -758,7 +760,7 @@ function init()
       send = function(command)
         local session = getSession()
         if not session or not session.connected then return false end
-        ownTerminal.app.submit(command)
+        ownTerminal.app.submit(command, "ui")
         return true
       end,
       prefill = function(text) if deckApp then deckApp.prefill(text) end end,
@@ -811,11 +813,12 @@ function init()
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
           pane = function() return layoutSaved.pane end,
           savePane = function(id) saveLayout({ pane = id }) end,
-          -- A key's command runs as if typed (aliases) and the RP LOG echoes it.
+          -- A key's command runs as if typed (aliases) and the RP LOG echoes it
+          -- (DECK-28: silent ones next to each other share one line).
           send = function(command)
             local session = getSession()
             if not session or not session.connected then return false end
-            ownTerminal.app.submit(command)
+            ownTerminal.app.submit(command, "ui")
             return true
           end,
           open = function(name)

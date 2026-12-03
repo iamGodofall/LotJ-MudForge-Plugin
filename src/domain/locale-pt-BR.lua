@@ -310,6 +310,8 @@ return {
   ["deck.echo.fail"] = "Falhou: o jogo recusou",
   ["deck.echo.answer"] = "O jogo respondeu:",
   ["deck.echo.none"] = "O jogo não respondeu nada.",
+  ["term.ui.hidden"] = "↳ %{answer}",
+  ["term.ui.none"] = "↳ o jogo não respondeu",
   ["deck.char"] = "PERSONAGEM",
   ["deck.refresh"] = "ATUALIZAR",
   ["deck.char.reading"] = "lendo…",
@@ -673,6 +675,8 @@ return {
   ["setting.deck.tip"] = "O console de tela cheia no lugar das janelas do próprio MudForge (recarregue para aplicar).",
   ["setting.deck_hide_known"] = "ESCONDER O QUE JÁ APARECE",
   ["setting.deck_hide_known.tip"] = "O REGISTRO RP esconde o que o deck já mostra (prompt, linhas do radar).",
+  ["setting.ui_responses"] = "MOSTRAR RESPOSTAS DAS TECLAS",
+  ["setting.ui_responses.tip"] = "Barulhento: embaixo de cada comando enviado por tecla ou botão, a resposta do jogo (também o que o deck tira do REGISTRO RP), e os comandos de tecla deixam de se juntar numa linha. Ligue quando um clique parece não fazer nada.",
 
   -- Comandos: descrições e respostas do plugin (os nomes e as palavras dos comandos ficam em inglês)
   ["cmd.lotj-set"] = "Mostra ou muda os ajustes do LOTJ (lotj-set <ajuste> on|off)",
