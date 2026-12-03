@@ -375,7 +375,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .auto-keys .dk{height:22px;min-width:0;align-items:center;padding:0 9px}
 .auto-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}
 .auto-settings .dk{height:auto;min-width:0;justify-content:space-between;align-items:center;padding:5px 8px}
-.rp-head{display:flex;align-items:center;gap:12px;padding:8px max(10px,var(--curve-pad,0px)) 6px}
+.rp-head{display:flex;align-items:center;gap:12px;padding:8px max(13px,calc(var(--curve-pad,0px) + 3px)) 6px}
 .title{font:11px/13px var(--title);color:var(--amber);white-space:nowrap;text-transform:uppercase}
 .filters .dk{height:18px;min-width:40px;align-items:center;padding:0 8px}
 .filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
@@ -655,6 +655,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .holo > .keyrow:last-child > .dk:last-child,.radar > .radar-keys:last-child > .dk:last-child{border-bottom-right-radius:var(--i-br)}
 .tbox > .dk.fire:last-child{border-bottom-left-radius:var(--i-bl);border-bottom-right-radius:var(--i-br)}
 .dock > .dk:last-child{border-top-right-radius:var(--i-tr);border-bottom-right-radius:var(--i-br)}
+/* A browser draws a corner at most half the box: the 56 px bottom panel's stop at 28 px. */
+.bottom.panel{--i-tr:max(min(2px,var(--r-tr,0px)),calc(min(var(--r-tr,0px),28px) - var(--gap)));--i-br:max(min(2px,var(--r-br,0px)),calc(min(var(--r-br,0px),28px) - var(--gap)))}
+/* The LEGEND keys sit in their shell's top-right corner (the map's head pads 4 px more). */
+.holo > .holo-head .legend-btn{border-top-right-radius:max(min(2px,var(--i-tr)),calc(var(--i-tr) - 5px))}
+.radar > .box-head .legend-btn{border-top-right-radius:max(min(2px,var(--i-tr)),calc(var(--i-tr) - 1px))}
 .exits > .exit{border-radius:max(min(2px,var(--in-r)),calc(var(--in-r) - var(--pad-x)))}
 :is([data-hw="senate"],[data-hw="temple"],[data-hw="droid"],[data-hw="beskar"],[data-hw="palace"],[data-hw="royal"],[data-hw="reef"]) .sub{margin-left:var(--curve-pad)}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
@@ -703,8 +708,10 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
 .dock{grid-column:3;display:flex;gap:6px;justify-content:center;container-type:inline-size}
 .dock .dk{width:auto;flex:0 0 auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
-/* A dock too narrow for every hint drops them (each key keeps its tooltip). */
-@container (max-width:360px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0;min-width:0;padding:0 6px}}
+/* A dock narrower than its hints at full size keeps them, smaller and closer (they help
+   newcomers); only a very narrow dock drops them (each key keeps its tooltip). */
+@container (max-width:360px){.dock .dk{flex:1 1 auto;min-width:0;padding:0 5px}.dock .dk .hint{font-size:7px;letter-spacing:-.3px}}
+@container (max-width:240px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0}}
 [data-hw="temple"]{--key-pad:11px}[data-hw="royal"]{--key-pad:11px}[data-hw="reef"]{--key-pad:10px}
 /* Narrow windows: the side columns give way to the RP LOG. */
 @media (max-width:1100px){.main,.bottom{--col-l:clamp(200px,24vw,340px);--col-r:clamp(210px,25vw,364px)}}

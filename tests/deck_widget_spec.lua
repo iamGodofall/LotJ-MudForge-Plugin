@@ -24,7 +24,7 @@ end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
 assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
-assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 3,
+assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 4,
   "narrow windows: the side columns give way; the room column, the RP LOG and the dock rearrange")
 
 do -- what the live check in the web client found (DECK-22)
@@ -88,18 +88,25 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   -- The command bar's panel pads its dock off its rounded corners too (INV on NABOO, MANDALORIAN).
   assert(rule(".bottom"):find("padding:0 var(--curve-pad,0px)", 1, true), "the bottom panel pads by its curve")
   -- HUTT's 40 px RP LOG corner: the log's head and text keep off it.
-  assert(rule(".rp-head"):find("padding:8px max(10px,var(--curve-pad,0px)) 6px", 1, true), "the RP LOG head clears its curve")
+  -- REPUBLIC's filter tabs cleared its 10 px corner by 1.5 px (re-test): 3 px more than the curve.
+  assert(rule(".rp-head"):find("padding:8px max(13px,calc(var(--curve-pad,0px) + 3px)) 6px", 1, true), "the RP LOG head clears its curve")
   assert(rule(".rp-body"):find("padding:0 var(--curve-pad,0px)", 1, true), "the RP LOG text clears its curve")
   -- The dock's hints ("automations") touched a 12 px key corner (re-test): the key grows
   -- to its words and keeps 0.3 r + 5 px from each side (a 40 px key is at most 20 px round).
   local dock = rule(".dock .dk")
   assert(dock:find("width:auto", 1, true) and dock:find("min-width:58px", 1, true), "dock keys grow to their hint")
-  -- ...and never shrink under it: a dock too narrow for every hint (NABOO, 0.5 px) drops the
-  -- hints (each key keeps its tooltip) and shares its width among the short labels.
+  -- ...and never shrink under it. A dock narrower than every hint at full size (a 1100 px deck)
+  -- keeps the hints, smaller and closer, and shares its width; only a very narrow one drops them
+  -- (each key keeps its tooltip). The hints help newcomers (re-test).
   assert(dock:find("flex:0 0 auto", 1, true), "dock keys never squeeze their words")
   assert(rule(".dock"):find("container-type:inline-size", 1, true), "the dock measures itself")
-  assert(content:find("@container (max-width:360px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0;min-width:0;padding:0 6px}}", 1, true),
-    "a narrow dock drops its hints")
+  assert(content:find("@container (max-width:360px){.dock .dk{flex:1 1 auto;min-width:0;padding:0 5px}.dock .dk .hint{font-size:7px;letter-spacing:-.3px}}", 1, true),
+    "a dock under 360 px keeps its hints, smaller")
+  assert(content:find("@container (max-width:240px){.dock .dk .hint{display:none}.dock .dk{flex:1 1 0}}", 1, true),
+    "only a very narrow dock drops its hints")
+  -- Five hints at 7 px (about 3.9 px a letter), 5 px a side, borders and gaps fit a 274 px dock.
+  local letters = #("datapad" .. "comlink" .. "inventory" .. "holocron" .. "automations")
+  assert(letters * 3.9 + 5 * (10 + 3) + 4 * 6 <= 274, "the hints fit the dock of a 1100 px deck")
   assert(dock:find("padding:0 var(--key-pad,9px)", 1, true), "dock keys pad by their console's curve")
   local keyThemes = dofile("src/domain/deck-themes.lua")
   for _, id in ipairs(keyThemes.ORDER) do
@@ -225,6 +232,19 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
   for selector, wants in pairs(corners) do
     local body = rule(selector)
     for _, want in ipairs(wants) do assert(body:find(want, 1, true), selector .. " has " .. want) end
+  end
+  -- The map and radar LEGEND keys sit in their shell's top-right corner (re-test, HUTT, NABOO):
+  -- the corner less the head's own 4 px padding and the border.
+  assert(rule(".holo > .holo-head .legend-btn"):find("border-top-right-radius:max(min(2px,var(--i-tr)),calc(var(--i-tr) - 5px))", 1, true),
+    "the map's LEGEND key follows its corner")
+  assert(rule(".radar > .box-head .legend-btn"):find("border-top-right-radius:max(min(2px,var(--i-tr)),calc(var(--i-tr) - 1px))", 1, true),
+    "the radar's LEGEND key follows its corner")
+  -- A browser draws a corner at most half the box: the 56 px bottom panel's corners stop at 28 px,
+  -- so its last dock key follows that (re-test: HUTT and MON CAL keys were pills).
+  local bottom = rule(".bottom.panel")
+  for _, c in ipairs({ "tr", "br" }) do
+    assert(bottom:find("--i-" .. c .. ":max(min(2px,var(--r-" .. c .. ",0px)),calc(min(var(--r-" .. c .. ",0px),28px) - var(--gap)))", 1, true),
+      "the bottom panel's " .. c .. " corner is capped at half its height")
   end
   assert(content:find(".left > .col > :is(.screen,.casing,.inset),.radar > .inset", 1, true)
     < content:find(".left > .col > :first-child{", 1, true), "corner rules come after the plain inner radius")
