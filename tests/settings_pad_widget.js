@@ -51,6 +51,28 @@ env.receive(null);
 assert.equal($("rows").children.length, 2, "other messages change nothing");
 console.log("PASS: the note shows and RESTORE DEFAULTS waits for a change");
 
+// UI-12 colours: tabs switch; KEYS rows pick a colour or go back to the default.
+env.receive(view({ tabs: [{ id: "general", label: "GENERAL" }, { id: "keys", label: "KEYS" }, { id: "text", label: "TEXT" }] }));
+$("tabs").children[1].click();
+assert.deepEqual(take(), [["tab", { id: "keys" }]]);
+env.receive(view({ tab: "keys", changed: 1, tabs: [{ id: "general", label: "GENERAL" }, { id: "keys", label: "KEYS" }],
+  keys: [{ id: "amber", name: "AMBER KEYS", value: "#FF9E1F", default: "#FF9E1F", changed: false },
+    { id: "red", name: "RED KEYS", value: "#FF0000", default: "#EB2E24", changed: true }] }));
+const picks = $("rows").children;
+assert.equal(picks.length, 2);
+assert.equal(picks[1].className, "pick moved");
+const input = picks[1].children[1];
+assert.equal(input.getAttribute("type"), "color");
+assert.equal(input.value, "#ff0000", "colour inputs take lower case");
+assert.equal(input.getAttribute("aria-label"), "RED KEYS");
+assert.equal(picks[1].children[2].textContent, "#FF0000");
+assert.equal(picks[0].children[3].disabled, true, "nothing to put back");
+input.value = "#00ff00";
+input.dispatch("change");
+picks[1].children[3].click();
+assert.deepEqual(take(), [["color", { group: "keys", id: "red", value: "#00ff00" }], ["colorDefault", { group: "keys", id: "red" }]]);
+console.log("PASS: KEYS rows pick a colour and put back the default");
+
 env.LotjI18n.set("pt-BR");
 assert.deepEqual(take(), [["ready", {}]], "a new language asks for the view again");
 console.log("PASS: a language change redraws");
