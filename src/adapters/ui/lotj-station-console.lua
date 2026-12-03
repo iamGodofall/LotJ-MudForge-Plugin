@@ -18,8 +18,8 @@ local BODY = [==[
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div id="groups" class="tabs" role="tablist" data-t-aria="console.groups"></div>
     <div id="stations" class="tabs sub" role="tablist" data-t-aria="console.stations"></div>
-    <div class="row"><input id="find" class="field grow" data-t-placeholder="console.find" data-t-aria="console.find.aria">
-      <button id="device" class="soft" type="button" hidden data-t="console.device"></button></div>
+    <div class="row"><input id="find" data-t-tip="console.find.tip" class="field grow" data-t-placeholder="console.find" data-t-aria="console.find.aria">
+      <button id="device" data-t-tip="console.device.tip" class="soft" type="button" hidden data-t="console.device"></button></div>
     <div id="live" class="live" data-t-aria="console.live" hidden></div>
     <div id="about" class="note"></div>
     <div id="grid" class="grid" role="group" data-t-aria="console.grid"></div>
@@ -30,14 +30,14 @@ local BODY = [==[
       <div id="variants" class="softs"></div>
       <div id="fields" class="fields"></div>
       <div id="notes" class="note"></div>
-      <div class="row"><button id="go" class="soft" type="button" data-t="console.send"></button>
-        <button id="back" class="soft" type="button" data-t="console.cancel"></button></div>
+      <div class="row"><button id="go" data-t-tip="console.send.tip" class="soft" type="button" data-t="console.send"></button>
+        <button id="back" data-t-tip="console.cancel.tip" class="soft" type="button" data-t="console.cancel"></button></div>
     </div>
     <div id="readout" class="readout" aria-live="polite" data-t="console.ready"></div>
   </div></div></div>
   <div class="keys">
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]

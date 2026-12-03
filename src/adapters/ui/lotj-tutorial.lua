@@ -19,17 +19,17 @@ local BODY = [==[
     <div id="actions" class="softs"></div>
     <div id="readout" class="readout" aria-live="polite" data-t="tutorial.hint"></div>
     <div class="nav">
-      <button class="soft" type="button" id="prev" data-t="tutorial.prev"></button>
-      <button class="soft danger" type="button" id="skip" data-t="tutorial.skip"></button>
+      <button class="soft" type="button" id="prev" data-t-tip="tutorial.prev.tip" data-t="tutorial.prev"></button>
+      <button class="soft danger" type="button" id="skip" data-t-tip="tutorial.skip.tip" data-t="tutorial.skip"></button>
       <span class="grow"></span>
-      <button class="soft" type="button" id="next"></button>
-      <button class="soft" type="button" id="finish" hidden data-t="tutorial.finish"></button>
+      <button class="soft" type="button" id="next" data-t-tip="tutorial.next.tip"></button>
+      <button class="soft" type="button" id="finish" data-t-tip="tutorial.finish.tip" hidden data-t="tutorial.finish"></button>
     </div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
