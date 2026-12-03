@@ -184,8 +184,6 @@ function init()
   local tutorialWidget = loadModule("src/adapters/ui/lotj-tutorial.lua")
   local settingsPadApplication = loadModule("src/application/settings-pad.lua")
   local settingsPadWidget = loadModule("src/adapters/ui/lotj-settings-pad.lua")
-  local uiColorRules = loadModule("src/domain/ui-colors.lua")
-  local uiColorApplication = loadModule("src/application/ui-colors.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -328,10 +326,26 @@ function init()
   -- in the console of the deck theme (src/domain/deck-themes.lua `pad`).
   local deckThemes = loadModule("src/domain/deck-themes.lua")
   -- UI-12: the player's key and text colours over the deck theme, per world (lotj-colors).
-  local colorRules = uiColorRules.new(deckThemes)
-  local colors = uiColorApplication.new({ rules = colorRules,
-    load = function() return loadTable and loadTable("lotj-colors") end,
-    save = function(values) return saveTable and saveTable("lotj-colors", values) end })
+  -- Modules in blocks: init() is at Lua 5.4's 200-local limit.
+  local colorRules, colors
+  do
+    local uiColorRules = loadModule("src/domain/ui-colors.lua")
+    local uiColorApplication = loadModule("src/application/ui-colors.lua")
+    colorRules = uiColorRules.new(deckThemes)
+    colors = uiColorApplication.new({ rules = colorRules,
+      load = function() return loadTable and loadTable("lotj-colors") end,
+      save = function(values) return saveTable and saveTable("lotj-colors", values) end })
+  end
+  -- UI-12: the RP LOG's chat tabs, the player's, per world (lotj-chat-tabs).
+  local chatTabRules, chatTabs
+  do
+    local chatTabApplication = loadModule("src/application/chat-tabs.lua")
+    local chatTabDomain = loadModule("src/domain/chat-tabs.lua")
+    chatTabRules = chatTabDomain
+    chatTabs = chatTabApplication.new({ rules = chatTabRules,
+      load = function() return loadTable and loadTable("lotj-chat-tabs") end,
+      save = function(values) return saveTable and saveTable("lotj-chat-tabs", values) end })
+  end
   -- colorThemes: deckThemes whose get() lays the player's colours over the theme's vars.
   local colorThemes = {}
   for key, value in pairs(deckThemes) do colorThemes[key] = value end
@@ -640,6 +654,7 @@ function init()
     newApp = function(view)
       return settingsPadApplication.new({ settings = settings, rules = settingsRules, t = i18n.t,
         publish = view.publish, show = view.show, colors = colors, colorRules = colorRules,
+        chatTabs = chatTabs, chatTabRules = chatTabRules,
         themeVars = function() return deckThemes.get(deckThemes.id(padConsole.id) or "neutral").vars end })
     end,
   })
@@ -966,6 +981,7 @@ function init()
       holocast = holocast, -- COMMS-04: broadcasts as holo projections
       newApp = function(publish)
         return deckApplication.new({ rules = deckRules, cockpit = cockpitRules, publish = publish, character = characterPanel, t = i18n.t,
+          chatTabs = chatTabs, chatTabRules = chatTabRules, -- UI-12: the player's RP LOG tabs
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
           pane = function() return layoutSaved.pane end,
           savePane = function(id) saveLayout({ pane = id }) end,
@@ -1022,6 +1038,8 @@ function init()
       colors.onChange(function() deck.theme(layoutSaved.theme or "neutral") end)
       -- UI-13: the reading aid softens the deck's text colours.
       settings.onChange("reading_aid", function() deck.theme(layoutSaved.theme or "neutral") end)
+      -- UI-12: the player's chat tabs redraw the RP LOG tabs at once.
+      chatTabs.onChange(function() deck.app.tabs() end)
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
       -- Item and place windows (datapad, console, Holocron, tutorial, comms,

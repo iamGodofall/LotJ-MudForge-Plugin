@@ -42,6 +42,8 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/adapters/ui/lotj-settings-pad.lua": "src/adapters/ui/lotj-settings-pad.lua",
             "LOTJ Companion/src/domain/ui-colors.lua": "src/domain/ui-colors.lua",
             "LOTJ Companion/src/application/ui-colors.lua": "src/application/ui-colors.lua",
+            "LOTJ Companion/src/application/chat-tabs.lua": "src/application/chat-tabs.lua",
+            "LOTJ Companion/src/domain/chat-tabs.lua": "src/domain/chat-tabs.lua",
             "LOTJ Companion/src/adapters/ui/lotj-ui-font.lua": "src/adapters/ui/lotj-ui-font.lua",
             "LOTJ Companion/src/adapters/ui/lotj-icons.lua": "src/adapters/ui/lotj-icons.lua",
             "LOTJ Companion/src/adapters/ui/lotj-ui-kit.lua": "src/adapters/ui/lotj-ui-kit.lua",

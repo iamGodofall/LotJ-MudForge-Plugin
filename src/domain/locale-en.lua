@@ -90,6 +90,18 @@ return {
   ["settings.color.default.tip"] = "Back to the theme's own colour.",
   ["settings.reset.colors"] = "%{count} colours back to their defaults.",
   ["settings.reset.colors.none"] = "Every colour already has its default.",
+  ["settings.tab.chat"] = "CHAT",
+  ["settings.chat.add"] = "+ TAB",
+  ["settings.chat.add.tip"] = "A new RP LOG tab, on SAY: name it and pick its channels.",
+  ["settings.chat.name"] = "Tab name",
+  ["settings.chat.name.tip"] = "The tab's name in the RP LOG. Empty: the deck's own.",
+  ["settings.chat.channel.tip"] = "Show this channel in this tab, or stop showing it.",
+  ["settings.chat.remove"] = "Remove tab",
+  ["settings.chat.remove.tip"] = "Remove this tab. Its lines stay under ALL.",
+  ["settings.chat.full"] = "At most %{count} tabs.",
+  ["settings.chat.last"] = "A tab shows at least one channel.",
+  ["settings.reset.chat"] = "Chat tabs back to the deck's own.",
+  ["settings.reset.chat.none"] = "The chat tabs already are the deck's own.",
 
   -- Status bar (src/adapters/ui/lotj-status-bar.lua)
   ["status.shield"] = "SH",

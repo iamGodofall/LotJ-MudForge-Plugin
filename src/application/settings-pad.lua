@@ -6,18 +6,24 @@
 -- (lotj-set, the deck's AUTO panel) redraws the pad, so it is always live.
 -- ports: settings { get, set, reset, onChange }, rules (list), t(key, vars, default),
 --        publish(message), show(); optional colors { get, set, clear, reset,
---        onChange }, colorRules, themeVars() -> the deck theme's tokens
+--        onChange }, colorRules, themeVars() -> the deck theme's tokens;
+--        chatTabs { list, add, rename, toggle, remove, reset, onChange } and
+--        chatTabRules (src/domain/chat-tabs.lua): the CHAT tab, the RP LOG tabs
 
 local NAMES = {
   amber = "AMBER KEYS", blue = "BLUE KEYS", green = "GREEN KEYS", red = "RED KEYS",
   paper = "GAME TEXT", cream = "HIGHLIGHTS", note = "LABELS", emote = "EMOTES",
 }
+-- The deck's own RP LOG labels (deck.filter.<id>) and line tags (deck.tag.<id>).
+local FILTERS = { ["local"] = "SAY", tell = "TELL", clan = "CLAN", commnet = "CN0", ooc = "OOC" }
+local TAGS = { ["local"] = "SAY", tell = "TELL", clan = "CLAN", commnet = "CN", ooc = "OOC" }
 
 local function new(ports)
   local note = nil
   local busy = false
   local tab = "general"
   local colors = ports.colors
+  local chat, chatRules = ports.chatTabs, ports.chatTabRules
 
   local function say(key, default, vars)
     vars = vars or {}
@@ -54,6 +60,21 @@ local function new(ports)
     return rows, counts
   end
 
+  -- chatRows(): CHAT, one row per RP LOG tab: its name and a chip per channel.
+  local function chatRows()
+    local rows = {}
+    for _, tab in ipairs(chat.list()) do
+      local on, chips = {}, {}
+      for _, channel in ipairs(tab.channels) do on[channel] = true end
+      for _, channel in ipairs(chatRules.CHANNELS) do
+        chips[#chips + 1] = { id = channel, label = say("deck.tag." .. channel, TAGS[channel]), on = on[channel] == true }
+      end
+      rows[#rows + 1] = { id = tab.id, name = tab.name or "", channels = chips,
+        label = say("deck.filter." .. tab.id, FILTERS[tab.id] or tab.id:upper()) }
+    end
+    return rows
+  end
+
   local function view()
     local rows, changed = general()
     local out = {
@@ -65,7 +86,13 @@ local function new(ports)
       out.tabs[3] = { id = "text", label = say("settings.tab.text", "TEXT") }
       local list, counts = palette()
       out.keys, out.text = list.keys, list.text
-      if tab ~= "general" then out.changed = counts[tab] end
+      if tab == "keys" or tab == "text" then out.changed = counts[tab] end
+    end
+    if chat then
+      out.tabs[#out.tabs + 1] = { id = "chat", label = say("settings.tab.chat", "CHAT") }
+      out.chat = chatRows()
+      out.chatFull = #out.chat >= chatRules.MAX_TABS
+      if tab == "chat" then out.changed = chatRules.changed(chat.list()) end
     end
     return out
   end
@@ -79,6 +106,7 @@ local function new(ports)
   local function outside() if not busy then publish() end end
   ports.settings.onChange("*", outside)
   if colors then colors.onChange(outside) end
+  if chat then chat.onChange(outside) end
 
   local function unsaved()
     return say("settings.unsaved", "Not saved: it lasts until MudForge closes.")
@@ -118,8 +146,36 @@ local function new(ports)
     publish()
   end
 
+  -- The CHAT tab's edits: one note when the use case refuses.
+  local REFUSED = {
+    full = { "settings.chat.full", "At most %{count} tabs." },
+    last = { "settings.chat.last", "A tab shows at least one channel." },
+  }
+  local function chatDo(fn)
+    local ok, reason = run(fn)
+    local refused = not ok and REFUSED[reason]
+    if refused then
+      note = say(refused[1], refused[2], { count = chatRules.MAX_TABS })
+    elseif reason == "unsaved" then
+      note = unsaved()
+    end
+    publish()
+  end
+  local function chatAdd() chatDo(function() return chat.add() end) end
+  local function chatRename(id, name) chatDo(function() return chat.rename(id, name) end) end
+  local function chatToggle(id, channel) chatDo(function() return chat.toggle(id, channel) end) end
+  local function chatRemove(id) chatDo(function() return chat.remove(id) end) end
+
   local function reset()
-    if tab == "general" then
+    if tab == "chat" then
+      local count, reason = run(chat.reset)
+      if reason == "unsaved" then
+        note = unsaved()
+      else
+        note = count == 0 and say("settings.reset.chat.none", "The chat tabs already are the deck's own.")
+          or say("settings.reset.chat", "Chat tabs back to the deck's own.")
+      end
+    elseif tab == "general" then
       local changed, reason = run(ports.settings.reset)
       if reason == "unsaved" then
         note = unsaved()
@@ -142,7 +198,7 @@ local function new(ports)
   end
 
   local function show(id)
-    if id == "general" or (colors and (id == "keys" or id == "text")) then tab = id end
+    if id == "general" or (colors and (id == "keys" or id == "text")) or (chat and id == "chat") then tab = id end
     publish()
   end
 
@@ -152,7 +208,8 @@ local function new(ports)
   end
 
   return { ready = publish, toggle = toggle, reset = reset, open = open, view = view, tab = show,
-    color = color, colorDefault = colorDefault }
+    color = color, colorDefault = colorDefault,
+    chatAdd = chatAdd, chatRename = chatRename, chatToggle = chatToggle, chatRemove = chatRemove }
 end
 
 return { new = new }

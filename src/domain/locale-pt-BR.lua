@@ -129,6 +129,18 @@ return {
   ["settings.color.default.tip"] = "Volta à cor do próprio tema.",
   ["settings.reset.colors"] = "%{count} cores de volta ao padrão.",
   ["settings.reset.colors.none"] = "Todas as cores já estão no padrão.",
+  ["settings.tab.chat"] = "CHAT",
+  ["settings.chat.add"] = "+ ABA",
+  ["settings.chat.add.tip"] = "Uma aba nova no RP LOG, em FALA: dê um nome e escolha os canais.",
+  ["settings.chat.name"] = "Nome da aba",
+  ["settings.chat.name.tip"] = "O nome da aba no RP LOG. Vazio: o do próprio deck.",
+  ["settings.chat.channel.tip"] = "Mostra este canal nesta aba, ou para de mostrar.",
+  ["settings.chat.remove"] = "Remover aba",
+  ["settings.chat.remove.tip"] = "Remove esta aba. As linhas dela continuam em TODOS.",
+  ["settings.chat.full"] = "No máximo %{count} abas.",
+  ["settings.chat.last"] = "Uma aba mostra pelo menos um canal.",
+  ["settings.reset.chat"] = "Abas de chat de volta às do deck.",
+  ["settings.reset.chat.none"] = "As abas de chat já são as do deck.",
 
   -- Barra de status
   ["status.shield"] = "ESC",
