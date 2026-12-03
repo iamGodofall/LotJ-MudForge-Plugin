@@ -52,8 +52,9 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   has(".keys-legend .legend-tip{left:8px;right:8px;top:calc(100% + 4px);width:auto}")
   has(".theme-menu{left:8px;right:8px;width:auto;grid-template-columns:minmax(0,1fr)}")
   -- The focus ring: every key, row and control, in the console's own contrast-checked colour.
-  assert(content:find('#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible{\n  outline:2px solid var(--focus-ring,#FFE7B0)', 1, true))
-  assert(content:find('[data-hw="droid"] #deck .dk:focus-visible,[data-hw="sith"] #deck .dk:focus-visible{outline-offset:-4px}', 1, true),
+  -- A focus from a plugin shortcut is not :focus-visible: .kbd-focus draws the same ring.
+  assert(content:find('#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible,\n#deck .kbd-focus:focus{outline:2px solid var(--focus-ring,#FFE7B0)', 1, true))
+  assert(content:find('[data-hw="droid"] #deck .dk:is(:focus-visible,.kbd-focus:focus),\n[data-hw="sith"] #deck .dk:is(:focus-visible,.kbd-focus:focus){outline-offset:-4px}', 1, true),
     "clipped keys draw their ring inside")
   for hw, body in content:gmatch('%[data%-hw="(%w+)"%] %.dk{([^}]*)}') do
     if body:find("clip-path", 1, true) then
@@ -413,7 +414,28 @@ assert(host.tables["lotj-layout"].inset == 0)
 host.commands["lotj-layout"]("inset x")
 local saved = fake_host.new({ tables = { ["lotj-layout"] = { inset = 90 } } })
 saved.loadPlugin()
-print("PASS: the deck stops above MudForge's bottom bar (lotj-layout inset)")
+-- UI-01 · phone fit: MudForge's phone layout (live: 375 x 812 and 700 x 800) shows widgets
+-- from 58 px down to 160 px above the bottom edge, so a narrow deck stops there and its tab bar shows.
+local function height(h)
+  for i = #h.calls, 1, -1 do
+    local call = h.calls[i]
+    if call[1] == "resizeWidget" and call[2] == D then return call[4] end
+  end
+end
+local phone = fake_host.new({ window = { width = 375, height = 812 } })
+phone.loadPlugin()
+assert(height(phone) == 652, "a phone: the deck ends where MudForge's bottom bar starts")
+phone.handlers.windowResize({ width = 700, height = 800 })
+assert(height(phone) == 640)
+phone.handlers.windowResize({ width = 1440, height = 900 })
+assert(height(phone) == 900 - 92, "a wide window keeps the desktop inset")
+phone.handlers.windowResize({ width = 375, height = 812 })
+phone.commands["lotj-layout"]("inset 150")
+assert(phone.tables["lotj-layout"].phoneInset == 150, "on a phone, lotj-layout inset sets the phone inset")
+assert(phone.tables["lotj-layout"].inset == nil, "and leaves the desktop one")
+assert(height(phone) == 662)
+phone.commands["lotj-layout"]()
+print("PASS: the deck stops above MudForge's bottom bar (lotj-layout inset), on a phone too")
 host.commands["lotj-set"]("aurebesh off")
 assert(host.last(D, "script").on == false)
 print("PASS: the deck covers the window, mounts the terminal and is fed by the game")

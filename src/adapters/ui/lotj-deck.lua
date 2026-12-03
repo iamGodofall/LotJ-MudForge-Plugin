@@ -298,7 +298,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    drawn bigger and bolder so it matches the heavy Aurebesh glyphs; the line
    box stays the same, so the key never moves. */
 .script .dk .lbl{line-height:11px}
-.script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
+.script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk.kbd-focus:focus .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
   font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
 .look{--pad-y:8px;--pad-x:10px}
@@ -743,11 +743,12 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 /* UI-01 · Keyboard focus: every key, row and control shows a ring while the keyboard is on it,
    in the console's --focus-ring (src/domain/deck-themes.lua: 3:1 on its panels, wells and bars).
    #deck outranks the lit-tab outlines, so a focused tab still shows where the keyboard is. */
-#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible{
-  outline:2px solid var(--focus-ring,#FFE7B0);outline-offset:2px}
+#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible,
+#deck .kbd-focus:focus{outline:2px solid var(--focus-ring,#FFE7B0);outline-offset:2px}
 .cmdbar:focus-within{border-color:var(--focus-ring,#FFE7B0)}
 /* Hex and cut-corner keys clip whatever is drawn outside them: their ring goes inside. */
-[data-hw="droid"] #deck .dk:focus-visible,[data-hw="sith"] #deck .dk:focus-visible{outline-offset:-4px}
+[data-hw="droid"] #deck .dk:is(:focus-visible,.kbd-focus:focus),
+[data-hw="sith"] #deck .dk:is(:focus-visible,.kbd-focus:focus){outline-offset:-4px}
 /* UI-01 · Narrow deck (a phone, a tablet in portrait, a split screen): under the breakpoint
    (src/domain/deck.lua NARROW) the three columns become one pane, picked on the tab bar at the
    bottom under the command bar and the dock (the phone screens, scripts/ui/cards/mobile_se.py):
@@ -1340,17 +1341,37 @@ local SCRIPT = [==[<script>
   $("map-turn-left").addEventListener("click", function () { holoMap().turn(-Math.PI / 4); });
   $("map-turn-right").addEventListener("click", function () { holoMap().turn(Math.PI / 4); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
-  // themeMenu(open, back): show or hide the THEME menu. Open, the keyboard goes to
-  // the current console (Escape then reaches the page); back puts it on THEME again.
-  function themeMenu(open, back) {
-    var menu = $("theme-menu");
+  // kbdFocus(el): a plugin shortcut moves the keyboard. MudForge keeps it in its own
+  // prompt (docs/mudforge-feedback.md 4.7), so the frame takes it first; a focus()
+  // from script shows no :focus-visible ring, so focusVisible asks for one and
+  // .kbd-focus draws it where that option is not known, until the focus leaves.
+  var ringed = null;
+  function kbdFocus(el) {
+    if (typeof window !== "undefined" && window.focus) window.focus();
+    if (ringed) ringed.classList.remove("kbd-focus");
+    ringed = el;
+    el.classList.add("kbd-focus");
+    el.focus({ focusVisible: true });
+  }
+  document.addEventListener("focusout", function (event) {
+    if (event.target !== ringed) return;
+    ringed.classList.remove("kbd-focus");
+    ringed = null;
+  }, true);
+  // themeMenu(open, back, kbd): show or hide the THEME menu. Open, the keyboard goes to
+  // the current console (Escape then reaches the page); back puts it on THEME again;
+  // kbd: from a plugin shortcut (kbdFocus).
+  function themeMenu(open, back, kbd) {
+    var menu = $("theme-menu"), to = null;
     menu.hidden = !open;
     $("theme-btn").setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
       var items = focusables(menu), current = null;
       items.forEach(function (b) { if (!current && b.getAttribute("aria-pressed") === "true") current = b; });
-      (current || items[0] || menu).focus();
-    } else if (back) $("theme-btn").focus();
+      to = current || items[0] || menu;
+    } else if (back) to = $("theme-btn");
+    if (to && kbd) kbdFocus(to);
+    else if (to) to.focus();
   }
   $("theme-btn").addEventListener("click", function () { themeMenu($("theme-menu").hidden); });
   // The menu closes on Escape and on a press or click anywhere but the menu and
@@ -1359,6 +1380,7 @@ local SCRIPT = [==[<script>
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || $("theme-menu").hidden) return;
     var t = event.target;
+    if (event.preventDefault) event.preventDefault();
     themeMenu(false, !!(t && t.closest && t.closest(".theme-menu")));
   }, true);
   function outside(event) {
@@ -1452,12 +1474,12 @@ local SCRIPT = [==[<script>
     if (next) { next.focus(); if (event.preventDefault) event.preventDefault(); }
   });
   // focusKeys(): a plugin shortcut (Alt+Shift+K) puts the keyboard on the deck's
-  // keys: the frame first (MudForge keeps it in its prompt), then the first key shown.
+  // keys (the first one shown), or on the THEME menu's console while it is open.
   function focusKeys() {
-    if (typeof window !== "undefined" && window.focus) window.focus();
+    if (!$("theme-menu").hidden) return themeMenu(true, false, true);
     var first = focusables(document.querySelectorAll(".main")[0] || $("deck"))
       .filter(function (el) { return el.tagName !== "INPUT"; })[0];
-    if (first) first.focus();
+    if (first) kbdFocus(first);
   }
 
   // focusCmd(): MudForge gives its own prompt the focus after a widget
@@ -1477,7 +1499,7 @@ local SCRIPT = [==[<script>
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();
-    else if (message.event === "themeMenu") themeMenu($("theme-menu").hidden, !$("theme-menu").hidden);
+    else if (message.event === "themeMenu") themeMenu($("theme-menu").hidden, !$("theme-menu").hidden, true);
   });
   // Keys keep one width whether the label shows Aurebesh or the bolder
   // translation on hover and press (the kit locks every .lbl, and relocks
@@ -1549,7 +1571,7 @@ local function create(ports)
   })
   if not id then return nil end
   local parts = {}
-  local places = placement(size.width, size.height - (ports.inset and ports.inset() or 0))
+  local places = placement(size.width, size.height - (ports.inset and ports.inset(size.width) or 0))
   local function makePart(part)
     local place = places[part.name]
     local partId = createWidget({

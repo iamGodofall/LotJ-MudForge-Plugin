@@ -165,6 +165,12 @@ do -- UI-01 narrow deck: under NARROW px the three columns become one pane, chos
   -- step(id, n): the next or previous pane, round the bar (the plugin's shortcuts).
   assert(deck.step("center", 1) == "right" and deck.step("right", 1) == "left" and deck.step("left", -1) == "right")
   assert(deck.step("bogus", 1) == "right", "from the default")
+  -- inset(width, saved): the px of the window MudForge's bars keep, phone or desktop.
+  assert(deck.INSET == 92 and deck.PHONE_INSET == 160)
+  assert(deck.inset(1440) == 92 and deck.inset(375) == 160 and deck.inset(719) == 160 and deck.inset(720) == 92)
+  assert(deck.inset(375, { inset = 60, phoneInset = 140 }) == 140 and deck.inset(1440, { inset = 60, phoneInset = 140 }) == 60)
+  assert(deck.inset(375, { inset = 60 }) == 160, "the desktop inset is not the phone's")
+  assert(deck.insetKey(375) == "phoneInset" and deck.insetKey(1440) == "inset")
   print("PASS: the narrow deck shows one pane at a time: ROOM/HELM, RP LOG, MAP/RADAR")
 end
 

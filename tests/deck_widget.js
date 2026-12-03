@@ -696,11 +696,37 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   // The plugin's shortcuts reach the page: the keys and the THEME menu.
   w.receive({ event: "deckTheme", id: "neutral", label: "NEUTRAL", hw: "freighter", vars: {},
     list: [{ id: "neutral", label: "NEUTRAL" }, { id: "jedi", label: "JEDI ORDER" }] });
+  // MudForge keeps the keyboard in its own prompt: a shortcut takes the frame first
+  // (window.focus), then a key, and draws the ring (focusVisible, or .kbd-focus).
+  let framed = 0;
+  w.window = w;
+  w.focus = () => { framed++; };
+  const asked = [];
+  const spy = el => { const own = el.focus; el.focus = function (options) { asked.push(options); own.call(this, options); }; return el; };
   w.receive({ event: "keys" });
-  assert.ok(w.document.activeElement && w.document.activeElement.closest(".main"), "the keyboard lands on a deck key");
+  const key = w.document.activeElement;
+  assert.ok(key && key.closest(".main"), "the keyboard lands on a deck key");
+  assert.equal(framed, 1, "the frame takes the keyboard first");
+  assert.ok(key.classList.contains("kbd-focus"), "the key shows its ring");
+  w.document.dispatch("focusout", { target: $w("cmd") });
+  assert.ok(key.classList.contains("kbd-focus"), "another element losing focus leaves the ring");
+  w.document.dispatch("focusout", { target: key });
+  assert.equal(key.classList.contains("kbd-focus"), false, "the ring goes with the focus");
+  w.receive({ event: "keys" });
+  spy($w("theme-menu").children[0]);
   w.receive({ event: "themeMenu" });
   assert.equal($w("theme-menu").hidden, false);
   assert.ok(w.document.activeElement === $w("theme-menu").children[0], "on the current console");
+  assert.equal(framed, 3, "Alt+Shift+T takes the frame too, or arrows and Escape stay in MudForge");
+  assert.deepEqual(plain(asked.splice(0)), [{ focusVisible: true }], "with a visible ring");
+  assert.ok($w("theme-menu").children[0].classList.contains("kbd-focus"));
+  assert.equal(key.classList.contains("kbd-focus"), false, "one ring at a time");
+  $w("theme-menu").children[0].classList.remove("kbd-focus");
+  $w("cmd").focus();
+  w.receive({ event: "keys" });
+  assert.equal($w("theme-menu").hidden, false, "Alt+Shift+K with the menu open keeps it open");
+  assert.ok(w.document.activeElement === $w("theme-menu").children[0], "and puts the keyboard on its current console");
+  assert.ok($w("theme-menu").children[0].classList.contains("kbd-focus"));
   const items = $w("theme-menu").children;
   press("ArrowRight", items[0]);
   assert.ok(w.document.activeElement === items[1], "arrows walk the consoles");
@@ -718,5 +744,18 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   $w("theme-menu").children[1].click();
   assert.ok(w.document.activeElement === $w("theme-btn"), "after a choice the keyboard is back on THEME");
   assert.deepEqual(w.posted.splice(0), [["theme", { id: "jedi" }]]);
+  // By keyboard alone: Enter on THEME (a button: a click), arrows, then Escape back on THEME.
+  $w("theme-btn").focus();
+  $w("theme-btn").click();
+  assert.equal($w("theme-menu").hidden, false);
+  const open = w.document.activeElement;
+  assert.ok(open.closest(".theme-menu"), "Enter on THEME puts the keyboard in the menu");
+  press("ArrowRight", open);
+  assert.ok(w.document.activeElement !== open, "arrows walk the consoles");
+  let stopped = 0;
+  w.document.dispatch("keydown", { key: "Escape", target: w.document.activeElement, preventDefault() { stopped++; } });
+  assert.equal($w("theme-menu").hidden, true);
+  assert.ok(w.document.activeElement === $w("theme-btn"), "Escape gives the keyboard back to THEME");
+  assert.equal(stopped, 1, "and goes no further");
   console.log("PASS: plugin shortcuts focus the deck keys and open the THEME menu; the menu works by keyboard");
 }

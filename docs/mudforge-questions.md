@@ -80,8 +80,9 @@ createWidget({ type = "html", name = "full", position = { x = 0, y = 0 }, size =
 -- the last ~90 px are under the bottom bar
 ```
 
-- **Workaround:** the deck stops `DECK_INSET = 92` px above the bottom edge (`src/lotj.lua`). The player can adjust it with `lotj-layout inset <px>`.
-- **Question:** is there a call (or a `windowResize` field) for the workspace rectangle widgets live in, and a way to tell whether the bottom bar is shown? Or could a plugin ask for its widget to be maximised into the workspace?
+- **Phones** (2026-12-03, web client, Chromium's 375 × 812 mobile preset and a 700 × 800 window): MudForge's phone layout shows widgets only from y = 58 down to 160 px above the bottom edge (58–710 at 812 tall, 640 px at 800 tall); its bottom bar and command input take the rest. The deck, sized with the desktop inset, ran 68 px past it, so its bottom tab bar (the only way to switch panels on a phone) was hidden. Nothing tells a plugin that the phone layout is on, or at which width it starts (it was on at 700 px wide).
+- **Workaround:** the deck stops `INSET = 92` px above the bottom edge, and `PHONE_INSET = 160` px under 720 px of width (`src/domain/deck.lua`, used by `src/lotj.lua`). The player can adjust either one with `lotj-layout inset <px>` (it sets the one for the current window's width).
+- **Question:** is there a call (or a `windowResize` field) for the workspace rectangle widgets live in, and a way to tell whether the bottom bar is shown, or whether the phone layout is on? Or could a plugin ask for its widget to be maximised into the workspace?
 
 ### 2.7 Can a plugin choose where its widgets go in the tiled layout? (2026-12-01)
 - **What happens:** with the dynamic widget layout, the five widgets of `lotj-layout parts` were placed in tiles by MudForge as soon as they were shown. The `position` and `size` we gave them were ignored. The status bar got a tile only as tall as its title, and the command bar's tile was not visible at all. MudForge's own Terminal and Map tiles joined the same row.
