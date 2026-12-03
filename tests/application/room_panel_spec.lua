@@ -346,3 +346,40 @@ do -- ROOM-08: each HERE row keeps the game's own colours (the raw line), also w
   assert(snap.entities[1] == "A Rodian is sitting here." and snap.entityRaws[1]:find("\27[32m", 1, true))
   print("PASS: ROOM-08 HERE rows keep the game's colours")
 end
+
+do -- ROOM-09: HERE follows who arrives and leaves, without a new look
+  local app, published = make(false)
+  app.observeRoom({ vnum = 7, name = "Concourse", exits = { "north", "south" } })
+  for _, line in ipairs({ "Concourse", "A busy ring.", "Exits: north south.", "A Kafrene Denizen is standing here.", "" }) do app.readLine(line) end
+  assert(#published[#published].entities == 1)
+  assert(app.readLine("Dax Morrow arrives from the south.") == false, "the line stays in the RP LOG")
+  local snap = published[#published]
+  assert(#snap.entities == 2 and snap.entities[2] == "Dax Morrow is here.", "an arrival joins HERE")
+  assert(snap.entityRaws[2] == "Dax Morrow is here.")
+  app.readLine("A Kafrene Denizen leaves north.")
+  snap = published[#published]
+  assert(#snap.entities == 1 and snap.entities[1] == "Dax Morrow is here." and snap.entityRaws[1] == "Dax Morrow is here.", "a leaver goes")
+  local count = #published
+  app.readLine("Dax Morrow arrives from the south.")
+  assert(#published == count, "already here: no change")
+  app.readLine("Kyle drops a datapad.")
+  assert(published[#published].entities[2] == "A datapad is here.", "a dropped thing joins, capitalised")
+  app.readLine("Kyle gets a datapad.")
+  app.readLine("Dax Morrow leaves north.")
+  assert(#published[#published].entities == 0)
+  count = #published
+  app.readLine("Nobody leaves north.")
+  assert(#published == count, "not here: no change")
+  print("PASS: arrivals and departures update HERE")
+end
+
+do -- ROOM-09: no room yet, or the room text still being read: nothing changes
+  local app, published = make(false)
+  app.readLine("Dax Morrow arrives from the south.")
+  assert(#published == 0)
+  app.observeRoom({ vnum = 8, name = "Hotel" })
+  app.readLine("Hotel")
+  assert(app.readLine("Dax Morrow arrives from the south.") == false)
+  assert(#published[#published].entities == 0, "while the room text is read, the look's own listing decides")
+  print("PASS: presence lines need a known room")
+end
