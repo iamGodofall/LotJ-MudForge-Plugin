@@ -62,7 +62,10 @@ local function new(themes)
     return colour
   end
 
-  local function vars(themeVars, saved)
+  -- vars(themeVars, saved, opts): opts.soft (UI-13 reading aid) moves the
+  -- theme's game text and highlights 15% toward its rows (less glare, same
+  -- hue family), still readable; a colour the player picked is kept.
+  local function vars(themeVars, saved, opts)
     local out = {}
     for key, value in pairs(themeVars) do out[key] = value end
     for _, item in ipairs(KEYS) do
@@ -72,6 +75,11 @@ local function new(themes)
     end
     for _, item in ipairs(TEXT) do
       if saved.text[item.id] then out[item.id] = readable(saved.text[item.id], themeVars) end
+    end
+    if opts and opts.soft then
+      for _, id in ipairs({ "paper", "cream" }) do
+        if not saved.text[id] then out[id] = readable(themes.mix(themeVars[id], themeVars.row, 0.15), themeVars) end
+      end
     end
     return out
   end

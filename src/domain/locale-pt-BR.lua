@@ -788,6 +788,8 @@ return {
   ["setting.deck_hide_known.tip"] = "O REGISTRO RP esconde o que o deck já mostra (prompt, linhas do radar).",
   ["setting.clean_mode"] = "TELA LIMPA",
   ["setting.clean_mode.tip"] = "Tira toda a decoração da tela (desgaste, rebites, ornamentos, scanlines, brilhos) e mantém as cores do tema.",
+  ["setting.reading_aid"] = "AJUDA DE LEITURA",
+  ["setting.reading_aid.tip"] = "Leitura mais fácil: Atkinson Hyperlegible, mais espaço entre letras e linhas, sem itálico, nada se mexendo ou piscando, menos poluição, cores de texto mais suaves.",
   ["setting.data_reports"] = "RELATOS DE DADOS",
   ["setting.data_reports.tip"] = "Anota itens e modelos de nave que o plugin ainda não conhece, para você mesmo enviar numa issue do GitHub (lotj-data).",
   ["setting.ui_responses"] = "MOSTRAR RESPOSTAS DAS TECLAS",
@@ -1158,6 +1160,7 @@ return {
   ["tools.paste.usage"] = "uso: lotj-paste plain|escape|colors <texto> (o resultado vai para a linha de comando)",
   ["setting.ui_responses.label"] = "mostrar no REGISTRO RP a resposta de cada comando de tecla (barulhento)",
   ["setting.clean_mode.label"] = "tela limpa: sem desgaste, rebites, brilhos nem scanlines; as cores do tema ficam (UI-14)",
+  ["setting.reading_aid.label"] = "ajuda de leitura para dislexia e TDAH: fonte legível, mais espaçamento, sem movimento, texto mais suave (UI-13)",
   ["setting.data_reports.label"] = "anotar itens e modelos de nave desconhecidos para você mesmo relatar (DATA-02)",
 
   -- Tradução nos dois sentidos (I18N-04)

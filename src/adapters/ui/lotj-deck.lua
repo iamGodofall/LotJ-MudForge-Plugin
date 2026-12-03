@@ -706,6 +706,9 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
    rivets and pinstripes, key stripes and patches, title ornaments); the
    kit's clean rule already zeroes wear, grain, glows and shadows. The
    theme's colours stay. */
+html[data-read] .holo::after,html[data-read] .holo::before,html[data-read] .casing::before,html[data-read] .casing::after,
+html[data-read] .panel::before,html[data-read] .panel::after,html[data-read] .screen::before,html[data-read] .screen::after,
+html[data-read] [data-hw] .dk::before,html[data-read] .dk::after,html[data-read] [data-hw] .sub::before,html[data-read] [data-hw] .sub::after,
 html[data-clean] .holo::after,html[data-clean] .holo::before,
 html[data-clean] .casing::before,html[data-clean] .casing::after,
 html[data-clean] .panel::before,html[data-clean] .panel::after,
