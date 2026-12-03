@@ -60,9 +60,8 @@ const view = extra => Object.assign({ space: true, hdg: { yaw: 45, pitch: -5 }, 
   contactMenu: [{ id: "matchvector", label: "MATCHVECTOR" }] }, extra);
 C.render(false);
 assert.equal($("cockpit").hidden, true);
-const ctx = $("cp-canopy").dispatch("contextmenu", {});
-assert.equal(env.menus.length, 0);
-assert.ok(!ctx.prevented, "no cockpit, no menu: the page's own menu stays");
+assert.equal(C.items(null).length, 0, "no cockpit, no menu");
+assert.equal($("cp-canopy").getAttribute("tabindex"), "0", "the canopy takes focus for the ContextMenu key");
 
 // In space with a heading: contacts through the canopy (u right, v up on one
 // angular scale: the default 0.45 height/width ratio without a layout).
@@ -92,18 +91,15 @@ assert.match(kids[3].getAttribute("data-tip"), /off the canopy/);
 // A click targets; the right-click menu names the contact or the canopy.
 kids[0].click();
 assert.deepEqual(env.posted.pop(), ["lock", { name: "Junker 24" }]);
-let event = $("cp-canopy").dispatch("contextmenu", { target: kids[0].children[1], clientX: 5 });
-assert.ok(event.prevented);
-assert.deepEqual(env.menus.pop().items, [{ type: "label", text: "Junker 24" }, { type: "separator" },
-  { type: "item", id: "cockpit:matchvector:1", text: "MATCHVECTOR" }]);
-$("cp-canopy").dispatch("contextmenu", { target: $("cp-sky") });
-assert.deepEqual(env.menus.pop().items.map(i => i.id || i.text), ["COCKPIT", undefined, "cockpit:autotrack", "cockpit:eject"]);
-$("cp-canopy").dispatch("contextmenu", { target: null });
-assert.equal(env.menus.length, 1);
-env.menus.pop();
+// The deck opens items(at) with UI-09 menuOn; at.target picks the contact.
+assert.deepEqual(JSON.parse(JSON.stringify(C.items({ target: kids[0].children[1], clientX: 5 }))), [{ type: "label", text: "Junker 24" },
+  { type: "separator" }, { type: "item", id: "cockpit:matchvector:1", text: "MATCHVECTOR" }]);
+assert.equal(C.items({ target: $("cp-sky") }).map(i => i.id || i.text || "-").join(), "COCKPIT,-,cockpit:autotrack,cockpit:eject");
+assert.equal(C.items(null)[0].text, "COCKPIT", "the keyboard opens the canopy's own menu");
+assert.equal(C.items({ target: { } })[0].text, "COCKPIT", "a target without closest(): the canopy");
 C.render(view({ menu: [], contactMenu: [] }));
-$("cp-canopy").dispatch("contextmenu", { target: $("cp-blips").children[0] });
-assert.equal(env.menus.length, 0, "nothing to offer: no empty menu");
+assert.equal(C.items({ target: $("cp-blips").children[0] }).length, 0, "nothing to offer: no empty menu");
+assert.equal(env.menus.length, 0, "the component never opens a menu itself");
 
 // No heading yet: nothing projected, the heading says how to get one.
 C.render(view({ hdg: false, source: false, blips: [] }));
