@@ -169,3 +169,17 @@ console.log("PASS: plugin notes show in the RP LOG");
   assert.deepEqual(seen, [["1", "incomplete"], ["3", "ok"], ["3", "fail"], ["5", "ok"]]);
   console.log("PASS: echoes take their outcome colour and the answer as hover");
 }
+
+{ // DECK-28: silent key commands merged into one echo line
+  const w = sandbox(markup);
+  widgetScript.run(LUA, w);
+  const t = w.LotjTerminal, o = w.document.getElementById("lotj-term-out");
+  t.receive({ event: "term.reset", lines: [{ id: 1, text: "north", kind: "echo", outcome: "ok", answer: "" }], secret: false });
+  o.children[0].setAttribute("data-time", "09:05");
+  t.receive({ event: "term.echo", id: 1, text: "north · north" });
+  assert.equal(o.children[0].children.map(s => s.textContent).join(""), "> north · north");
+  assert.equal(o.children[0].getAttribute("data-time"), "09:05", "the row keeps its decorations");
+  assert.ok(o.children[0].classList.contains("out-ok"));
+  assert.equal(t.receive({ event: "term.echo", id: 9, text: "gone" }), true, "a gone row is fine");
+  console.log("PASS: a merged echo line shows every key command");
+}

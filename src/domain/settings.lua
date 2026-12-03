@@ -17,6 +17,7 @@ local LIST = {
   { key = "automap", default = true, label = "map new rooms from Room.Info (ROOM-03)", name = "AUTOMAP", tip = "Draw new rooms on the map as you walk." },
   { key = "map_click_walk", default = true, label = "click a room on the map to walk there (ROOM-03)", name = "CLICK TO WALK", tip = "Click a room on the map to walk there." },
   { key = "deck", default = true, label = "the fixed console screen (deck) in place of MudForge's widgets", name = "DECK", tip = "The full-screen console instead of MudForge's own windows (reload to apply)." },
+  { key = "ui_responses", default = false, label = "show every key command's answer in the RP LOG (noisy)", name = "SHOW KEY ANSWERS", tip = "Noisy: under each command a key or button sends, the game's answer (also what the deck keeps off the RP LOG), and key commands no longer share one line. Turn it on when a click seems to do nothing." },
   { key = "deck_hide_known", default = true, label = "the RP LOG hides what the deck already shows (prompt, radar)", name = "HIDE KNOWN LINES", tip = "The RP LOG hides what the deck already shows (prompt, radar rows)." },
 }
 

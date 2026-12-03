@@ -310,6 +310,8 @@ return {
   ["deck.echo.fail"] = "Falhou: o jogo recusou",
   ["deck.echo.answer"] = "O jogo respondeu:",
   ["deck.echo.none"] = "O jogo não respondeu nada.",
+  ["term.ui.hidden"] = "↳ %{answer}",
+  ["term.ui.none"] = "↳ o jogo não respondeu",
   ["deck.char"] = "PERSONAGEM",
   ["deck.refresh"] = "ATUALIZAR",
   ["deck.char.reading"] = "lendo…",
