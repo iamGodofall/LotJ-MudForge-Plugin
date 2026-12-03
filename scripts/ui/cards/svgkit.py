@@ -1,13 +1,25 @@
 """Tiny SVG builder for LotJ console cards, in the FIG-02/03 palette.
 
-Shapes are written so classify.py can later give them the Depth styles:
-casing = first full-size rect, keys = 16-60px rects with an uppercase label inside,
-lights = 10px circles, insets = dark rects.
+Shapes follow the depth look: casing = first full-size rect, keys = 16-60px
+rects with an uppercase label inside, lights = 10px circles, insets = dark
+rects. Cards are saved into OUT, the folder of the local gallery page
+(build_gallery.py); LOTJ_CARDS_OUT moves it.
 """
 import json
 import os
 import re
 from xml.sax.saxutils import escape
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+OUT = os.environ.get("LOTJ_CARDS_OUT") or os.path.join(ROOT, "scratch", "preview", "cards")
+
+
+def save(name, svg_text, size=""):
+    """Write one card (SVG text) into the gallery folder."""
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8") as f:
+        f.write(svg_text)
+    print(name, size)
 
 PAL = {
     "casing": "#2f2c27", "casing_s": "#5c574e", "inset": "#1a1208", "inset_s": "#6b665c", "screen": "#14120f",
@@ -55,7 +67,7 @@ def defs(used):
 def catalog():
     global CATALOG
     if CATALOG is None:
-        CATALOG = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "docs", "ui", "command-ui.json"), encoding="utf-8"))
+        CATALOG = json.load(open(os.path.join(ROOT, "docs", "ui", "command-ui.json"), encoding="utf-8"))
     return CATALOG
 
 

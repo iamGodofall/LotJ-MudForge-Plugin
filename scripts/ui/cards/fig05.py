@@ -1,13 +1,9 @@
-import os
 from svgkit import Svg, card, bar, PAL
-
-OUT = os.path.join(os.path.dirname(__file__), "out")
-os.makedirs(OUT, exist_ok=True)
+from svgkit import save as write
 
 
 def save(name, s):
-    open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8").write(s.svg())
-    print(name, s.w, s.h)
+    write(name, s.svg(), f"{s.w} {s.h}")
 
 
 LATER = {"LEADPLANET", "SHOWPLANET", "SHOWRACE"}  # move to FIG-06 planet / onboarding

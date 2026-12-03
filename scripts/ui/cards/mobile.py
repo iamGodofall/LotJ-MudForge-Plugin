@@ -1,7 +1,5 @@
-import os
 from svgkit import Svg, card, bar, PAL, catalog, label_and_hint
-
-OUT = os.path.join(os.path.dirname(__file__), "out")
+from svgkit import save
 
 
 def first_keys(station, n, prefer=()):
@@ -32,8 +30,7 @@ def phone(name, title, station, tabs, active, prefer, top=None, top_h=0):
     for i, t in enumerate(tabs):
         s.key(14 + i * 73, 690, 67, 40, "amber" if t == active else "off", t, "")
     s.text(14, 752, "one station on screen · tabs switch stations · keyboard above the tabs", 8, PAL["faint"])
-    open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8").write(s.svg())
-    print(name, 48 + top_h + h)
+    save(name, s.svg(), 48 + top_h + h)
 
 
 def vitals(s):

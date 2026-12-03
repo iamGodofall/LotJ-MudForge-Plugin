@@ -1,7 +1,7 @@
 -- lotj-station-console.lua
--- Station consoles (UI-03, Figma FIG-02..06): one console window drawn with
+-- Station consoles (UI-03, cards FIG-02..06): one console window drawn with
 -- the UI kit that shows any station of docs/ui/command-ui.json. Each key is
--- one help command (label, hint and colour as on the Figma cards); keys with
+-- one help command (label, hint and colour as on the cards, scripts/ui/cards); keys with
 -- arguments open a guided form; the search field is the command palette and
 -- also finds Holocron topics, which open the game's own help. Replies stay in
 -- the main window: nothing on this console shows data the game did not send.

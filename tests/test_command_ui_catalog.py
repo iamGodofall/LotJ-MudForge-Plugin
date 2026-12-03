@@ -143,7 +143,7 @@ class CommittedCatalogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.reference = json.loads((ROOT / "docs/reference/lotj-commands.json").read_text(encoding="utf-8"))
         cls.catalog = json.loads((ROOT / "docs/ui/command-ui.json").read_text(encoding="utf-8"))
-        cls.nodes = json.loads((ROOT / "docs/ui/figma-nodes.json").read_text(encoding="utf-8"))
+        cls.nodes = json.loads((ROOT / "docs/ui/design-nodes.json").read_text(encoding="utf-8"))
 
     def test_every_help_topic_has_exactly_one_destination(self):
         topics = [t["url"] for t in self.reference["topics"]]
@@ -203,19 +203,20 @@ class CommittedCatalogTests(unittest.TestCase):
 
     def test_committed_catalog_is_regenerated(self):
         overrides = json.loads((ROOT / "docs/ui/overrides.json").read_text(encoding="utf-8"))
-        rebuilt = bc.build(self.reference["topics"], overrides, bc.figma_links(self.nodes), bc.pattern_frames(self.nodes))
+        rebuilt = bc.build(self.reference["topics"], overrides, bc.design_links(self.nodes), bc.pattern_frames(self.nodes))
         self.assertEqual(rebuilt, self.catalog, "run: python scripts/ui/build_catalog.py")
 
-    def test_every_pattern_has_a_figma_card(self):
+    def test_every_pattern_has_a_design_card(self):
         self.assertEqual(set(self.catalog["pattern_nodes"]), set(bc.PATTERNS))
         with self.assertRaises(ValueError):
             bc.build([topic("A", ["a"])], {}, {}, {"nope": "1:1"})
 
-    def test_figma_links_point_to_exported_nodes(self):
+    def test_design_links_point_to_mapped_nodes(self):
         known = {n["id"] for n in self.nodes["nodes"]}
         for e in self.catalog["entries"]:
-            if e["figma_node"]:
-                self.assertIn(e["figma_node"], known, e["topic"])
+            self.assertNotIn("figma_node", e, e["topic"])
+            if e["design_node"]:
+                self.assertIn(e["design_node"], known, e["topic"])
                 self.assertNotEqual(e["status"], "planned", e["topic"])
 
 

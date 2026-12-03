@@ -12,7 +12,7 @@ local createWidget = host.createWidget or createWidget
 local registerWidgetEvent = host.registerWidgetEvent or registerWidgetEvent
 local sendWidgetMessage = host.sendWidgetMessage or sendWidgetMessage
 
--- Theme tokens. Neutral is the default console (Figma "Datapad · arquivos");
+-- Theme tokens. Neutral is the default console (the datapad design);
 -- Empire is the approved clan console (gunmetal hull, red vector screens).
 local THEMES = {
   neutral = {

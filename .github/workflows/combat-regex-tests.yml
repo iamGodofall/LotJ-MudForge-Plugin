@@ -51,6 +51,9 @@ jobs:
       - name: Phone screens fit the iPhone SE
         run: python3 tests/test_mobile_se.py -v
 
+      - name: Every console card and phone screen is on the local cards page (DECK-24)
+        run: python3 tests/test_cards_gallery.py -v
+
       - name: Check the embedded widget font matches assets/fonts and is CC-0 (UI-02)
         run: python3 tests/test_embed_font.py -v
 

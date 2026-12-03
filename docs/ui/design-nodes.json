@@ -1,163 +1,162 @@
 {
- "file": "REDACTED_FIGMA_KEY",
- "note": "Frames in the LotJ Flight Deck Figma file (names translated to English; the Figma file still has the Portuguese ones, see the ids) and the help topics each one draws. Pattern cards define how a pattern looks; a topic becomes designed only when a screen frame lists it in topics.",
+ "note": "The design's screens, components and pattern cards, each named by a slug of its title, and the help topics each one draws. They live in the local HTML (scripts/dev/build_preview.py for the deck, scripts/ui/cards/build_gallery.py for the cards). Pattern cards define how a pattern looks; a topic becomes designed only when a screen lists it in topics.",
  "nodes": [
   {
-   "id": "12:84",
+   "id": "01-foundations",
    "name": "01 · Foundations",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "12:2",
+   "id": "00-index",
    "name": "00 · Index",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "10:2",
+   "id": "02-components",
    "name": "02 · Components",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "11:2",
+   "id": "03-patterns",
    "name": "03 · Patterns",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "10:33",
+   "id": "command-button",
    "name": "Command Button",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:34",
+   "id": "context-menu",
    "name": "Context Menu",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:77",
+   "id": "radar-contact",
    "name": "Radar Contact",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:103",
+   "id": "arg-field",
    "name": "Arg Field",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:128",
+   "id": "flow-step",
    "name": "Flow Step",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:153",
+   "id": "toast",
    "name": "Toast",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:179",
+   "id": "channel-badge",
    "name": "Channel Badge",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:191",
+   "id": "terminal-line",
    "name": "Terminal Line",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:207",
+   "id": "toggle-row",
    "name": "Toggle Row",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "10:208",
+   "id": "readout-tile",
    "name": "Readout Tile",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "11:3",
+   "id": "pattern-direct",
    "name": "Pattern · direct",
    "kind": "pattern",
    "pattern": "direct",
    "topics": []
   },
   {
-   "id": "11:27",
+   "id": "pattern-target",
    "name": "Pattern · target",
    "kind": "pattern",
    "pattern": "target",
    "topics": []
   },
   {
-   "id": "11:62",
+   "id": "pattern-form",
    "name": "Pattern · form",
    "kind": "pattern",
    "pattern": "form",
    "topics": []
   },
   {
-   "id": "11:86",
+   "id": "pattern-flow",
    "name": "Pattern · flow",
    "kind": "pattern",
    "pattern": "flow",
    "topics": []
   },
   {
-   "id": "11:117",
+   "id": "pattern-toggle",
    "name": "Pattern · toggle",
    "kind": "pattern",
    "pattern": "toggle",
    "topics": []
   },
   {
-   "id": "11:141",
+   "id": "pattern-list",
    "name": "Pattern · list",
    "kind": "pattern",
    "pattern": "list",
    "topics": []
   },
   {
-   "id": "11:174",
+   "id": "pattern-editor",
    "name": "Pattern · editor",
    "kind": "pattern",
    "pattern": "editor",
    "topics": []
   },
   {
-   "id": "11:198",
+   "id": "pattern-craft",
    "name": "Pattern · craft",
    "kind": "pattern",
    "pattern": "craft",
    "topics": []
   },
   {
-   "id": "11:223",
+   "id": "pattern-comms",
    "name": "Pattern · comms",
    "kind": "pattern",
    "pattern": "comms",
    "topics": []
   },
   {
-   "id": "11:251",
+   "id": "pattern-readout",
    "name": "Pattern · readout",
    "kind": "pattern",
    "pattern": "readout",
    "topics": []
   },
   {
-   "id": "11:271",
+   "id": "pattern-reference",
    "name": "Pattern · reference",
    "kind": "pattern",
    "pattern": "reference",
@@ -607,68 +606,68 @@
    ]
   },
   {
-   "id": "11:286",
+   "id": "pattern-palette",
    "name": "Pattern · palette",
    "kind": "pattern",
    "pattern": "palette",
    "topics": []
   },
   {
-   "id": "12:312",
+   "id": "04-windows-autocomplete-and-themes",
    "name": "04 · Windows, autocomplete and themes",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "12:330",
+   "id": "datapad-window",
    "name": "Datapad Window",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "12:342",
+   "id": "window-dock",
    "name": "Window Dock",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "12:364",
+   "id": "command-bar-autocomplete",
    "name": "Command Bar · Autocomplete",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "14:417",
+   "id": "05-consoles-by-theme-neutral-clans",
    "name": "05 · Consoles by theme (neutral + clans)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "14:418",
+   "id": "console-clan-theme-empire-1440",
    "name": "Console · Clan theme · Empire (1440)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "14:537",
+   "id": "screen-bezel-empire",
    "name": "Screen Bezel · Empire",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "15:687",
+   "id": "console-neutral-default-1440",
    "name": "Console · Neutral (default, 1440)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "15:804",
+   "id": "screen-bezel-neutral",
    "name": "Screen Bezel · Neutral",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "17:465",
+   "id": "station-pilot",
    "name": "Station · Pilot",
    "kind": "screen",
    "station": "pilot",
@@ -685,7 +684,7 @@
    ]
   },
   {
-   "id": "17:517",
+   "id": "station-navigation-and-sensors",
    "name": "Station · Navigation and sensors",
    "kind": "screen",
    "station": "nav",
@@ -703,7 +702,7 @@
    ]
   },
   {
-   "id": "17:569",
+   "id": "station-weapons-and-defence",
    "name": "Station · Weapons and defence",
    "kind": "screen",
    "station": "weapons",
@@ -718,7 +717,7 @@
    ]
   },
   {
-   "id": "17:617",
+   "id": "station-access-and-crew",
    "name": "Station · Access and crew",
    "kind": "screen",
    "station": "access",
@@ -732,7 +731,7 @@
    ]
   },
   {
-   "id": "17:659",
+   "id": "station-engineering-and-logistics",
    "name": "Station · Engineering and logistics",
    "kind": "screen",
    "station": "engineering",
@@ -753,7 +752,7 @@
    ]
   },
   {
-   "id": "17:714",
+   "id": "station-squadron-and-fleet",
    "name": "Station · Squadron and fleet",
    "kind": "screen",
    "station": "fleet",
@@ -765,7 +764,7 @@
    ]
   },
   {
-   "id": "17:753",
+   "id": "station-comms-and-shipyard",
    "name": "Station · Comms and shipyard",
    "kind": "screen",
    "station": "comms+shipyard",
@@ -779,67 +778,67 @@
    ]
   },
   {
-   "id": "17:464",
+   "id": "fig-02-ship-stations",
    "name": "FIG-02 · Ship stations",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "17:799",
+   "id": "fig-02-3d-radar-and-target-cockpit",
    "name": "FIG-02 · 3D radar and target cockpit",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "17:800",
+   "id": "3d-radar-altitude-trail-and-heading",
    "name": "3D radar · altitude, trail and heading",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "17:889",
+   "id": "target-cockpit-states",
    "name": "Target cockpit · states",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "17:956",
+   "id": "fig-02-flows",
    "name": "FIG-02 · Flows",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "17:957",
+   "id": "flow-launch-to-landing",
    "name": "Flow · launch to landing",
    "kind": "flow",
    "topics": []
   },
   {
-   "id": "17:1043",
+   "id": "flow-lock-and-fire",
    "name": "Flow · lock and fire",
    "kind": "flow",
    "topics": []
   },
   {
-   "id": "17:1108",
+   "id": "fig-02-mobile-390-replaced-by-fig-07-iphone-se",
    "name": "FIG-02 · Mobile 390 (replaced by FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "17:1109",
+   "id": "mobile-radar-target-and-launch",
    "name": "Mobile · radar, target and launch",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "18:1230",
+   "id": "fig-03-room-people-and-turbolift",
    "name": "FIG-03 · Room, people and turbolift",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "18:1231",
+   "id": "room-panel",
    "name": "Room panel",
    "kind": "screen",
    "topics": [
@@ -866,52 +865,52 @@
    "station": "room"
   },
   {
-   "id": "18:1298",
+   "id": "context-menus-person-object-door-turbolift",
    "name": "Context menus · person, object, door + turbolift",
    "kind": "screen",
    "topics": [],
    "station": "room"
   },
   {
-   "id": "18:1387",
+   "id": "fig-03-rp-and-comms",
    "name": "FIG-03 · RP and comms",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "18:1388",
+   "id": "rp-columns-replaced-by-the-single-timeline",
    "name": "RP · columns (replaced by the single timeline)",
    "kind": "superseded",
    "topics": [],
    "station": "rp"
   },
   {
-   "id": "18:1490",
+   "id": "fig-03-holographic-map",
    "name": "FIG-03 · Holographic map",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "18:1491",
+   "id": "holographic-map-room-and-decks",
    "name": "Holographic map · room and decks",
    "kind": "screen",
    "topics": [],
    "station": "room"
   },
   {
-   "id": "18:1613",
+   "id": "fig-03-mobile-390-replaced-by-fig-07-iphone-se",
    "name": "FIG-03 · Mobile 390 (replaced by FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "18:1614",
+   "id": "mobile-room-rp-and-map",
    "name": "Mobile · room, RP and map",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "19:1715",
+   "id": "rp-single-timeline",
    "name": "RP · single timeline",
    "kind": "screen",
    "station": "rp",
@@ -941,49 +940,49 @@
    ]
   },
   {
-   "id": "19:1870",
+   "id": "fig-03-full-screen-1440",
    "name": "FIG-03 · Full screen 1440",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "19:1871",
+   "id": "full-screen-on-the-ground",
    "name": "Full screen · on the ground",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "19:2044",
+   "id": "full-screen-at-the-helm",
    "name": "Full screen · at the helm",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "20:2254",
+   "id": "3d-radar-panel",
    "name": "3D radar · panel",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "20:2585",
+   "id": "radar-legend-on-hover-state",
    "name": "Radar · legend on hover (state)",
    "kind": "state",
    "topics": []
   },
   {
-   "id": "20:2696",
+   "id": "map-legend-on-hover-state",
    "name": "Map · legend on hover (state)",
    "kind": "state",
    "topics": []
   },
   {
-   "id": "20:2783",
+   "id": "fig-03-datapad-whole-device",
    "name": "FIG-03 · Datapad (whole device)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "20:2784",
+   "id": "datapad-files-device",
    "name": "Datapad · files (device)",
    "kind": "screen",
    "topics": [
@@ -992,31 +991,31 @@
    ]
   },
   {
-   "id": "20:2873",
+   "id": "datapad-write-inbox-disks-security",
    "name": "Datapad · write, inbox, disks, security",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "22:616",
+   "id": "06-lit-key-depth",
    "name": "06 · Lit key (depth)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "22:471",
+   "id": "console-key",
    "name": "Console Key",
    "kind": "component",
    "topics": []
   },
   {
-   "id": "27:487",
+   "id": "fig-04-sheet-gear-combat-force-and-medical",
    "name": "FIG-04 · Sheet, gear, combat, Force and medical",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "27:1089",
+   "id": "sheet-character",
    "name": "Sheet (character)",
    "kind": "screen",
    "topics": [
@@ -1040,7 +1039,7 @@
    ]
   },
   {
-   "id": "27:1171",
+   "id": "gear-eq-and-inventory",
    "name": "Gear (eq and inventory)",
    "kind": "screen",
    "topics": [
@@ -1064,7 +1063,7 @@
    ]
   },
   {
-   "id": "27:1244",
+   "id": "medical-injuries-and-clones",
    "name": "Medical (injuries and clones)",
    "kind": "screen",
    "topics": [
@@ -1086,7 +1085,7 @@
    ]
   },
   {
-   "id": "27:1315",
+   "id": "combat",
    "name": "Combat",
    "kind": "screen",
    "topics": [
@@ -1147,7 +1146,7 @@
    ]
   },
   {
-   "id": "27:1529",
+   "id": "force",
    "name": "Force",
    "kind": "screen",
    "topics": [
@@ -1232,13 +1231,13 @@
    ]
   },
   {
-   "id": "27:1796",
+   "id": "fig-05-trade-workshop-slicer-droids-and-datapad",
    "name": "FIG-05 · Trade, workshop, slicer, droids and datapad",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "27:1797",
+   "id": "trade",
    "name": "Trade",
    "kind": "screen",
    "topics": [
@@ -1274,7 +1273,7 @@
    ]
   },
   {
-   "id": "27:1921",
+   "id": "workshop",
    "name": "Workshop",
    "kind": "screen",
    "topics": [
@@ -1325,7 +1324,7 @@
    ]
   },
   {
-   "id": "27:2081",
+   "id": "slicer-and-security",
    "name": "Slicer and security",
    "kind": "screen",
    "topics": [
@@ -1351,7 +1350,7 @@
    ]
   },
   {
-   "id": "27:2157",
+   "id": "droids",
    "name": "Droids",
    "kind": "screen",
    "topics": [
@@ -1365,7 +1364,7 @@
    ]
   },
   {
-   "id": "27:2194",
+   "id": "datapad-shortcuts",
    "name": "Datapad (shortcuts)",
    "kind": "screen",
    "topics": [
@@ -1376,13 +1375,13 @@
    ]
   },
   {
-   "id": "27:2218",
+   "id": "fig-06-clan-planets-events-welcome-and-system",
    "name": "FIG-06 · Clan, planets, events, welcome and system",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "27:2219",
+   "id": "clan",
    "name": "Clan",
    "kind": "screen",
    "topics": [
@@ -1425,7 +1424,7 @@
    ]
   },
   {
-   "id": "27:3140",
+   "id": "planets",
    "name": "Planets",
    "kind": "screen",
    "topics": [
@@ -1440,7 +1439,7 @@
    ]
   },
   {
-   "id": "27:2394",
+   "id": "events",
    "name": "Events",
    "kind": "screen",
    "topics": [
@@ -1459,7 +1458,7 @@
    ]
   },
   {
-   "id": "27:2440",
+   "id": "welcome-and-account",
    "name": "Welcome and account",
    "kind": "screen",
    "topics": [
@@ -1491,7 +1490,7 @@
    ]
   },
   {
-   "id": "27:3175",
+   "id": "system-and-utilities",
    "name": "System and utilities",
    "kind": "screen",
    "topics": [
@@ -1546,7 +1545,7 @@
    ]
   },
   {
-   "id": "27:2704",
+   "id": "extras-ship-and-combat",
    "name": "Extras (ship and combat)",
    "kind": "screen",
    "topics": [
@@ -1604,217 +1603,217 @@
    ]
   },
   {
-   "id": "27:2842",
+   "id": "fig-04-06-mobile-390-replaced-by-fig-07-iphone-se",
    "name": "FIG-04..06 · Mobile 390 (replaced by FIG-07 · iPhone SE)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "27:2843",
+   "id": "mobile-combat",
    "name": "Mobile · Combat",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "27:2949",
+   "id": "mobile-workshop",
    "name": "Mobile · Workshop",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "27:3045",
+   "id": "mobile-clan",
    "name": "Mobile · Clan",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "31:3346",
+   "id": "fig-07-iphone-se-375667-keys-and-open-keyboard",
    "name": "FIG-07 · iPhone SE 375×667 (keys and open keyboard)",
    "kind": "section",
    "topics": []
   },
   {
-   "id": "32:3547",
+   "id": "se-radar-keys",
    "name": "SE · Radar (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:4168",
+   "id": "se-target-sheet",
    "name": "SE · Target (sheet)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:3702",
+   "id": "se-calculate-flow-typing",
    "name": "SE · CALCULATE flow (typing)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:3770",
+   "id": "se-room-keys",
    "name": "SE · Room (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:4345",
+   "id": "se-rp-typing",
    "name": "SE · RP (typing)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:3945",
+   "id": "se-map",
    "name": "SE · Map",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6296",
+   "id": "se-combat-keys",
    "name": "SE · Combat (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:4236",
+   "id": "se-combat-typing",
    "name": "SE · Combat (typing)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6385",
+   "id": "se-workshop-keys",
    "name": "SE · Workshop (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6473",
+   "id": "se-clan-keys",
    "name": "SE · Clan (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:4644",
+   "id": "se-pilot-keys",
    "name": "SE · Pilot (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:4811",
+   "id": "se-weapons-keys",
    "name": "SE · Weapons (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:4734",
+   "id": "se-comms-keys",
    "name": "SE · Comms (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:4900",
+   "id": "se-access-keys",
    "name": "SE · Access (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:4986",
+   "id": "se-engineering-keys",
    "name": "SE · Engineering (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5079",
+   "id": "se-fleet-keys",
    "name": "SE · Fleet (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5150",
+   "id": "se-shipyard-keys",
    "name": "SE · Shipyard (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5237",
+   "id": "se-sheet-keys",
    "name": "SE · Sheet (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5324",
+   "id": "se-force-keys",
    "name": "SE · Force (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5414",
+   "id": "se-gear-keys",
    "name": "SE · Gear (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5505",
+   "id": "se-medical-keys",
    "name": "SE · Medical (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5596",
+   "id": "se-trade-keys",
    "name": "SE · Trade (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5689",
+   "id": "se-slicer-keys",
    "name": "SE · Slicer (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5781",
+   "id": "se-droids-keys",
    "name": "SE · Droids (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5864",
+   "id": "se-datapad-keys",
    "name": "SE · Datapad (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:5940",
+   "id": "se-planets-keys",
    "name": "SE · Planets (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6025",
+   "id": "se-events-keys",
    "name": "SE · Events (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6117",
+   "id": "se-help-and-account-keys",
    "name": "SE · Help and account (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "33:6208",
+   "id": "se-system-keys",
    "name": "SE · System (keys)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:4451",
+   "id": "se-stations-more-tab",
    "name": "SE · Stations (MORE tab)",
    "kind": "screen",
    "topics": []
   },
   {
-   "id": "32:4572",
+   "id": "se-full-list-more",
    "name": "SE · Full list (MORE ▾)",
    "kind": "screen",
    "topics": []

@@ -1,8 +1,8 @@
 """Generate src/domain/console-catalog.lua from docs/ui/command-ui.json (UI-03).
 
-The station consoles in the plugin are the Figma console cards (FIG-02..06):
+The station consoles in the plugin are the design's console cards (FIG-02..06):
 one key per command of a station, with the same label, hint and colour rules
-as scripts/ui/figma/svgkit.py. Each key carries the help syntax of its
+as scripts/ui/cards/svgkit.py. Each key carries the help syntax of its
 variants as a template ("course {1} {2} {3}") plus typed arguments, so the
 plugin sends exactly what the help documents and never invents a command.
 
@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-sys.path.insert(0, os.path.join(HERE, "figma"))
+sys.path.insert(0, os.path.join(HERE, "cards"))
 sys.path.insert(0, HERE)
 
 from svgkit import key_color, label_and_hint  # noqa: E402
@@ -25,7 +25,7 @@ import build_catalog  # noqa: E402
 CATALOG = os.path.join(ROOT, "docs", "ui", "command-ui.json")
 OUT = os.path.join(ROOT, "src", "domain", "console-catalog.lua")
 
-# Console order and titles follow the Figma sections (FIG-02..06).
+# Console order and titles follow the design's sections (FIG-02..06).
 GROUPS = [
     ("SHIP", ["pilot", "nav", "weapons", "access", "comms", "fleet", "engineering", "shipyard"]),
     ("ROOM", ["room", "rp"]),
@@ -180,7 +180,7 @@ def build(catalog):
             raise ValueError("topic %r has no sendable syntax" % entry["topic"])
         station_keys = keys.setdefault(sid, [])
         same = next((k for k in station_keys if k["label"] == label), None)
-        if same:  # the Figma card shows one key per label; keep every variant behind it
+        if same:  # the card shows one key per label; keep every variant behind it
             same["topics"].append(entry["topic"])
             seen = {v["template"] for v in same["variants"]}
             same["variants"].extend(v for v in variants if v["template"] not in seen)

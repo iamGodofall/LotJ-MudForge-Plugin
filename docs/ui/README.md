@@ -1,14 +1,18 @@
 # UI command catalog (FIG-01)
 
 Every LotJ help topic has exactly one UI destination in [command-ui.json](command-ui.json).
-The Figma file [LotJ Flight Deck](https://www.figma.com/design/REDACTED_FIGMA_KEY/LotJ-Flight-Deck)
-draws the patterns and screens; screens are approved there before any plugin code is written.
+The design lives in the local HTML, built from the plugin's own code:
+
+- **Deck** (ground, helm, every faction console): `python scripts/dev/build_preview.py --serve`, then `deck.html#<scene>:<console>` (e.g. `#helm:sith`).
+- **Console cards and phone screens** (FIG-04..07): `python scripts/ui/cards/build_gallery.py` writes `scratch/preview/cards.html`, one anchored card each (`cards.html#fig04_combate`).
+
+Screens are approved there before any plugin code is written.
 
 | File | Role |
 |---|---|
-| `command-ui.json` | Generated. Kind, area, pattern, typed arguments per syntax variant, status, Figma frame. |
+| `command-ui.json` | Generated. Kind, area, pattern, typed arguments per syntax variant, status, design screen (`design_node`). |
 | `overrides.json` | Hand decisions by topic (`status`, `pattern`, `area`, `kind`, `note`). |
-| `figma-nodes.json` | Figma frames and the help topics each one draws. A topic claimed by a frame becomes `designed`. |
+| `design-nodes.json` | The design's screens (named by a slug of their title) and the help topics each one draws. A topic claimed by a screen becomes `designed`. |
 
 Regenerate after changing any input:
 
@@ -17,7 +21,7 @@ python scripts/ui/build_catalog.py
 python tests/test_command_ui_catalog.py -v
 ```
 
-CI fails if a topic has no destination, the committed catalog is stale, or a frame link points at a node that is not in the export.
+CI fails if a topic has no destination, the committed catalog is stale, or a design link points at a screen that is not in `design-nodes.json`.
 
 ## Values
 
@@ -33,8 +37,8 @@ CI fails if a topic has no destination, the committed catalog is stale, or a fra
 
 ## Visual direction
 
-- Old Star Wars computer terminal: amber phosphor on near-black by default, square corners, Share Tech Mono / Rajdhani / Bruno Ace SC, glow on active frames, tick rulers and segment bars (reference: Figma community file "Star Wars UI Library").
-- Hardware language: every panel lives in a physical console — gunmetal hull with seams and vents, light-grey screen bezels with an LED pill and status dot, red vector screen art, white square keys, LED dashes and knobs on the deck (reference photo supplied by the user; section "05 · Console de ponte").
+- Old Star Wars computer terminal: amber phosphor on near-black by default, square corners, Share Tech Mono / Rajdhani / Bruno Ace SC, glow on active frames, tick rulers and segment bars
+- Hardware language: every panel lives in a physical console — gunmetal hull with seams and vents, light-grey screen bezels with an LED pill and status dot, red vector screen art, white square keys, LED dashes and knobs on the deck (reference photo supplied by the user; the EMPIRE console, `deck.html#ground:empire`).
 - Dense: spacing 2–16 px, text 10–13 px.
 - Long text is an in-world object: the datapad is a floating window that minimizes to the window dock.
 - Universal fallback: the command bar with fuzzy autocomplete. It is our own widget, because MudForge does not expose what is typed in its native command line; a choice can be handed to it with `focusPrompt(text)`.
@@ -43,10 +47,10 @@ CI fails if a topic has no destination, the committed catalog is stale, or a fra
 
 ## Console key and depth
 
-- Keys are the `Console Key` component (section "06 · Lit key"): a fully coloured square cap that looks lit, sunk in a dark well. Depth comes from the well's inner shadow and bottom lip, the cap's top-light gradient, top highlight and bottom shade, a gloss band, a coloured glow and a drop shadow. Nothing is flat.
+- Keys are the Console Key (`.dk` in the deck, `key` in the UI kit): a fully coloured square cap that looks lit, sunk in a dark well. Depth comes from the well's inner shadow and bottom lip, the cap's top-light gradient, top highlight and bottom shade, a gloss band, a coloured glow and a drop shadow. Nothing is flat.
 - Colours: Amber, Green, Red, Blue, White. States: Rest (lit), Hover (brighter, label in Basic), Pressed (cap sinks, glow shrinks), Off (unlit, command unavailable).
 - The label sits above the key in Aurebesh (font "Aurebesh AF" Canon) and turns into Basic (Share Tech Mono) on hover. A player setting turns Aurebesh off (`Script labels` false, `Basic labels` true).
-- Shared Figma styles carry this everywhere: `Depth/Key cap <colour>` and `Depth/Key lit <colour>` (fill and effect of every key), `Depth/Key unlit`, `Depth/Casing` (console bodies, phone shells, cards), `Depth/Inset screen` (screens, lists, input wells), `Depth/Key ink*` and `Depth/Key label Aurebesh`. Every screen on both pages uses them (FIG-01 components and consoles, FIG-02 stations, radar, flows and mobile, FIG-03 room, RP, map and full-screen layouts), so changing a style updates the whole file.
+- Shared CSS carries this everywhere: the key caps (`.dk.<colour>` with `--k1..3` and `--k-glow`), `.casing` (console bodies, cards), `.inset`/`.screen` (screens, lists, input wells) and the theme tokens (`src/domain/deck-themes.lua`); the cards use the same caps in `scripts/ui/cards/svgkit.py`. Changing one updates every page that uses it.
 - The holographic map stays flat and translucent on purpose: it is a projection, not hardware.
 - The datapad casing uses the same language: bevelled hull with a drop shadow, recessed screen bezel, glass glare over the screen, glowing status lights and Console Key hardware keys.
 
@@ -61,8 +65,7 @@ Each theme is a whole console, not a recolour: hull, bezels, screen art, keys an
 | Theme | Console | Used when |
 |---|---|---|
 | Neutral (default) | Freighter: warm grey ribbed hull with rivets, rounded CRT bezels with scanlines, amber screens, round coloured buttons and toggles | Default for everyone, and for any clan without its own console |
-| Empire (clan) | Bridge: gunmetal hull with vents, light-grey bezels with LED pills, red vector screens, white square keys | Player in that clan chooses the clan UI |
-| Other clans | One console each, designed when the in-game `clans` list (name and colour) is confirmed | Same rule |
+| Every other faction | One console each, listed with its lore in [faction-themes.md](faction-themes.md) | Any player may pick one; the clan's console is suggested |
 
 The clan comes from GMCP (`CLAN`); its colour from the clan name colour set with `clancolorname`.
 
@@ -76,7 +79,7 @@ Status strip on top; left 340 px = room panel on the ground or the current stati
 
 ## Required elements (check every screen that shows the piece)
 
-Shared pieces are Figma components; screens use instances, never redrawn copies.
+Shared pieces are one component in code (kit, deck CSS); screens reuse it, never a redrawn copy.
 
 - **Radar 3D** (component "Radar 3D · painel"): source + age + range; three range rings; our ship with the commanded-course arrow (SHIPHEAD); every contact with a Δz stem from our plane; trail dots; dashed estimated heading only after two readings, "hdg ?" otherwise; planets in green; selected target ringed in red; view filters (ships, planets, missiles); contact list with distance and Δz sharing the selection; RADAR, PROX, CHAFF keys and range; translucent LEGEND button whose tooltip (on hover) holds the legend.
 - **Target cockpit**: state (none, selected, sent, lost); name, distance, Δz, heading; TARGET (confirm once per ship), FACE, FIRE ▾ (only when sent) with weapon list; lost = actions grey + RADAR.
@@ -88,7 +91,7 @@ Shared pieces are Figma components; screens use instances, never redrawn copies.
 
 ## FIG-04 · character and combat
 
-Section "FIG-04 · Sheet, gear, combat, Force and medical" on the screens page. Every command of the stations `sheet`, `gear`, `combat`, `force` and `medical` has a key; the label and hint come from the help's own syntax lines (`scripts/ui` catalog), so nothing is invented.
+Section "FIG-04 · Sheet, gear, combat, Force and medical" of `cards.html`. Every command of the stations `sheet`, `gear`, `combat`, `force` and `medical` has a key; the label and hint come from the help's own syntax lines (`scripts/ui` catalog), so nothing is invented.
 
 - Vitals bars read GMCP `Char.Vitals` (hp, move, mana = Force); the enemy strip reads `Char.Enemy`.
 - Red keys are aggressive acts on a target and ask once, like TARGET on ships; white keys open the target picker; ▸ opens a form.
@@ -98,30 +101,30 @@ Section "FIG-04 · Sheet, gear, combat, Force and medical" on the screens page. 
 
 ## FIG-05 · professions, economy and datapad
 
-Section "FIG-05 · Trade, workshop, slicer, droids and datapad". Stations `trade`, `workshop`, `slicer`, `droids` and `datapad`, one key per command (help syntax). Credits and droid rows are examples of the game's own `money`/`bank` and `droidstat` output; the full datapad device stays in the FIG-03 section and these keys open it. LEADPLANET, SHOWPLANET and SHOWRACE move to FIG-06.
+Section "FIG-05 · Trade, workshop, slicer, droids and datapad" of `cards.html`. Stations `trade`, `workshop`, `slicer`, `droids` and `datapad`, one key per command (help syntax). Credits and droid rows are examples of the game's own `money`/`bank` and `droidstat` output; the full datapad device stays in the FIG-03 section and these keys open it. LEADPLANET, SHOWPLANET and SHOWRACE move to FIG-06.
 
 ## FIG-06 · clans, planets, events, onboarding and system
 
-Section "FIG-06 · Clan, planets, events, welcome and system". Stations `clan`, `planet`, `events`, `onboarding` and `system` (the catch-all, so every command has a panel). "Extras" lists help topics routed to the FIG-02 stations and to COMBATE after those screens were drawn. The catalog test now requires a station for every non-reference topic. Race and class pages stay reference topics in the Holocron; character creation runs in the game's own prompts.
+Section "FIG-06 · Clan, planets, events, welcome and system" of `cards.html`. Stations `clan`, `planet`, `events`, `onboarding` and `system` (the catch-all, so every command has a panel). "Extras" lists help topics routed to the FIG-02 stations and to COMBATE after those screens were drawn. The catalog test now requires a station for every non-reference topic. Race and class pages stay reference topics in the Holocron; character creation runs in the game's own prompts.
 
-Section "FIG-04..06 · Mobile 390" shows the phone layout for the new stations (Combat with vitals bars from `Char.Vitals`, Workshop, Clan). Each phone shows one station: its first 12 keys with ▾ MORE for the rest, the game log below, the command line, and five station tabs. Generated by `scripts/ui/figma/mobile.py`.
+Section "FIG-04..06 · Mobile 390 (replaced)" of `cards.html` shows the phone layout for the new stations (Combat with vitals bars from `Char.Vitals`, Workshop, Clan). Each phone shows one station: its first 12 keys with ▾ MORE for the rest, the game log below, the command line, and five station tabs. Generated by `scripts/ui/cards/mobile.py`.
 
-## UI-02 · how the Figma screens become widgets
+## UI-02 · how the design becomes widgets
 
 Every console panel is an HTML widget, not a Lua canvas: inputs, hover labels and CSS depth work there, and the page script runs under the widget JS coverage gate. Radar and holo map stay `<canvas>` elements inside their HTML widgets.
 
 - **One frameless widget per panel.** `src/adapters/ui/lotj-ui-kit.lua` creates each window with `transparent = true` and `appearance = { showTitleBar = false, autoHideSettingsCog = true }`, so MudForge draws no frame and the casing is ours. Players can still tile a window; every page reflows to its tile.
-- **Shared kit.** Theme tokens (neutral console from the datapad frame, Empire clan console), casing, bezel, CRT with scanlines, soft keys, the Console Key (well, lit cap, glow; Aurebesh label that turns to Basic on hover; `{ event = "script", on = false }` turns Aurebesh off) and `{ event = "theme" }` to swap tokens at runtime.
+- **Shared kit.** Theme tokens (neutral console from the datapad design, Empire clan console), casing, bezel, CRT with scanlines, soft keys, the Console Key (well, lit cap, glow; Aurebesh label that turns to Basic on hover; `{ event = "script", on = false }` turns Aurebesh off) and `{ event = "theme" }` to swap tokens at runtime.
 - **Font.** Aurebesh AF Canon (AurekFonts, CC-0) is embedded as a data URI by `scripts/ui/embed_font.py`; see `assets/fonts/README.md` for fonts that must not ship.
 - **Moving and docking.** Without a title bar MudForge cannot drag the window, so the casing head is a grip: the page sums pointer deltas per frame and Lua calls `moveWidget`. [_] (DOCK) hides the window with a plain `hideWidget` and adds a lit key to `lotj-window-dock`; the key restores it. OFF hides it; `lotj-datapad` reopens it. Docked tiles ignore `moveWidget`, as MudForge documents.
-- **Datapad (DATA-01).** FILES, INBOX, DISKS, SECURITY and STATUS; each key sends one `datamem`/`datastat` syntax line from the help (`src/domain/datapad.lua`); DELETE and EJECT ask once. Game replies stay in the main window because their format is unknown without a live session. Gaps: slot contents, the BIO LOCK/RX lights and the memory gauge from the Figma frame need confirmed `datamem`/`datastat` output; the file body is typed in the game's own editor.
+- **Datapad (DATA-01).** FILES, INBOX, DISKS, SECURITY and STATUS; each key sends one `datamem`/`datastat` syntax line from the help (`src/domain/datapad.lua`); DELETE and EJECT ask once. Game replies stay in the main window because their format is unknown without a live session. Gaps: slot contents, the BIO LOCK/RX lights and the memory gauge from the datapad design need confirmed `datamem`/`datastat` output; the file body is typed in the game's own editor.
 
 ## UI-03 · station consoles, palette and Holocron
 
-The rest of the Figma screens (FIG-02..06 console cards) are one widget, `lotj-station-console`, fed by `src/domain/console-catalog.lua`. That module is generated from `command-ui.json` by `python scripts/ui/build_consoles.py` (CI runs `--check`), with the same label, hint and colour rules as the Figma generator (`scripts/ui/figma/svgkit.py`), so a catalog change updates the Figma cards and the plugin together.
+The console cards (FIG-02..06) are one widget, `lotj-station-console`, fed by `src/domain/console-catalog.lua`. That module is generated from `command-ui.json` by `python scripts/ui/build_consoles.py` (CI runs `--check`), with the same label, hint and colour rules as the card generator (`scripts/ui/cards/svgkit.py`), so a catalog change updates the cards in `cards.html` and the plugin together.
 
 - **Stations:** group tabs (SHIP, ROOM, CHARACTER, TRADES, WORLD, SYSTEM) and one tab per station. `lotj-console <station>` opens one directly (e.g. `lotj-console pilot`).
-- **Keys:** one per help command. A key without arguments sends at once; a key marked ▸ opens a form with one field per placeholder, a variant picker when the help lists several forms, value chips for literal choices, and the help's notes. Labels with the same name on a Figma card share one key that keeps every variant.
+- **Keys:** one per help command. A key without arguments sends at once; a key marked ▸ opens a form with one field per placeholder, a variant picker when the help lists several forms, value chips for literal choices, and the help's notes. Labels with the same name on a card share one key that keeps every variant.
 - **Sending:** the help syntax becomes a template (`course {1} {2} {3}`). Empty required fields, non-whole numbers and numbers outside the help's range send nothing; `;` and control characters cannot stack commands. Red (aggressive) keys need a second press of the same command. Inactive commands are dark and send nothing.
 - **Palette:** the search field finds keys first (label, syntax, topic), then Holocron topics. A key hit opens its station and form; it is never pressed for you. A Holocron hit sends `help <topic>`.
 - **Passive skills** (readout topics) are listed as text under the keys: there is nothing to send.
@@ -156,7 +159,7 @@ Gaps (no confirmed source, so nothing is drawn): injuries (`injurys`), credits (
 
 ## FIG-07 · phones sized for the iPhone SE (375×667)
 
-Section "FIG-07 · iPhone SE 375×667". It replaces the three "Mobile 390" sections, which stay in the file marked as replaced. Generated by `scripts/ui/figma/mobile_se.py`; `tests/test_mobile_se.py` checks the rules below on every screen.
+Section "FIG-07 · iPhone SE 375×667" of `cards.html`. It replaces the "Mobile 390" phones, which stay in the gallery marked as replaced. Generated by `scripts/ui/cards/mobile_se.py`; `tests/test_mobile_se.py` checks the rules below on every screen.
 
 - Base size is the smallest supported phone: 375×667 pt with a 20 pt status bar. Larger phones get more log lines, not a different layout.
 - Text is 11 pt or larger; the game log is 13 pt (18 pt lines). Every key, tab and suggestion chip is 44 pt tall.

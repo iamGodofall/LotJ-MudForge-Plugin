@@ -32,6 +32,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Room description leaves the terminal after a move:** LotJ sends `Room.Info` after the room text, so the description was already printed when the room panel recognised it. Each line in the terminal now has an id, and the room panel takes back the lines it claims.
 
 ### Changed
+- **Design in the local HTML, not Figma:** the deck preview shows every faction console (`deck.html#helm:sith`), and the console-card and phone generators (`scripts/ui/cards/`) draw into one local page, `cards.html`. The design map is `docs/ui/design-nodes.json`, and the catalog's `figma_node` is now `design_node`.
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room panel exits:** each exit key shows only the destination room. LotJ's `Room | Area` name is cut at the `|`, and the full name shows on hover.
 

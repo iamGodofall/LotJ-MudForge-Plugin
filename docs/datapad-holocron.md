@@ -61,8 +61,8 @@ Holocron links to it instead.
 
 ## Not shown, and why
 
-- **Slot contents, memory gauge, BIO LOCK and RX lights** (Figma datapad
-  frame). They need the output of `datamem view`, `datastat` and
+- **Slot contents, memory gauge, BIO LOCK and RX lights** (datapad
+  design). They need the output of `datamem view`, `datastat` and
   `datamem receive`, which has not been captured from a live session. Each needs
   a recorded sample and a parser with fixtures first.
 - **File body.** The game opens its own editor after `datamem write`.

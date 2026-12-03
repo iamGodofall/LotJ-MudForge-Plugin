@@ -1,4 +1,4 @@
--- At the helm in space, a target locked, hyperdrive ready (Figma 19:2044).
+-- At the helm in space, a target locked, hyperdrive ready (deck.html#helm).
 return {
   title = "Helm · in space, target locked",
   calls = {

@@ -1,4 +1,4 @@
-// Fixed deck page (Figma 19:1870): ground and helm screens from the view,
+// Fixed deck page (FIG-03 full screen): ground and helm screens from the view,
 // the own terminal as the RP LOG (time stamps, chat tags that may arrive
 // before their line), the command bar modes and history, and every key post.
 const assert = require("node:assert/strict");

@@ -8,13 +8,10 @@ Rules (FIG-07):
   TYPING (iOS keyboard open, 260 pt: status strip, log, suggestions, command line).
 Labels and hints come from the help catalog (svgkit.label_and_hint), never invented.
 """
-import os
 from xml.sax.saxutils import escape
 
 from svgkit import Svg, PAL, catalog, label_and_hint, key_color
-
-OUT = os.path.join(os.path.dirname(__file__), "out")
-os.makedirs(OUT, exist_ok=True)
+from svgkit import save as write
 
 W, H, M = 375, 667, 12
 NOTE_H = 48
@@ -135,8 +132,7 @@ class Phone(Svg):
         return re.sub(r'<filter id="fcase".*?</filter>', "", super().svg())  # phones have no casing shadow
 
     def save(self, name):
-        open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8").write(self.svg())
-        print(name)
+        write(name, self.svg())
 
 
 def station_keys(station, prefer, n=8):
