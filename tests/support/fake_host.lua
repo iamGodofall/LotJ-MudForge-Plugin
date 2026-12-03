@@ -43,8 +43,14 @@ local function new(options)
     if property == "visible" then return widget.visible end
     return widget.properties[property]
   end)
-  define("showWidget", function(id) if host.widgets[id] then host.widgets[id].visible = true end end)
-  define("hideWidget", function(id) if host.widgets[id] then host.widgets[id].visible = false end end)
+  -- UI-16: a pad inside the deck is not a MudForge widget: the client would only
+  -- warn "no widget with id" (live 2026-12-03, the ◈ DECK key), so a spec fails.
+  local function native(id)
+    assert(not (host.widgets[id] and host.widgets[id].hosted), "MudForge call on a pad inside the deck: " .. tostring(id))
+    return host.widgets[id]
+  end
+  define("showWidget", function(id) if native(id) then host.widgets[id].visible = true end end)
+  define("hideWidget", function(id) if native(id) then host.widgets[id].visible = false end end)
   host.moves = {}
   define("moveWidget", function(id, x, y) host.moves[#host.moves + 1] = { id = id, x = x, y = y } end)
   define("resizeWidget", function() end)

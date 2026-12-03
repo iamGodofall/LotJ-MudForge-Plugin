@@ -364,7 +364,9 @@ function init()
         end
         if onMessage then onMessage(event, data) end
       end
-      made = padHost.window(config)
+      -- native: a window that must exist while the deck is off (the ◈ DECK key)
+      -- stays a MudForge widget; every other pad floats inside the deck page.
+      if config.native then made = uiKit.window(config) else made = padHost.window(config) end
       pads[#pads + 1] = made
       return made
     end
@@ -1015,7 +1017,7 @@ function init()
       -- applyLayout(mode): full deck or parts, saved; MudForge's widgets follow.
       -- The ◈ DECK key: a small floating window shown while the deck is off.
       local deckIcon = padKit.window({
-        name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK",
+        name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK", native = true,
         -- No ✕ (it covered the key), and the key starts below MudForge's settings gear
         -- (24x24 at right-56, top+4, invisible until hover; mudforge-feedback 4.10).
         position = { x = math.max(0, start.width - 170), y = 56 }, size = { width = 92, height = 96 },

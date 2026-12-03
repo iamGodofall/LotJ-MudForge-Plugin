@@ -32,7 +32,7 @@ end
 -- render(): the page in its skin, then with the strings (after the skin, so
 -- its grip is labelled too).
 local function render()
-  local html = pageSkin and pageSkin.apply(page) or page
+  local html = pageSkin and pageSkin.apply(page, "launcher.comms.title") or page
   return pageLocalize and pageLocalize(html) or html
 end
 

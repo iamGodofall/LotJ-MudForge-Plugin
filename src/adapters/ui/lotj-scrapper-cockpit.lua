@@ -424,7 +424,7 @@ local function create(ports)
   local function t(key) return ports.t and ports.t(key) or key end
   -- render(): the page in its skin, then with the strings (so the grip is labelled too).
   local function render()
-    local html = ports.skin and ports.skin.apply(HTML) or HTML
+    local html = ports.skin and ports.skin.apply(HTML, "nav.window") or HTML
     return ports.localize and ports.localize(html) or html
   end
   local window = getWindowSize()
