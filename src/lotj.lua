@@ -475,6 +475,7 @@ function init()
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
   local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
   local holocast = loadModule("src/adapters/ui/lotj-holocast.lua")
+  local gameTip = loadModule("src/domain/game-tip.lua")
   local commandOutcome = loadModule("src/domain/command-outcome.lua")
   local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
@@ -1226,7 +1227,7 @@ function init()
   -- the game's own `bot` command; its commands run as typed (echoed).
   local botRules = loadModule("src/domain/bot.lua")
   local botApplication = loadModule("src/application/bot.lua")
-  local botLoop = botApplication.new({ rules = botRules,
+  local botLoop = botApplication.new({ rules = botRules, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1250,7 +1251,7 @@ function init()
   local function present() return not botLoop.afk() and not botFlag end
   local repairRules = loadModule("src/domain/autorepair.lua")
   local repairApplication = loadModule("src/application/autorepair.lua")
-  local autorepair = repairApplication.new({ rules = repairRules, present = present,
+  local autorepair = repairApplication.new({ rules = repairRules, present = present, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1266,7 +1267,7 @@ function init()
   -- NAV-11: lotj-fly, only while the player is present (flying is not a bot skill).
   local flightRules = loadModule("src/domain/autoflight.lua")
   local flightApplication = loadModule("src/application/autoflight.lua")
-  local autoflight = flightApplication.new({ rules = flightRules, present = present,
+  local autoflight = flightApplication.new({ rules = flightRules, present = present, t = i18n.t,
     send = function(command)
       local session = getSession()
       if not session or not session.connected then return false end
@@ -1288,7 +1289,7 @@ function init()
   -- UTIL-05: lotj-cargo trades along a route flown with lotj-fly, only while present.
   local cargoRules = loadModule("src/domain/autocargo.lua")
   local cargoApplication = loadModule("src/application/autocargo.lua")
-  local autocargo = cargoApplication.new({ rules = cargoRules, present = present,
+  local autocargo = cargoApplication.new({ rules = cargoRules, present = present, t = i18n.t,
     flight = { fly = autoflight.fly, ship = autoflight.ship },
     send = function(command)
       local session = getSession()
@@ -1373,7 +1374,7 @@ function init()
     if deckApp then deckApp.refresh() end
     return false
   end)
-  events.subscribe("line", function(line, id)
+  events.subscribe("line", function(line, id, raw)
     local radarRow = scrapperCockpit and scrapperCockpit.readLine(line)
     if radarRow then dataBacklog.line(line) end
     if flightStatus then flightStatus.readLine(line) end
@@ -1394,11 +1395,14 @@ function init()
     end
     if groundMapper then groundMapper.readLine(line) end
     if deckApp then
+      -- COMMS-05: a tip pops up over the RP LOG and stays in it.
+      local tip = gameTip.read(line)
+      if tip then deckApp.tip(tip, id) end
       local commands = deckLinks.commands(line)
       if commands then deckApp.link(id, commands) end
     end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
-    if roomPanel and roomPanel.readLine(line, id) then return false end
+    if roomPanel and roomPanel.readLine(line, id, raw) then return false end
     -- What the deck already shows leaves the RP LOG: the prompt (top bar) and
     -- a radar's rows (CONTACTS). lotj-set deck_hide_known off keeps them.
     if deckApp and settings.get("deck_hide_known") and (radarRow or roomRules.isPromptLine(line)) then return false end

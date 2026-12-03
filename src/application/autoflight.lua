@@ -10,7 +10,8 @@
 -- the character is AFK or under the game's BOTTING flag.
 -- ports: rules (src/domain/autoflight.lua), send(command) -> boolean,
 -- report(text), present() -> boolean, schedule(ms, callback) -> cancel | nil,
--- load() -> config | nil, save(config).
+-- load() -> config | nil, save(config); t(key, vars, default) (I18N-02,
+-- optional): the reports by fly.* key.
 
 local function new(ports)
   local rules = ports.rules
@@ -20,7 +21,12 @@ local function new(ports)
   local landed = function() end
   local api = {}
 
-  local function report(text) ports.report("LOTJ fly · " .. text) end
+  -- say(key, default, vars): the text in the player's language (ports.t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if ports.t then return ports.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
+  local function report(text) ports.report(say("fly.line", "LOTJ fly · %{text}", { text = text })) end
 
   local function finish(why)
     if run and run.cancel then run.cancel() end
@@ -30,7 +36,7 @@ local function new(ports)
 
   local function sendAll(commands)
     for _, command in ipairs(commands) do
-      if not ports.send(command) then finish("offline: stopped"); return false end
+      if not ports.send(command) then finish(say("fly.offline", "offline: stopped")); return false end
     end
     return true
   end
@@ -53,8 +59,8 @@ local function new(ports)
       run.stage = "flying"
       sendAll(rules.board(config))
     end,
-    noShip = function() if run.stage == "boarding" then finish("no " .. config.ship .. " here: check the ship and where you are") end end,
-    badCode = function() if run.stage == "boarding" then finish("wrong hatch code: stopped") end end,
+    noShip = function() if run.stage == "boarding" then finish(say("fly.noShip", "no %{ship} here: check the ship and where you are", { ship = config.ship })) end end,
+    badCode = function() if run.stage == "boarding" then finish(say("fly.badCode", "wrong hatch code: stopped")) end end,
     launched = function()
       run.stage, run.system, run.x, run.y, run.z = "lookup", nil, nil, nil, nil
       sendAll({ rules.showplanet(run.planet) })
@@ -64,7 +70,7 @@ local function new(ports)
       if run.stage ~= "lookup" then return end
       run.stage = "jump"
       local calc = rules.calculate(run.system, run.x, run.y, run.z)
-      if not calc then return finish("showplanet gave no system or coordinates: calculate by hand") end
+      if not calc then return finish(say("fly.noCoords", "showplanet gave no system or coordinates: calculate by hand")) end
       sendAll({ calc })
     end,
     system = function(data) if run.stage == "lookup" then run.system = data.system end end,
@@ -73,7 +79,7 @@ local function new(ports)
     hyperWait = function() later(rules.HYPER_RETRY_MS, function() sendAll({ "hyper" }) end) end,
     noFuel = function()
       sendAll({ "calc stop" })
-      finish("not enough fuel: fly closer, calculate by hand, then lotj-fly again")
+      finish(say("fly.noFuel", "not enough fuel: fly closer, calculate by hand, then lotj-fly again"))
     end,
     outOfHyper = function() sendAll({ rules.course(run.planet) }) end,
     orbit = function()
@@ -90,7 +96,7 @@ local function new(ports)
     landed = function()
       local planet = run.planet
       sendAll(rules.disembark(config))
-      finish("landed on " .. planet)
+      finish(say("fly.landed", "landed on %{planet}", { planet = planet }))
       landed()
     end,
   }
@@ -103,15 +109,15 @@ local function new(ports)
     local hide = run.looking == true
     if event == "showEnd" then run.looking = nil end
     if not event then return hide end
-    if not ports.present() then finish("stopped: AFK or botting (flying is not a bot skill)"); return hide end
+    if not ports.present() then finish(say("fly.afk", "stopped: AFK or botting (flying is not a bot skill)")); return hide end
     handlers[event](data)
     return hide
   end
 
   local function ready()
-    if not config.ship then return "no ship: lotj-fly ship <name>" end
-    if not config.enter then return "no way in: lotj-fly enter <directions from the hatch to the cockpit> | none" end
-    if not config.exit then return "no way out: lotj-fly exit <directions from the cockpit to the hatch> | none" end
+    if not config.ship then return say("fly.need.ship", "no ship: lotj-fly ship <name>") end
+    if not config.enter then return say("fly.need.enter", "no way in: lotj-fly enter <directions from the hatch to the cockpit> | none") end
+    if not config.exit then return say("fly.need.exit", "no way out: lotj-fly exit <directions from the cockpit to the hatch> | none") end
     return nil
   end
 
@@ -119,10 +125,10 @@ local function new(ports)
   function api.fly(planet)
     local missing = ready()
     if missing then report(missing); return false end
-    if not ports.present() then report("not while AFK or botting: flying is not a bot skill"); return false end
+    if not ports.present() then report(say("fly.present", "not while AFK or botting: flying is not a bot skill")); return false end
     finish()
     run = { planet = planet, stage = "boarding", pads = {}, padIndex = 1 }
-    report("to " .. planet)
+    report(say("fly.to", "to %{planet}", { planet = planet }))
     return sendAll({ rules.open(config.ship) })
   end
 
@@ -145,25 +151,27 @@ local function new(ports)
     exit = function(rest) return set("exit", words(rest), rest) end,
     pad = function(rest)
       local n = tonumber(rest)
-      if not n then report("lotj-fly pad <number, from the top of the land list>"); return false end
+      if not n then report(say("fly.pad.usage", "lotj-fly pad <number, from the top of the land list>")); return false end
       return set("pad", n, rest)
     end,
   }
   local ACTIONS = {
     status = function()
-      local where = run and ("to " .. run.planet .. " (" .. run.stage .. ")") or "idle"
-      report((config.ship or "no ship") .. " · pad " .. (config.pad or 1) .. " · " .. where)
+      local where = run and say("fly.status.flying", "to %{planet} (%{stage})", { planet = run.planet, stage = run.stage })
+        or say("auto.idle", "idle")
+      report(say("fly.status", "%{ship} · pad %{pad} · %{where}",
+        { ship = config.ship or say("fly.status.noShip", "no ship"), pad = config.pad or 1, where = where }))
       return true
     end,
     stop = function()
-      if not run then report("not flying"); return false end
-      finish("stopped")
+      if not run then report(say("fly.idle", "not flying")); return false end
+      finish(say("fly.stopped", "stopped"))
       return true
     end,
     clear = function()
       config = {}
       ports.save(config)
-      report("setup cleared")
+      report(say("fly.cleared", "setup cleared"))
       return true
     end,
   }
@@ -175,7 +183,7 @@ local function new(ports)
     if ACTIONS[text] then return ACTIONS[text]() end
     if verb and rest ~= "" and SETUP[verb] then return SETUP[verb](rest) end
     if text == "" then
-      report("use: lotj-fly <planet> | ship <name> | enter <dirs>|none | exit <dirs>|none | pad <n> | status | stop | clear")
+      report(say("fly.usage", "use: lotj-fly <planet> | ship <name> | enter <dirs>|none | exit <dirs>|none | pad <n> | status | stop | clear"))
       return false
     end
     return api.fly(text)

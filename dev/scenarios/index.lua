@@ -26,4 +26,5 @@ return {
   "dev/scenarios/room_movement.lua",
   "dev/scenarios/room_entities.lua",
   "dev/scenarios/room_mapper.lua",
+  "dev/scenarios/canopy.lua", -- last: leaves the canopy up for a look (SHIP-02)
 }

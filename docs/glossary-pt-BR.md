@@ -133,3 +133,7 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | station (console) | estação | |
 | SHIP / ROOM / CHARACTER / TRADES / WORLD / SYSTEM | NAVE / SALA / PERSONAGEM / OFÍCIOS / MUNDO / SISTEMA | grupos de estações |
 | sheet | ficha | estação de personagem |
+| botting / bot flag | em bot / marca de bot | |
+| pad (landing) | plataforma | |
+| leg (cargo route) | etapa | |
+| profit / tax | lucro / imposto | |

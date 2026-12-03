@@ -273,6 +273,9 @@ return {
   ["deck.echo.fail"] = "Failed: the game refused it",
   ["deck.echo.answer"] = "The game answered:",
   ["deck.echo.none"] = "The game answered nothing.",
+  -- COMMS-05: the tip popup over the RP LOG.
+  ["deck.tip.tag"] = "TIP",
+  ["deck.tip.close"] = "A game tip: it closes by itself, or click it. It stays in the RP LOG.",
   -- COMMS-04: broadcast projections (src/adapters/ui/lotj-holocast.lua).
   ["holo.cast.title"] = "HOLONET BROADCAST · %{from}",
   ["holo.cast.private"] = "PRIVATE SIGNAL",

@@ -26,13 +26,14 @@ local function trade(verb, ship, cargo, amount)
   return verb .. " '" .. ship .. "' '" .. cargo .. "' " .. amount
 end
 
--- check(config, ship) -> nil | what is missing before a start (upstream autocargo.start).
+-- check(config, ship) -> nil | what is missing before a start (upstream autocargo.start),
+-- and its locale key (I18N-02).
 local function check(config, ship)
-  if not ship then return "no ship: lotj-fly ship <name>" end
-  if not config.capacity then return "no capacity: lotj-cargo capacity <units>" end
-  if #config.planets < 2 then return "add at least two planets: lotj-cargo planet <name> (the start first)" end
+  if not ship then return "no ship: lotj-fly ship <name>", "fly.need.ship" end
+  if not config.capacity then return "no capacity: lotj-cargo capacity <units>", "cargo.need.capacity" end
+  if #config.planets < 2 then return "add at least two planets: lotj-cargo planet <name> (the start first)", "cargo.need.planets" end
   if #config.cargo ~= #config.planets then
-    return "one cargo per planet, bought there and sold at the next: lotj-cargo cargo <type>"
+    return "one cargo per planet, bought there and sold at the next: lotj-cargo cargo <type>", "cargo.need.cargo"
   end
   return nil
 end

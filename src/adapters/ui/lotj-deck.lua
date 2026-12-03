@@ -416,6 +416,19 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .filters .dk.active{outline:1px solid var(--cream);outline-offset:1px}
 .rp-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--curve-pad,0px);border-radius:0 0 var(--i-br) var(--i-bl);overflow:hidden}
 .rp-body .lotj-term{background:transparent}
+/* COMMS-05: a game tip pops up over the RP LOG's top right and closes by itself (z 12: a bar level). */
+.rp-body{position:relative}
+.tip-stack{position:absolute;top:6px;right:max(10px,var(--curve-pad,0px));z-index:12;display:flex;flex-direction:column;gap:4px;
+  width:min(300px,70%);pointer-events:none}
+.tip-pop{pointer-events:auto;cursor:pointer;display:flex;gap:6px;align-items:baseline;padding:5px 8px;border:1px solid var(--amber);
+  border-radius:4px;background:#1A1815F2;box-shadow:0 4px 10px #000000A6,inset 0 1px 0 #FFFFFF14;font:10px/14px var(--jet);
+  color:var(--paper);animation:tip-in .25s ease-out}
+.tip-pop .tp-tag{flex:none;color:var(--amber);font:9px/14px var(--title);letter-spacing:.06em}
+.tip-pop .tp-text{word-break:break-word}
+.tip-pop.out{animation:tip-out .3s ease-in forwards}
+@keyframes tip-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes tip-out{to{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.tip-pop,.tip-pop.out{animation:none}}
 .rp-body .lotj-term-out{padding:0 4px 4px;font:11px/15px var(--jet)}
 .rp-body .line{position:relative;padding:5px 0 6px 116px;min-height:15px;color:var(--emote);word-break:break-word}
 .rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
@@ -940,7 +953,14 @@ local SCRIPT = [==[<script>
     // ROOM-02: a HERE row opens the room panel's menu (click, right click or Enter).
     var actions = room && room.actions || [];
     fill("room-here", (room ? room.entities : []).map(function (line, i) { return [line, i + 1]; }), function (pair) {
-      var row = el("div", "", "☰ " + pair[0]);
+      // ROOM-08: the row in the game's own colours, else tinted by the skin it names.
+      var row = el("div"), look = room.here && room.here[pair[1] - 1] || {};
+      row.appendChild(document.createTextNode("☰ "));
+      if (look.raw) coloured(look.raw, row);
+      else {
+        var who = row.appendChild(el("span", "", pair[0]));
+        if (look.tint) who.style.color = look.tint;
+      }
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
       function open(event) {
@@ -1421,6 +1441,30 @@ local SCRIPT = [==[<script>
     if (!outcome) return;
     row.setAttribute("title", [t("deck.echo." + outcome)].concat(answer ? [t("deck.echo.answer"), answer] : [t("deck.echo.none")]).join("\n"));
   }
+  // COMMS-05: a tip pops up over the RP LOG for TIP_MS (a click closes it);
+  // at most TIPS at once, the oldest goes first. The line stays in the log.
+  var TIP_MS = 6000, TIPS = 3;
+  function closeTip(pop) {
+    if (!pop.parentNode) return;
+    pop.classList.add("out");
+    if (typeof setTimeout === "function") setTimeout(function () { pop.remove(); }, 300); else pop.remove();
+  }
+  function showTip(message) {
+    var rp = document.getElementById("rp");
+    if (!rp || typeof message.text !== "string" || message.text === "") return;
+    var stack = tipStack || (tipStack = el("div", "tip-stack"));
+    if (!stack.parentNode) rp.appendChild(stack);
+    while (stack.children.length >= TIPS) stack.children[0].remove();
+    var pop = el("div", "tip-pop");
+    pop.setAttribute("role", "status");
+    pop.appendChild(el("span", "tp-tag", t("deck.tip.tag")));
+    pop.appendChild(el("span", "tp-text", message.text));
+    pop.setAttribute("title", t("deck.tip.close"));
+    pop.addEventListener("click", function () { closeTip(pop); });
+    stack.appendChild(pop);
+    if (typeof setTimeout === "function") setTimeout(function () { closeTip(pop); }, TIP_MS);
+  }
+  var tipStack = null;
   function tag(message) {
     var row = term && term.row(message.id);
     if (row) decorate(row, message);
@@ -1668,6 +1712,7 @@ local SCRIPT = [==[<script>
       var at = modeIndex(message.id);
       if (at >= 0) { mode = at; $("mode").textContent = modes[mode].label + " ▾"; focusCmd(); }
     }
+    else if (message.event === "tip") showTip(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();

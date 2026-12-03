@@ -251,3 +251,21 @@ do -- QA-05 / Comms Hub (2026-12-03): a pad opened from the dock fits the window
   assert(short.height < 420 and short.height >= 120, "shrinks to the room left, never below 120")
   print("PASS: a dock pad opens inside the window and away from its dock key")
 end
+
+do -- ROOM-08: a HERE row in the game's colours, else tinted by the skin its text names
+  local deck = dofile("src/domain/deck.lua")
+  local room = deck.room({ name = "Cantina", entities = { "A blue-skinned Twi'lek is standing here.", "A crate.",
+    "A tall man with green skin is sitting here.", "A woman in a red jacket is here.", "A grey-furred Wookiee roars." },
+    entityRaws = { "A blue-skinned Twi'lek is standing here.", "[33mA crate.[0m" } })
+  local here = room.here
+  assert(#here == 5 and here[1].text == "A blue-skinned Twi'lek is standing here.")
+  assert(here[1].raw == nil and here[1].tint == deck.SKIN.blue, "no game colour: the skin tints it")
+  assert(here[2].raw == "[33mA crate.[0m" and here[2].tint == nil, "the game's own colours win")
+  assert(here[3].tint == deck.SKIN.green)
+  assert(here[4].tint == nil, "clothing is not skin")
+  assert(here[5].tint == deck.SKIN.grey)
+  assert(deck.tint("A Pale-skinned human") == deck.SKIN.pale and deck.tint("a gray-scaled Trandoshan") == deck.SKIN.grey)
+  assert(deck.tint(nil) == nil and deck.tint("a plaid-skinned thing") == nil)
+  assert(#deck.room({ name = "Empty" }).here == 0)
+  print("PASS: ROOM-08 HERE names use the game's colours or the skin colour")
+end
