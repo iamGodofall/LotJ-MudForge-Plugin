@@ -415,7 +415,9 @@ local function room(snapshot)
   -- actions: the HERE rows' menu (ROOM-02); effect: the last refused move (ROOM-04).
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
     entities = snapshot.entities or {}, here = here(snapshot.entities), exits = exits, actions = snapshot.actions or {},
-    effect = type(snapshot.effect) == "table" and snapshot.effect or false }
+    effect = type(snapshot.effect) == "table" and snapshot.effect or false,
+    -- A room read from its text alone (no Room.Info, no vnum): the map has no data for it.
+    mapless = snapshot.vnum == nil }
 end
 
 -- lookTarget(command): who or what "look <name>" (also l, examine, exa,

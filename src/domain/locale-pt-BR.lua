@@ -397,6 +397,7 @@ return {
   ["deck.map.legend.mouse"] = "arrastar = mover · arrastar c/ botão direito = girar · roda = zoom",
   ["deck.map.aria"] = "Mapa da área",
   ["deck.map.walk"] = "ANDE PARA MAPEAR ESTA ÁREA",
+  ["deck.map.nodata"] = "SEM DADOS DE MAPA PARA ESTA SALA · ÚLTIMO LOCAL CONHECIDO",
   ["deck.map.offline"] = "MAPA 3D OFFLINE · SEM REDE PARA O THREE.JS",
   ["deck.map.floor"] = "CONVÉS %{floor}",
   ["deck.map.floor.key"] = "CONVÉS ▴▾",

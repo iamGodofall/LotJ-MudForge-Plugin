@@ -362,6 +362,7 @@ return {
   ["deck.map.legend.mouse"] = "drag = pan · right-drag = turn · wheel = zoom",
   ["deck.map.aria"] = "Area map",
   ["deck.map.walk"] = "WALK TO MAP THIS AREA",
+  ["deck.map.nodata"] = "NO MAP DATA FOR THIS ROOM · LAST KNOWN PLACE SHOWN",
   ["deck.map.offline"] = "3D MAP OFFLINE · NO NETWORK FOR THREE.JS",
   ["deck.map.floor"] = "DECK %{floor}",
   ["deck.map.floor.key"] = "DECK ▴▾",

@@ -125,6 +125,7 @@ assert.equal(kids("top-items")[2].children.length, 1, "no bar without a level");
 assert.equal($("room-name").textContent, "Docking Bay 94");
 assert.equal(kids("room-desc").length, 1); assert.equal(kids("room-desc")[0].textContent, "A hangar with a ship.", "the description is one paragraph");
 assert.equal($("room-area").textContent, "MOS EISLEY");
+assert.equal($("map-nodata").hidden, true, "a room with map data: no note");
 assert.equal(deep(kids("room-here")[0]), "☰ Ruhn");
 assert.equal($("here-label").hidden, false);
 assert.deepEqual(texts(kids("exits")[0]).slice(0, 3), ["N", "Corridor", "2 people"]);
@@ -1197,6 +1198,11 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
 }
 
+{ // A room read from its text alone (no Room.Info): the map says it has no data for it.
+  const w = page(true);
+  w.receive({ event: "view", view: view({ room: { name: "Training", area: "", description: [], entities: [], exits: [], mapless: true } }) });
+  assert.equal(w.document.getElementById("map-nodata").hidden, false);
+  console.log("PASS: a room with no map data says so on the map");
 { // DECK-27: the skills bar at the bottom: the learned live skills by class; a click uses one.
   const w = page(true);
   const $w = id => w.document.getElementById(id);
