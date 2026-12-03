@@ -33,13 +33,13 @@ local BODY = [==[
     <div id="holo-empty" class="holo-empty" hidden data-t="holomap.empty"></div>
     <div id="holo-offline" class="holo-empty" hidden data-t="deck.map.offline"></div>
     <div id="holo-floors" class="holo-floors" role="group" data-t-aria="holomap.floors"></div>
-    <div class="legend-wrap"><button id="holo-legend-btn" class="legend-btn" type="button" data-t="deck.legend"></button>
+    <div class="legend-wrap"><button id="holo-legend-btn" data-t-tip="deck.legend.tip" class="legend-btn" type="button" data-t="deck.legend"></button>
       <div id="holo-legend" class="legend" role="list"></div></div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]

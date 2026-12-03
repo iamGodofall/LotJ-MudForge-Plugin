@@ -1,9 +1,4 @@
-35 src/adapters/ui/lotj-datapad.lua
 20 src/adapters/ui/lotj-deck.lua
 1 src/adapters/ui/lotj-event-feed.lua
-4 src/adapters/ui/lotj-holocron.lua
-3 src/adapters/ui/lotj-holomap.lua
 2 src/adapters/ui/lotj-room-panel.lua
 16 src/adapters/ui/lotj-scrapper-cockpit.lua
-6 src/adapters/ui/lotj-station-console.lua
-6 src/adapters/ui/lotj-tutorial.lua
