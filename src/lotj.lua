@@ -584,8 +584,10 @@ function init()
     openMap = groundMap.open,
     openComms = showComms,
     place = placePad,
+    t = i18n.t, localize = uiKit.localize,
   })
   if navigation then
+    uiKit.follow(navigation.id)
     if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
