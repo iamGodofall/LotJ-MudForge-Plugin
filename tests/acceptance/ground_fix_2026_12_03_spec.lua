@@ -298,3 +298,17 @@ do -- 10b · the deck bar, in MudForge's order (live 2026-12-03, reported by the
   assert(said:find('/cgradient "Hello there" #ff0000 #0000ff', 1, true) and said:find("/lotj-paste escape Hello &Rred", 1, true), said)
   print("PASS: 10b · deck-bar slash commands echo once, whatever they send or prefill")
 end
+
+do -- live re-test 2026-12-03: after a reload, `look` in a room with no Room.Info moves the card to it
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Room.Info", { vnum = 540, name = "Entering The Newbie Academy", planet = "Ring of Kafrene", exits = { north = 0, south = 0 } })
+  host.env.onSend(host.session.id, "look")
+  for _, line in ipairs({ "TRAINING: Basic Commands  ", "LOOK lets you see the room you are in.", "Obvious exits:",
+    "North - Newbie Arrival Port | Ring of Kafrene ", "South - Entering The Newbie Academy", "Health: 100%  Movement: 100%" }) do host.line(line) end
+  local room = view(host).room
+  assert(room.name == "TRAINING: Basic Commands" and room.mapless == true, tostring(room.name))
+  assert(#room.exits == 2, "its exits from the text")
+  print("PASS: a look names a room with no Room.Info, and the map says it has no data")
+end

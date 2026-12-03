@@ -7,12 +7,7 @@
 -- in its Lua, title = "...", label = "..." and registerCommand descriptions.
 -- Text with no two letters in a row (✕, →, 1/1) is not English. A line that
 -- must stay as written (a game command, a brand) carries the marker i18n-ok.
--- The baseline (tests/i18n-lint-baseline.txt) is a ratchet: a widget may only
--- go down until I18N-02 empties it. `lua tests/i18n_lint_spec.lua --update`
--- rewrites it (never up).
-
-local BASELINE = "tests/i18n-lint-baseline.txt"
-local update = arg and arg[1] == "--update"
+-- I18N-02 emptied the old baseline: no widget may have any.
 
 local function read(path)
   local handle = assert(io.open(path, "rb"))
@@ -123,41 +118,17 @@ do
   assert(table.concat(flagged, " ") == "eight five four nine one seven six three two", table.concat(flagged, " "))
 end
 
-local baseline = {}
-local handle = io.open(BASELINE, "rb")
-if handle then
-  for line in handle:lines() do
-    local count, path = line:match("^(%d+)%s+(%S+)")
-    if path then baseline[path] = tonumber(count) end
-  end
-  handle:close()
-end
-
-local failures, counts, total = {}, {}, 0
+local failures = {}
 for _, path in ipairs(list("git ls-files -- src/adapters/ui")) do
   if path:match("%.lua$") then
     local found = scan(path)
-    counts[path] = #found
-    total = total + #found
-    local allowed = baseline[path] or 0
-    if #found > allowed then
-      failures[#failures + 1] = ("%s: %d hard-coded English texts (baseline %d)"):format(path, #found, allowed)
+    if #found > 0 then
+      failures[#failures + 1] = ("%s: %d hard-coded English texts"):format(path, #found)
       for _, item in ipairs(found) do failures[#failures + 1] = "  " .. item end
     end
   end
 end
 
-if update then
-  local paths = {}
-  for path, count in pairs(counts) do if count > 0 then paths[#paths + 1] = path end end
-  table.sort(paths)
-  local out = assert(io.open(BASELINE, "wb"))
-  for _, path in ipairs(paths) do
-    out:write(("%d %s\n"):format(math.min(counts[path], baseline[path] or counts[path]), path))
-  end
-  out:close()
-end
-
 assert(#failures == 0, "user-visible English outside the locale tables (move it to src/domain/locale-en.lua):\n"
   .. table.concat(failures, "\n"))
-print(("PASS: no new hard-coded English in the widgets (%d left in the I18N-02 baseline)"):format(total))
+print("PASS: no hard-coded English in the widgets")

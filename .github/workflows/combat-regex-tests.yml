@@ -74,6 +74,9 @@ jobs:
       - name: Check the room-hint verbs match the help metadata (ROOM-07)
         run: python3 tests/test_build_command_words.py -v
 
+      - name: Check the skills bar data matches slist and the help metadata (DECK-27)
+        run: python3 tests/test_build_skill_bar.py -v
+
       - name: Check the starter map module matches the upstream export (HOLOMAP)
         run: python3 tests/test_build_starter_map.py -v
 

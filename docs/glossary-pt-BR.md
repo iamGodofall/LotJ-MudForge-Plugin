@@ -213,3 +213,21 @@ Com o idioma pt-BR, a primeira palavra digitada vira o comando do LotJ (o resto 
 | velocidade | speed |
 | vender | sell |
 | vestir | wear |
+
+## Tradução nos dois sentidos (I18N-04)
+
+Com o idioma pt-BR, o texto livre de `say`, `sayto`, `tell`, `whisper`, `reply`,
+`yell`, `ooc`, `emote` e `clantalk` (ou das palavras em português que levam a eles)
+vai ao jogo em inglês. O nome do comando e o alvo de um tell não são traduzidos.
+Cada envio aparece no REG. RP como `→ say Hello there`. Se a tradução falhar,
+nada é enviado e o REG. RP diz por quê. Um `\` antes da linha envia como digitado.
+As linhas do jogo aparecem em português no REG. RP; o original fica no hover e num
+clique. A tradução roda no aparelho (Translator API do Chrome no computador).
+Sem tradutor, o texto vai como escrito, com um aviso.
+
+| Inglês (jogo) | Português (REG. RP) |
+| --- | --- |
+| Huh? | Hã? (comando desconhecido) |
+| Alas, you cannot go that way. | Infelizmente, você não pode ir por ali. |
+| They aren't here. | Não está aqui. |
+| You are too exhausted. | Você está exausto demais. |

@@ -45,7 +45,8 @@ local deckApp -- src/application/deck.lua through the deck widget, created in in
 local gameState -- src/application/game-state.lua: the facts the action requirements read
 local events -- src/application/event-bus.lua, created in init
 -- (init sets events.ptCommand(line) -> the English line for a Portuguese command word, or nil:
--- I18N-03; a field, not a local, because init is at Lua 5.1's 60-upvalue limit)
+-- I18N-03; events.ptSpeech(line) -> true when free text went to be translated: I18N-04;
+-- fields, not locals, because init is at Lua 5.1's 60-upvalue limit)
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -161,6 +162,8 @@ function init()
   local deckApplication = loadModule("src/application/deck.lua")
   local deckWidget = loadModule("src/adapters/ui/lotj-deck.lua")
   local cockpitRules = loadModule("src/domain/cockpit.lua")
+  local skillBarRules = loadModule("src/domain/skill-bar.lua")
+  local skillBarData = loadModule("src/domain/skill-bar-data.lua")
   local cockpitUi = loadModule("src/adapters/ui/lotj-cockpit.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
@@ -179,6 +182,8 @@ function init()
   local tutorialRules = loadModule("src/domain/tutorial.lua")
   local tutorialApplication = loadModule("src/application/tutorial.lua")
   local tutorialWidget = loadModule("src/adapters/ui/lotj-tutorial.lua")
+  local settingsPadApplication = loadModule("src/application/settings-pad.lua")
+  local settingsPadWidget = loadModule("src/adapters/ui/lotj-settings-pad.lua")
   local consoleCatalog = loadModule("src/domain/console-catalog.lua")
   local commandForm = loadModule("src/domain/command-form.lua")
   local consoleApplication = loadModule("src/application/station-console.lua")
@@ -230,7 +235,6 @@ function init()
   -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
   local ptWords = loadModule("src/domain/pt-commands.lua")
   events.ptCommand = function(command) return i18n.locale() == "pt-BR" and ptWords.translate(command) or nil end
-  -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
     rules = settingsRules, t = i18n.t,
@@ -253,6 +257,7 @@ function init()
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
+    if events.ptTranslating then events.ptTranslating() end
   end)
   registerCommand("lotj-lang", function(args)
     for _, line in ipairs(language.command(args)) do print("LOTJ " .. line) end
@@ -361,7 +366,9 @@ function init()
         end
         if onMessage then onMessage(event, data) end
       end
-      made = padHost.window(config)
+      -- native: a window that must exist while the deck is off (the ◈ DECK key)
+      -- stays a MudForge widget; every other pad floats inside the deck page.
+      if config.native then made = uiKit.window(config) else made = padHost.window(config) end
       pads[#pads + 1] = made
       return made
     end
@@ -508,6 +515,11 @@ function init()
   local commandOutcome = loadModule("src/domain/command-outcome.lua")
   local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
+    -- I18N-04: the page's translation answers and translator states.
+    translated = function(data) events.ptAnswer(data) end,
+    trState = function(state)
+      ownTerminal.app.note(i18n.t("tr.state." .. tostring(state), nil, "Translator: " .. tostring(state)))
+    end,
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
         -- Nothing typed is echoed before the game logs the player in (GMCP
@@ -518,13 +530,34 @@ function init()
           return timer ~= nil and timer ~= ""
         end,
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
-        run = function(command) (executeCommand or send)(events.ptCommand(command) or command) end,
+        run = function(command)
+          if events.ptSpeech(command) then return end
+          (executeCommand or send)(events.ptCommand(command) or command)
+        end,
         -- DECK-29: each command's answer until its prompt, for its colour and hover.
         outcome = commandOutcome, isPrompt = roomRules.isPromptLine,
         -- DECK-28: lotj-set ui_responses on shows every key command's answer.
         verbose = function() return settings.get("ui_responses") end, t = i18n.t })
     end,
   })
+  -- I18N-04: in pt-BR, free text (say, tell, ooc...) goes to the game in English,
+  -- translated on the device by the RP LOG page; game lines show in Portuguese.
+  local speechTranslation = loadModule("src/application/speech-translation.lua")
+  local gamePhrases = loadModule("src/domain/game-phrases.lua")
+  local speech = speechTranslation.new({
+    speech = ptWords.speech, ask = ownTerminal.ask, send = send, note = ownTerminal.app.note, t = i18n.t,
+    schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
+  events.ptSpeech = function(command) return i18n.locale() == "pt-BR" and speech.take(command) end
+  events.ptAnswer = speech.answer
+  -- lotj-translate <line>: the translation of a free-text line, noted in the RP LOG, never sent.
+  registerCommand("lotj-translate", function(args)
+    if type(args) == "table" then args = table.concat(args, " ") end
+    if not speech.dry(args) then print("LOTJ " .. i18n.t("tr.dry.usage")) end
+  end, i18n.t("cmd.lotj-translate"))
+  events.ptTranslating = function()
+    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases)
+  end
+  events.ptTranslating()
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
   if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
@@ -576,6 +609,15 @@ function init()
       return tutorialApplication.new(ports)
     end,
   })
+  -- UI-12: the SETTINGS pad; the SET launcher key and `lotj-settings` open it.
+  local settingsPad = settingsPadWidget.create({
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh,
+    position = { x = datapadX + 140, y = datapadY + 10 },
+    newApp = function(view)
+      return settingsPadApplication.new({ settings = settings, rules = settingsRules, t = i18n.t,
+        publish = view.publish, show = view.show })
+    end,
+  })
   -- The tutorial never opens by itself: the GUIDE launcher key and `lotj-tutorial` open it.
   settings.onChange("aurebesh", function(on)
     if datapad then datapad.script(on) end
@@ -583,6 +625,7 @@ function init()
     if holocron then holocron.script(on) end
     if roomPanel then roomPanel.script(on) end
     if tutorial then tutorial.script(on) end
+    if settingsPad then settingsPad.script(on) end
   end)
 
   -- Set initial active widget for canvas drawing
@@ -754,6 +797,7 @@ function init()
       { id = "datapad", color = "green", open = toggle(datapad, undock(datapad)) },
       { id = "holocron", color = "blue", open = toggle(holocron, openHolocron) },
       { id = "guide", color = "white", open = tutorial and tutorial.open },
+      { id = "settings", color = "white", open = settingsPad and settingsPad.open },
     },
   })
   if holomap then
@@ -925,6 +969,8 @@ function init()
             return false
           end,
           position = function() return gameState.facts().position end,
+          -- DECK-27: the skills bar from the learned skills (`practice`).
+          skillBar = skillBarRules.new(skillBarData), skills = function() return gameState.facts().skills end,
           me = function() return deckLink.me end,
           entity = function(choice) return roomPanel ~= nil and roomPanel.app.menu(choice) end,
           isPrompt = roomRules.isPromptLine,
@@ -962,7 +1008,7 @@ function init()
       if hideWidget then
         if deck.layout() == "full" then builtIns(true) end
         local own = { WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_COMMS_HUB }
-        for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, navigation, holomap }) do
+        for _, window in pairs({ roomPanel, launcher, datapad, console, holocron, tutorial, settingsPad, navigation, holomap }) do
           own[#own + 1] = window.id
         end
         for _, id in pairs(own) do widgets.hideWidget(id) end
@@ -980,7 +1026,7 @@ function init()
       -- applyLayout(mode): full deck or parts, saved; MudForge's widgets follow.
       -- The ◈ DECK key: a small floating window shown while the deck is off.
       local deckIcon = padKit.window({
-        name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK",
+        name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK", native = true,
         -- No ✕ (it covered the key), and the key starts below MudForge's settings gear
         -- (24x24 at right-56, top+4, invisible until hover; mudforge-feedback 4.10).
         position = { x = math.max(0, start.width - 170), y = 56 }, size = { width = 92, height = 96 },
@@ -1379,6 +1425,8 @@ function init()
   -- LOOKING AT: the answer to a "look <name>" leaves the RP LOG for its panel.
   events.subscribe("send", function(text) if deckApp then deckApp.command(text) end end)
   events.subscribe("send", function(text) if hailPanel then hailPanel.command(text) end end)
+  -- A bare look names a room the game sends no Room.Info for (live 2026-12-03).
+  events.subscribe("send", function(text) if roomPanel then roomPanel.app.command(text) end end)
   -- The flight update line ("Speed: 75  Fuel Level: 97%  Coords: x y z") is the
   -- ship's live position for the radar; with the deck on it leaves the RP LOG,
   -- which SHIP SYSTEMS already covers.
@@ -1584,6 +1632,8 @@ end
 
 function onCommand(sessionId, command)
   -- I18N-03: a Portuguese command word goes to the game as the LotJ command.
+  -- I18N-04: free text goes to be translated first ("\" before a line: as typed).
+  if events and events.ptSpeech and events.ptSpeech(command) then return false end
   local english = events and events.ptCommand and events.ptCommand(command)
   if english then
     send(english)

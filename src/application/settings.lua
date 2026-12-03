@@ -1,7 +1,8 @@
 -- Settings use case (FND-06). Ports: rules (src/domain/settings.lua),
 -- load() -> saved table or nil, save(values) -> boolean. MudForge's
 -- loadTable/saveTable keep the table per world (per character), so each
--- character keeps its own switches. Listeners run after a change is stored.
+-- character keeps its own switches. Listeners run after a change is stored;
+-- a "*" listener (the settings pad, UI-12) hears every key as (value, key).
 
 local function new(ports)
   local rules = ports.rules
@@ -14,6 +15,13 @@ local function new(ports)
     listeners[#listeners + 1] = { key = key, run = listener }
   end
 
+  -- notify(key, value): the key's listeners, then the "*" ones.
+  local function notify(key, value)
+    for _, listener in ipairs(listeners) do
+      local _ = (listener.key == key or listener.key == "*") and listener.run(value, key)
+    end
+  end
+
   -- set(key, value): false + "unknown" or "value" when nothing changes;
   -- true + "unsaved" when storage refused the write (kept for this session only).
   local function set(key, value)
@@ -21,11 +29,23 @@ local function new(ports)
     if type(value) ~= "boolean" then return false, "value" end
     values[key] = value
     local saved = ports.save(values) ~= false
-    for _, listener in ipairs(listeners) do
-      local _ = listener.key == key and listener.run(value)
-    end
+    notify(key, value)
     if not saved then return true, "unsaved" end
     return true
+  end
+
+  -- reset(): every default back in one save (UI-12). Returns the keys that
+  -- changed, and "unsaved" when storage refused the write.
+  local function reset()
+    local defaults, changed = rules.merge({}), {}
+    for _, item in ipairs(rules.list) do
+      if values[item.key] ~= defaults[item.key] then changed[#changed + 1] = item.key end
+    end
+    values = defaults
+    local saved = ports.save(values) ~= false
+    for _, key in ipairs(changed) do notify(key, values[key]) end
+    if not saved then return changed, "unsaved" end
+    return changed
   end
 
   -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
@@ -61,7 +81,7 @@ local function new(ports)
       say("set.list", "type lotj-set to see the list", {}) }
   end
 
-  return { get = get, set = set, onChange = onChange, describe = describe, command = command }
+  return { get = get, set = set, reset = reset, onChange = onChange, describe = describe, command = command }
 end
 
 return { new = new }

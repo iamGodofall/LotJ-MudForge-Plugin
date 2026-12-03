@@ -199,3 +199,131 @@ console.log("PASS: plugin notes show in the RP LOG");
   assert.deepEqual(o.children.map(r => r.classList.contains("pre")), [true, true, true, false, false, false]);
   console.log("PASS: game table rows keep their columns");
 }
+
+// I18N-04: on-device translation (a fake Chrome Translator API).
+(async () => {
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const drain = async () => { for (let i = 0; i < 6; i++) await settle(); };
+  function fakeTranslator(options = {}) {
+    const calls = [];
+    return { calls,
+      availability: pair => options.state || "available",
+      create: pair => options.createFails ? Promise.reject(new Error("no")) : Promise.resolve({
+        translate: text => {
+          calls.push(text);
+          if (options.throws) return Promise.reject(new Error("bad"));
+          return Promise.resolve(pair.targetLanguage === "pt" ? "PT:" + text : "EN:" + text);
+        },
+      }) };
+  }
+  function page(translator) {
+    const w = sandbox(markup);
+    if (translator) w.Translator = translator;
+    widgetScript.run(LUA, w);
+    w.posted.splice(0);
+    return w;
+  }
+  const PHRASES = { "Huh?": "Hã?" };
+  const sentOf = (w, event) => w.posted.filter(p => p[0] === event).map(p => p[1]);
+
+  { // game lines show in Portuguese; the original is the hover and a click away
+    const fake = fakeTranslator();
+    const w = page(fake), t = w.LotjTerminal, o = w.document.getElementById("lotj-term-out");
+    assert.equal(w.LotjTranslate.engine(), "translator");
+    t.receive({ event: "term.reset", secret: false, lines: [{ id: 1, text: "Before translating" }] });
+    t.receive({ event: "term.tr", on: true, phrases: PHRASES });
+    t.receive({ event: "term.lines", lines: [{ id: 2, text: "Han Solo says 'Punch it.'" }, { id: 3, text: "Huh?" },
+      { id: 4, text: "--" }, { id: 5, text: "look", kind: "echo" }, { id: 6, text: "Han Solo says 'Punch it.'" },
+      { id: 7, text: "Gone soon" }] });
+    t.receive({ event: "term.retract", ids: [7] });
+    await drain();
+    const row = id => o.children.find(r => r.getAttribute("data-id") === String(id));
+    assert.ok(!row(1).classList.contains("tr"), "lines before stay as they were");
+    assert.ok(row(2).classList.contains("tr"));
+    assert.equal(row(2).children[row(2).children.length - 1].textContent, "PT:Han Solo says 'Punch it.'");
+    assert.equal(row(2).getAttribute("title"), "Han Solo says 'Punch it.'", "the original on hover");
+    assert.equal(row(3).children[row(3).children.length - 1].textContent, "Hã?", "a fixed phrase");
+    assert.ok(!row(4).classList.contains("tr") && !row(5).classList.contains("tr"), "no letters, or an echo: as is");
+    assert.ok(row(6).classList.contains("tr"));
+    assert.deepEqual(fake.calls, ["Han Solo says 'Punch it.'", "Gone soon"], "the same line comes from the cache");
+    row(2).dispatch("click");
+    assert.ok(row(2).classList.contains("orig"));
+    row(2).dispatch("click");
+    assert.ok(!row(2).classList.contains("orig"));
+    const stats = w.LotjTranslate.stats();
+    assert.equal(stats.done, 2);
+    assert.equal(stats.queued, 0);
+    // typed text, in English, ahead of the game lines
+    t.receive({ event: "term.translate", id: 4, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 4, text: "EN:Oi" }]);
+    // a translation equal to the line changes nothing
+    w.LotjTranslate.phrases({ "Same": "Same" });
+    t.receive({ event: "term.lines", lines: [{ id: 8, text: "Same" }] });
+    w.LotjTranslate.phrases(null);
+    await drain();
+    assert.ok(!row(8).classList.contains("tr"));
+    console.log("PASS: game lines show in Portuguese with the original a hover or click away");
+  }
+
+  { // no translator: told once; typed text answers "unavailable"
+    const w = page(null), t = w.LotjTerminal;
+    assert.equal(w.LotjTranslate.engine(), "none");
+    t.receive({ event: "term.tr", on: true });
+    t.receive({ event: "term.tr", on: true });
+    t.receive({ event: "term.lines", lines: [{ id: 1, text: "Hello there" }] });
+    t.receive({ event: "term.translate", id: 1, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.trState"), [{ state: "unavailable" }]);
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, error: "unavailable" }]);
+    console.log("PASS: with no translator the page says so once");
+  }
+
+  { // the language pack needs a click: told, and a click downloads it
+    const fake = fakeTranslator({ state: "downloadable", createFails: true });
+    const w = page(fake), t = w.LotjTerminal;
+    t.receive({ event: "term.tr", on: true });
+    t.receive({ event: "term.lines", lines: [{ id: 1, text: "Hello there" }] });
+    t.receive({ event: "term.translate", id: 1, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.trState"), [{ state: "download" }]);
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, error: "download" }]);
+    fake.create = pair => Promise.resolve({ translate: text => Promise.resolve("ok:" + text) });
+    w.document.dispatch("pointerdown");
+    w.document.dispatch("keydown");
+    await drain();
+    t.receive({ event: "term.translate", id: 2, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated")[1], { id: 2, text: "ok:Oi" });
+    console.log("PASS: a click downloads the language pack");
+  }
+
+  { // availability "unavailable", a failed create, a failing translate, a burst over the queue
+    let w = page(fakeTranslator({ state: "unavailable" }));
+    w.LotjTerminal.receive({ event: "term.translate", id: 1, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, error: "unavailable" }]);
+    w = page(fakeTranslator({ createFails: true }));
+    w.LotjTerminal.receive({ event: "term.translate", id: 1, text: "Oi" });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, error: "failed" }]);
+    assert.equal(await w.LotjTranslate.prepare(), false);
+    w = page(fakeTranslator({ throws: true }));
+    w.LotjTerminal.receive({ event: "term.tr", on: true });
+    w.LotjTerminal.receive({ event: "term.lines", lines: [{ id: 1, text: "Hello there" }] });
+    await drain();
+    assert.deepEqual(sentOf(w, "term.trState"), [{ state: "failed" }]);
+    w = page(fakeTranslator());
+    const lines = [];
+    for (let i = 0; i < 205; i++) lines.push({ id: i + 1, text: "Blaster bolt " + i });
+    w.LotjTerminal.receive({ event: "term.tr", on: true });
+    w.LotjTerminal.receive({ event: "term.lines", lines });
+    w.LotjTerminal.receive({ event: "term.translate", id: 1, text: "Fogo" });
+    assert.equal(w.LotjTranslate.stats().dropped, 5, "a burst keeps the newest lines");
+    await drain();
+    for (let i = 0; i < 40; i++) await drain();
+    assert.deepEqual(sentOf(w, "term.translated"), [{ id: 1, text: "EN:Fogo" }]);
+    assert.equal(sentOf(w, "term.trState").length, 0, "dropped lines are not an error");
+    console.log("PASS: translator failures and bursts");
+  }
+})().catch(error => { console.error(error); process.exit(1); });

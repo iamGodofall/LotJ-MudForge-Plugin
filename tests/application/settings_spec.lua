@@ -39,3 +39,26 @@ do -- storage refused: the change holds for this session and says so
   assert(failing.command({ "auto_tabs", "on" })[1]:find("^auto_tabs=on"), "a word list is accepted too")
   print("PASS: a refused save is reported, not hidden")
 end
+
+do -- UI-12: reset() restores every default in one save; "*" listeners hear every key
+  local store = { { aurebesh = false, deck = false, auto_radar = true } }
+  local s = Settings.new({ rules = rules, load = function() return store[#store] end,
+    save = function(values) store[#store + 1] = values; return true end })
+  local all, own = {}, {}
+  s.onChange("*", function(value, key) all[#all + 1] = key .. "=" .. tostring(value) end)
+  s.onChange("deck", function(on) own[#own + 1] = on end)
+  s.set("gag_blanklines", true)
+  assert(all[1] == "gag_blanklines=true", "a * listener gets the value and the key")
+  local saves = #store
+  local changed = s.reset()
+  assert(#store == saves + 1, "one save for the whole reset")
+  for _, item in ipairs(rules.list) do assert(s.get(item.key) == item.default, item.key .. " back to its default") end
+  table.sort(changed)
+  assert(table.concat(changed, ",") == "aurebesh,deck,gag_blanklines", "reset names only what changed")
+  assert(own[1] == true, "key listeners hear the reset")
+  assert(#s.reset() == 0, "a second reset changes nothing")
+  local unsaved = Settings.new({ rules = rules, load = function() return { aurebesh = false } end, save = function() return false end })
+  local _, reason = unsaved.reset()
+  assert(reason == "unsaved")
+  print("PASS: reset restores the defaults in one save and notifies")
+end

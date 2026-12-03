@@ -392,11 +392,19 @@ var LotjTip = (function () {
     box.hidden = true;
     document.body.appendChild(box);
   }
+  // floor(el): the bottom of the nearest scrolling box around el (the RP LOG
+  // sits over the CMD bar), else the window's.
+  function floor(el) {
+    for (var node = el.parentNode; node && node.getBoundingClientRect; node = node.parentNode) {
+      if (/auto|scroll/.test(getComputedStyle(node).overflowY || "")) return Math.min(innerHeight, node.getBoundingClientRect().bottom);
+    }
+    return innerHeight;
+  }
   // place(el): below the element, else above it; inside the window sideways.
   function place(el) {
     var r = el.getBoundingClientRect(), w = box.offsetWidth || 0, h = box.offsetHeight || 0;
     var top = r.bottom + GAP;
-    if (top + h > innerHeight - EDGE && r.top - GAP - h >= EDGE) top = r.top - GAP - h;
+    if (top + h > floor(el) - EDGE && r.top - GAP - h >= EDGE) top = r.top - GAP - h;
     var left = Math.max(EDGE, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - EDGE));
     box.style.left = Math.round(left) + "px";
     box.style.top = Math.round(top) + "px";

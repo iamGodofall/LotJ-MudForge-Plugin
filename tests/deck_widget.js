@@ -125,6 +125,7 @@ assert.equal(kids("top-items")[2].children.length, 1, "no bar without a level");
 assert.equal($("room-name").textContent, "Docking Bay 94");
 assert.equal(kids("room-desc").length, 1); assert.equal(kids("room-desc")[0].textContent, "A hangar with a ship.", "the description is one paragraph");
 assert.equal($("room-area").textContent, "MOS EISLEY");
+assert.equal($("map-nodata").hidden, true, "a room with map data: no note");
 assert.equal(deep(kids("room-here")[0]), "☰ Ruhn");
 assert.equal($("here-label").hidden, false);
 assert.deepEqual(texts(kids("exits")[0]).slice(0, 3), ["N", "Corridor", "2 people"]);
@@ -546,8 +547,13 @@ console.log("PASS: command bar modes, history, prefill and the password prompt")
   env.receive({ event: "term.outcome", id: 51, outcome: "ok", answer: "" });
   assert.equal(row(51).getAttribute("title"), "Worked\nThe game answered nothing.");
   row(52).setAttribute("data-answer", "");
+  // live 2026-12-03: a tip already shown moved row 50's title to data-tip
+  row(50).setAttribute("data-tip", row(50).getAttribute("title"));
+  row(50).removeAttribute("title");
   env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
   assert.equal(row(51).getAttribute("title"), "Funcionou\nO jogo não respondeu nada.", "a language change relabels the hover");
+  assert.equal(row(50).getAttribute("data-tip"), "Falhou: o jogo recusou\nO jogo respondeu:\nThey aren't here.",
+    "and a tip already shown");
   assert.equal(row(52).getAttribute("title"), null, "a row with no outcome gets no hover");
   env.receive({ event: "i18n", lang: "en", strings: locale.strings("en") });
   console.log("PASS: sent commands are coloured by outcome with the answer as hover");
@@ -1195,6 +1201,33 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(menus[2].items[0].text, "COCKPIT", "the keyboard opens the canopy's menu under it");
   assert.equal(menus[2].a, 28);
   console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
+}
+
+{ // A room read from its text alone (no Room.Info): the map says it has no data for it.
+  const w = page(true);
+  w.receive({ event: "view", view: view({ room: { name: "Training", area: "", description: [], entities: [], exits: [], mapless: true } }) });
+  assert.equal(w.document.getElementById("map-nodata").hidden, false);
+  console.log("PASS: a room with no map data says so on the map");
+}
+
+{ // DECK-27: the skills bar at the bottom: the learned live skills by class; a click uses one.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  w.receive({ event: "view", view: view() });
+  assert.equal($w("skills").hidden, true, "no skills known: no bar");
+  w.receive({ event: "view", view: view({ skills: [
+    { id: "combat", label: "Combat", keys: [{ id: "kick", label: "KICK" }, { id: "throw", label: "THROW ▸" }] },
+    { id: "medical", label: "Medical", keys: [{ id: "first aid", label: "FIRST AID ▸" }] }] }) });
+  assert.equal($w("skills").hidden, false);
+  const groups = $w("skills").children;
+  assert.equal(groups.length, 2);
+  assert.equal(deep(groups[0].children[0]), "Combat", "the class names its group");
+  assert.equal(groups[0].children.length, 3);
+  assert.ok(groups[1].children[1].title.length > 0, "a skill key has a tip");
+  w.posted.splice(0);
+  groups[1].children[1].click();
+  assert.deepEqual(w.posted.splice(0), [["skill", { id: "first aid" }]]);
+  console.log("PASS: the skills bar shows the classes' keys and sends the skill");
 }
 
 // UI-11: every control the deck drew in this run (static or made by the
