@@ -139,7 +139,8 @@ local function new(ports)
     for _, person in ipairs(state.whispers) do
       local count, label = state.unread[person.id], "@" .. person.name:upper()
       out[#out + 1] = { id = person.id, label = count and (label .. "·" .. count) or label,
-        color = "blue", active = state.channel == person.id }
+        color = "blue", active = state.channel == person.id,
+        tip = tr("deck.filter.with.tip", { name = person.name }, "Tells with " .. person.name .. ": click to whisper") }
     end
     return out
   end

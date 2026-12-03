@@ -374,6 +374,7 @@ return {
   ["deck.key.weapon"] = "FIRE ▾",
   ["deck.weapon"] = "WEAPON",
   ["deck.fire"] = "FIRE %{weapon}",
+  ["deck.filter.with.tip"] = "Tells with %{name}: click to whisper",
   ["deck.cmd.aria"] = "Command",
   ["deck.panes.aria"] = "Deck panels",
 
