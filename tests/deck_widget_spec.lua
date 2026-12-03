@@ -159,6 +159,19 @@ do -- each console carries what docs/ui/faction-themes.md says it has (DECK-20)
     local pad = tonumber(content:match('%[data%-hw="' .. theme.hw .. '"%]{%-%-key%-pad:(%d+)px}') or "9")
     assert(pad >= r * 0.3 + 5, id .. ": dock key words clear its " .. r .. "px corners")
   end
+  -- Each culture ages its own way (user, 2026-12-03: "every theme looks a bit corroded").
+  -- Only scrap, mining and salvage rust.
+  local MATERIAL = { freighter = "scuff", rebel = "scuff", armory = "scuff", senate = "polish", royal = "polish",
+    bridge = "polish", order = "polish", plasteel = "polish", temple = "stone", beskar = "hammer", sith = "crack",
+    syndicate = "glass", palace = "gilt", reef = "nacre", droid = "foundry", scrap = "rust", mining = "rust", salvage = "rust" }
+  for _, id in ipairs(keyThemes.ORDER) do
+    local hw = keyThemes.get(id).hw
+    local body = content:match('\n%[data%-hw="' .. hw .. '"%]{(%-%-wear%-amount:[^}]*)}') or ""
+    assert(MATERIAL[hw], id .. ": has a material")
+    assert(body:find("--wear-style:" .. MATERIAL[hw], 1, true), id .. " (" .. hw .. ") wears as " .. MATERIAL[hw])
+    if MATERIAL[hw] ~= "rust" then assert(not body:find("--wear-drip", 1, true), id .. ": no rust drips") end
+  end
+  assert(content:match('%[data%-hw="plasteel"%]{%-%-wear%-amount:[^}]*%-%-wear%-seams:%d'), "SHIPYARD: plating seams")
   for _, hw in ipairs({ "senate", "temple", "royal", "order" }) do
     local amount = tonumber(content:match('%[data%-hw="' .. hw .. '"%]{%-%-wear%-amount:([%d.]+)'))
     assert(amount and amount <= 0.15, hw .. " is nearly clean")

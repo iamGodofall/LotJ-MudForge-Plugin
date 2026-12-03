@@ -113,7 +113,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     c.arc = (x, y, r) => { c.path.push([x, y, r]); };
     c.closePath = () => {};
     c.fill = () => c.ops.push({ op: "fill", style: c.fillStyle, alpha: c.globalAlpha, path: c.path.slice(), curved: c.curved });
-    c.stroke = () => c.ops.push({ op: "stroke", style: c.strokeStyle, alpha: c.globalAlpha, path: c.path.slice(), width: c.lineWidth });
+    c.stroke = () => c.ops.push({ op: "stroke", style: c.strokeStyle, alpha: c.globalAlpha, path: c.path.slice(), width: c.lineWidth, curved: c.curved });
     c.fillRect = (x, y, w, h) => c.ops.push({ op: "rect", style: c.fillStyle, alpha: c.globalAlpha, path: [[x, y], [x + w, y + h]] });
     return c;
   };
@@ -212,6 +212,67 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   new Grain().paint(dflt, { width: 300, height: 120 }, props({ "--grain-amount": "0.5", "--grain-bands": "x" }));
   assert.ok(dflt.ops.some(o => o.style === "#0E1012") && dflt.ops.some(o => o.style === "#C9D2D8"), "defaults: gunmetal and steel");
   console.log("PASS: beskar paints its own Damascus grain, waving, at its own size");
+  // ---- Materials: each culture wears its own way (user, 2026-12-03: "every
+  // theme looks a bit corroded; textures should match their culture"). Only
+  // rust (pirates, mining, salvage) bites and drips; the others never rust.
+  assert.ok(Painter.inputProperties.includes("--wear-style") && Painter.inputProperties.includes("--wear-seams"));
+  const material = (style, extra, w = 260, h = 120) => {
+    const c = ctx();
+    new Painter().paint(c, { width: w, height: h }, props(Object.assign({}, worn, { "--wear-amount": ".5", "--wear-style": style }, extra)));
+    return c;
+  };
+  const rusty = c => c.ops.some(o => typeof o.style === "object" && stops(o.style) === "#1A100A #7A3A16 #7A3A16") || c.ops.some(o => o.curved && o.op === "fill");
+  const STYLES = ["scuff", "polish", "stone", "hammer", "crack", "glass", "gilt", "nacre", "foundry"];
+  for (const style of STYLES) {
+    const c = material(style);
+    assert.ok(c.ops.length > 0, style + " paints something");
+    assert.ok(!rusty(c), style + " never rusts (no bites, no drips)");
+    assert.equal(c.globalAlpha, 1, style + " leaves the context opaque");
+    const key = material(style, {}, 60, 24);
+    assert.ok(key.ops.length < 400, style + ": a small key stays light (" + key.ops.length + " ops)");
+    const again = material(style, { "--wear-seed": "500" });
+    // A polished plate is uniform: its seed only moves the sheen.
+    const sig = x => JSON.stringify(style === "polish" ? x.grads.map(g => g.stops) : x.ops.slice(0, 40).map(o => o.path));
+    assert.notEqual(sig(again), sig(c), style + ": another seed, another drawing");
+  }
+  assert.ok(rusty(material("rust")) && rusty(material("unknown")), "rust is the default, and an unknown style falls back to it");
+  const blobs = c => c.ops.filter(o => o.op === "fill" && o.path.length >= 16);
+  // Used hulls: chipped paint and carbon scoring, never rust colour.
+  const scuff = material("scuff");
+  assert.ok(!scuff.ops.some(o => o.style === "#7A3A16") && !scuff.grads.some(g => stops(g).includes("#7A3A16")), "scuff: no rust colour");
+  assert.ok(scuff.grads.some(g => g.kind === "radial" && stops(g).startsWith("#1A100A")), "scuff: carbon scoring");
+  assert.ok(blobs(scuff).some(o => o.style === "#AEB6B0"), "scuff: chipped paint");
+  // Kept and polished: a sheen and clean edges, no damage at all.
+  const polish = material("polish");
+  assert.equal(blobs(polish).length, 0, "polish: no chips or bites");
+  assert.ok(polish.grads.some(g => g.kind === "linear"), "polish: a sheen");
+  assert.equal(material("polish").ops.filter(o => o.op === "stroke").length, 0, "polish: no seams unless asked");
+  const seams = material("polish", { "--wear-seams": "3" }).ops.filter(o => o.op === "stroke" && o.path.length === 2 && o.path[0][0] === o.path[1][0]);
+  assert.ok(seams.length >= 3, "polish: plating seams when the theme asks (shipyard)");
+  // Sandstone: fine grain of dots and soft strata.
+  const stone = material("stone");
+  assert.ok(stone.ops.filter(o => o.op === "fill" && o.path.length === 1 && o.path[0].length === 3).length > 50, "stone: a sandy grain");
+  // Hammered beskar: dents lit on one side and shaded on the other.
+  const dents = material("hammer").grads.filter(g => g.kind === "radial");
+  assert.ok(dents.some(g => stops(g).startsWith("#AEB6B0")) && dents.some(g => stops(g).startsWith("#1A100A")), "hammer: lit and shaded dents");
+  // Obsidian: glowing cracks running in from the edge.
+  const cracks = material("crack").ops.filter(o => o.op === "stroke" && o.style === "#AEB6B0" && o.path.length >= 4);
+  assert.ok(cracks.length >= 2 && cracks.some(o => o.width >= 2.5) && cracks.some(o => o.width < 1.2), "crack: a glow and a bright core");
+  // Black glass: reflections and a neon edge, nothing scratched.
+  const glass = material("glass");
+  assert.equal(glass.ops.filter(o => o.op === "stroke").length + blobs(glass).length, 0, "glass: no scratches or chips");
+  assert.ok(glass.ops.some(o => o.op === "rect" && o.style === "#AEB6B0" && o.path[0][1] === 0), "glass: a neon top edge");
+  // Hutt gold: filigree curling in the corners, swamp grime below.
+  const gilt = material("gilt");
+  assert.ok(gilt.ops.filter(o => o.op === "stroke" && o.curved && o.style === "#AEB6B0").length >= 4, "gilt: filigree in every corner");
+  assert.ok(blobs(gilt).some(o => o.style === "#7A3A16" && o.path.every(([, y]) => y > 60)), "gilt: swamp stains along the bottom");
+  // Mon Calamari shell: soft iridescent bands.
+  assert.ok(material("nacre").ops.filter(o => o.op === "rect").length > 100, "nacre: iridescent bands");
+  // Droid foundry: hexagonal cells and oil stains.
+  const foundry = material("foundry");
+  assert.ok(foundry.ops.filter(o => o.op === "stroke" && o.path.length === 7).length > 5, "foundry: hexagonal cells");
+  assert.ok(blobs(foundry).some(o => o.style === "#1A100A"), "foundry: oil stains");
+  console.log("PASS: each culture wears its own material; only rust bites and drips");
   // The worklet module carries the painters and simplex-noise from jsDelivr.
   const source = gfx.wearModule();
   assert.ok(source.includes("var grainPainter = function grainPainter(createNoise2D)") && source.includes('registerPaint("lotj-grain", grainPainter(createNoise2D));'));
