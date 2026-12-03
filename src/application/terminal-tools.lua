@@ -6,8 +6,14 @@
 --            with omitFromOutput while gag_blanklines is on.
 --   UTIL-07: `gradient "text" [n] [rgb|hsv|lab] <colours>` sends the coded
 --            text; `cgradient ...` sends it to `colorcheck` to preview it first.
+--            `lotj-paste plain|escape|colors <text>` puts the text in the
+--            command line (prefill) without codes, with the codes escaped, or
+--            with MudForge's copied colours turned into the game's codes.
+--            Optional ports: paste (src/domain/color-paste.lua), prefill(text).
 
 local USAGE = 'usage: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb ... (or codes 000-255)'
+
+local PASTE_USAGE = "usage: lotj-paste plain|escape|colors <text> (the result goes in the command line)"
 
 local function new(ports)
   local function install()
@@ -29,7 +35,17 @@ local function new(ports)
     return {}
   end
 
-  return { install = install, gradient = gradient }
+  local PASTE = { plain = "strip", escape = "escape", colors = "fromClient", colours = "fromClient" }
+
+  -- paste(args): lines to print; prefills the command line when the arguments parse.
+  local function paste(args)
+    local mode, text = (type(args) == "string" and args or ""):match("^%s*(%S+)%s(.-)%s*$")
+    if not PASTE[mode] or text == "" then return { PASTE_USAGE } end
+    ports.prefill(ports.paste[PASTE[mode]](text))
+    return {}
+  end
+
+  return { install = install, gradient = gradient, paste = paste }
 end
 
-return { new = new, USAGE = USAGE }
+return { new = new, USAGE = USAGE, PASTE_USAGE = PASTE_USAGE }
