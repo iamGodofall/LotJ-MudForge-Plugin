@@ -25,6 +25,8 @@ do -- HUD-05: the rest of the deck prompt (HELP PROMPT_TOKENS %w %q/%Q %k %g %G)
   local none = info.parse("Health: 1/1  Lang: Galactic Basic  Comm: (none)  Timer: 0  Mind: Dazed")
   assert(none.lang == "Galactic Basic" and none.comm == nil and none.timer == 0 and none.mind == "Dazed")
   assert(info.parse("Lang:   Comm:  ") == nil, "empty values are none")
+  -- live 2026-12-03: with no comm set, %k prints "-".
+  assert(info.parse("Health: 1/1  Lang: Huttese  Comm: -  Mind: 0").comm == nil, "\"-\" is no comm")
   for _, token in ipairs({ "%%w", "%%q/%%Q", "%%k", "%%g", "%%G" }) do assert(info.DECK_PROMPT:find(token), token) end
   assert(info.DECK_PROMPT:find("Mind: %%G%%_$"), "the free-text value goes last")
   print("PASS: language, carry weight, comlink, action timer and mental state come from the deck prompt")

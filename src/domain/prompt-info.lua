@@ -47,7 +47,7 @@ local function parse(line)
   local carry, maxCarry = line:match("Carry:%s*(%d+)/(%d+)")
   if carry then out.carry, out.maxCarry, found = tonumber(carry), tonumber(maxCarry), true end
   local comm = field(line, "Comm")
-  if comm and not comm:lower():match("^%(?none%)?$") then out.comm, found = comm, true end
+  if comm and comm ~= "-" and not comm:lower():match("^%(?none%)?$") then out.comm, found = comm, true end
   local timer = line:match("Timer:%s*(%d+)")
   if timer then out.timer, found = tonumber(timer), true end
   -- "(0) You feel great." as in SCORE's Mental status: the words only.
