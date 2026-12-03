@@ -128,8 +128,10 @@ local BODY = [==[
           <div class="holo-sub" id="map-sub"></div></div>
           <span class="legend-wrap"><button class="legend-btn" type="button"><i>?</i>LEGEND</button>
             <span class="legend-tip"><b>MAP · LEGEND</b>
-              <span>◆ you are here (pulse)</span><span>◇ a mapped room · click = walk</span>
-              <span>▲ ▼ stairs up / down</span><span>··· your last 3 steps, oldest fades</span></span></span>
+              <span>lit box = you are here</span><span>box = a mapped room · click = walk</span>
+              <span>▲ ▼ stairs up / down</span><span>- - - your last 3 steps, oldest fades</span>
+              <span>drag = pan · right-drag = turn · wheel = zoom</span>
+              <span id="map-places" class="map-places"></span></span></span>
         </div>
         <div class="holo-stage">
           <div id="map-view" class="holo-view" role="img" aria-label="Area map"></div>
@@ -1080,6 +1082,7 @@ local SCRIPT = [==[<script>
       onFail: function () { $("radar-offline").hidden = false; } });
     return radar;
   }
+  if ($("map-places")) LotjGfx.placeLegend($("map-places"));
   // home(map): the RECENTER view, on your room.
   function home(map) {
     var h = here(map);
