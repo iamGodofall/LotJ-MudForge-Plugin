@@ -816,3 +816,40 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.deepEqual(w.posted.splice(0), [], "the menu answers as menuselect; the jolt sends nothing");
   console.log("PASS: HERE rows open the entity menu and a refused move jolts the ROOM column");
 }
+
+{ // ONB-04 in the RP LOG: a row the game-links reader tagged is a link (the tag may come first).
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a) => { menus.push({ items, a }); return true; };
+  const row = id => $w("lotj-term-out").children.find(r => r.getAttribute("data-id") === String(id));
+  w.receive({ event: "link", id: 5, commands: ["changes 12"] });
+  w.receive({ event: "term.lines", lines: [{ id: 5, text: "( 12) Fixed hyperdrive on Kuat by Admin" }, { id: 6, text: "Visit a:/x/ b:/y/" }] });
+  assert.ok(row(5).classList.contains("glink") && row(5).getAttribute("title") === "changes 12", "the tag waited for its row");
+  assert.equal(row(5).getAttribute("role"), "link");
+  w.posted.splice(0);
+  row(5).click();
+  assert.deepEqual(w.posted.splice(0), [["follow", { id: 5, index: 1 }]]);
+  w.receive({ event: "link", id: 6, commands: ["datanet a:/x/", "datanet b:/y/"] });
+  row(6).dispatch("click", { clientX: 3, clientY: 4 });
+  assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "link:6:1,link:6:2", "several commands: a menu");
+  assert.equal(menus[0].items[3].text, "datanet b:/y/");
+  w.receive({ event: "link", id: 6, commands: ["datanet a:/x/", "datanet b:/y/"] });
+  row(6).click();
+  assert.equal(menus.length, 2, "tagged twice: one handler");
+  assert.deepEqual(w.posted.splice(0), [], "the menu answers as menuselect");
+  console.log("PASS: RP LOG rows tagged as links send their command or open a menu");
+}
+
+{ // A reset RP LOG (the page reloaded, or DECK came back) gets its links again on new rows.
+  const w = page(true);
+  const row = id => w.document.getElementById("lotj-term-out").children.find(r => r.getAttribute("data-id") === String(id));
+  w.receive({ event: "term.lines", lines: [{ id: 8, text: "( 1) a by b on c" }] });
+  w.receive({ event: "link", id: 8, commands: ["changes 1"] });
+  w.receive({ event: "term.reset", lines: [{ id: 8, text: "( 1) a by b on c" }], secret: false });
+  w.receive({ event: "link", id: 8, commands: ["changes 1"] });
+  w.posted.splice(0);
+  row(8).click();
+  assert.deepEqual(w.posted.splice(0), [["follow", { id: 8, index: 1 }]], "the new row is a link too");
+  console.log("PASS: links come back on a reset RP LOG");
+}

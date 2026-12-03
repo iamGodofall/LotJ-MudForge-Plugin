@@ -944,6 +944,8 @@ function init()
     show = textLinks.show({ hyperlink = hyperlink }),
   })
   textLinks.install({ addTrigger = addTrigger, hyperlink = hyperlink }, gameLinks.read)
+  -- The deck's RP LOG shows the same lines from onLine: its own reader tags each row as a link.
+  local deckLinks = linkApplication.new({ rules = linkRules, setting = settings.get, show = function() end })
   -- UTIL-08: one plugin file per day (per world), only while session_log is on.
   sessionLog = logApplication.new({
     rules = logRules, setting = settings.get, date = os.date,
@@ -1262,6 +1264,10 @@ function init()
       end
     end
     if groundMapper then groundMapper.readLine(line) end
+    if deckApp then
+      local commands = deckLinks.commands(line)
+      if commands then deckApp.link(id, commands) end
+    end
     -- ROOM-01: a description line shown in the room panel leaves the terminal.
     if roomPanel and roomPanel.readLine(line, id) then return false end
     -- What the deck already shows leaves the RP LOG: the prompt (top bar) and

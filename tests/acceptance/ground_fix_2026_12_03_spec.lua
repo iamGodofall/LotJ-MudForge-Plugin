@@ -167,3 +167,25 @@ do -- 6 · QA-05: CM toggles the Comms Hub, placed inside the window away from i
   assert(host.widgets[N].visible == false, "✕ closes navigation")
   print("PASS: 6 · CM toggles the Comms Hub inside the window, clear of its key; ✕ closes the bare pads")
 end
+
+do -- 7 · ONB-04 in the deck RP LOG: a changes / datanet line is a link that sends the same command
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Char.Vitals", { hp = 1 })
+  host.line("( 2952) Fixed hyperdrive on Kuat by Admin")
+  local link = host.last(D, "link")
+  assert(link and link.commands[1] == "changes 2952" and type(link.id) == "number", "the RP LOG row is tagged as a link")
+  host.post(D, "follow", { id = link.id })
+  assert(host.executed[#host.executed] == "changes 2952", "a click runs the same command, echoed: " .. tostring(host.executed[#host.executed]))
+  host.line('Visit haven:/news/ and "Old Net":/a/')
+  link = host.last(D, "link")
+  assert(#link.commands == 2)
+  host.events[D].menuselect({ id = "link:" .. link.id .. ":2" })
+  assert(host.executed[#host.executed] == 'datanet "Old Net":/a/', "several: the menu's choice")
+  local count = #host.executed
+  host.post(D, "follow", { id = 999 })
+  host.events[D].menuselect({ id = "link:x:1" })
+  assert(#host.executed == count, "only a link's own commands")
+  print("PASS: 7 · changes and datanet lines are links in the deck RP LOG")
+end

@@ -32,3 +32,19 @@ assert(app.read("4 | Ana | All | Hi") == false)
 on = true
 assert(app.read("5 | Ana | All | Hi") == false, "turning it off forgot the list")
 print("PASS: lines become links while clickable_links is on; mail and note rows follow their header")
+
+do -- the deck's RP LOG reads the same commands per line, without printing anything
+  local on = true
+  local shown = 0
+  local links = dofile("src/application/game-links.lua").new({ rules = dofile("src/domain/game-links.lua"),
+    setting = function() return on end, show = function() shown = shown + 1 end })
+  assert(links.commands("( 12) Fixed hyperdrive on Kuat by Admin")[1] == "changes 12")
+  assert(links.commands("Nothing here") == nil)
+  links.commands("ID | SENDER | RECIPIENT | SUBJECT")
+  assert(links.commands("7 | Bob | Kira | Cargo run")[1] == "mail read 7", "rows after a header")
+  assert(links.commands("A $Rcoloured$n haven:/news/")[1] == "datanet haven:/news/", "the RP LOG link has no colour-code problem")
+  on = false
+  assert(links.commands("( 12) Fixed hyperdrive on Kuat by Admin") == nil, "clickable_links off")
+  assert(shown == 0, "commands() prints nothing")
+  print("PASS: game links read a line's commands for the deck")
+end

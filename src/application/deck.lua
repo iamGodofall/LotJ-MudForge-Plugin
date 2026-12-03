@@ -185,6 +185,29 @@ local function new(ports)
     refresh()
   end
 
+  -- ONB-04 in the RP LOG: link(id, commands) makes game line id a link
+  -- (datanet, changes, mail, note; src/application/game-links.lua);
+  -- follow(id, index) sends one of that line's own commands, nothing else.
+  -- The last LINKS links are kept, and relink() posts them again for a
+  -- reloaded RP LOG.
+  local LINKS = 200
+  local links, linkOrder = {}, {}
+  function api.link(id, commands)
+    if id == nil or type(commands) ~= "table" or #commands == 0 then return end
+    if not links[id] then linkOrder[#linkOrder + 1] = id end
+    links[id] = commands
+    while #linkOrder > LINKS do links[table.remove(linkOrder, 1)] = nil end
+    ports.publish({ event = "link", id = id, commands = commands })
+  end
+  function api.follow(id, index)
+    local list = links[tonumber(id)]
+    local command = list and list[tonumber(index) or 1]
+    return command ~= nil and ports.send(command) == true
+  end
+  function api.relink()
+    for _, id in ipairs(linkOrder) do ports.publish({ event = "link", id = id, commands = links[id] }) end
+  end
+
   function api.selectChannel(name)
     name = rules.channel(name)
     state.channel = name

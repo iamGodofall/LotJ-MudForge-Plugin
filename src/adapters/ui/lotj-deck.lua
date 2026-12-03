@@ -269,6 +269,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 #here-label{margin:14px 0 6px}
 .here div{color:var(--cream);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:context-menu}
 .here div:hover{color:var(--amber)}
+.lotj-term-out .glink{cursor:pointer;text-decoration:underline dotted}
+.lotj-term-out .glink:hover{text-decoration:underline}
 /* ROOM-04: a refused move jolts the ROOM column, as on the room panel. */
 @keyframes deck-bump{0%{transform:translateX(0);box-shadow:inset 0 0 0 2px #ff4d3b}
 25%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(0);box-shadow:none}}
@@ -1304,10 +1306,35 @@ local SCRIPT = [==[<script>
     row.appendChild(el("span", "who", t.sender || "·"));
     row.appendChild(el("span", "txt", t.text));
   }
+  // ONB-04: a row the game-links reader tagged is a link: one command is
+  // sent on a click, several open a menu (answered as menuselect "link:<id>:<n>").
+  var linkCommands = {}, pendingLinks = {};
+  function linkify(row, message) {
+    var id = message.id, first = !row.getAttribute("data-link");
+    linkCommands[id] = message.commands || [];
+    row.setAttribute("data-link", "1");
+    row.classList.add("glink");
+    row.setAttribute("role", "link");
+    row.setAttribute("title", linkCommands[id].join(" · "));
+    if (!first) return;
+    row.addEventListener("click", function (event) {
+      var list = linkCommands[id];
+      if (list.length < 2) { LotjUi.send("follow", { id: id, index: 1 }); return; }
+      mudforge.showMenu([{ type: "label", text: "LINK" }, { type: "separator" }].concat(list.map(function (command, i) {
+        return { type: "item", id: "link:" + id + ":" + (i + 1), text: command };
+      })), event);
+    });
+  }
+  function link(message) {
+    var row = term && term.row(message.id);
+    if (row) linkify(row, message);
+    else pendingLinks[message.id] = message;
+  }
   if (term) {
     term.onAppend = function (row, line) {
       row.setAttribute("data-time", clock());
       if (pending[line.id]) { decorate(row, pending[line.id]); delete pending[line.id]; }
+      if (pendingLinks[line.id]) { linkify(row, pendingLinks[line.id]); delete pendingLinks[line.id]; }
     };
     term.onSecret = function (on) { $("cmd").type = on ? "password" : "text"; };
   }
@@ -1545,6 +1572,7 @@ local SCRIPT = [==[<script>
     if (message.event === "view") render(message.view);
     else if (message.event === "deckTheme") applyDeckTheme(message);
     else if (message.event === "tag") tag(message);
+    else if (message.event === "link") link(message);
     else if (message.event === "prefill") { $("cmd").value = message.text; focusCmd(); if (typeof setTimeout === "function") setTimeout(focusCmd, 80); }
     else if (message.event === "focus") $("cmd").focus();
     else if (message.event === "keys") focusKeys();
@@ -1687,6 +1715,7 @@ local function create(ports)
     local event = message.event
     if event == "ready" then
       app.ready()
+      app.relink()
       sendTheme(theme)
       post({ event = "shortcuts", keys = shortcutKeys })
     elseif event == "shortcut" then
@@ -1700,6 +1729,7 @@ local function create(ports)
     elseif event == "char" then app.characterOp(data.op, data.a, data.b)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
+    elseif event == "follow" then app.follow(data.id, data.index)
     elseif event == "channel" then app.selectChannel(data.name)
     elseif event == "pane" then app.pane(data.id)
     elseif event == "station" then app.station(data.id)
@@ -1727,7 +1757,12 @@ local function create(ports)
   local markup = terminal and terminal.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)
   -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
-  local function onMenu(data) app.entity(type(data) == "table" and data.id or nil) end
+  -- A link's menu (ONB-04) answers "link:<line id>:<n>"; a HERE row's "<action>:<n>".
+  local function onMenu(data)
+    local choice = type(data) == "table" and data.id or nil
+    local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
+    if line then app.follow(line, index) elseif not tostring(choice):match("^link:") then app.entity(choice) end
+  end
   registerWidgetEvent(id, "menuselect", onMenu)
   setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true))
   for _, part in ipairs(parts) do

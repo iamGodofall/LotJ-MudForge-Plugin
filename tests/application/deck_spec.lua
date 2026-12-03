@@ -253,3 +253,25 @@ do -- ROOM-02 on the deck: a HERE row's menu choice goes to the room panel's men
   assert(app.new({ rules = rules, publish = function() end, send = function() end }).entity("look:1") == false)
   print("PASS: a deck HERE menu choice reaches the room panel's menu")
 end
+
+do -- ONB-04 on the deck: an RP LOG line that carries commands becomes a link; a click sends one of them
+  local out, sentLinks = {}, {}
+  local d = app.new({ rules = rules, publish = function(m) out[#out + 1] = m end,
+    send = function(command) sentLinks[#sentLinks + 1] = command; return true end })
+  d.link(41, { "changes 12" })
+  assert(out[#out].event == "link" and out[#out].id == 41 and out[#out].commands[1] == "changes 12")
+  d.link(42, { "datanet a:/x/", "datanet b:/y/" })
+  d.link(43, {})
+  assert(out[#out].id == 42, "no commands: no link")
+  assert(d.follow(41) == true and sentLinks[1] == "changes 12", "one command: a click sends it")
+  assert(d.follow(42, 2) == true and sentLinks[2] == "datanet b:/y/", "several: the menu's choice")
+  assert(d.follow(42, 3) == false and d.follow(99) == false and d.follow("x") == false, "only a link's own commands")
+  for i = 1, 300 do d.link(1000 + i, { "changes " .. i }) end
+  assert(d.follow(41) == false and d.follow(1300) == true, "the oldest links are forgotten")
+  out = {}
+  d.relink()
+  local again = 0
+  for _, m in ipairs(out) do if m.event == "link" then again = again + 1 end end
+  assert(again == 200, "a reloaded RP LOG gets the links of the lines it still shows: " .. again)
+  print("PASS: RP LOG links send only their own commands")
+end
