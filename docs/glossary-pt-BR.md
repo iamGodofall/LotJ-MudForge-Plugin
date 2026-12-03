@@ -126,3 +126,7 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | inventory / equipment / who | inventário / equipamento / quem | abas do PERSONAGEM |
 | ponder / study / build | refletir / estudar / construir | loops de bot; o comando continua em inglês |
 | idle / paused | parado / pausado | |
+| layout | layout | termo comum em pt-BR |
+| frame (console) | moldura | |
+| gradient | degradê | |
+| autorepair / autoflight / autocargo | conserto / voo / carga automática | |

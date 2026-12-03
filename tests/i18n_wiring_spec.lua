@@ -49,3 +49,26 @@ do -- auto and a Portuguese client: the first report switches every window
   assert(lastI18n(host, "lotj-datapad").lang == "en" and lastI18n(host, "lotj-datapad").strings["kit.close"] == "Close")
   print("PASS: auto picks pt-BR for a Portuguese client")
 end
+
+do -- I18N-02: command descriptions and the plugin's own answers in the saved language
+  local saved = fake_host.new()
+  saved.loadPlugin()
+  saved.commands["lotj-lang"]("pt")
+  local host = fake_host.new({ tables = saved.tables })
+  host.loadPlugin()
+  assert(host.descriptions["lotj-set"]:find("^Mostra ou muda"), host.descriptions["lotj-set"])
+  assert(host.descriptions["lotj-layout"]:find("^Layout do deck"), host.descriptions["lotj-layout"])
+  assert(host.descriptions["lotj-bot"]:find("^Bot %(só"), host.descriptions["lotj-bot"])
+  local function printed()
+    local last
+    for _, call in ipairs(host.calls) do if call[1] == "print" then last = call[2] end end
+    return last
+  end
+  host.commands["lotj-layout"]("unlock")
+  assert(printed():find("^LOTJ layout · destravado"), printed())
+  host.commands["lotj-theme"]("widget")
+  assert(printed() == "LOTJ tema · uso: lotj-theme widget <id do widget>", printed())
+  host.commands["lotj-refresh"]()
+  assert(printed():find("^LOTJ · lendo score"), printed())
+  print("PASS: command descriptions and answers follow the saved language")
+end
