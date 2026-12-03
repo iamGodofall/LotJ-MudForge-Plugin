@@ -846,7 +846,9 @@ local SCRIPT = [==[<script>
     } else {
       (data.sections || []).forEach(function (section) {
         body.appendChild(el("div", "char-sub", section.title.toUpperCase()));
-        section.people.forEach(function (text) { body.appendChild(charRow(text, null, [])); });
+        section.people.forEach(function (p) {
+          body.appendChild(charRow(p.text, null, p.name ? [charKey("TELL ▸", "amber", "act", "tell", p.name), charKey("LOOK", "blue", "act", "look", p.name)] : []));
+        });
       });
       (data.notes || []).forEach(function (text) { body.appendChild(el("div", "char-empty", text)); });
     }
