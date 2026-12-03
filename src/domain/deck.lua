@@ -354,14 +354,12 @@ local function tint(text)
   return nil
 end
 
--- here(entities, raws): the HERE rows: { text, raw (only with ANSI colours), tint }.
-local function here(entities, raws)
+-- here(entities): the HERE rows: { text, tint }. Only a skin, fur or scale
+-- colour the game's text names tints a row; a row's ANSI colour is not a skin
+-- colour, so without a skin word it keeps the console's colour (the user, 2026-12-03).
+local function here(entities)
   local rows = {}
-  for i, text in ipairs(entities or {}) do
-    local raw = raws and raws[i]
-    local coloured = type(raw) == "string" and raw:find("%[") ~= nil
-    rows[i] = { text = text, raw = coloured and raw or nil, tint = not coloured and tint(text) or nil }
-  end
+  for i, text in ipairs(entities or {}) do rows[i] = { text = text, tint = tint(text) } end
   return rows
 end
 
@@ -416,7 +414,7 @@ local function room(snapshot)
   end
   -- actions: the HERE rows' menu (ROOM-02); effect: the last refused move (ROOM-04).
   return { name = name, area = table.concat(where, " · "):upper(), description = snapshot.description or {},
-    entities = snapshot.entities or {}, here = here(snapshot.entities, snapshot.entityRaws), exits = exits, actions = snapshot.actions or {},
+    entities = snapshot.entities or {}, here = here(snapshot.entities), exits = exits, actions = snapshot.actions or {},
     effect = type(snapshot.effect) == "table" and snapshot.effect or false }
 end
 
