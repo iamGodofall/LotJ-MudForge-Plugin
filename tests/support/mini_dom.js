@@ -32,6 +32,8 @@ class Element {
   getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   removeAttribute(name) { delete this.attributes[name]; }
+  // Layout: a test sets el.rect (and offsetWidth/offsetHeight) by hand.
+  getBoundingClientRect() { return this.rect || { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
   dispatch(type, event = {}) {
     const full = { target: this, preventDefault() { this.prevented = true; }, ...event };
