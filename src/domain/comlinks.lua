@@ -112,8 +112,15 @@ local function unquote(text)
   return text:match('^"(.*)"$') or text
 end
 
--- command(store, args): new store (or nil when unchanged) and lines to print.
-local function command(store, args)
+-- command(store, args, t): new store (or nil when unchanged) and lines to print;
+-- t(key, vars, default) (I18N-02, optional) says them in the player's language.
+local function command(store, args, t)
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if t then return t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
+
   args = trim(tostring(args or ""))
   local verb, rest = args:match("^(%S*)%s*(.*)$")
   verb = verb:lower()
@@ -122,31 +129,33 @@ local function command(store, args)
     for _, row in ipairs(list(store)) do
       if verb ~= "notes" or row.note then lines[#lines + 1] = describe(row) end
     end
-    if #lines == 0 then lines[1] = verb == "notes" and "no comlink has a note" or "no comlinks kept" end
+    if #lines == 0 then
+      lines[1] = verb == "notes" and say("comlinks.noNotes", "no comlink has a note") or say("comlinks.none", "no comlinks kept")
+    end
     return nil, lines
   elseif verb == "reset" then
-    return {}, { "comlinks deleted" }
+    return {}, { say("comlinks.deleted", "comlinks deleted") }
   elseif verb == "delete" and rest ~= "" then
     local keyword = unquote(rest)
     local name = find(store, keyword)
-    if not name then return nil, { "comlink not found: " .. keyword } end
+    if not name then return nil, { say("comlinks.notFound", "comlink not found: %{name}", { name = keyword }) } end
     local result = copy(store)
     result[name] = nil
-    return result, { "comlink removed: " .. name }
+    return result, { say("comlinks.removed", "comlink removed: %{name}", { name = name }) }
   elseif verb == "note" and rest ~= "" then
     local keyword, note = split(rest)
     local name = find(store, keyword)
-    if not name then return nil, { "comlink not found: " .. keyword } end
+    if not name then return nil, { say("comlinks.notFound", "comlink not found: %{name}", { name = keyword }) } end
     note = unquote(note)
     local result = copy(store)
     if note == "" then
       result[name].note = nil
-      return result, { "note removed from " .. name }
+      return result, { say("comlinks.noteRemoved", "note removed from %{name}", { name = name }) }
     end
     result[name].note = note
-    return result, { "note on " .. name .. ": " .. note }
+    return result, { say("comlinks.note", "note on %{name}: %{note}", { name = name, note = note }) }
   end
-  return nil, USAGE
+  return nil, t and { say("comlinks.usage", USAGE[1]) } or USAGE
 end
 
 return { read = read, register = register, list = list, load = load, command = command, USAGE = USAGE }

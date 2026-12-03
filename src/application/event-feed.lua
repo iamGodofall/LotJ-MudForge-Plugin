@@ -64,12 +64,17 @@ local function new(deps)
 
   function app.state() return { terminalCollapsed = collapsed } end
 
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if deps.t then return deps.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
   function app.command(args)
     local word = (args or ""):match("^%s*(%S*)")
     if word == "terminal" then
-      return { app.toggleTerminal() and "terminal hidden" or "terminal shown" }
+      return { app.toggleTerminal() and say("feed.terminal.hidden", "terminal hidden") or say("feed.terminal.shown", "terminal shown") }
     end
-    return { "lotj-feed terminal - hide or show the game terminal (the feed keeps the effects)" }
+    return { say("feed.terminal.usage", "lotj-feed terminal - hide or show the game terminal (the feed keeps the effects)") }
   end
 
   return app

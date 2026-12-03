@@ -40,36 +40,47 @@ local function unquote(text) return text:match('^"(.*)"$') or text end
 local function format(n) return n == math.floor(n) and ("%d"):format(n) or tostring(n) end
 
 -- command(markers, args): next markers (nil when unchanged), lines to print.
-local function command(markers, args)
+-- t(key, vars, default) (I18N-02, optional) says the lines in the player's language.
+local function command(markers, args, t)
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if t then return t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
+
   markers = copy(markers)
   local text = tostring(args or ""):match("^%s*(.-)%s*$")
   local verb, rest = text:match("^(%S+)%s*(.-)$")
   verb = verb and verb:lower()
   if verb == "add" then
     local name, x, y = addArgs(rest)
-    if not name or name == "" or not x or not y then return nil, { "usage: " .. USAGE[1] } end
+    if not name or name == "" or not x or not y then return nil, { say("gmap.usage.add", "usage: %{usage}", { usage = USAGE[1] }) } end
     local index = find(markers, name)
     local moved = index ~= nil
     if moved then table.remove(markers, index) end
     markers[#markers + 1] = { name = name, x = x, y = y }
-    return copy(markers), { (moved and "marker moved: " or "marker added: ")
-      .. name .. " (" .. format(x) .. ", " .. format(y) .. ")" }
+    return copy(markers), { say(moved and "gmap.moved" or "gmap.added", moved and "marker moved: %{name} (%{x}, %{y})"
+      or "marker added: %{name} (%{x}, %{y})", { name = name, x = format(x), y = format(y) }) }
   elseif verb == "list" then
-    if #markers == 0 then return nil, { "no markers" } end
+    if #markers == 0 then return nil, { say("gmap.none", "no markers") } end
     local lines = {}
     for _, m in ipairs(markers) do lines[#lines + 1] = m.name .. " (" .. format(m.x) .. ", " .. format(m.y) .. ")" end
     return nil, lines
   elseif verb == "remove" then
     local name = unquote(rest)
     local index = name ~= "" and find(markers, name)
-    if not index then return nil, { "marker not found: " .. name } end
+    if not index then return nil, { say("gmap.notFound", "marker not found: %{name}", { name = name }) } end
     local removed = table.remove(markers, index)
-    return markers, { "marker removed: " .. removed.name }
+    return markers, { say("gmap.removed", "marker removed: %{name}", { name = removed.name }) }
   elseif verb == "clear" then
-    if #markers == 0 then return nil, { "no markers" } end
-    return {}, { #markers .. (#markers == 1 and " marker removed" or " markers removed") }
+    if #markers == 0 then return nil, { say("gmap.none", "no markers") } end
+    return {}, { say(#markers == 1 and "gmap.cleared.one" or "gmap.cleared", #markers == 1 and "%{count} marker removed"
+      or "%{count} markers removed", { count = #markers }) }
   end
-  return nil, USAGE
+  if not t then return nil, USAGE end
+  local lines = {}
+  for i, line in ipairs(USAGE) do lines[i] = say("gmap.help." .. i, line) end
+  return nil, lines
 end
 
 -- remove(markers, name): next markers, or nil when the name is unknown.

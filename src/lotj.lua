@@ -224,16 +224,16 @@ function init()
   local localePtBr = loadModule("src/domain/locale-pt-BR.lua")
   local languageApplication = loadModule("src/application/language.lua")
 
+  local i18n = i18nRules.new({ locales = { en = localeEn, ["pt-BR"] = localePtBr }, interpolate = i18nInterpolate })
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
-    rules = settingsRules,
+    rules = settingsRules, t = i18n.t,
     load = function() return loadTable and loadTable("lotj-settings") end,
     save = function(values) return saveTable and saveTable("lotj-settings", values) end,
   })
   -- I18N-01: the interface language, saved per world like every LOTJ table
   -- (FND-06: never "global"). auto follows the locale the pages report; a
   -- change relabels every kit window at once.
-  local i18n = i18nRules.new({ locales = { en = localeEn, ["pt-BR"] = localePtBr }, interpolate = i18nInterpolate })
   local language = languageApplication.new({
     detect = i18nRules.detect, known = i18n.known, t = i18n.t,
     load = function() return loadTable and loadTable("lotj-language") end,
@@ -589,7 +589,7 @@ function init()
     for _, line in ipairs(eventFeed.command(args)) do print("LOTJ " .. line) end
   end, i18n.t("cmd.lotj-feed"))
   -- COMMS-02: one per-world table keyed by Char.Info.name, shown on the hub's Comlinks tab.
-  comlinks = comlinkApplication.new({
+  comlinks = comlinkApplication.new({ t = i18n.t,
     rules = comlinkRules,
     load = function() return loadTable and loadTable("lotj-comlinks") end,
     save = function(all) return saveTable and saveTable("lotj-comlinks", all) == true end,
@@ -599,7 +599,7 @@ function init()
     for _, line in ipairs(comlinks.command(args)) do print("LOTJ comlinks · " .. line) end
   end, i18n.t("cmd.comlinks"))
   -- HUD-03: upstream combatstats, shown in the comms hub Stats tab.
-  combatStats = combatStatsApplication.new({
+  combatStats = combatStatsApplication.new({ t = i18n.t,
     rules = combatStatsRules, classify = combatLine.classify, publish = commsWidget.handleCombatStats,
   })
   registerCommand("combatstats", function(args)
@@ -653,7 +653,7 @@ function init()
       tab = navigation.publishTab,
     })
     -- GAL-02/03: Galaxy.Systems map with calculate/showplanet menus.
-    galaxyMap = galaxyApplication.new({
+    galaxyMap = galaxyApplication.new({ t = i18n.t,
       rules = galaxyRules, public = publicGalaxy, send = sendGameCommand,
       publishSystems = navigation.publishSystems, publishPlanet = navigation.publishPlanet,
       -- GAL-01: local markers, saved per world like the settings.
@@ -1049,7 +1049,7 @@ function init()
   end, groundMapper, i18n.t("map.window"))
 
   -- UTIL-09 blank-line gag and UTIL-07 gradient commands.
-  local terminalTools = terminalApplication.new({
+  local terminalTools = terminalApplication.new({ t = i18n.t,
     gradient = gradientRules, send = sendGameCommand,
     paste = pasteRules, prefill = deckLink.prefill,
     addTrigger = addTrigger, enableTrigger = enableTrigger, disableTrigger = disableTrigger,
@@ -1066,7 +1066,7 @@ function init()
   -- The deck's RP LOG shows the same lines from onLine: its own reader tags each row as a link.
   local deckLinks = linkApplication.new({ rules = linkRules, setting = settings.get, show = function() end })
   -- UTIL-08: one plugin file per day (per world), only while session_log is on.
-  sessionLog = logApplication.new({
+  sessionLog = logApplication.new({ t = i18n.t,
     rules = logRules, setting = settings.get, date = os.date,
     append = pluginFile.appender(host.appendPluginFile or appendPluginFile),
   })
