@@ -16,11 +16,18 @@ local function ids(list)
   return table.concat(out, " ")
 end
 local keys = deck.keys(ground)
-assert(ids(keys) == "search scan rest follow hail save research bank locker quit" and keys[2].label == "SCAN ▸" and keys[1].dark == nil)
-assert(ids(deck.keys(docked)) == "launch face course autopilot autotrack aconfig", ids(deck.keys(docked)))
-assert(ids(deck.keys(flying)) == "land face course autopilot autotrack aconfig", "launch only while docked")
-assert(ids(deck.keys(passenger)) == "land aconfig", ids(deck.keys(passenger)))
-assert(deck.keys(docked)[3].wide == true and deck.keys(docked)[1].hint)
+-- UI-09: rare commands without an object sit in one MORE ▾ key's menu; FOLLOW
+-- moved to the HERE rows' menu and SCAN to each exit's PEEK.
+local function menuIds(key) local out = {}; for i, item in ipairs(key.menu or {}) do out[i] = item.id end; return table.concat(out, " ") end
+assert(ids(keys) == "search rest hail more" and keys[4].label == "MORE ▾" and keys[1].dark == nil, ids(keys))
+assert(menuIds(keys[4]) == "save research bank locker quit" and keys[4].menu[2].label == "RESEARCH ▸" and keys[4].menu[5].color == "red")
+assert(deck.press(ground, "more") == nil and deck.press(ground, "bank").send == "bank list", "a menu item presses like its key")
+-- FACE without a name left the pilot keys: the TARGET box and a contact's menu face a ship.
+assert(ids(deck.keys(docked)) == "launch course autopilot autotrack more", ids(deck.keys(docked)))
+assert(menuIds(deck.keys(docked)[5]) == "aconfig")
+assert(ids(deck.keys(flying)) == "land course autopilot autotrack more", "launch only while docked")
+assert(ids(deck.keys(passenger)) == "land more" and menuIds(deck.keys(passenger)[2]) == "aconfig", ids(deck.keys(passenger)))
+assert(deck.keys(docked)[2].wide == true and deck.keys(docked)[1].hint)
 assert(ids(deck.helmKeys(docked)) == "calculate" and ids(deck.helmKeys(passenger)) == "")
 assert(ids(deck.radarKeys(docked)) == "radar proximity" and ids(deck.radarKeys(flying)) == "radar proximity chaff")
 assert(ids(deck.lookKeys(ground)) == "sayto tell give")
@@ -48,7 +55,20 @@ do -- HUD-05: language, carry weight, the prompt's comlink, the action timer and
   assert(deck.top(deck.context({}), { prompt = { carry = 5, maxCarry = 0 } }).items[1].pct == 0, "no max: an empty bar")
   assert(bar({ prompt = { comm = "42", timer = 0 }, comm = { channel = "1234" } }) == "COMM 1234", "GMCP's comlink wins; no WAIT at 0")
 end
-assert(ids(deck.keys(ground, deny({ scan = true, research = true, bank = true, locker = true, quit = true }))) == "search rest follow hail save")
+local denied = deck.keys(ground, deny({ research = true, bank = true, locker = true, quit = true }))
+assert(ids(denied) == "search rest hail more" and menuIds(denied[4]) == "save")
+assert(ids(deck.keys(ground, deny({ save = true, research = true, bank = true, locker = true, quit = true }))) == "search rest hail",
+  "nothing left in the menu: no MORE key")
+-- A contact's menu (UI-09): what names a ship, plus the canopy's contact commands.
+local menu = deck.contactMenu(flying, { { id = "dock", label = "DOCK ▸" } })
+assert(menuIds({ menu = menu }) == "target face away hail dock", menuIds({ menu = menu }))
+assert(deck.contact(flying, "target", "Red Five").send == "target Red Five")
+assert(deck.contact(flying, "face", "Red Five").send == "face Red Five")
+assert(deck.contact(flying, "away", "Red Five").send == "course away Red Five")
+assert(deck.contact(flying, "hail", "Red Five").prefill == "hail Red Five ")
+assert(deck.contact(flying, "dock", "Red Five") == nil, "the canopy's own items are the cockpit's to answer")
+assert(deck.contact(flying, "face", "x;quit") == nil and deck.contact(flying, "face", nil) == nil)
+assert(menuIds({ menu = deck.contactMenu(passenger) }) == "target hail", "not at the controls: no FACE or COURSE")
 -- DECK-26: one REST/WAKE toggle. REST while up, WAKE (lit) while resting or asleep;
 -- it keeps its slot and its blue cap, so the colour-sorted grid never moves.
 local function restKey(position)
@@ -69,12 +89,13 @@ assert(deck.press(deck.context({ position = "sitting" }), "rest").send == "rest"
 assert(ids(deck.lookKeys(ground, deny({ give = true }))) == "sayto tell")
 assert(ids(deck.radarKeys(flying, deny({ chaff = true }))) == "radar proximity")
 assert(ids(deck.helmKeys(flying, deny({ calculate = true }))) == "")
-assert(deck.press(ground, "scan", nil, deny({ scan = true })) == nil)
-assert(deck.press(ground, "follow", nil, deny({})).prefill == "follow ")
+assert(deck.press(ground, "bank", nil, deny({ bank = true })) == nil)
+assert(deck.press(ground, "research", nil, deny({})).prefill == "research ")
+assert(deck.press(ground, "follow") == nil and deck.press(ground, "scan") == nil, "no FOLLOW or SCAN keys any more")
 
 -- press: a command is sent, a ▸ key prefills the command bar.
 assert(deck.press(ground, "search").send == "search")
-assert(deck.press(ground, "scan").prefill == "scan ")
+assert(deck.press(ground, "quit").prefill == "quit ", "QUIT only prefills, from the MORE menu too")
 assert(deck.press(ground, "sayto", "Ruhn").prefill == "sayto Ruhn ")
 assert(deck.press(ground, "tell", "  ").prefill == "tell ")
 assert(deck.press(flying, "land").prefill == "land " and deck.press(flying, "launch") == nil, "launch only while docked")

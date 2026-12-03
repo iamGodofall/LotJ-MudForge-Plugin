@@ -45,7 +45,13 @@ function page(withTerminal, only) {
   const back = /local BACK = '([^']*)'/.exec(fs.readFileSync(DECK, "utf8"))[1];
   const html = only ? '<div id="deck" class="deck part" data-place="ground"><main class="main">' + new RegExp(part).exec(body)[1] + "</main>" + back + "</div>" : body;
   const env = locale.install(sandbox(html.replace("@TERMINAL@", withTerminal ? markup : "")));
-  env.Date = FakeDate;
+  env.Date = function () { return FakeDate(); };
+  env.Date.now = () => env.clock;
+  // Timers run only when a test calls env.tick() (UI-09's long press).
+  env.clock = 10000; env.timers = [];
+  env.setTimeout = (fn, ms) => env.timers.push({ fn, ms });
+  env.clearTimeout = id => { if (id) env.timers[id - 1] = null; };
+  env.tick = () => { const due = env.timers.splice(0); due.forEach(t => { if (t) t.fn(); }); };
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
   env.LotjGfx = fakeGfx(env);
@@ -1043,4 +1049,59 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   fresh.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
   assert.equal(fresh.document.getElementById("theme-btn").textContent, "TEMA NEUTRO · ⚙", "no theme yet: neutral");
   console.log("PASS: pt-BR deck chrome, view and theme");
+}
+
+{ // UI-09: MORE ▾ and the CONTACTS rows open a menu by right click, long press and the keyboard.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a, b) => { menus.push({ items, a, b }); return true; };
+  w.receive({ event: "view", view: view({ keys: [{ id: "search", label: "SEARCH", color: "amber" },
+    { id: "more", label: "MORE ▾", color: "off", menu: [{ id: "save", label: "SAVE" }, { id: "quit", label: "QUIT ▸" }] }] }) });
+  const more = $w("actions").children[1];
+  assert.equal(more.getAttribute("aria-haspopup"), "menu");
+  more.rect = { left: 10, bottom: 30 };
+  w.posted.splice(0);
+  more.click();
+  assert.equal(menus[0].items.map(i => i.id).join(), "key:save,key:quit");
+  assert.equal(menus[0].a, 18, "a press (or Enter) opens it under the key");
+  assert.equal(menus[0].b, 30);
+  assert.deepEqual(w.posted.splice(0), [], "MORE sends nothing itself; the menu answers as menuselect");
+  more.dispatch("keydown", { key: "ContextMenu" });
+  more.dispatch("keydown", { key: "F10", shiftKey: true });
+  more.dispatch("keydown", { key: "F10" });
+  assert.equal(menus.length, 3, "the ContextMenu key and Shift+F10 open it; F10 alone does not");
+  more.dispatch("touchstart", { touches: [{ clientX: 4, clientY: 5 }] });
+  more.dispatch("touchmove");
+  w.tick();
+  assert.equal(menus.length, 3, "a move cancels the long press");
+  more.dispatch("touchstart", { touches: [{ clientX: 4, clientY: 5 }] });
+  assert.equal(w.timers[w.timers.length - 1].ms, 500);
+  w.tick();
+  assert.equal(menus.length, 4, "a long press opens it");
+  assert.equal(menus[3].a.clientX, 4, "where the finger is");
+  assert.ok(more.dispatch("touchend").prevented, "no click after a long press");
+  assert.ok(more.dispatch("contextmenu", { clientX: 4, clientY: 5 }).prevented);
+  assert.equal(menus.length, 4, "the touch's own contextmenu does not open it twice");
+  w.clock += 2000;
+  assert.ok(!more.dispatch("touchend").prevented, "a later tap clicks");
+  more.dispatch("contextmenu", { clientX: 7, clientY: 8 });
+  assert.equal(menus[4].a.clientX, 7, "a right click opens it at the pointer");
+  $w("actions").children[0].click();
+  assert.deepEqual(w.posted.splice(0), [["key", { id: "search" }]], "a plain key still sends itself");
+  // A CONTACTS row: a click targets, the menu names the contact by its row.
+  const ship = extra => view(Object.assign({ place: "ship", contacts: [{ name: "Junker 24", dx: 1, dy: 0, dz: 0, dist: 1 },
+    { name: "Kuat", dx: 2, dy: 0, dz: 0, dist: 2 }] }, extra));
+  w.receive({ event: "view", view: ship({ contactMenu: [{ id: "target", label: "TARGET" }, { id: "hail", label: "HAIL ▸" }] }) });
+  const row = $w("contacts").children[1];
+  assert.ok(row.title.length > 0, "the row says it has a menu");
+  row.dispatch("contextmenu", { clientX: 1, clientY: 1 });
+  assert.equal(menus[5].items[0].text, "Kuat");
+  assert.equal(menus[5].items.slice(2).map(i => i.id).join(), "contact:target:2,contact:hail:2");
+  row.click();
+  assert.deepEqual(w.posted.splice(0), [["lock", { name: "Kuat" }]]);
+  w.receive({ event: "view", view: ship({}) });
+  $w("contacts").children[0].dispatch("keydown", { key: "ContextMenu" });
+  assert.equal(menus[6].items.length, 2, "no commands known: the name only");
+  console.log("PASS: MORE ▾ and CONTACTS menus open by right click, long press and the keyboard");
 }

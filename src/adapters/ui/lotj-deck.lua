@@ -888,6 +888,54 @@ local SCRIPT = [==[<script>
     b.addEventListener("click", onPress);
     return b;
   }
+  // UI-09: menuOn(node, items): one menu on a right click, a long press (500 ms;
+  // a move or a lift cancels it) and the ContextMenu key or Shift+F10. items()
+  // builds the mudforge.showMenu list when it opens; the keyboard opens it under the node.
+  function showAt(node, items, at) {
+    if (at && at.clientX) return mudforge.showMenu(items(), at);
+    var r = node.getBoundingClientRect();
+    return mudforge.showMenu(items(), r.left + 8, r.bottom);
+  }
+  function menuOn(node, items) {
+    var timer = null, pressedAt = 0;
+    function cancel() { clearTimeout(timer); timer = null; }
+    node.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+      cancel();
+      if (Date.now() - pressedAt < 1000) return; // the long press already opened it
+      showAt(node, items, event);
+    });
+    node.addEventListener("touchstart", function (event) {
+      var touch = event.touches[0];
+      cancel();
+      timer = setTimeout(function () {
+        timer = null;
+        pressedAt = Date.now();
+        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY });
+      }, 500);
+    });
+    node.addEventListener("touchmove", cancel);
+    node.addEventListener("touchend", function (event) {
+      cancel();
+      if (Date.now() - pressedAt < 1000) event.preventDefault(); // no click after a long press
+    });
+    node.addEventListener("keydown", function (event) {
+      if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+      event.preventDefault();
+      showAt(node, items, null);
+    });
+  }
+  // A key with a menu (MORE ▾) opens it on a press as well.
+  function deckKey(k) {
+    if (!k.menu) return key(k, function () { LotjUi.send("key", { id: k.id }); });
+    function items() {
+      return k.menu.map(function (m) { return { type: "item", id: "key:" + m.id, text: m.label }; });
+    }
+    var b = key(k, function (event) { showAt(b, items, event); });
+    b.setAttribute("aria-haspopup", "menu");
+    menuOn(b, items);
+    return b;
+  }
   // byColour(items): keys of one colour side by side, in the legend's order; otherwise as given.
   var COLOUR_ORDER = { amber: 0, blue: 1, green: 2, red: 3, off: 4 };
   function byColour(items) {
@@ -966,16 +1014,13 @@ local SCRIPT = [==[<script>
       }
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
-      function open(event) {
-        event.preventDefault();
-        var items = [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
+      function items() {
+        return [{ type: "label", text: pair[0] }, { type: "separator" }].concat(actions.map(function (a) {
           return { type: "item", id: a.id + ":" + pair[1], text: a.command + " …  (" + a.syntax + ")" };
         }));
-        var r = !event.clientX && row.getBoundingClientRect ? row.getBoundingClientRect() : null;
-        if (r) mudforge.showMenu(items, r.left + 8, r.bottom); else mudforge.showMenu(items, event);
       }
-      row.addEventListener("contextmenu", open);
-      row.addEventListener("click", open);
+      menuOn(row, items);
+      row.addEventListener("click", function (event) { showAt(row, items, event); });
       return row;
     });
     bump(room && room.effect);
@@ -1158,7 +1203,7 @@ local SCRIPT = [==[<script>
     fill("stations", v.stations, function (s) {
       return key({ label: s.label, color: s.active ? "amber" : "off" }, function () { LotjUi.send("station", { id: s.id }); });
     });
-    fill("pilot", byColour(v.keys), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("pilot", byColour(v.keys), deckKey);
     // CALCULATE and HYPERSPACE are there only when they can be used.
     $("calc").hidden = !v.helmKeys.length;
     var ready = v.systems.hyper;
@@ -1230,6 +1275,13 @@ local SCRIPT = [==[<script>
       b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " " + t("deck.contact.target") : "")));
       b.appendChild(el("span", "", c.dist + " " + signed(c.dz)));
       b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
+      // UI-09: the contact's commands; a click still targets it.
+      b.title = t("deck.contact.menu.tip");
+      menuOn(b, function () {
+        return [{ type: "label", text: c.name }, { type: "separator" }].concat((v.contactMenu || []).map(function (m) {
+          return { type: "item", id: "contact:" + m.id + ":" + (contacts.indexOf(c) + 1), text: m.label };
+        }));
+      });
       return b;
     });
     fill("radar-keys", byColour(v.radarKeys), function (k) {
@@ -1374,7 +1426,7 @@ local SCRIPT = [==[<script>
     renderTop(v.top);
     peekable = v.peek !== false;
     renderRoom(v.room);
-    fill("actions", byColour(v.place === "ground" ? v.keys : []), function (k) { return key(k, function () { LotjUi.send("key", { id: k.id }); }); });
+    fill("actions", byColour(v.place === "ground" ? v.keys : []), deckKey);
     renderLook(v.look);
     renderCharacter(v.character);
     renderAutomation(v.automation);
@@ -1938,8 +1990,13 @@ local function create(ports)
     local choice = type(data) == "table" and data.id or nil
     local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
     local canopy = tostring(choice):match("^cockpit:(.+)$")
+    -- UI-09: the MORE ▾ key's "key:<id>"; a CONTACTS row's "contact:<id>:<n>".
+    local more = tostring(choice):match("^key:(%w+)$")
+    local act, n = tostring(choice):match("^contact:(%w+):(%d+)$")
     if line then app.follow(line, index)
     elseif canopy then app.cockpitMenu(canopy)
+    elseif more then app.key(more)
+    elseif act then app.contact(act, n)
     elseif not tostring(choice):match("^link:") then app.entity(choice) end
   end
   registerWidgetEvent(id, "menuselect", onMenu)

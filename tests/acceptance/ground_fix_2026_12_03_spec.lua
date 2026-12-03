@@ -69,13 +69,19 @@ do -- 2 · ROOM-02 on the deck: a HERE row's menu choice prefills the deck CMD l
   for _, line in ipairs({ "Cantina", "Smoke hangs over the bar.", "Exits: north.", "A Bith musician is standing here.",
     "<20hp 10bp 20mv>" }) do host.line(line) end
   local room = view(host).room
-  assert(room.entities[1] == "A Bith musician is standing here." and #room.actions == 6, "the deck has the menu's actions")
+  assert(room.entities[1] == "A Bith musician is standing here." and #room.actions == 9, "the deck has the menu's actions")
   local menuselect = assert(host.events[D].menuselect, "the deck answers its menu")
   menuselect({ id = "consider:1" })
   assert(prefills(host)[1] == "consider ", "prefilled in the deck CMD line")
   assert(#prompted(host) == 0 and #host.sends == 0, "not MudForge's hidden prompt, nothing sent")
   menuselect({ id = "consider:9" }); menuselect(nil)
   assert(#prefills(host) == 1)
+  -- UI-09: the MORE ▾ key's menu answers "key:<id>" (a menu move to the same command).
+  menuselect({ id = "key:save" })
+  assert(host.executed[#host.executed] == "save", "SAVE from the MORE menu runs as typed")
+  local ran = #host.executed
+  menuselect({ id = "key:quit" }); menuselect({ id = "key:nope" }); menuselect({ id = "contact:face:1" })
+  assert(#prefills(host) == 1 and #host.executed == ran, "QUIT off a hotel, an unknown key or a contact off the helm: nothing")
   print("PASS: 2 · a deck HERE row's menu choice prefills the deck CMD line")
 end
 

@@ -129,6 +129,10 @@ local ENTITY_ACTIONS = {
   { id = "glance", command = "glance", help = "GLANCE", syntax = "glance <victim>" },
   { id = "consider", command = "consider", help = "CONSIDER", syntax = "consider <character>" },
   { id = "follow", command = "follow", help = "FOLLOW GROUP", syntax = "follow <character>;" },
+  -- UI-09: talking to or handing something to a person sits on the person.
+  { id = "tell", command = "tell", help = "TELL REPLY", syntax = "tell <character> <message>" },
+  { id = "sayto", command = "sayto", help = "SAYTO", syntax = "sayto <victim> <message>" },
+  { id = "give", command = "give", help = "DROP GET GIVE PUT TAKE", syntax = "give <object> <character>" },
   { id = "get", command = "get", help = "DROP GET GIVE PUT TAKE", syntax = "get <object>" },
   { id = "kill", command = "kill", help = "KILL MURDER", syntax = "kill <victim>" },
 }
