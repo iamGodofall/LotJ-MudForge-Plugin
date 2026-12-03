@@ -63,13 +63,25 @@ var LotjTranslate = (function () {
   var counts = { done: 0, ms: 0, max: 0, dropped: 0 };
   function now() { return typeof performance === "object" ? performance.now() : Date.now(); }
   function fail(kind) { var error = new Error(kind); error.kind = kind; return error; }
+  // within(promise, ms, kind): fails with kind when promise has not settled in ms.
+  // Live 2026-12-03 (Electron, Chrome 156): Translator exists but availability()
+  // never answers; a hung engine must not hold the queue.
+  var ASK_MS = 5000, LINE_MS = 10000;
+  function within(promise, ms, kind) {
+    if (typeof setTimeout !== "function") return promise;
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(fail(kind)); }, ms);
+      promise.then(function (value) { clearTimeout(timer); resolve(value); },
+        function (error) { clearTimeout(timer); reject(error); });
+    });
+  }
   function engine() { return typeof Translator === "function" || typeof Translator === "object" ? "translator" : "none"; }
   function translator(from, to) {
     var key = from + ">" + to;
     if (made[key]) return made[key];
     if (engine() === "none") return Promise.reject(fail("unavailable"));
     var pair = { sourceLanguage: from, targetLanguage: to };
-    made[key] = Promise.resolve(Translator.availability(pair)).then(function (state) {
+    made[key] = within(Promise.resolve(Translator.availability(pair)), ASK_MS, "unavailable").then(function (state) {
       if (state === "unavailable") throw fail("unavailable");
       return Translator.create(pair).catch(function () {
         delete made[key];
@@ -87,7 +99,7 @@ var LotjTranslate = (function () {
     if (busy || !queue.length) return;
     busy = true;
     var job = queue.shift(), start = now();
-    translator(job.from, job.to).then(function (tool) { return tool.translate(job.text); }).then(function (out) {
+    translator(job.from, job.to).then(function (tool) { return within(tool.translate(job.text), LINE_MS, "failed"); }).then(function (out) {
       var ms = now() - start;
       counts.done += 1; counts.ms += ms; counts.max = Math.max(counts.max, ms);
       remember(job.key, out);
