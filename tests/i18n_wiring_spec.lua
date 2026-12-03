@@ -82,3 +82,15 @@ do -- I18N-02: a new language sends the deck theme again, its name and menu in t
   assert(message.label == "NEUTRO" and message.list[1].label == "NEUTRO" and message.list[2].lore:find("^República"), message.label)
   print("PASS: lotj-lang relabels the deck theme and its menu")
 end
+
+do -- I18N-03: with pt-BR, a Portuguese command word is sent as the LotJ command; in en nothing changes
+  local host = fake_host.new()
+  host.loadPlugin()
+  assert(host.env.onCommand(host.session.id, "olhar") == nil, "en: the line goes on as typed")
+  host.commands["lotj-lang"]("pt")
+  local before = #host.sends
+  assert(host.env.onCommand(host.session.id, "dizer Oi") == false, "the typed line is replaced")
+  assert(host.sends[before + 1] == "say Oi", tostring(host.sends[before + 1]))
+  assert(host.env.onCommand(host.session.id, "look") == nil, "an English command goes on as typed")
+  print("PASS: Portuguese command words go to the game in English")
+end

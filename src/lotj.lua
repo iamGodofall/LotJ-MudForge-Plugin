@@ -44,6 +44,8 @@ local consoleFrames -- src/adapters/ui/lotj-console-frames.lua, created in init
 local deckApp -- src/application/deck.lua through the deck widget, created in init when the deck is on
 local gameState -- src/application/game-state.lua: the facts the action requirements read
 local events -- src/application/event-bus.lua, created in init
+-- (init sets events.ptCommand(line) -> the English line for a Portuguese command word, or nil:
+-- I18N-03; a field, not a local, because init is at Lua 5.1's 60-upvalue limit)
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -225,6 +227,10 @@ function init()
   local languageApplication = loadModule("src/application/language.lua")
 
   local i18n = i18nRules.new({ locales = { en = localeEn, ["pt-BR"] = localePtBr }, interpolate = i18nInterpolate })
+  -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
+  local ptWords = loadModule("src/domain/pt-commands.lua")
+  events.ptCommand = function(command) return i18n.locale() == "pt-BR" and ptWords.translate(command) or nil end
+  -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
     rules = settingsRules, t = i18n.t,
@@ -512,7 +518,7 @@ function init()
           return timer ~= nil and timer ~= ""
         end,
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
-        run = function(command) (executeCommand or send)(command) end,
+        run = function(command) (executeCommand or send)(events.ptCommand(command) or command) end,
         -- DECK-29: each command's answer until its prompt, for its colour and hover.
         outcome = commandOutcome, isPrompt = roomRules.isPromptLine,
         -- DECK-28: lotj-set ui_responses on shows every key command's answer.
@@ -1577,7 +1583,12 @@ function onLine(sessionId, rawLine, cleanLine)
 end
 
 function onCommand(sessionId, command)
-  -- Intercept custom slash commands before alias processing
+  -- I18N-03: a Portuguese command word goes to the game as the LotJ command.
+  local english = events and events.ptCommand and events.ptCommand(command)
+  if english then
+    send(english)
+    return false
+  end
 end
 
 function onSend(sessionId, text)

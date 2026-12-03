@@ -90,6 +90,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/i18n-interpolate.lua": "src/domain/i18n-interpolate.lua",
             "LOTJ Companion/src/domain/locale-en.lua": "src/domain/locale-en.lua",
             "LOTJ Companion/src/domain/locale-pt-BR.lua": "src/domain/locale-pt-BR.lua",
+            "LOTJ Companion/src/domain/pt-commands.lua": "src/domain/pt-commands.lua",
             "LOTJ Companion/src/application/language.lua": "src/application/language.lua",
             "LOTJ Companion/src/domain/game-links.lua": "src/domain/game-links.lua",
             "LOTJ Companion/src/application/game-links.lua": "src/application/game-links.lua",

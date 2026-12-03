@@ -137,3 +137,79 @@ Termos da interface do LOTJ Companion em portuguÃªs do Brasil. Vale para
 | pad (landing) | plataforma | |
 | leg (cargo route) | etapa | |
 | profit / tax | lucro / imposto | |
+
+## Comandos em português (I18N-03)
+
+Com o idioma pt-BR, a primeira palavra digitada vira o comando do LotJ (o resto da linha segue como foi digitado). Sem acento também vale. Fonte: `src/domain/pt-commands.lua`.
+
+| Digite | Vai como |
+|---|---|
+| abrir | open |
+| acordar | wake |
+| ajuda | help |
+| atacar | kill |
+| beber | drink |
+| calcular | calculate |
+| comer | eat |
+| comprar | buy |
+| consertar | repair |
+| curso | course |
+| dar | give |
+| decolar | launch |
+| depositar | deposit |
+| descansar | rest |
+| descer | down |
+| desembarcar | leaveship |
+| destrancar | unlock |
+| disparar | fire |
+| dizer | say |
+| dormir | sleep |
+| embarcar | board |
+| empunhar | wield |
+| encarar | face |
+| entrar | enter |
+| equipamento | equipment |
+| estudar | study |
+| examinar | examine |
+| falar | say |
+| fechar | close |
+| ficha | score |
+| fugir | flee |
+| gritar | yell |
+| hiperespaco | hyperspace |
+| inventario | inventory |
+| largar | drop |
+| leste | east |
+| levantar | stand |
+| listar | list |
+| matar | kill |
+| meditar | meditate |
+| mirar | target |
+| msg | tell |
+| nordeste | northeast |
+| noroeste | northwest |
+| norte | north |
+| oeste | west |
+| olhar | look |
+| pegar | get |
+| pesquisar | research |
+| pilotar | pilot |
+| pousar | land |
+| praticar | practice |
+| procurar | search |
+| quem | who |
+| refletir | ponder |
+| sacar | withdraw |
+| sair | leave |
+| salvar | save |
+| seguir | follow |
+| sentar | sit |
+| subir | up |
+| sudeste | southeast |
+| sudoeste | southwest |
+| sul | south |
+| sussurrar | whisper |
+| trancar | lock |
+| velocidade | speed |
+| vender | sell |
+| vestir | wear |
