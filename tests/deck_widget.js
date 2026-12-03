@@ -412,6 +412,19 @@ env.receive({ event: "theme", vars: {} });
 env.receive({ event: "other" });
 env.receive(null);
 console.log("PASS: command bar modes, history, prefill and the password prompt");
+// Live 2026-12-03: /cgradient and /lotj-paste lost their echo in the deck bar.
+// The page keeps an echo row through the prefill and the game line that follow.
+{
+  const before = out.children.length;
+  env.receive({ event: "term.lines", lines: [{ id: 40, text: "/lotj-paste escape Hello &Rred", kind: "echo" }] });
+  env.receive({ event: "prefill", text: "Hello &&Rred" });
+  env.receive({ event: "term.lines", lines: [{ id: 41, text: "/cgradient \"Hello there\" #ff0000 #0000ff", kind: "echo" }, { id: 42, text: "[31mHello there[0m" }] });
+  const rows = Array.from(out.children).slice(before);
+  assert.deepEqual(rows.map((row) => row.className), ["line echo", "line echo", "line"]);
+  assert.equal(texts(rows[0]).join(""), "> /lotj-paste escape Hello &Rred");
+  assert.equal(texts(rows[1]).join(""), "> /cgradient \"Hello there\" #ff0000 #0000ff");
+  console.log("PASS: echo rows stay through a prefill and the game's answer");
+}
 
 // Without the terminal component (a host that mounts it elsewhere).
 const bare = page(false);

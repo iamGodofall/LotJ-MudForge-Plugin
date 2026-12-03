@@ -55,6 +55,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
   - `/lotj-paste` and the room menu fill the deck's command line while the deck is on;
   - coming back from MUDFORGE to DECK keeps the RP LOG; plugin commands echo there wherever they were typed;
   - the deck map follows your room once it leaves the centre of the view.
+- `lotj-debug echo` lists the last commands the RP LOG echoed and whether the deck page was sent them, to tell where a missing echo was lost (live 2026-12-03: `/cgradient` and `/lotj-paste` typed in the deck bar showed none).
 - Live check on LotJ (web client): the login password is no longer echoed (#87); the full deck keeps MudForge's terminal shown, without which no game line reached the RP LOG (#88); LotJ's `Health: … Movement: …` prompt ends the room listing (#89); LOOKING AT keeps the whole answer up to the prompt and the panels join wrapped lines (#90); a reload or update replays the stored GMCP (#91); key commands echo and run as typed (#92); narrow windows keep the RP LOG readable (#93).
 
 ## [1.0.3] - 2026-11-30

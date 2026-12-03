@@ -238,3 +238,56 @@ do -- 10 · slash commands echo once in the RP LOG, from the deck bar or from Mu
   assert(#list == 2 and list[2] == "/lotj-paste escape &Rred", tostring(list[2]))
   print("PASS: 10 · slash commands echo once, wherever they were typed")
 end
+
+do -- 10b · the deck bar, in MudForge's order (live 2026-12-03, reported by the main session):
+  -- /cgradient (sends colorcheck) and /lotj-paste (prefills) lost their echo
+  -- while usage errors, /gradient, look and lotj-set kept it.
+  local host = fake_host.new({ runCommands = true })
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Char.Vitals", { hp = 1 })
+  local function rows()
+    local out = {}
+    for _, m in ipairs(host.messages[D] or {}) do
+      if m.event == "term.reset" then out = {} end
+      if m.event == "term.lines" or m.event == "term.reset" then
+        for _, entry in ipairs(m.lines) do out[#out + 1] = (entry.kind or "game") .. ":" .. entry.text end
+      end
+      if m.event == "term.retract" then
+        for _, id in ipairs(m.ids) do out[#out + 1] = "retract:" .. tostring(id) end
+      end
+    end
+    return out
+  end
+  local typed = {
+    { '/cgradient "Hello there" #ff0000 #0000ff', "Hello there" },
+    { "/lotj-paste escape Hello &Rred", nil },
+    { '/gradient "Hello there" #ff0000 #0000ff', "Huh?" },
+    { "/gradient Hello there", nil },
+    { "look", "A plain room." },
+  }
+  for _, step in ipairs(typed) do
+    local before = #rows()
+    host.post(D, "command", { text = step[1] })
+    if step[2] then host.line(step[2]) end
+    host.fireTimers()
+    local after = rows()
+    local echoes = 0
+    for index = before + 1, #after do
+      if after[index] == "echo:" .. step[1] then echoes = echoes + 1 end
+      assert(not after[index]:match("^retract:"), step[1] .. ": nothing is taken back")
+    end
+    assert(echoes == 1, step[1] .. ": one echo, got " .. echoes .. " in " .. table.concat(after, " | ", before + 1))
+  end
+  assert(host.last(D, "prefill").text:match("Hello"), "lotj-paste fills the deck bar")
+  -- lotj-debug echo: the echoes Lua holds, so a live test tells whether the page lost one.
+  local from = #host.calls
+  host.commands["lotj-debug"]("echo")
+  local said = {}
+  for index = from + 1, #host.calls do
+    if host.calls[index][1] == "print" then said[#said + 1] = tostring(host.calls[index][2]) end
+  end
+  said = table.concat(said, " | ")
+  assert(said:find('/cgradient "Hello there" #ff0000 #0000ff', 1, true) and said:find("/lotj-paste escape Hello &Rred", 1, true), said)
+  print("PASS: 10b · deck-bar slash commands echo once, whatever they send or prefill")
+end
