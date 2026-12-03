@@ -1,6 +1,7 @@
 const widgetScript = require("./support/widget_script.js");
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const locale = require('./support/locale.js');
 
 function element() {
   const node = {
@@ -45,6 +46,7 @@ const tabs = tabNames.map(name => ({ classList: { add() {}, remove() {} }, getAt
 const source = fs.readFileSync('src/adapters/ui/lotj-comms-hub.lua', 'utf8');
 const [ , script ] = source.match(/<script>([\s\S]+?)<\/script>/);
 widgetScript.run('src/adapters/ui/lotj-comms-hub.lua', {
+  LotjI18n: locale.i18n(),
   document: {
     getElementById: (id) => elements.get(id),
     createElement: element,
@@ -155,6 +157,18 @@ assert.match(comlinkTab.children[0].children[0].textContent, /No comlinks stored
 receive({ event: 'comlinks' });
 assert.equal(comlinkTab.childElementCount, 1);
 console.log('PASS: the Comlinks tab lists comlinks as text and shows the empty state');
+
+// I18N-02: a new language relabels the page and redraws the comlinks and the route.
+elements.set('autopilot-content', autopilot);
+receive({ event: 'comlinks', rows: [{ name: 'wrist comlink', channel: 55, encryption: 9 }] });
+receive({ event: 'autopilotRoute', route: {} });
+receive({ event: 'i18n', lang: 'pt-BR', strings: locale.strings('pt-BR') });
+assert.equal(comlinkTab.children[0].children[1].textContent, 'canal 55 · cripto 9');
+assert.match(autopilot.html, /Nenhuma rota ativa/);
+receive({ event: 'comlinks', rows: [] });
+receive({ event: 'i18n', lang: 'en', strings: locale.strings('en') });
+assert.match(comlinkTab.children[0].children[0].textContent, /No comlinks stored/);
+console.log('PASS: the hub follows a language change');
 
 // Lua lists can arrive as {"1":..,"2":..}; the page normalises them first.
 receive({ event: "unknown", list: { "1": 1, "2": { "1": "a" }, "3": null }, holes: [null, 1], map: { "1": 1, "3": 3 } });

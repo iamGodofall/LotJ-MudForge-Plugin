@@ -3,6 +3,7 @@
 // from jsDelivr in the client.
 const assert = require("node:assert/strict");
 const widgetScript = require("./support/widget_script.js");
+const locale = require("./support/locale.js");
 const { sandbox } = require("./support/mini_dom.js");
 
 const FILE = "src/adapters/ui/lotj-graphics.lua";
@@ -90,6 +91,7 @@ function load(env, failing) {
       return f;
     }, { fitAll() { env.fitAll = (env.fitAll || 0) + 1; } }) });
   };
+  env.LotjI18n = env.LotjI18n || locale.i18n();
   widgetScript.run(FILE, env);
   return env.LotjGfx;
 }

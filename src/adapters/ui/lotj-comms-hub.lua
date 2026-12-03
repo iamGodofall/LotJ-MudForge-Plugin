@@ -14,6 +14,7 @@ local HISTORY_LIMIT = 250
 local comlinkRows = nil -- COMMS-02: last list for this character, sent once the page is ready
 local history = {}      -- the last HISTORY_LIMIT chat messages, replayed when the page (re)loads
 local page, pageSkin    -- the hub's HTML and its skin (reskin redraws it)
+local pageLocalize      -- the UI kit's localize(html): strings and LotjI18n (I18N-02)
 
 -- withScroll(html, scroll): the kit's own scrollbars (lotj-ui-kit.lua scroll:
 -- { css, script }) in the hub's page, which the kit does not build.
@@ -25,12 +26,19 @@ local function withScroll(html, scroll)
   return html:sub(1, body - 1) .. scroll.script .. html:sub(body)
 end
 
+-- render(): the page in its skin, then with the strings (after the skin, so
+-- its grip is labelled too).
+local function render()
+  local html = pageSkin and pageSkin.apply(page) or page
+  return pageLocalize and pageLocalize(html) or html
+end
+
 
 -- FND-03: module functions are locals; other modules reach them only
 -- through the table this file returns (no cross-module globals).
 local initCommsHub, handleChatMessage, handleCombatStats, handleAutopilotRoute, selectCommsTab, handleUnreadBadge
 
-function initCommsHub(id, skin, scroll)
+function initCommsHub(id, skin, scroll, localize)
   commsHub = id
   ready, pending, history, pageSkin = false, {}, {}, skin
   if not id or id == "" then return end
@@ -101,17 +109,17 @@ function initCommsHub(id, skin, scroll)
   .os-scrollbar { --lotj-sb: var(--lotj-border); --lotj-sb-hi: var(--lotj-accent); }
 </style></head><body>
 <div class="tabs" id="tabs">
-  <div class="tab active" data-tab="all">All</div>
-  <div class="tab" data-tab="local">Local <span class="unread-badge" id="lotj-local-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="commnet">CommNet <span class="unread-badge" id="lotj-commnet-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="clan">Clan <span class="unread-badge" id="lotj-clan-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="broadcast">Broadcast <span class="unread-badge" id="lotj-broadcast-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="ooc">OOC <span class="unread-badge" id="lotj-ooc-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="tell">Tell <span class="unread-badge" id="lotj-tell-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="imm">Imm <span class="unread-badge" id="lotj-imm-badge" style="display:none">0</span></div>
-  <div class="tab" data-tab="stats">Stats</div>
-  <div class="tab" data-tab="autopilot">AutoPilot</div>
-  <div class="tab" data-tab="comlinks">Comlinks</div>
+  <div class="tab active" data-tab="all" data-t="hub.tab.all"></div>
+  <div class="tab" data-tab="local"><span data-t="hub.tab.local"></span> <span class="unread-badge" id="lotj-local-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="commnet"><span data-t="hub.tab.commnet"></span> <span class="unread-badge" id="lotj-commnet-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="clan"><span data-t="hub.tab.clan"></span> <span class="unread-badge" id="lotj-clan-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="broadcast"><span data-t="hub.tab.broadcast"></span> <span class="unread-badge" id="lotj-broadcast-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="ooc"><span data-t="hub.tab.ooc"></span> <span class="unread-badge" id="lotj-ooc-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="tell"><span data-t="hub.tab.tell"></span> <span class="unread-badge" id="lotj-tell-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="imm"><span data-t="hub.tab.imm"></span> <span class="unread-badge" id="lotj-imm-badge" style="display:none">0</span></div>
+  <div class="tab" data-tab="stats" data-t="hub.tab.stats"></div>
+  <div class="tab" data-tab="autopilot" data-t="hub.tab.autopilot"></div>
+  <div class="tab" data-tab="comlinks" data-t="hub.tab.comlinks"></div>
 </div>
 <div class="tab-content active" data-scroll id="tab-all"></div>
 <div class="tab-content" data-scroll id="tab-local"></div>
@@ -122,20 +130,20 @@ function initCommsHub(id, skin, scroll)
 <div class="tab-content" data-scroll id="tab-tell"></div>
 <div class="tab-content" data-scroll id="tab-imm"></div>
 <div class="tab-content" data-scroll id="tab-stats">
-  <div class="stats-row"><span class="label">Damage dealt</span><span class="value" id="stat-damage-dealt">0</span></div>
-  <div class="stats-row"><span class="label">Attacks</span><span class="value" id="stat-attacks">0</span></div>
-  <div class="stats-row"><span class="label">Hits given</span><span class="value" id="stat-hits-given">0</span></div>
-  <div class="stats-row"><span class="label">Misses</span><span class="value" id="stat-misses">0</span></div>
-  <div class="stats-row"><span class="label">Hits taken</span><span class="value" id="stat-hits-taken">0</span></div>
-  <div class="stats-row"><span class="label">Dodges</span><span class="value" id="stat-dodges">0</span></div>
-  <div class="stats-row"><span class="label">Damage taken</span><span class="value" id="stat-damage-taken">0</span></div>
-  <div class="stats-row"><span class="label">Average damage</span><span class="value" id="stat-avg-damage">0</span></div>
-  <div class="stats-row"><span class="label">Accuracy</span><span class="value" id="stat-accuracy">0</span></div>
-  <div class="stats-row"><span class="label">Dodge rate</span><span class="value" id="stat-dodge-rate">0</span></div>
-  <div class="stats-row"><span class="label">Avg damage taken</span><span class="value" id="stat-avg-taken">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.damageDealt"></span><span class="value" id="stat-damage-dealt">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.attacks"></span><span class="value" id="stat-attacks">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.hitsGiven"></span><span class="value" id="stat-hits-given">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.misses"></span><span class="value" id="stat-misses">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.hitsTaken"></span><span class="value" id="stat-hits-taken">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.dodges"></span><span class="value" id="stat-dodges">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.damageTaken"></span><span class="value" id="stat-damage-taken">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.avgDamage"></span><span class="value" id="stat-avg-damage">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.accuracy"></span><span class="value" id="stat-accuracy">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.dodgeRate"></span><span class="value" id="stat-dodge-rate">0</span></div>
+  <div class="stats-row"><span class="label" data-t="hub.stat.avgTaken"></span><span class="value" id="stat-avg-taken">0</span></div>
 </div>
 <div class="tab-content" data-scroll id="tab-autopilot">
-  <div id="autopilot-content"><p style="color:var(--lotj-muted);font-size:0.85em">No active route.</p></div>
+  <div id="autopilot-content"><p style="color:var(--lotj-muted);font-size:0.85em" data-t="hub.route.none"></p></div>
 </div>
 <div class="tab-content" data-scroll id="tab-comlinks"></div>
 <div class="mods-slot" id="mods-slot"></div>
@@ -190,6 +198,12 @@ function LotjOnMessage(fn) {
     if (data.event === "combatStats" && data.stats) updateStats(data.stats);
     if (data.event === "autopilotRoute" && data.route) updateAutopilot(data.route);
     if (data.event === "comlinks") showComlinks(data.rows || []);
+    // I18N-02: a new language relabels the page and redraws what it was told.
+    if (data.event === "i18n") {
+      LotjI18n.set(data.lang, data.strings);
+      if (lastComlinks) showComlinks(lastComlinks);
+      updateAutopilot(lastRoute);
+    }
     if (data.event === "unreadBadge" && data.channel) updateBadge(data.channel, data.count);
     if (data.event === "selectTab") {
       var tab = document.querySelectorAll(".tab")[data.index - 1];
@@ -230,20 +244,22 @@ function LotjOnMessage(fn) {
     });
   }
   // COMMS-02: the character's comlinks, channel and encryption code (and note).
+  var lastComlinks = null, lastRoute = null;
   function showComlinks(rows) {
+    lastComlinks = rows;
     var tab = document.getElementById("tab-comlinks");
     tab.replaceChildren();
     if (rows.length === 0) {
       var empty = document.createElement("div");
       empty.className = "msg";
-      addText(empty, "code", "No comlinks stored. Tune one or look at your equipment.");
+      addText(empty, "code", LotjI18n.t("hub.comlinks.none"));
       tab.appendChild(empty);
     }
     rows.forEach(function(item) {
       var row = document.createElement("div");
       row.className = "msg comlink";
       addText(row, "name", item.name);
-      addText(row, "code", "ch " + item.channel + " · enc " + item.encryption);
+      addText(row, "code", LotjI18n.t("hub.comlink", { channel: item.channel, encryption: item.encryption }));
       addText(row, "note", item.note);
       tab.appendChild(row);
     });
@@ -258,10 +274,12 @@ function LotjOnMessage(fn) {
     });
   }
   function updateAutopilot(route) {
+    lastRoute = route;
     var el = document.getElementById("autopilot-content");
     if (!el) return;
-    if (route && route.name) { el.innerHTML = '<div class="route"><div class="route-name">' + mudforge.escapeHTML(route.name) + '</div><div class="route-detail">' + mudforge.escapeHTML(route.detail || "") + '</div></div>'; }
-    else { el.innerHTML = '<p style="color:var(--lotj-muted);font-size:0.85em">No active route.</p>'; }
+    // i18n-ok: markup only, every text in it is escaped.
+    if (route && route.name) { el.innerHTML = '<div class="route"><div class="route-name">' + mudforge.escapeHTML(route.name) + '</div><div class="route-detail">' + mudforge.escapeHTML(route.detail || "") + '</div></div>'; } // i18n-ok
+    else { el.innerHTML = '<p style="color:var(--lotj-muted);font-size:0.85em">' + mudforge.escapeHTML(LotjI18n.t("hub.route.none")) + '</p>'; } // i18n-ok
   }
   function updateBadge(channel, count) {
     var badge = document.getElementById("lotj-" + channel + "-badge");
@@ -281,7 +299,8 @@ function LotjOnMessage(fn) {
 </script>
 </body></html>]]
   page = withScroll(html, scroll)
-  setWidgetProperty(commsHub, "content", skin and skin.apply(page) or page)
+  pageLocalize = localize
+  setWidgetProperty(commsHub, "content", render())
 end
 
 -- reskin(skin): redraw the hub in another skin (a deck theme); the page
@@ -289,7 +308,7 @@ end
 local function reskin(skin)
   if not commsHub or commsHub == "" or not page then return false end
   pageSkin, ready = skin, false
-  setWidgetProperty(commsHub, "content", skin and skin.apply(page) or page)
+  setWidgetProperty(commsHub, "content", render())
   return true
 end
 

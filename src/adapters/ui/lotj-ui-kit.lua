@@ -140,6 +140,8 @@ local SCROLL_CSS = [==[
   height:auto!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;
   margin-top:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
   animation:none!important;transform:none!important;isolation:auto!important;outline:none}
+/* Lenis moves the box itself: the browser's own smoothing would fight it. */
+.lotj-scroll-vp.lenis-smooth{scroll-behavior:auto!important}
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=arrange])::before,
 .lotj-scroll-vp:not([data-overlayscrollbars-viewport~=noContent])::after{content:none!important}
 /* .os-scrollbar.os-theme-lotj: above the library's own .os-scrollbar defaults, which load later. */
@@ -310,6 +312,35 @@ var LotjUi = (function () {
   return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
     lockAll: lockAll };
 })();
+// <LotjFull>
+// Full text on hover (UI-07): a box a rule cuts with an ellipsis (text-overflow
+// or line-clamp) gets its whole text as its title while it is cut, on hover
+// and on keyboard focus, in every kit page and every page localize() builds.
+// The nearest cut box within four levels of the pointer wins; a box with its
+// own title keeps it.
+var LotjFull = (function () {
+  function clipped(el) {
+    var style = getComputedStyle(el);
+    var cuts = style.textOverflow === "ellipsis" || (!!style.webkitLineClamp && style.webkitLineClamp !== "none");
+    return cuts && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+  }
+  function show(event) {
+    for (var el = event.target, depth = 0; el && el.getAttribute && depth < 4; el = el.parentNode, depth++) {
+      var ours = el.getAttribute("data-full-title") !== null;
+      if (!ours && el.getAttribute("title")) return;
+      if (clipped(el)) {
+        el.setAttribute("title", (el.textContent || "").replace(/\s+/g, " ").trim());
+        el.setAttribute("data-full-title", "");
+        return;
+      }
+      if (ours) { el.removeAttribute("title"); el.removeAttribute("data-full-title"); }
+    }
+  }
+  document.addEventListener("mouseover", show);
+  document.addEventListener("focusin", show);
+  return { show: show };
+})();
+// </LotjFull>
 // <LotjScroll>
 // Our own scrollbars (live 2026-12-03: the browser's grey bar looked wrong in
 // the consoles). OverlayScrollbars 2.17.1 (jsDelivr) draws the bar of every
@@ -318,23 +349,41 @@ var LotjUi = (function () {
 // library's viewport inside a host that takes its classes, so the host keeps
 // the box's place, size, padding and frame; the host follows the box's
 // classes, hidden flag and display. Offline, the boxes keep the browser's bar.
+// Smooth (UI-08): a track click glides with the library's ClickScrollPlugin
+// (without it a click did nothing, shift+click jumped); the wheel glides with
+// Lenis 1.3.30 (MIT) on every box that scrolls up and down; to(box, top) is a
+// smooth programmatic jump. A log that writes scrollTop still sticks to the
+// bottom: Lenis takes any scroll it did not make as the new place.
 var LotjScroll = (function () {
   var BASE = "https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/";
+  var GLIDE = "https://cdn.jsdelivr.net/npm/lenis@1.3.30/+esm";
   var BARS = { theme: "os-theme-lotj", autoHide: "leave", autoHideDelay: 700, clickScroll: true };
-  var make = null, views = [];
+  // naiveDimensions: the bottom is read from the box on every frame, so lines a
+  // log adds are reachable at once. autoRaf: Lenis runs frames only while it moves.
+  var WHEEL = { lerp: 0.16, autoRaf: true, naiveDimensions: true };
+  var make = null, Glide = null, views = [];
   function axes(view) {
     var on = view.getAttribute("data-scroll") || "y";
     return { x: on.indexOf("x") >= 0 ? "scroll" : "hidden", y: on.indexOf("y") >= 0 ? "scroll" : "hidden" };
   }
-  // sync(view): the host's class and hidden flag from the box (written only on a change: no mutation loop).
+  // sync(view): the host's class and hidden flag from the box (written only on
+  // a change: no mutation loop). Our viewport mark and Lenis's lenis-* stay on the box.
   function sync(view) {
     var host = view.parentNode;
-    var name = view.className.replace(/\s*\blotj-scroll-vp\b/g, "") + " lotj-scroll";
+    var name = view.className.split(/\s+/).filter(function (c) {
+      return c && c !== "lotj-scroll-vp" && !/^lenis(-|$)/.test(c);
+    }).concat("lotj-scroll").join(" ");
     if (host.className !== name) host.className = name;
     var hidden = view.hidden || getComputedStyle(view).display === "none";
     if (host.hidden !== hidden) host.hidden = hidden;
   }
   function syncAll() { views.forEach(sync); }
+  function glide(view) {
+    if (!Glide || view.lotjGlide || axes(view).y !== "scroll") return;
+    var options = { wrapper: view, content: view, eventsTarget: view };
+    for (var key in WHEEL) options[key] = WHEEL[key];
+    view.lotjGlide = new Glide(options);
+  }
   function wrap(view) {
     if (view.classList.contains("lotj-scroll-vp")) return;
     var top = view.scrollTop, host = document.createElement("div");
@@ -349,38 +398,50 @@ var LotjScroll = (function () {
     views.push(view);
     sync(view);
     make({ target: host, elements: { viewport: view } }, { overflow: axes(view), scrollbars: BARS });
+    glide(view);
   }
   function bind() {
     if (make) document.querySelectorAll("[data-scroll]").forEach(wrap);
   }
   function start(lib) {
     make = lib.OverlayScrollbars;
+    if (make.plugin && lib.ClickScrollPlugin) make.plugin(lib.ClickScrollPlugin);
     bind();
     // Any attribute may change what hides a box (a class, hidden, or a parent's data-pane).
     new MutationObserver(syncAll).observe(document.body, { attributes: true, subtree: true });
     addEventListener("resize", syncAll);
   }
-  // The stylesheet and the module both load before any box is wrapped.
+  // to(view, top): glide there (Lenis, else the browser's smooth scroll).
+  function to(view, top) {
+    if (view.lotjGlide) view.lotjGlide.scrollTo(top);
+    else if (typeof view.scrollTo === "function") view.scrollTo({ top: top, behavior: "smooth" });
+    else view.scrollTop = top;
+  }
+  // The stylesheet and the module both load before any box is wrapped; Lenis
+  // joins the boxes wrapped so far, and every box wrapped after it arrives.
   if (document.querySelectorAll("[data-scroll]").length) {
     var waiting = 2, lib = null, link = document.createElement("link");
+    var load = typeof LotjImport === "function" ? LotjImport : function (url) { return import(url); };
     var ready = function () { if (--waiting === 0) start(lib); };
     link.rel = "stylesheet";
     link.href = BASE + "styles/overlayscrollbars.min.css";
     link.onload = ready;
     document.head.appendChild(link);
-    (typeof LotjImport === "function" ? LotjImport : function (url) { return import(url); })(BASE + "+esm")
-      .then(function (module) { lib = module; ready(); }, function () {});
+    load(BASE + "+esm").then(function (module) { lib = module; ready(); }, function () {});
+    load(GLIDE).then(function (module) { Glide = module.default; views.forEach(glide); }, function () {});
   }
-  return { bind: bind };
+  return { bind: bind, to: to };
 })();
 // </LotjScroll>
 </script>]==]
 
 -- scroll: our scrollbars for a page the kit does not build (the Comms Hub):
--- the CSS and the LotjScroll script, cut from the kit script above.
+-- the CSS and the LotjScroll script, cut from the kit script above, plus
+-- LotjFull (full text on hover).
 local scroll = {
   css = SCROLL_CSS,
-  script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>") .. "</script>",
+  script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>")
+    .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>") .. "</script>",
 }
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
@@ -510,10 +571,12 @@ end
 
 -- localize(html): a page the kit does not build (status bar, event feed,
 -- opponent, Comms Hub, navigation) gets the strings and LotjI18n right after
--- <body>, and its data-t attributes filled just before </body>. The page
+-- <body> (with LotjFull, full text on hover), and its data-t attributes
+-- filled just before </body>. The page
 -- hands the "i18n" message to LotjI18n.set itself, and its widget must
 -- follow(id) to be relabelled.
 local I18N_JS = SCRIPT:match("// <LotjI18n>%s(.-)// </LotjI18n>")
+  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>")
 local function localize(html)
   local lang = i18n and i18n.lang() or "en"
   local bundle = "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang="
@@ -531,7 +594,7 @@ local function t(key, vars, default)
   if i18n then return i18n.t(key, vars, default) end
   return default or key
 end
-local function follow(id) targets[#targets + 1] = id end
+local function follow(id) if id and id ~= "" then targets[#targets + 1] = id end end
 local function relabel()
   if not i18n then return end
   local message = { event = "i18n", lang = i18n.lang(), strings = i18n.strings() }

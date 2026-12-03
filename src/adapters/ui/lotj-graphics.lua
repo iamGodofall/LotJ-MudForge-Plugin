@@ -266,18 +266,21 @@ local SCRIPT = [==[<script>
   // ---- Place icons (Lucide). ------------------------------------------------
   // A room's map symbol is a letter (src/domain/holomap.lua LEGEND); it shows
   // as an icon. Where a letter means several places, the room's name picks one.
+  // [match in the room name, Lucide icon, place key (I18N-02: place.<key>)].
   var PLACES = {
-    H: [["", "BedDouble", "Hotel"]],
-    B: [["bacta", "HeartPulse", "Bacta tank"], ["bank", "Landmark", "Bank"], ["broadcast", "Radio", "Broadcast"]],
-    L: [["librar", "BookOpen", "Library"], ["locker", "Archive", "Locker"], ["lift", "ChevronsUpDown", "Lift landing"]],
-    T: [["", "ArrowUpDown", "Turbolift"]],
-    W: [["", "Wrench", "Workshop"]],
-    P: [["", "Package", "Package"]],
+    H: [["", "BedDouble", "hotel"]],
+    B: [["bacta", "HeartPulse", "bacta"], ["bank", "Landmark", "bank"], ["broadcast", "Radio", "broadcast"]],
+    L: [["librar", "BookOpen", "library"], ["locker", "Archive", "locker"], ["lift", "ChevronsUpDown", "lift"]],
+    T: [["", "ArrowUpDown", "turbolift"]],
+    W: [["", "Wrench", "workshop"]],
+    P: [["", "Package", "package"]],
   };
+  // word(key, vars): the page's text (LotjI18n, from the UI kit); the key on a page without it.
+  function word(key, vars) { return typeof LotjI18n === "object" ? LotjI18n.t(key, vars) : key; }
   // places(symbol, name): a room's place (its name picks among several);
   // without a name, every place the letter stands for (the legend).
   function places(symbol, name) {
-    var list = PLACES[symbol] || [["", "MapPin", "Place " + symbol]], low = String(name || "").toLowerCase();
+    var list = PLACES[symbol] || [["", "MapPin", "other"]], low = String(name || "").toLowerCase();
     if (name === undefined) return list;
     var named = list.filter(function (p) { return p[0] && low.indexOf(p[0]) >= 0; });
     return (named.length ? named : list).slice(0, 1);
@@ -287,7 +290,7 @@ local SCRIPT = [==[<script>
   function icon(el, symbol, name) {
     var list = places(symbol, name);
     el.textContent = symbol;
-    el.title = list.map(function (p) { return p[2]; }).join(" / ");
+    el.title = list.map(function (p) { return word("place." + p[2], { symbol: symbol }); }).join(" / ");
     return lib("icons").then(function (m) {
       el.textContent = "";
       list.forEach(function (p) {
@@ -310,7 +313,7 @@ local SCRIPT = [==[<script>
         mark.className = "place-icon";
         icon(mark, symbol, p[0] || p[2]);
         row.appendChild(mark);
-        label.textContent = p[2];
+        label.textContent = word("place." + p[2]);
         row.appendChild(label);
         el.appendChild(row);
       });
@@ -480,7 +483,7 @@ local SCRIPT = [==[<script>
         var rim = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: c.edge, transparent: true, opacity: f.far ? 0.35 : 0.8 }));
         rim.position.copy(plate.position);
         group.add(rim);
-        group.add(v.tag("DECK " + (f.z > 0 ? "+" + f.z : String(f.z)), "holo-tag" + (f.far ? " far" : ""),
+        group.add(v.tag(word("deck.map.floor", { floor: f.z > 0 ? "+" + f.z : String(f.z) }), "holo-tag" + (f.far ? " far" : ""),
           new T.Vector3((f.x1 - 0.62) * U, f.z * gap, (f.y1 - 0.62) * U)));
       });
       layout.corridors.forEach(function (l) {

@@ -1,6 +1,7 @@
 const widgetScript = require("./support/widget_script.js");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const locale = require("./support/locale.js");
 
 const source = fs.readFileSync("src/adapters/ui/lotj-scrapper-cockpit.lua", "utf8");
 const script = source.match(/<script>([\s\S]*?)<\/script>/);
@@ -44,6 +45,7 @@ const posted = [];
 const menus = [];
 let onMessage;
 widgetScript.run("src/adapters/ui/lotj-scrapper-cockpit.lua", {
+  LotjI18n: locale.i18n(),
   document: {
     getElementById: id => elements.get(id),
     createElement: element,
@@ -235,3 +237,17 @@ assert.equal(elements.get("map").hidden, false, "unknown tab names are ignored")
 onMessage({ event: "tab", name: "system" });
 assert.equal(elements.get("system").hidden, false);
 console.log("PASS: HYPER, chaff badge and tab switching from Lua");
+
+// I18N-02: a new language redraws what Lua told the page, in that language.
+onMessage({ event: "room" });
+onMessage({ event: "position", scanState: "failed" });
+onMessage({ event: "target", target: { status: "sent", name: "Raider", distance: 3, bearing: 10, elevation: 5, dx: 1, dy: 2, dz: 3 } });
+onMessage({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.equal(elements.get("room").textContent, "Aguardando dados da sala");
+assert.match(elements.get("notice").textContent, /não consegue operar os controles/);
+assert.equal(elements.get("target-status").textContent, "Mira enviada · sem confirmação");
+assert.match(elements.get("target-geo").textContent, /^Distância 3 · Rumo 10° · Elevação 5°/);
+assert.ok(markers.some(([text]) => text === "VOCÊ"), "the radar redraws its own label");
+onMessage({ event: "disconnected" });
+assert.equal(elements.get("notice").textContent, "Conecte-se ao jogo para escanear.");
+console.log("PASS: the i18n event relabels room, notice, target and radar");
