@@ -442,6 +442,26 @@ console.log("PASS: command bar modes, history, prefill and the password prompt")
   assert.deepEqual(take().pop(), ["term.command", { text: "/lotj-paste escape Hello &Rred" }]);
   console.log("PASS: a prefill made while the bar submits stays in the bar");
 }
+// DECK-29: a sent command takes its outcome's colour; the hover names it and
+// shows the game's answer (or that there was none), in the player's language.
+{
+  env.receive({ event: "term.lines", lines: [
+    { id: 50, text: "tell bob hi", kind: "echo", outcome: "fail", answer: "They aren't here." },
+    { id: 51, text: "save", kind: "echo" },
+    { id: 52, text: "plain" },
+  ] });
+  const row = id => Array.from(out.children).find(r => r.getAttribute("data-id") === String(id));
+  assert.ok(row(50).classList.contains("out-fail"));
+  assert.equal(row(50).getAttribute("title"), "Failed: the game refused it\nThe game answered:\nThey aren't here.");
+  env.receive({ event: "term.outcome", id: 51, outcome: "ok", answer: "" });
+  assert.equal(row(51).getAttribute("title"), "Worked\nThe game answered nothing.");
+  row(52).setAttribute("data-answer", "");
+  env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+  assert.equal(row(51).getAttribute("title"), "Funcionou\nO jogo não respondeu nada.", "a language change relabels the hover");
+  assert.equal(row(52).getAttribute("title"), null, "a row with no outcome gets no hover");
+  env.receive({ event: "i18n", lang: "en", strings: locale.strings("en") });
+  console.log("PASS: sent commands are coloured by outcome with the answer as hover");
+}
 
 // Without the terminal component (a host that mounts it elsewhere).
 const bare = page(false);

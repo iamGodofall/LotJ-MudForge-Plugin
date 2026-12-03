@@ -9,6 +9,9 @@
 --   LotjTerminal.history("up"|"down", current) -> text for the input
 --   LotjTerminal.receive(message) -> true for a "term.*" message it took
 --   LotjTerminal.onSecret = function(on)  password prompt: hide the input
+--   LotjTerminal.onOutcome = function(row, line)  DECK-29: an echo got its
+--     outcome (row classes out-ok / out-incomplete / out-fail, data-answer);
+--     the default hover is the answer itself
 -- Lines come from the use case (src/application/terminal.lua) in batches;
 -- each has an id so the room panel can take back a description it
 -- recognises only after Room.Info. Lines a "line" subscriber hides never
@@ -26,6 +29,9 @@ local CSS = [==[
   scrollbar-color:var(--term-edge) transparent}
 .lotj-term-out .line{white-space:pre-wrap;word-break:break-all;min-height:13px}
 .lotj-term-out .echo{color:var(--term-hi)}
+.lotj-term-out .echo.out-ok{color:#8ff06a}
+.lotj-term-out .echo.out-incomplete{color:#ffd27a}
+.lotj-term-out .echo.out-fail{color:#ff8a78}
 .lotj-term-out .note{color:var(--term-dim,#8A8478);font-style:italic}
 ]==]
 
@@ -121,7 +127,19 @@ var LotjTerminal = (function () {
   var byId = {}, ansi = initial();
   var history = [], cursor = 0, draft = "", secret = false;
   // onAppend(row, line): the deck decorates each new row (RP LOG time, chat tag).
-  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null, onAppend: null };
+  var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null, onAppend: null, onOutcome: null };
+  var OUTCOMES = { ok: 1, incomplete: 1, fail: 1 };
+
+  // DECK-29: an echo's outcome colours its row; the hover is the game's answer.
+  function settle(row, line) {
+    if (!OUTCOMES[line.outcome]) return;
+    Object.keys(OUTCOMES).forEach(function (name) { row.classList.remove("out-" + name); });
+    row.classList.add("out-" + line.outcome);
+    var answer = typeof line.answer === "string" ? line.answer : "";
+    row.setAttribute("data-answer", answer);
+    if (answer) row.setAttribute("title", answer);
+    if (typeof api.onOutcome === "function") api.onOutcome(row, line);
+  }
 
   // A Lua list may arrive as {"1":..}, {} or with null holes (MudForge 2.0.6762).
   function list(value) {
@@ -146,6 +164,7 @@ var LotjTerminal = (function () {
     out.appendChild(row);
     byId[line.id] = row;
     if (typeof api.onAppend === "function") api.onAppend(row, line);
+    if (line.kind === "echo") settle(row, line);
     while (out.children.length > LIMIT) {
       var oldest = out.children[0];
       delete byId[oldest.getAttribute("data-id")];
@@ -208,6 +227,7 @@ var LotjTerminal = (function () {
       show(list(message.lines), false);
     }
     else if (message.event === "term.retract") retract(list(message.ids));
+    else if (message.event === "term.outcome") { if (byId[message.id]) settle(byId[message.id], message); }
     else if (message.event === "term.reset") {
       synced = true;
       out.textContent = "";

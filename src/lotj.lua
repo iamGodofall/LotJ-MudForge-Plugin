@@ -453,6 +453,8 @@ function init()
   local terminalRules = loadModule("src/domain/terminal-buffer.lua")
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
   local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  local commandOutcome = loadModule("src/domain/command-outcome.lua")
+  local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
@@ -464,14 +466,15 @@ function init()
           return timer ~= nil and timer ~= ""
         end,
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
-        run = function(command) (executeCommand or send)(command) end })
+        run = function(command) (executeCommand or send)(command) end,
+        -- DECK-29: each command's answer until its prompt, for its colour and hover.
+        outcome = commandOutcome, isPrompt = roomRules.isPromptLine })
     end,
   })
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
   if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
-  local roomRules = loadModule("src/domain/room.lua")
   local roomStatus = loadModule("src/domain/room-status.lua")
   local roomApplication = loadModule("src/application/room-panel.lua")
   local roomWidget = loadModule("src/adapters/ui/lotj-room-panel.lua")
@@ -1467,6 +1470,8 @@ function onLine(sessionId, rawLine, cleanLine)
   -- Own terminal: the id is taken first so a subscriber can retract the line
   -- later; a line a subscriber hides never reaches it.
   local id = ownTerminal.app.reserve()
+  -- DECK-29: every line is part of a command's answer, the hidden ones too.
+  ownTerminal.app.heard(cleanLine)
   if events.publish("line", cleanLine, id, rawLine) == false then return false end
   ownTerminal.app.line(rawLine, id, cleanLine)
 end

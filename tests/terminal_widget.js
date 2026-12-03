@@ -139,3 +139,33 @@ console.log("PASS: plugin notes show in the RP LOG");
   assert.deepEqual(w.posted.splice(0), [], "after a reset nothing is missing");
   console.log("PASS: an RP LOG that missed its scrollback asks for it");
 }
+
+{ // DECK-29: an echo's outcome colours it and its hover is the game's answer
+  const w = sandbox(markup);
+  widgetScript.run(LUA, w);
+  const t = w.LotjTerminal, o = w.document.getElementById("lotj-term-out");
+  const seen = [];
+  t.onOutcome = (row, line) => seen.push([row.getAttribute("data-id"), line.outcome]);
+  t.receive({ event: "term.reset", lines: [
+    { id: 1, text: "get", kind: "echo", outcome: "incomplete", answer: "Get what?" },
+    { id: 2, text: "Get what?" },
+    { id: 3, text: "save", kind: "echo" },
+    { id: 4, text: "odd", kind: "echo", outcome: "weird" },
+  ], secret: false });
+  assert.ok(o.children[0].classList.contains("out-incomplete"));
+  assert.equal(o.children[0].getAttribute("title"), "Get what?");
+  assert.equal(o.children[0].getAttribute("data-answer"), "Get what?");
+  assert.ok(!o.children[2].classList.contains("out-ok"), "no outcome yet: plain echo");
+  assert.equal(o.children[3].getAttribute("data-answer"), null, "an unknown outcome is ignored");
+  t.receive({ event: "term.outcome", id: 3, outcome: "ok", answer: "" });
+  assert.ok(o.children[2].classList.contains("out-ok"));
+  assert.equal(o.children[2].getAttribute("title"), null, "no answer: no default hover");
+  assert.equal(o.children[2].getAttribute("data-answer"), "");
+  t.receive({ event: "term.outcome", id: 3, outcome: "fail", answer: "Huh?" });
+  assert.deepEqual(o.children[2].className.split(" ").filter(c => c.startsWith("out-")), ["out-fail"], "one outcome class");
+  assert.equal(t.receive({ event: "term.outcome", id: 99, outcome: "ok" }), true, "a gone row is fine");
+  t.receive({ event: "term.lines", lines: [{ id: 5, text: "x", kind: "echo", outcome: "ok", answer: 7 }] });
+  assert.equal(o.children[4].getAttribute("data-answer"), "", "a non-text answer is none");
+  assert.deepEqual(seen, [["1", "incomplete"], ["3", "ok"], ["3", "fail"], ["5", "ok"]]);
+  console.log("PASS: echoes take their outcome colour and the answer as hover");
+}
