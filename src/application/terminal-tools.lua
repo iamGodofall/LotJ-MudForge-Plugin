@@ -16,6 +16,11 @@ local USAGE = 'usage: gradient "text" [n] [rgb|hsv|lab] #rrggbb #rrggbb ... (or 
 local PASTE_USAGE = "usage: lotj-paste plain|escape|colors <text> (the result goes in the command line)"
 
 local function new(ports)
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if ports.t then return ports.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
   local function install()
     local id = ports.addTrigger([[^\s*$]], function() end,
       { type = "regex", omitFromOutput = true, enabled = ports.setting("gag_blanklines") == true })
@@ -28,10 +33,12 @@ local function new(ports)
   -- gradient(args, preview): lines to print; sends one command when the arguments parse.
   local function gradient(args, preview)
     local options, reason = ports.gradient.parse(args)
-    if not options then return { "invalid gradient (" .. reason .. ")", USAGE } end
+    if not options then
+      return { say("tools.gradient.invalid", "invalid gradient (%{reason})", { reason = reason }), say("tools.gradient.usage", USAGE) }
+    end
     local coded = ports.gradient.render(options.text, options.granularity, options.mode, options.colors)
     local command = (preview and "colorcheck " or "") .. coded
-    if not ports.send(command) then return { "not connected · nothing sent" } end
+    if not ports.send(command) then return { say("tools.offline", "not connected · nothing sent") } end
     return {}
   end
 
@@ -40,7 +47,7 @@ local function new(ports)
   -- paste(args): lines to print; prefills the command line when the arguments parse.
   local function paste(args)
     local mode, text = (type(args) == "string" and args or ""):match("^%s*(%S+)%s(.-)%s*$")
-    if not PASTE[mode] or text == "" then return { PASTE_USAGE } end
+    if not PASTE[mode] or text == "" then return { say("tools.paste.usage", PASTE_USAGE) } end
     ports.prefill(ports.paste[PASTE[mode]](text))
     return {}
   end

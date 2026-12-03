@@ -47,7 +47,10 @@ local function new(ports)
     saved = markers
     rebuild()
     ports.publishSystems(list)
-    if ports.save(saved) ~= true then lines[#lines + 1] = "not saved: the markers last only for this session" end
+    if ports.save(saved) ~= true then
+      lines[#lines + 1] = ports.t and ports.t("gmap.unsaved", nil, "not saved: the markers last only for this session")
+        or "not saved: the markers last only for this session"
+    end
     return lines
   end
 
@@ -62,7 +65,7 @@ local function new(ports)
   end
 
   local function gmap(args)
-    local markers, lines = ports.markers.command(saved, args)
+    local markers, lines = ports.markers.command(saved, args, ports.t)
     if not markers then return lines end
     return keep(markers, lines)
   end

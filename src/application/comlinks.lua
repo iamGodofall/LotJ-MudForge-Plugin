@@ -14,6 +14,11 @@ local function new(ports)
     end
   end
 
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if ports.t then return ports.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
   local function rows()
     return ports.rules.list(all[character])
   end
@@ -21,7 +26,7 @@ local function new(ports)
   local function keep(store, lines)
     all[character] = store
     ports.publish(rows())
-    if ports.save(all) ~= true then lines[#lines + 1] = "not saved: the comlinks last only for this session" end
+    if ports.save(all) ~= true then lines[#lines + 1] = say("comlinks.unsaved", "not saved: the comlinks last only for this session") end
     return lines
   end
 
@@ -42,8 +47,8 @@ local function new(ports)
   end
 
   local function command(args)
-    if not character then return { "character not known yet (Char.Info)" } end
-    local store, lines = ports.rules.command(all[character], args)
+    if not character then return { say("comlinks.noCharacter", "character not known yet (Char.Info)") } end
+    local store, lines = ports.rules.command(all[character], args, ports.t)
     if not store then return lines end
     return keep(store, lines)
   end

@@ -38,16 +38,26 @@ local function new(deps)
 
   function app.view() return rules.view(state) end
 
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if deps.t then return deps.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
   function app.command(args)
     local word = (args or ""):match("^%s*(%S*)")
-    if word == "" or word == "print" then return rules.lines(rules.view(state)) end
+    if word == "" or word == "print" then return rules.lines(rules.view(state), deps.t) end
     if word == "clear" then
       state = rules.empty()
       publish(rules.view(state))
-      return { "Combatstats cleared" }
+      return { say("combat.cleared", "Combatstats cleared") }
     end
-    if word == "help" then return HELP end
-    return { "unknown option: " .. word .. " (see combatstats help)" }
+    if word == "help" then
+      if not deps.t then return HELP end
+      local lines = {}
+      for i, line in ipairs(HELP) do lines[i] = say("combat.help." .. i, line) end
+      return lines
+    end
+    return { say("combat.unknown", "unknown option: %{word} (see combatstats help)", { word = word }) }
   end
 
   return app

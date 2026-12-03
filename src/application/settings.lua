@@ -28,11 +28,17 @@ local function new(ports)
     return true
   end
 
-  -- describe(): one "key=on|off · label" line per setting, in order.
+  -- say(key, default, vars): the text in the player's language (t, I18N-02), else the English here.
+  local function say(key, default, vars)
+    if ports.t then return ports.t(key, vars, default) end
+    return (default:gsub("%%{([%w_]+)}", function(name) return tostring(vars[name]) end))
+  end
+  -- describe(): one "key=on|off · label" line per setting, in order (the label by setting.<key>.label).
   local function describe()
     local lines = {}
     for _, item in ipairs(rules.list) do
-      lines[#lines + 1] = ("%s=%s · %s"):format(item.key, values[item.key] and "on" or "off", item.label)
+      lines[#lines + 1] = ("%s=%s · %s"):format(item.key, values[item.key] and "on" or "off",
+        say("setting." .. item.key .. ".label", item.label, {}))
     end
     return lines
   end
@@ -44,14 +50,15 @@ local function new(ports)
     local key, word = tostring(text or ""):match("^%s*(%S*)%s*(%S*)")
     if key == "" then return describe() end
     local value = rules.parse(word)
-    if value == nil and word ~= "" then return { "invalid value: " .. word .. " (use on or off)" } end
+    if value == nil and word ~= "" then return { say("set.invalid", "invalid value: %{word} (use on or off)", { word = word }) } end
     if value == nil then value = not values[key] end
     local ok, reason = set(key, value)
     if ok and reason == "unsaved" then
-      return { ("%s=%s · not saved: it lasts until MudForge closes"):format(key, value and "on" or "off") }
+      return { say("set.unsaved", "%{key}=%{value} · not saved: it lasts until MudForge closes", { key = key, value = value and "on" or "off" }) }
     end
     if ok then return { ("%s=%s"):format(key, value and "on" or "off") } end
-    return { "unknown setting: " .. key .. " (" .. reason .. ")", "type lotj-set to see the list" }
+    return { say("set.unknown", "unknown setting: %{key} (%{reason})", { key = key, reason = reason }),
+      say("set.list", "type lotj-set to see the list", {}) }
   end
 
   return { get = get, set = set, onChange = onChange, describe = describe, command = command }

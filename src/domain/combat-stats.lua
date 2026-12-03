@@ -76,22 +76,19 @@ local function view(state)
   }
 end
 
--- lines(view): the upstream "combatstats print" text, without colours.
-local function lines(v)
-  return {
-    "Raw data:",
-    "Damage       = " .. v.damageDealt,
-    "Attacks      = " .. v.attacks,
-    "Hits given   = " .. v.hitsGiven,
-    "Misses       = " .. v.misses,
-    "Damage taken = " .. v.damageTaken,
-    "Hits taken   = " .. v.hitsTaken,
-    "Dodges       = " .. v.dodges,
-    "Average damage = " .. v.avgDamage,
-    "Accuracy = " .. v.accuracy,
-    "Dodge rate = " .. v.dodgeRate,
-    "Avdam taken = " .. v.avgTaken,
-  }
+-- lines(view, t): the upstream "combatstats print" text, without colours;
+-- t(key, vars, default) (I18N-02, optional) gives each label in the player's language.
+local LINES = {
+  { "damageDealt", "Damage       = " }, { "attacks", "Attacks      = " }, { "hitsGiven", "Hits given   = " },
+  { "misses", "Misses       = " }, { "damageTaken", "Damage taken = " }, { "hitsTaken", "Hits taken   = " },
+  { "dodges", "Dodges       = " }, { "avgDamage", "Average damage = " }, { "accuracy", "Accuracy = " },
+  { "dodgeRate", "Dodge rate = " }, { "avgTaken", "Avdam taken = " },
+}
+local function lines(v, t)
+  local function label(key, default) return t and t(key, nil, default) or default end
+  local out = { label("combat.raw", "Raw data:") }
+  for _, line in ipairs(LINES) do out[#out + 1] = label("combat.line." .. line[1], line[2]) .. v[line[1]] end
+  return out
 end
 
 return { empty = empty, record = record, vitals = vitals, forget = forget, view = view, lines = lines }
