@@ -8,7 +8,15 @@ local PT = dofile("src/domain/locale-pt-BR.lua")
 
 local missing = I18n.missing(EN, PT)
 assert(#missing == 0, "pt-BR lacks: " .. table.concat(missing, ", "))
-local extra = I18n.missing(PT, EN)
+-- Text a domain catalog keeps in English (the tutorial steps...) has its
+-- pt-BR under the catalog's prefix (tests/domain/locale_catalogs_spec.lua).
+local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tutorial%.[%w_]+%.%d+$" }
+local extra = {}
+for _, key in ipairs(I18n.missing(PT, EN)) do
+  local catalog = false
+  for _, pattern in ipairs(CATALOGS) do catalog = catalog or key:find(pattern) ~= nil end
+  if not catalog then extra[#extra + 1] = key end
+end
 assert(#extra == 0, "pt-BR has keys en does not: " .. table.concat(extra, ", "))
 
 local function values(entry)
@@ -26,6 +34,13 @@ local function same(a, b)
 end
 
 local en, pt = I18n.placeholders(EN), I18n.placeholders(PT)
+for key, entry in pairs(PT) do
+  if EN[key] == nil then
+    for _, text in ipairs(values(entry)) do
+      assert(not text:gsub("%%{%s*[%w_]+%s*}", ""):find("%%[%a<]"), key .. ": only %{name} placeholders")
+    end
+  end
+end
 for key, entry in pairs(EN) do
   assert(key:match("^[a-z][a-z0-9_]*%.[a-z0-9_.%-]+$"), "keys are dotted lower case: " .. key)
   assert(same(en[key], pt[key]), key .. ": pt-BR uses other placeholders")

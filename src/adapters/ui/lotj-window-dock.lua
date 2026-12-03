@@ -6,8 +6,8 @@
 
 local BODY = [==[
 <div class="case dock">
-  <div class="head" data-grip><span>DOCK</span><span class="grip-lines"></span></div>
-  <div class="keys" id="slots" role="toolbar" aria-label="Docked windows"></div>
+  <div class="head" data-grip><span data-t="dock.head"></span><span class="grip-lines"></span></div>
+  <div class="keys" id="slots" role="toolbar" data-t-aria="dock.aria"></div>
 </div>
 ]==]
 
@@ -26,7 +26,7 @@ local SCRIPT = [==[<script>
       var key = document.createElement("button");
       key.className = "key green";
       key.type = "button";
-      key.title = "Restore " + item.label;
+      key.title = LotjI18n.t("dock.restore", { label: item.label });
       var label = document.createElement("span");
       label.className = "lbl";
       label.textContent = item.label;
@@ -90,7 +90,7 @@ local function create(ports)
 
   local size = ports.size or { width = 320, height = 84 }
   dock = kit.window({
-    name = "lotj-window-dock", title = "LOTJ Dock",
+    name = "lotj-window-dock", title = kit.t("dock.window"),
     position = ports.position or { x = 20, y = 20 }, size = size, zIndex = 25, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT,
     onMessage = function(event, data)

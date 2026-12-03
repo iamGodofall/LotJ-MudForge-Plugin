@@ -67,3 +67,22 @@ do -- skip, finish, resume, restart
   assert(log.saved.step == 1, "a non-string argument resumes")
   print("PASS: skip, finish, resume and restart")
 end
+
+do -- I18N-02: the step goes out in the interface language, English by default
+  local I18n = dofile("src/domain/i18n.lua")
+  local i18n = I18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  local posted = {}
+  local Tutorial = dofile("src/application/tutorial.lua")
+  local function make(t)
+    return Tutorial.new({ rules = dofile("src/domain/tutorial.lua"), load = function() return { step = 2, status = "active" } end,
+      save = function() end, publish = function(message) posted[#posted + 1] = message end, t = t })
+  end
+  make(i18n.t).ready()
+  assert(posted[1].step.title == "LOOK AROUND" and posted[1].step.actions[1].label == "LOOK", "en: the domain's text")
+  i18n.setLocale("pt-BR")
+  make(i18n.t).ready()
+  assert(posted[2].step.title == "OLHE EM VOLTA" and posted[2].step.actions[2].label == "SAÍDAS")
+  assert(posted[2].step.body:find("LOOK descreve a sala", 1, true), "commands stay as the player types them")
+  print("PASS: tutorial steps in the interface language")
+end

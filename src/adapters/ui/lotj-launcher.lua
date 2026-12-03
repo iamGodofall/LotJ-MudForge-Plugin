@@ -3,7 +3,9 @@
 -- room, comms, console, datapad, Holocron, tutorial). Windows no longer open
 -- by themselves; the player opens them here (or with their lotj-* command).
 -- ports: kit, font, theme, aurebesh, position,
---        keys = { { id, label, color, title, open = function() } ... }
+--        keys = { { id, color, open = function() } ... }
+-- A key's label and tooltip are launcher.<id> and launcher.<id>.title in the
+-- locale tables (I18N-02).
 
 local function escape(text)
   return (tostring(text):gsub("[&<>\"]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;" }))
@@ -12,12 +14,13 @@ end
 local function body(keys)
   local parts = {}
   for _, key in ipairs(keys) do
+    local id = escape(key.id)
     parts[#parts + 1] = '<button class="key ' .. escape(key.color or "green") .. '" type="button" data-open="'
-      .. escape(key.id) .. '" title="' .. escape(key.title or key.label) .. '"><span class="lbl">'
-      .. escape(key.label) .. '</span><span class="well"><span class="cap"></span></span></button>'
+      .. id .. '" data-t-title="launcher.' .. id .. '.title"><span class="lbl" data-t="launcher.' .. id .. '">'
+      .. '</span><span class="well"><span class="cap"></span></span></button>'
   end
-  return '<div class="case launcher"><div class="head" data-grip><span>LOTJ</span><span class="grip-lines"></span></div>'
-    .. '<div class="keys" role="toolbar" aria-label="Open a LOTJ window">' .. table.concat(parts) .. '</div></div>'
+  return '<div class="case launcher"><div class="head" data-grip><span data-t="launcher.head"></span><span class="grip-lines"></span></div>'
+    .. '<div class="keys" role="toolbar" data-t-aria="launcher.aria">' .. table.concat(parts) .. '</div></div>'
 end
 
 local CSS = [==[
@@ -47,7 +50,7 @@ local function create(ports)
   end
   if #keys == 0 then return nil end
   local window = ports.kit.window({
-    name = "lotj-launcher", title = "LOTJ Launcher", label = "LOTJ",
+    name = "lotj-launcher", title = ports.kit.t("launcher.window"), label = ports.kit.t("launcher.head"),
     position = ports.position or { x = 20, y = 20 }, size = { width = 24 + 58 * #keys, height = 84 },
     zIndex = 24, visible = true,
     font = ports.font, theme = ports.theme, css = CSS, body = body(keys), script = SCRIPT,

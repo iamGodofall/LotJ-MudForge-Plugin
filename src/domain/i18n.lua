@@ -3,7 +3,8 @@
 -- { one = ..., other = ... } chosen by vars.count. Text is interpolated by
 -- kikito's i18n.lua interpolate (src/domain/i18n-interpolate.lua, injected):
 -- "%{name}" takes vars.name. A key the current locale lacks falls back to en,
--- and an unknown key shows itself.
+-- and an unknown key shows its default (text a domain catalog keeps in
+-- English, such as a tutorial step) or else itself.
 
 local DEFAULT = "en"
 
@@ -59,9 +60,10 @@ local function new(options)
     return value
   end
 
-  local function t(key, vars)
+  local function t(key, vars, default)
     vars = vars or {}
     local value = lookup(key)
+    if value == nil then value = default end
     if value == nil then return key end
     if type(value) == "table" then
       value = value[plural(current, vars.count)] or value.other

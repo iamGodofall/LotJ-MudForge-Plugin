@@ -10,26 +10,26 @@ local hideWidget = host.hideWidget or hideWidget
 
 local BODY = [==[
 <div class="case">
-  <div class="head" data-grip><span>NEWCOMER GUIDE</span><span class="grip-lines"></span>
-    <span class="dim-ink">STEP <b id="count">1/1</b></span></div>
+  <div class="head" data-grip><span data-t="tutorial.head"></span><span class="grip-lines"></span>
+    <span class="dim-ink"><span data-t="tutorial.step"></span> <b id="count">1/1</b></span></div>
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div id="title" class="title"></div>
     <div id="dots" class="dots" aria-hidden="true"></div>
     <p id="text" class="text"></p>
     <div id="actions" class="softs"></div>
-    <div id="readout" class="readout" aria-live="polite">The buttons send the command to the game; the answer shows in the main window.</div>
+    <div id="readout" class="readout" aria-live="polite" data-t="tutorial.hint"></div>
     <div class="nav">
-      <button class="soft" type="button" id="prev">← PREVIOUS</button>
-      <button class="soft danger" type="button" id="skip">SKIP TUTORIAL</button>
+      <button class="soft" type="button" id="prev" data-t="tutorial.prev"></button>
+      <button class="soft danger" type="button" id="skip" data-t="tutorial.skip"></button>
       <span class="grow"></span>
-      <button class="soft" type="button" id="next">NEXT →</button>
-      <button class="soft" type="button" id="finish" hidden>FINISH AND CLOSE</button>
+      <button class="soft" type="button" id="next"></button>
+      <button class="soft" type="button" id="finish" hidden data-t="tutorial.finish"></button>
     </div>
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl">DOCK</span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl">OFF</span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
@@ -80,7 +80,7 @@ local SCRIPT = [==[<script>
       box.appendChild(button);
     });
     $("prev").disabled = step.first;
-    $("next").textContent = step.first ? "START →" : "NEXT →";
+    $("next").textContent = LotjI18n.t(step.first ? "tutorial.start" : "tutorial.next");
     $("next").hidden = step.last;
     $("finish").hidden = !step.last;
     $("skip").hidden = step.last;
@@ -94,8 +94,10 @@ local SCRIPT = [==[<script>
   LotjOnMessage(function (message) {
     if (LotjUi.handle(message) || !message) return;
     if (message.event === "step") render(message.step);
-    else if (message.event === "offline") say("OFFLINE · nothing sent", true);
+    else if (message.event === "offline") say(LotjI18n.t("tutorial.offline"), true);
   });
+  // A new language: Lua sends the step again, in it.
+  LotjI18n.onChange(function () { LotjUi.send("ready", {}); });
   LotjUi.bindWindow();
   LotjUi.send("ready", {});
 })();
@@ -116,7 +118,7 @@ local function create(ports)
     hide = function() if window then hideWidget(window.id) end end,
   })
   window = ports.kit.window({
-    name = "lotj-tutorial", title = "LOTJ Tutorial", label = "GUIDE",
+    name = "lotj-tutorial", title = ports.kit.t("tutorial.window"), label = ports.kit.t("tutorial.label"),
     position = ports.position or { x = 120, y = 80 }, size = { width = 520, height = 340 },
     zIndex = 25, visible = false,
     font = ports.font, theme = ports.theme, css = CSS, body = BODY, script = SCRIPT, dock = ports.dock,
@@ -139,7 +141,7 @@ local function create(ports)
   })
   if not window then return nil end
 
-  registerCommand("lotj-tutorial", app.resume, "Open the LOTJ tutorial (lotj-tutorial restart starts over)")
+  registerCommand("lotj-tutorial", app.resume, ports.kit.t("tutorial.command"))
   return { id = window.id, start = app.start, open = function() app.resume() end, script = window.script }
 end
 

@@ -4,10 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-tutorial.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
 widgetScript.run(LUA, env);
 const { document, posted } = env;
@@ -59,3 +60,14 @@ env.receive(null);
 env.receive({ event: "theme", vars: { ph: "#ff5a45" } });
 assert.equal(document.documentElement.style.props["--ph"], "#ff5a45");
 console.log("PASS: offline and other replies");
+
+// I18N-02: the chrome follows the language; the step comes again from Lua.
+assert.equal($("prev").textContent, "← PREVIOUS");
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.equal($("prev").textContent, "← ANTERIOR");
+assert.equal($("skip").textContent, "PULAR TUTORIAL");
+assert.deepEqual(take(), [["ready", {}]], "a new language asks Lua for the step again");
+env.receive({ event: "step", step: { index: 1, total: 3, id: "welcome", title: "BEM-VINDO", body: "Oi",
+  first: true, last: false, actions: [] } });
+assert.equal($("next").textContent, "COMEÇAR →");
+console.log("PASS: a language change relabels the tutorial");
