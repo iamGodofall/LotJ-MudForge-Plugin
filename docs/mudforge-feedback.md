@@ -250,6 +250,19 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Workaround:** the plugin defers that prefill with `addTimer(60, …)`, after the clear (`deckLink.prefill` in `src/lotj.lua`). The deck's own command bar clears its line before it sends.
 - **Request:** clear the prompt before running the command (or skip the clear when the command called `focusPrompt(text)`), or document the order.
 
+### 4.10 The widget settings gear is invisible but takes clicks over the plugin's own controls (2026-12-03)
+**Seen on:** web client (play.mudvault.org), MudForge 2.0.6923; plugin widgets created with `autoHideSettingsCog = true`.
+
+**Steps:**
+1. A plugin puts a close key near the top-right corner of its widget (here the Datapad's ✕, 26x20 at right-46, top+14).
+2. The player clicks it.
+
+- **Expected:** the plugin's key gets the click; the gear shows only where it does not cover the page, or the page can tell where it is.
+- **Actual:** MudForge's settings button (about 24x24 at right-56, top+4) sits over the page at opacity 0 until hovered; the click opened "LOTJ Datapad Settings" instead of closing the pad. The dialog it opened while the page was hidden never finished closing and left the body with `pointer-events: none`.
+- **Impact:** every plugin must keep its own controls out of a box it cannot see or measure from the page.
+- **Workaround:** our ✕ keys and the ◈ DECK key keep their hit areas left of and below that box (`src/adapters/ui/lotj-ui-kit.lua`, `lotj-console-skin.lua`, the deck icon in `src/lotj.lua`).
+- **Request:** document the gear's box (or expose it), keep it out of the page when `autoHideSettingsCog` hides it, or let a plugin place it (`settingsCog = "top-left" | "none"`).
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)

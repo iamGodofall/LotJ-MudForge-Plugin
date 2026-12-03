@@ -59,7 +59,8 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
   - `/lotj-paste` keeps its text: the deck bar clears its line before it sends, and MudForge's own prompt gets the text once it has cleared itself;
   - every floating pad (Datapad, Holocron, Holomap, station console) has a ✕ in its top strip, and their dock keys open and close them;
   - the ✕ keys take a 44 px touch target; the SIT/REST key no longer trusts a posture stored before a reload;
-  - a long room description scrolls inside the ROOM card, so the HERE list stays in view.
+  - a long room description scrolls inside the ROOM card (at least five lines show), so the HERE list stays in view;
+  - the ✕ keys sit left of MudForge's invisible settings gear, which took their clicks, and the ◈ DECK window has no ✕ over its key.
 - `lotj-debug echo` lists the last commands the RP LOG echoed and whether the deck page was sent them, to tell where a missing echo was lost (live 2026-12-03: `/cgradient` and `/lotj-paste` typed in the deck bar showed none).
 - Live check on LotJ (web client): the login password is no longer echoed (#87); the full deck keeps MudForge's terminal shown, without which no game line reached the RP LOG (#88); LotJ's `Health: … Movement: …` prompt ends the room listing (#89); LOOKING AT keeps the whole answer up to the prompt and the panels join wrapped lines (#90); a reload or update replays the stored GMCP (#91); key commands echo and run as typed (#92); narrow windows keep the RP LOG readable (#93).
 

@@ -103,13 +103,15 @@ button,input{font:inherit;color:inherit}
   -webkit-text-stroke:.35px currentColor;letter-spacing:.3px}
 @keyframes lotj-blink{50%{opacity:.45}}
 /* A floating pad's ✕ (QA-05, live 2026-12-03: the Datapad and Holocron had no
-   visible way out). It sits in the head row, inside the case's padding, clear of
-   its 22px corner (0.3r + 4 = 11px); its hit area is 44px for touch. Overlay level 20. */
-.pad .head{padding-right:34px}
-#lotj-close{position:absolute;top:14px;right:20px;z-index:20;width:26px;height:20px;padding:0;cursor:pointer;
-  border:1px solid var(--hull-ink);border-radius:4px 8px 4px 4px;background:rgba(0,0,0,.25);color:var(--hull-ink);
-  font-size:12px;line-height:18px;text-align:center}
-#lotj-close::before{content:"";position:absolute;inset:-12px -9px}
+   visible way out). It sits in the head row, left of MudForge's own settings gear
+   (24x24 at right-56, top+4, invisible until hover, which took its clicks), far
+   from the case's corner. Its hit area is 44px wide and stays in the head row
+   (0-40px), off the row below. Overlay level 20. */
+.pad .head{padding-right:80px}
+#lotj-close{position:absolute;top:10px;right:68px;z-index:20;width:26px;height:24px;padding:0;cursor:pointer;
+  border:1px solid var(--hull-ink);border-radius:4px;background:rgba(0,0,0,.25);color:var(--hull-ink);
+  font-size:12px;line-height:22px;text-align:center}
+#lotj-close::before{content:"";position:absolute;inset:-10px -9px -6px -9px}
 #lotj-close:hover{color:#ff3b30;border-color:#ff3b30}
 #lotj-close:focus-visible{outline:1px dashed var(--ph-hi);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.soft.armed{animation:none}}
@@ -224,10 +226,13 @@ var LotjUi = (function () {
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
 local CLOSE = '<button id="lotj-close" type="button" data-window="off" aria-label="Close" title="Close">✕</button>'
+-- closes(options): a floating pad gets the ✕, unless it is a single key
+-- (close = false: the ◈ DECK window, whose key the ✕ covered).
+local function closes(options) return options.floating == true and options.close ~= false end
 local function bodyClass(options)
   local classes = {}
   if options.aurebesh ~= false then classes[#classes + 1] = "script" end
-  if options.floating then classes[#classes + 1] = "pad" end
+  if closes(options) then classes[#classes + 1] = "pad" end
   return #classes > 0 and (' class="' .. table.concat(classes, " ") .. '"') or ""
 end
 
@@ -238,7 +243,7 @@ local function page(options)
     .. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>"
     .. "@font-face{font-family:\"LotjAurebesh\";src:url(" .. (options.font or "") .. ") format(\"opentype\")}"
     .. cssVars(themeVars(options.theme)) .. CSS .. (options.css or "")
-    .. "</style></head><body" .. bodyClass(options) .. ">" .. (options.floating and CLOSE or "") .. options.body
+    .. "</style></head><body" .. bodyClass(options) .. ">" .. (closes(options) and CLOSE or "") .. options.body
     .. SCRIPT .. (options.script or "")
     .. "</body></html>"
 end

@@ -265,7 +265,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .room-card{flex:0 0 38%;min-height:120px;--pad-y:8px;--pad-x:10px;overflow:auto;display:flex;flex-direction:column}
 .room-name{font:12px/14px var(--title);color:var(--amber);text-transform:uppercase}
 .room-area{font-size:9px;color:var(--note);margin-top:5px}
-.room-desc{color:var(--paper);margin-top:12px;flex:0 1 auto;min-height:28px;overflow:auto}
+.room-desc{color:var(--paper);margin-top:12px;flex:0 1 auto;min-height:70px;overflow:auto}
 .here{flex:0 0 auto}
 .room-desc div{line-height:14px}
 #here-label{margin:14px 0 6px}
