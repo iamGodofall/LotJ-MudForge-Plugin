@@ -6,10 +6,12 @@
 --     deck and in the HOLOMAP window) and the 3D radar. Rooms are closed, lit
 --     boxes; the library sorts depth, so no wall shows through.
 --   simplex-noise 4, inside a CSS Paint API worklet ("lotj-wear"): every
---     panel and key paints its own wear at its own size: corrosion eating in
---     from the corners and edges, chipped paint, rust drips, grime. The
---     browser repaints it whenever the element changes size, so each screen
---     size gets its own drawing. The console theme sets how worn (--wear-*).
+--     panel and key paints its own wear at its own size, in its culture's
+--     material (--wear-style): rust for scrap, mining and salvage; scuffed
+--     hulls; polished plate; temple sandstone; hammered beskar; Sith obsidian
+--     cracks; Black Sun glass; Hutt gilt; Mon Calamari nacre; droid-foundry
+--     hex cells. The browser repaints it whenever the element changes size,
+--     so each screen size gets its own drawing. The theme sets how worn (--wear-*).
 --     Beskar also paints "lotj-grain": Damascus contour waves (--grain-*).
 --   fitty 2: a key's label shrinks to fit its key.
 --   Lucide 0.468: icons for the map's places (a room's symbol letter).
@@ -64,9 +66,254 @@ local SCRIPT = [==[<script>
       if (t < w * 2 + h) return [w * 2 + h - t, h];
       return [0, w * 2 + h * 2 - t];
     }
+    function fade(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c + "00" : "rgba(0,0,0,0)"; }
+    // ---- Shared strokes for the materials. ----
+    function grimeBelow(ctx, w, h, grime) {
+      if (grime <= 0) return;
+      var shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
+      shade.addColorStop(0, "rgba(0,0,0,0)");
+      shade.addColorStop(1, "rgba(0,0,0," + grime + ")");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
+    }
+    function edgeWear(ctx, w, h, o, strength) {
+      var round = (w + h) * 2;
+      ctx.fillStyle = o.chip;
+      for (var i = 0; i < round; i += 1) {
+        var worn = unit(i / 37 + o.s, 2.2) * 0.7 + unit(i / 5, o.s) * 0.3 - (0.78 - o.amount * 0.3);
+        if (worn <= 0) continue;
+        var p = along(i, w, h);
+        ctx.globalAlpha = Math.min(0.5, worn * 2.5) * strength;
+        ctx.fillRect(Math.min(p[0], w - 1.5), Math.min(p[1], h - 1.5), 1.5, 1.5);
+      }
+    }
+    function scratch(ctx, w, h, o, alpha, per) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = o.chip;
+      ctx.lineWidth = 0.7;
+      for (var i = 0; i < Math.round(w * h / per * o.amount); i++) {
+        var sx = unit(i * 2.1, o.s) * w, sy = unit(o.s, i * 2.1) * h, ang = noise(i, o.s + 9) * Math.PI, sl = 6 + 26 * unit(i, 5.5);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(ang) * sl, sy + Math.sin(ang) * sl);
+        ctx.stroke();
+      }
+    }
+    function sheen(ctx, w, h, light, alpha, s) {
+      // The seed moves the band, so two plates side by side catch the light apart.
+      var at = 0.25 + 0.3 * unit(s || 0, 1.9), g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, fade(light));
+      g.addColorStop(at, light);
+      g.addColorStop(Math.min(1, at + 0.22), fade(light));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    function spots(w, h, o, count, size) {
+      // count points round the edge, irregular, each with its own radius.
+      var round = (w + h) * 2, out = [];
+      for (var i = 0; i < count; i++) {
+        var p = along(((i + 0.5 + 0.45 * noise(o.s, i * 2.3)) / count * round + round) % round, w, h);
+        out.push([p[0], p[1], size * (0.5 + 0.8 * unit(i * 0.7, o.s)), o.s + 20 + i * 2.9, 1, 1]);
+      }
+      return out;
+    }
+    // ---- Materials: how each culture's hardware ages (--wear-style). ----
+    // rust (the default) is below in paint(): only scrap, mining and salvage use it.
+    var MATERIALS = {
+      // A used hull: chipped paint at the corners, carbon scoring, scratches. No rust.
+      scuff: function (ctx, w, h, o) {
+        grimeBelow(ctx, w, h, o.grime);
+        spots(w, h, o, 2 + Math.round((w + h) / 140 * o.amount), o.reach * 1.6).forEach(function (q) {
+          var soot = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]);
+          soot.addColorStop(0, o.pit);
+          soot.addColorStop(1, fade(o.pit));
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = soot;
+          ctx.fillRect(q[0] - q[2], q[1] - q[2], q[2] * 2, q[2] * 2);
+        });
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = o.chip;
+        [[0, 0], [w, 0], [w, h], [0, h]].forEach(function (c, k) { blob(ctx, [c[0], c[1], o.reach * 0.45, o.s + k * 3.1, 1, 1], 1, o.s + k); });
+        edgeWear(ctx, w, h, o, 1);
+        scratch(ctx, w, h, o, 0.22, 5000);
+      },
+      // Kept and polished (Republic, Naboo, Empire, First Order, shipyards): a sheen, a lit top edge, plating seams.
+      polish: function (ctx, w, h, o) {
+        sheen(ctx, w, h, o.chip, 0.1 + o.amount * 0.5, o.s);
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = o.chip;
+        ctx.fillRect(0, 0, w, 1);
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = o.pit;
+        ctx.fillRect(0, h - 1, w, 1);
+        var seams = Math.round(o.seams);
+        if (seams > 0 && w > 80) {
+          ctx.lineWidth = 1;
+          for (var i = 1; i <= seams; i++) {
+            var x = Math.round(w * i / (seams + 1)) + 0.5;
+            ctx.globalAlpha = 0.3;
+            ctx.strokeStyle = o.pit;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            ctx.globalAlpha = 0.25;
+            ctx.strokeStyle = o.chip;
+            ctx.beginPath(); ctx.moveTo(x + 1, 0); ctx.lineTo(x + 1, h); ctx.stroke();
+          }
+        }
+      },
+      // Temple sandstone: a fine grain, soft strata, edges worn round.
+      stone: function (ctx, w, h, o) {
+        var n = Math.min(1400, Math.round(w * h / 60 * (0.4 + o.amount)));
+        for (var i = 0; i < n; i++) {
+          var light = unit(i * 0.91, o.s) > 0.5;
+          ctx.globalAlpha = 0.1 + 0.18 * unit(o.s, i * 1.37);
+          ctx.fillStyle = light ? o.chip : o.pit;
+          ctx.beginPath();
+          ctx.arc(unit(i * 1.31, o.s + 2) * w, unit(o.s + 4, i * 1.13) * h, 0.4 + 0.7 * unit(i, o.s * 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.1;
+        ctx.strokeStyle = o.pit;
+        ctx.lineWidth = 1;
+        for (var b = 1; b <= 2 && h > 30; b++) {
+          var y = h * b / 3;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          for (var x = 8; x <= w; x += 8) ctx.lineTo(x, y + noise(x / 60, o.s + b) * 3);
+          ctx.stroke();
+        }
+        edgeWear(ctx, w, h, o, 0.8);
+      },
+      // Hand-forged beskar: hammer dents, lit above and shaded below, and bright scratches.
+      hammer: function (ctx, w, h, o) {
+        var n = Math.min(30, 1 + Math.round(w * h / 9000 * (0.5 + o.amount * 3)));
+        for (var i = 0; i < n; i++) {
+          var x = unit(i * 1.7, o.s) * w, y = unit(o.s, i * 1.9) * h, r = Math.max(3, Math.min(w, h) * (0.08 + 0.12 * unit(i, o.s + 3)));
+          [[o.chip, -0.35, 0.3], [o.pit, 0.35, 0.35]].forEach(function (side) {
+            var g = ctx.createRadialGradient(x + r * side[1], y + r * side[1], 0, x + r * side[1], y + r * side[1], r);
+            g.addColorStop(0, side[0]);
+            g.addColorStop(1, fade(side[0]));
+            ctx.globalAlpha = side[2];
+            ctx.fillStyle = g;
+            ctx.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
+          });
+        }
+        edgeWear(ctx, w, h, o, 0.7);
+        scratch(ctx, w, h, o, 0.28, 4000);
+      },
+      // Sith obsidian: a dark gloss and cracks glowing from the edges.
+      crack: function (ctx, w, h, o) {
+        sheen(ctx, w, h, "#FFFFFF", 0.05, o.s);
+        var n = Math.max(1, Math.min(6, Math.round((w + h) / 160 * (1 + o.amount * 3))));
+        for (var i = 0; i < n; i++) {
+          var p = along(unit(i * 2.7, o.s) * (w + h) * 2, w, h), pts = [p], ang = Math.atan2(h / 2 - p[1], w / 2 - p[0]);
+          var step = Math.max(3, Math.min(w, h) * 0.12);
+          for (var k = 0; k < 5; k++) {
+            ang += noise(i * 3.1 + k, o.s) * 0.9;
+            var last = pts[pts.length - 1];
+            pts.push([Math.max(0, Math.min(w, last[0] + Math.cos(ang) * step)), Math.max(0, Math.min(h, last[1] + Math.sin(ang) * step))]);
+          }
+          [[3, 0.18], [0.8, 0.85]].forEach(function (pass) {
+            ctx.globalAlpha = pass[1];
+            ctx.lineWidth = pass[0];
+            ctx.strokeStyle = o.chip;
+            ctx.beginPath();
+            pts.forEach(function (q, j) { ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); });
+            ctx.stroke();
+          });
+        }
+      },
+      // Black Sun glass: reflections and a neon edge. Nothing scratched.
+      glass: function (ctx, w, h, o) {
+        [[0.12, 0.1], [0.3, 0.04]].forEach(function (band, k) {
+          var x = w * (band[0] + 0.25 * unit(o.s, k)), g = ctx.createLinearGradient(x, 0, x + w * band[1] + h, h);
+          g.addColorStop(0, "rgba(255,255,255,0)");
+          g.addColorStop(0.5, "rgba(255,255,255,0.08)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x, 0); ctx.lineTo(x + w * band[1], 0); ctx.lineTo(x + w * band[1] - h * 0.6, h); ctx.lineTo(x - h * 0.6, h);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.fillStyle = o.chip;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(0, 0, w, 1);
+        ctx.globalAlpha = 0.12;
+        ctx.fillRect(0, 0, w, 3);
+      },
+      // Hutt palace: gold filigree curling in the corners, swamp grime along the bottom.
+      gilt: function (ctx, w, h, o) {
+        grimeBelow(ctx, w, h, o.grime);
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = o.rust;
+        spots(w, h, o, 2 + Math.round(w / 90), o.reach).forEach(function (q, k) {
+          blob(ctx, [unit(k * 1.3, o.s) * w, h, q[2], q[3], 1.6, 0.5], 1, q[3]);
+        });
+        var r = Math.max(4, Math.min(o.reach * 1.3, Math.min(w, h) * 0.4));
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = o.chip;
+        ctx.lineWidth = 1;
+        [[0, 0, 1, 1], [w, 0, -1, 1], [w, h, -1, -1], [0, h, 1, -1]].forEach(function (c) {
+          ctx.beginPath();
+          ctx.moveTo(c[0] + c[2] * 2, c[1] + c[3] * r);
+          ctx.quadraticCurveTo(c[0] + c[2] * 2, c[1] + c[3] * 2, c[0] + c[2] * r, c[1] + c[3] * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(c[0] + c[2] * r * 0.5, c[1] + c[3] * 5);
+          ctx.quadraticCurveTo(c[0] + c[2] * r * 0.5, c[1] + c[3] * r * 0.5, c[0] + c[2] * 5, c[1] + c[3] * r * 0.5);
+          ctx.stroke();
+        });
+        edgeWear(ctx, w, h, o, 0.5);
+      },
+      // Mon Calamari shell: soft iridescent nacre bands, smooth as coral.
+      nacre: function (ctx, w, h, o) {
+        var area = w * h, step = area <= 30000 ? 3 : area <= 200000 ? 5 : 7;
+        for (var y = 0; y < h; y += step) {
+          for (var x = 0; x < w; x += step) {
+            var t = Math.sin((noise(x / 140 + o.s, y / 90) + 1) * 3 * Math.PI);
+            if (Math.abs(t) < 0.3) continue;
+            ctx.globalAlpha = Math.abs(t) * (0.05 + o.amount * 0.12);
+            ctx.fillStyle = t > 0 ? o.chip : o.rust;
+            ctx.fillRect(x, y, step, step);
+          }
+        }
+        sheen(ctx, w, h, o.chip, 0.12, o.s);
+      },
+      // Separatist droid foundry: hexagonal cells pressed into the plate, oil stains.
+      foundry: function (ctx, w, h, o) {
+        grimeBelow(ctx, w, h, o.grime);
+        if (w * h > 3000) {
+          var r = Math.max(6, Math.min(14, Math.min(w, h) / 5)), dx = r * Math.sqrt(3);
+          ctx.globalAlpha = 0.14;
+          ctx.strokeStyle = o.pit;
+          ctx.lineWidth = 1;
+          // The seed shifts the grid, so neighbouring plates are not stamped alike.
+          var ox = -unit(o.s, 3.3) * dx, oy = -unit(3.3, o.s) * r * 1.5;
+          for (var row = 0, y = oy; y < h + r; row++, y += r * 1.5) {
+            for (var x = ox + (row % 2 ? dx / 2 : 0); x < w + dx; x += dx) {
+              ctx.beginPath();
+              for (var k = 0; k <= 6; k++) {
+                var a = Math.PI / 3 * k + Math.PI / 6;
+                ctx[k ? "lineTo" : "moveTo"](x + Math.cos(a) * r, y + Math.sin(a) * r);
+              }
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = o.pit;
+        var stains = 1 + Math.round(o.amount * 3);
+        for (var i = 0; i < stains; i++) {
+          blob(ctx, [unit(i * 2.3, o.s) * w, h * (0.5 + 0.5 * unit(o.s, i)), Math.max(3, o.reach * 0.9), o.s + i * 4.1, 1.4, 0.8], 1, o.s + i);
+        }
+        edgeWear(ctx, w, h, o, 0.8);
+      },
+    };
     return class {
       static get inputProperties() {
-        return ["--wear-amount", "--wear-edge", "--wear-rust", "--wear-pit", "--wear-chip", "--wear-drip", "--wear-grime", "--wear-seed"];
+        return ["--wear-amount", "--wear-edge", "--wear-rust", "--wear-pit", "--wear-chip", "--wear-drip", "--wear-grime", "--wear-seed", "--wear-style", "--wear-seams"];
       }
       paint(ctx, size, props) {
         var w = size.width, h = size.height, amount = num(props, "--wear-amount", 0);
@@ -75,7 +322,13 @@ local SCRIPT = [==[<script>
         var reach = Math.max(2, Math.min(num(props, "--wear-edge", 14) * (0.5 + amount), Math.min(w, h) * 0.3));
         var rust = colour(props, "--wear-rust", "#6E3A1C"), pit = colour(props, "--wear-pit", "#1E1410");
         var chip = colour(props, "--wear-chip", "#C8C2B4"), drip = num(props, "--wear-drip", 0), grime = num(props, "--wear-grime", 0);
-        var clear = /^#[0-9a-f]{6}$/i.test(rust) ? rust + "00" : "rgba(0,0,0,0)";
+        var material = MATERIALS[colour(props, "--wear-style", "rust")];
+        if (material && Object.prototype.hasOwnProperty.call(MATERIALS, colour(props, "--wear-style", "rust"))) {
+          material(ctx, w, h, { amount: amount, s: s, reach: reach, rust: rust, pit: pit, chip: chip, grime: grime, seams: num(props, "--wear-seams", 0) });
+          ctx.globalAlpha = 1;
+          return;
+        }
+        var clear = fade(rust);
         // Grime gathers at the bottom.
         if (grime > 0) {
           var shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
@@ -628,20 +881,21 @@ local CSS = [==[
 .place-row{display:flex;align-items:center;gap:6px}.place-icon{display:inline-flex;font-style:normal}
 .place-icon svg{width:13px;height:13px}
 .holo-tag.rng{color:var(--muted,#8a8a8a)}.holo-tag.blip{color:var(--amber,#F0B13A)}.holo-tag.blip.target{color:var(--red,#E5484D)}.holo-tag.blip.world{color:var(--green,#3FB950)}
-/* Wear: every panel and key paints its own corrosion at its own size
-   (the lotj-wear worklet). The console sets how worn, and in what colours. */
+/* Wear: every panel and key paints its own wear at its own size (the
+   lotj-wear worklet). Each theme sets its material (--wear-style), how worn,
+   and in what colours; only scrap, mining and salvage rust. */
 :where(.panel,.casing){position:relative;isolation:isolate}
 .panel::before,.casing::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
   background-image:paint(lotj-wear)}
 .dk::after{background-image:paint(lotj-wear)}
 .dk{--wear-edge:5}
-[data-hw="freighter"]{--wear-amount:.45;--wear-edge:12;--wear-rust:#5A4A30;--wear-pit:#17130D;--wear-chip:#B8B09A;--wear-grime:.25}
-[data-hw="senate"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#8C939C;--wear-pit:#5C636C;--wear-chip:#FFFFFF}
-[data-hw="temple"]{--wear-amount:.12;--wear-edge:10;--wear-rust:#5E4A32;--wear-pit:#2A2118;--wear-chip:#D9BE8C}
-[data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3}
-[data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC}
-[data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3}
-[data-hw="beskar"]{--wear-amount:.1;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA}
+[data-hw="freighter"]{--wear-amount:.45;--wear-edge:12;--wear-rust:#5A4A30;--wear-pit:#17130D;--wear-chip:#B8B09A;--wear-grime:.25;--wear-style:scuff}
+[data-hw="senate"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#8C939C;--wear-pit:#5C636C;--wear-chip:#FFFFFF;--wear-style:polish}
+[data-hw="temple"]{--wear-amount:.12;--wear-edge:10;--wear-rust:#5E4A32;--wear-pit:#2A2118;--wear-chip:#D9BE8C;--wear-style:stone}
+[data-hw="droid"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#7A5220;--wear-pit:#1C130A;--wear-chip:#D69A3A;--wear-grime:.3;--wear-style:foundry}
+[data-hw="bridge"]{--wear-amount:.12;--wear-edge:8;--wear-rust:#2A2E33;--wear-pit:#101215;--wear-chip:#9AA2AC;--wear-style:polish}
+[data-hw="rebel"]{--wear-amount:.55;--wear-edge:12;--wear-rust:#3A3530;--wear-pit:#141210;--wear-chip:#C9C4BA;--wear-grime:.3;--wear-style:scuff}
+[data-hw="beskar"]{--wear-amount:.1;--wear-edge:10;--wear-rust:#2A2C30;--wear-pit:#0C0D0F;--wear-chip:#E2E6EA;--wear-style:hammer}
 [data-hw="beskar"]{--grain-amount:.3;--grain-dark:#08090A;--grain-light:#C9D2D8;--grain-bands:2}
 /* Without the CSS Paint API (WebKit, Firefox) the paint() layers drop out. Beskar's frame,
    top plate and screen rims keep a smooth, unruled steel of plain gradients. */
@@ -651,17 +905,17 @@ local CSS = [==[
 [data-hw="beskar"] :is(.top){background-image:linear-gradient(100deg,#2A2E32 0%,#4A5056 30%,#2A2E32 55%,#3E4348 80%,#26292C 100%)}
 [data-hw="beskar"] .screen::before,[data-hw="beskar"] .holo::before{background-image:linear-gradient(135deg,#9AA3AB,#3A3E42 40%,#B8C2CA 65%,#4A5056)}
 }
-[data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2}
-[data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C}
-[data-hw="syndicate"]{--wear-amount:.15;--wear-edge:8;--wear-rust:#1A1A1E;--wear-pit:#050506;--wear-chip:#D4AF37}
-[data-hw="royal"]{--wear-amount:.1;--wear-edge:8;--wear-rust:#8A8F96;--wear-pit:#4A4F56;--wear-chip:#FFFFFF}
-[data-hw="reef"]{--wear-amount:.45;--wear-edge:14;--wear-rust:#2E6E6A;--wear-pit:#0C2A30;--wear-chip:#9FE8DC;--wear-grime:.2}
-[data-hw="order"]{--wear-amount:.08;--wear-edge:8;--wear-rust:#202024;--wear-pit:#000;--wear-chip:#C8C8CC}
-[data-hw="scrap"]{--wear-amount:.8;--wear-edge:14;--wear-rust:#7A3A16;--wear-pit:#1E120B;--wear-chip:#B89A86;--wear-drip:.5;--wear-grime:.35}
-[data-hw="plasteel"]{--wear-amount:.15;--wear-edge:10;--wear-rust:#7C848D;--wear-pit:#4A5058;--wear-chip:#FFFFFF;--wear-grime:.12}
-[data-hw="armory"]{--wear-amount:.5;--wear-edge:10;--wear-rust:#2E302A;--wear-pit:#121310;--wear-chip:#A8AC98;--wear-grime:.25}
-[data-hw="mining"]{--wear-amount:.75;--wear-edge:14;--wear-rust:#8A4A1C;--wear-pit:#22160C;--wear-chip:#C89A5A;--wear-drip:.3;--wear-grime:.45}
-[data-hw="salvage"]{--wear-amount:.9;--wear-edge:16;--wear-rust:#7A3A16;--wear-pit:#1A100A;--wear-chip:#AEB6B0;--wear-drip:.7;--wear-grime:.4}
+[data-hw="palace"]{--wear-amount:.35;--wear-edge:12;--wear-rust:#3E3214;--wear-pit:#16110A;--wear-chip:#F0CF7A;--wear-grime:.2;--wear-style:gilt}
+[data-hw="sith"]{--wear-amount:.4;--wear-edge:12;--wear-rust:#5A0E12;--wear-pit:#050203;--wear-chip:#C0242C;--wear-style:crack}
+[data-hw="syndicate"]{--wear-amount:.15;--wear-edge:8;--wear-rust:#1A1A1E;--wear-pit:#050506;--wear-chip:#D4AF37;--wear-style:glass}
+[data-hw="royal"]{--wear-amount:.1;--wear-edge:8;--wear-rust:#8A8F96;--wear-pit:#4A4F56;--wear-chip:#FFFFFF;--wear-style:polish}
+[data-hw="reef"]{--wear-amount:.45;--wear-edge:14;--wear-rust:#2E6E6A;--wear-pit:#0C2A30;--wear-chip:#9FE8DC;--wear-grime:.2;--wear-style:nacre}
+[data-hw="order"]{--wear-amount:.08;--wear-edge:8;--wear-rust:#202024;--wear-pit:#000;--wear-chip:#C8C8CC;--wear-style:polish}
+[data-hw="scrap"]{--wear-amount:.8;--wear-edge:14;--wear-rust:#7A3A16;--wear-pit:#1E120B;--wear-chip:#B89A86;--wear-drip:.5;--wear-grime:.35;--wear-style:rust}
+[data-hw="plasteel"]{--wear-amount:.15;--wear-edge:10;--wear-rust:#7C848D;--wear-pit:#4A5058;--wear-chip:#FFFFFF;--wear-grime:.12;--wear-style:polish;--wear-seams:3}
+[data-hw="armory"]{--wear-amount:.5;--wear-edge:10;--wear-rust:#2E302A;--wear-pit:#121310;--wear-chip:#A8AC98;--wear-grime:.25;--wear-style:scuff}
+[data-hw="mining"]{--wear-amount:.75;--wear-edge:14;--wear-rust:#8A4A1C;--wear-pit:#22160C;--wear-chip:#C89A5A;--wear-drip:.3;--wear-grime:.45;--wear-style:rust}
+[data-hw="salvage"]{--wear-amount:.9;--wear-edge:16;--wear-rust:#7A3A16;--wear-pit:#1A100A;--wear-chip:#AEB6B0;--wear-drip:.7;--wear-grime:.4;--wear-style:rust}
 ]==]
 
 return { script = SCRIPT, css = CSS }
