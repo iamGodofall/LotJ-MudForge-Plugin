@@ -73,3 +73,25 @@ do
   assert(sent_message.event == "chatReset", "a fresh connection must reset visible history")
   print("PASS: comms hub initializes HTML, handles tab focus requests, and forwards chat")
 end
+
+do
+  -- The hub gets the kit's own scrollbars: the kit's scroll CSS before its first
+  -- </style>, the LotjScroll script before </body>, and its channel tabs marked.
+  local html
+  local widget = load_widget("lotj-comms-hub", {
+    setWidgetProperty = function(_, _, content) html = content end,
+    registerWidgetEvent = function() end,
+  })
+  widget.init("comms-test-id", nil, { css = "/*SCROLL-CSS*/", script = "<script>/*SCROLL-JS*/</script>" })
+  local css, style = html:find("/*SCROLL-CSS*/", 1, true), html:find("</style>", 1, true)
+  local js, body = html:find("/*SCROLL-JS*/", 1, true), html:find("</body>", 1, true)
+  assert(css and css < style, "the scroll CSS goes into the hub's stylesheet")
+  assert(js and js < body and js > html:find("ready", 1, true), "the scroll script runs after the hub's own")
+  assert(html:find('class="tab-content active" data-scroll id="tab-all"', 1, true), "channel tabs are scroll boxes")
+  local kit = load_widget("lotj-ui-kit", {})
+  assert(kit.scroll.script:match("^<script>// Our own scrollbars") and kit.scroll.script:find("var LotjScroll", 1, true)
+    and kit.scroll.script:match("</script>$"), "the kit hands out its LotjScroll script")
+  assert(kit.scroll.css:find(".os-theme-lotj", 1, true) and kit.page({ body = "" }):find(".os-theme-lotj", 1, true),
+    "kit pages carry the scrollbar theme")
+  print("PASS: the comms hub carries the kit's scrollbars")
+end

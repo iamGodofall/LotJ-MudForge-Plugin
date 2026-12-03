@@ -15,7 +15,7 @@ local registerCommand = host.registerCommand or registerCommand
 local BODY = [==[
 <div class="case console">
   <div class="head" data-grip><span>CONSOLE</span><span class="grip-lines"></span><span id="title" class="dim-ink">-</span></div>
-  <div class="bezel"><div class="crt"><div class="screen">
+  <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div id="groups" class="tabs" role="tablist" aria-label="Groups"></div>
     <div id="stations" class="tabs sub" role="tablist" aria-label="Stations"></div>
     <div class="row"><input id="find" class="field grow" placeholder="find a command or help topic" aria-label="Find a command">

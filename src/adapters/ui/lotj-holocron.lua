@@ -12,10 +12,10 @@ local BODY = [==[
 <div class="case">
   <div class="head" data-grip><span>HOLOCRON</span><span class="grip-lines"></span>
     <span class="dim-ink" id="where">GAME HELP</span></div>
-  <div class="bezel"><div class="crt"><div class="screen">
+  <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div class="panes">
-      <nav id="categories" class="list cats" aria-label="Categorias"></nav>
-      <div id="topics" class="list" role="listbox" aria-label="Topics"></div>
+      <nav id="categories" class="list cats" data-scroll aria-label="Categorias"></nav>
+      <div id="topics" class="list" data-scroll role="listbox" aria-label="Topics"></div>
       <section id="detail" class="detail">
         <div id="d-cat" class="dim"></div>
         <div id="d-title" class="title">PICK A TOPIC</div>
