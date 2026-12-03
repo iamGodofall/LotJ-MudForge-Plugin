@@ -143,9 +143,47 @@ local function entityCommand(id)
   end
 end
 
+-- ROOM-09: who or what came or went, from LotJ's own lines (live 2026-12-03:
+-- "Dax Morrow arrives from the south." / "Dax Morrow leaves north."; the
+-- rest are SMAUG's act() lines LotJ keeps). { change = "add"|"remove", who }
+-- or nil. `who` is the name as the line gives it ("A Kafrene Denizen").
+local PRESENCE = {
+  { "^(.-) arrives from .+%.$", "add" },
+  { "^(.-) has arrived%.$", "add" },
+  { "^(.-) leaves %a+%.$", "remove" },
+  { "^(.-) has left%.$", "remove" },
+  { "^%S.- drops (.-)%.$", "add" },
+  { "^%S.- gets (.-)%.$", "remove" },
+  { "^(.-) crumbles into dust%.$", "remove" },
+  { "^(.-) decays into dust%.$", "remove" },
+  { "^(.-) dissolves into nothing%.?$", "remove" },
+}
+local function presence(line)
+  if type(line) ~= "string" or line:match("^You ") then return nil end
+  for _, rule in ipairs(PRESENCE) do
+    local who = line:match(rule[1])
+    if who and who:match("%S") and #who <= 60 then return { change = rule[2], who = who } end
+  end
+  return nil
+end
+
+-- names(line, who): the HERE line is about who ("A Kafrene Denizen is
+-- standing here." starts with "A Kafrene Denizen"), case and leading article ignored.
+local function bare(text)
+  return (text:lower():gsub("^%s+", ""):gsub("^an? ", ""):gsub("^the ", ""))
+end
+-- The name ends where the listing's verb starts ("is", "lies", "rests"...): a
+-- lower-case word, punctuation or the end, so "A Kafrene" is not "A Kafrene Denizen".
+local function names(line, who)
+  local text, name = line:gsub("^%s+", ""), bare(who)
+  local a = bare(text)
+  local rest = text:sub(#text - #a + #name + 1)
+  return name ~= "" and a:sub(1, #name) == name and (rest == "" or rest:match("^%p") ~= nil or rest:match("^%s+%l") ~= nil)
+end
+
 return {
   DIRS = DIRS, MAX_LINES = MAX_LINES, exits = exits, merge = merge, isNew = isNew,
   isNameLine = isNameLine, flags = flags, endsDescription = endsDescription, isExitsLine = isExitsLine, exitLine = exitLine,
   isPromptLine = isPromptLine, endsListing = endsListing,
-  ENTITY_ACTIONS = ENTITY_ACTIONS, entityCommand = entityCommand,
+  ENTITY_ACTIONS = ENTITY_ACTIONS, entityCommand = entityCommand, presence = presence, names = names,
 }

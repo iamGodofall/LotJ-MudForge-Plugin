@@ -84,3 +84,22 @@ assert(room.exitLine("Kafrene Graduate Shuttle: Destiny") == nil, "not an exit l
 assert(room.exitLine("Somewhere - not a direction") == nil)
 assert(room.exitLine(nil) == nil)
 print("PASS: the Obvious exits block and its direction lines")
+
+do -- ROOM-09: arrive and leave lines (live 2026-12-03) and SMAUG's item lines
+  local live = {}
+  for line in io.lines("tests/fixtures/room-presence/live-2026-12-03.txt") do live[#live + 1] = room.presence(line) end
+  assert(live[1].change == "add" and live[1].who == "Dax Morrow")
+  assert(live[2].change == "remove" and live[2].who == "Dax Morrow")
+  assert(live[3].who == "A Kafrene Denizen" and live[4].change == "remove")
+  assert(room.presence("A stormtrooper has arrived.").change == "add")
+  assert(room.presence("Kyle drops a datapad.").who == "a datapad")
+  assert(room.presence("Kyle gets a datapad.").change == "remove")
+  assert(room.presence("The corpse of a womp rat decays into dust.").who == "The corpse of a womp rat")
+  assert(room.presence("You leave north.") == nil and room.presence("You drop a datapad.") == nil, "your own moves are not the room's")
+  assert(room.presence("Kyle says, 'hello'") == nil and room.presence(nil) == nil)
+  assert(room.names("A Kafrene Denizen is standing here.", "A Kafrene Denizen"))
+  assert(room.names("A datapad lies here.", "a datapad"), "case and article ignored")
+  assert(not room.names("A Kafrene Denizen is standing here.", "A Kafrene"), "a whole name only")
+  assert(not room.names("Daxton is here.", "Dax"))
+  print("PASS: arrive, leave, drop, get and decay lines name who or what")
+end
