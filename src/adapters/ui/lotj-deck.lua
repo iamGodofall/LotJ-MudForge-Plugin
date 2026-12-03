@@ -131,7 +131,7 @@ local BODY = [==[
           <button class="dk blue char-btn" type="button" id="hail-refresh" data-t-tip="deck.hail.refresh.tip"><span class="lbl" data-t="deck.refresh"></span></button>
           <button class="dk red char-btn" type="button" id="hail-close" data-t-tip="deck.hail.close.tip"><span class="lbl" data-t="deck.close"></span></button></div>
         <div class="char-body" data-scroll>
-          <div class="char-sub" data-t="deck.hail.pick"></div>
+          <div class="char-sub" id="hail-pick" data-t="deck.hail.pick"></div>
           <div class="hail-list" id="hail-places"></div>
           <div id="hail-notes"></div>
         </div>
@@ -1193,6 +1193,7 @@ local SCRIPT = [==[<script>
     $("hail").hidden = !h || !h.open;
     if (!h || !h.open) return;
     $("hail-status").textContent = h.loading ? t("deck.char.reading") : (h.places.length ? "" : t("deck.hail.none"));
+    $("hail-pick").hidden = !h.places.length; // no places: only the empty note
     fill("hail-places", h.places, function (p) {
       var index = h.places.indexOf(p) + 1;
       return key({ label: p.name, hint: p.note, color: "blue", tip: "hail " + p.go }, function () { LotjUi.send("hail", { op: "go", a: index }); });

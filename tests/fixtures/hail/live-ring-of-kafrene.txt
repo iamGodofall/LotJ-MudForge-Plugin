@@ -1,0 +1,8 @@
+[*] Available Destinations [*]
+[----------------------------]
+[*] Concourse              [*]
+[*] Alpha Block            [*]
+[*] Beta Block             [*]
+[*] Charlie Block          [*]
+[*] Class Row              [*]
+[*] Hotel                  [*]

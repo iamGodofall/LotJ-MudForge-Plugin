@@ -52,6 +52,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Skills hide actions (DECK-5):** a `practice` status probe at login reads the learned skills (format recorded live on LotJ); an action that needs a skill you lack is hidden. SEARCH needs `search`.
 
 ### Fixed
+- **HAIL screen reads the live list (ROOM-06):** LotJ answers a bare `hail` with "[*] Place [*]" rows under a boxed header and no closing line. The places are read from those rows, the header and rule never show as rows, the first unrelated line ends the list (and stays in the RP LOG), and with no destinations the window shows only its empty note.
 - **HERE follows who comes and goes (ROOM-09):** when someone arrives or leaves ("Dax Morrow arrives from the south.", "Dax Morrow leaves north."), or a thing is dropped, picked up or decays, the room card's HERE list changes at once, without a new `look`. An arrival shows as "<name> is here." until the next look. LotJ sends no GMCP for the room's people, so the lines are read.
 - **Ground deck, live test 2026-12-03:**
   - SIT/REST follows LotJ's own posture lines (sit, sprawl, slump, drift into slumber, wake to your feet, stand up);

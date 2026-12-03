@@ -19,6 +19,12 @@ local function placeName(text)
   return titled(name)
 end
 
+-- boxed(line): a row of the live boxed list (2026-12-03): "[*] Place [*]",
+-- its "[*] Available Destinations [*]" header or a "[----]" rule.
+local function boxed(line)
+  return type(line) == "string" and (line:match("^%s*%[%*%].*%[%*%]%s*$") ~= nil or line:match("^%s*%[%-+%]%s*$") ~= nil)
+end
+
 -- parse(lines, isPrompt) -> { places = { { name, go, note } }, notes = { text } }
 local function parse(lines, isPrompt)
   local places, notes, seen = {}, {}, {}
@@ -31,6 +37,11 @@ local function parse(lines, isPrompt)
   end
   local function read(line)
     if line == "" or (isPrompt and isPrompt(line)) or line:match(":$") then return end
+    if boxed(line) then
+      local name = line:match("^%[%*%]%s*(.-)%s*%[%*%]$")
+      if name and name:lower() ~= "available destinations" then add(name) end
+      return
+    end
     local name, note = line:match("^(.-)%s*%-%s+(.+)$")
     if name and placeName(name) then add(name, trim(note)); return end
     if line:find(",", 1, true) and not line:match("[.!?]$") then
@@ -58,4 +69,4 @@ local function command(place)
   return "hail " .. place.go
 end
 
-return { parse = parse, isList = isList, command = command }
+return { parse = parse, isList = isList, command = command, boxed = boxed }
