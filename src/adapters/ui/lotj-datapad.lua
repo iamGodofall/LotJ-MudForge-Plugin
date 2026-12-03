@@ -15,72 +15,72 @@ local BODY = [==[
     <span class="dim-ink"><span data-t="datapad.slot"></span> <b id="slot-head">1</b></span></div>
   <div class="bezel"><div class="crt"><div class="screen" data-scroll>
     <div class="tabs" role="tablist">
-      <button class="tab" type="button" role="tab" data-tab="files" aria-selected="true" data-t="datapad.tab.files"></button>
-      <button class="tab" type="button" role="tab" data-tab="inbox" aria-selected="false" data-t="datapad.tab.inbox"></button>
-      <button class="tab" type="button" role="tab" data-tab="disks" aria-selected="false" data-t="datapad.tab.disks"></button>
-      <button class="tab" type="button" role="tab" data-tab="security" aria-selected="false" data-t="datapad.tab.security"></button>
-      <button class="tab" type="button" role="tab" data-tab="status" aria-selected="false" data-t="datapad.tab.status"></button>
+      <button class="tab" type="button" role="tab" data-tab="files" data-t-tip="datapad.tab.files.tip" aria-selected="true" data-t="datapad.tab.files"></button>
+      <button class="tab" type="button" role="tab" data-tab="inbox" data-t-tip="datapad.tab.inbox.tip" aria-selected="false" data-t="datapad.tab.inbox"></button>
+      <button class="tab" type="button" role="tab" data-tab="disks" data-t-tip="datapad.tab.disks.tip" aria-selected="false" data-t="datapad.tab.disks"></button>
+      <button class="tab" type="button" role="tab" data-tab="security" data-t-tip="datapad.tab.security.tip" aria-selected="false" data-t="datapad.tab.security"></button>
+      <button class="tab" type="button" role="tab" data-tab="status" data-t-tip="datapad.tab.status.tip" aria-selected="false" data-t="datapad.tab.status"></button>
       <span class="grow"></span>
-      <label class="dim"><span data-t="datapad.slot"></span> <input id="slot" class="field num" inputmode="numeric" value="1" data-t-aria="datapad.slot.aria"></label>
+      <label class="dim"><span data-t="datapad.slot"></span> <input id="slot" data-t-tip="datapad.slot.tip" class="field num" inputmode="numeric" value="1" data-t-aria="datapad.slot.aria"></label>
     </div>
 
     <section data-panel="files" class="cols">
       <div class="col">
         <div class="dim"># <span data-t="datapad.slot"></span> <b class="slot-label">1</b> · <span data-t="datapad.file"></span></div>
         <div class="softs">
-          <button class="soft" type="button" data-act="view" data-t="datapad.view"></button>
-          <button class="soft" type="button" data-act="write" data-t="datapad.write"></button>
-          <button class="soft" type="button" data-act="send" data-t="datapad.send"></button>
-          <button class="soft" type="button" data-act="download" data-t="datapad.download"></button>
-          <button class="soft" type="button" data-act="eject" data-t="datapad.eject"></button>
-          <button class="soft danger" type="button" data-act="delete" data-t="datapad.delete"></button>
+          <button class="soft" type="button" data-act="view" data-t= data-t-tip="datapad.view.tip""datapad.view"></button>
+          <button class="soft" type="button" data-act="write" data-t-tip="datapad.write.tip" data-t="datapad.write"></button>
+          <button class="soft" type="button" data-act="send" data-t-tip="datapad.send.tip" data-t="datapad.send"></button>
+          <button class="soft" type="button" data-act="download" data-t-tip="datapad.download.tip" data-t="datapad.download"></button>
+          <button class="soft" type="button" data-act="eject" data-t-tip="datapad.eject.tip" data-t="datapad.eject"></button>
+          <button class="soft danger" type="button" data-act="delete" data-t-tip="datapad.delete.tip" data-t="datapad.delete"></button>
         </div>
-        <div class="row"><span class="dim" data-t="datapad.target"></span><input id="target" class="field" data-t-aria="datapad.target.aria">
-          <button class="soft" type="button" data-act="show" data-arg="target" data-t="datapad.show"></button></div>
-        <div class="row"><span class="dim" data-t="datapad.amount"></span><input id="amount" class="field num" placeholder="1" data-t-aria="datapad.amount.aria">
-          <button class="soft" type="button" data-act="copy" data-arg="amount" data-t="datapad.copy"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.target"></span><input id="target" data-t-tip="datapad.target.tip" class="field" data-t-aria="datapad.target.aria">
+          <button class="soft" type="button" data-act="show" data-t-tip="datapad.show.tip" data-arg="target" data-t="datapad.show"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.amount"></span><input id="amount" data-t-tip="datapad.amount.tip" class="field num" placeholder="1" data-t-aria="datapad.amount.aria">
+          <button class="soft" type="button" data-act="copy" data-t-tip="datapad.copy.tip" data-arg="amount" data-t="datapad.copy"></button></div>
         <div class="note" data-t="datapad.files.note"></div>
       </div>
       <div class="col">
         <div class="dim"><span data-t="datapad.compose"></span> · <span data-t="datapad.slot"></span> <b class="slot-label">1</b></div>
-        <div class="row"><span class="dim" data-t="datapad.to"></span><input id="to" class="field" data-t-aria="datapad.to.aria">
-          <button class="soft" type="button" data-act="to" data-arg="text" data-input="to" data-t="datapad.set"></button></div>
-        <div class="row"><span class="dim" data-t="datapad.from"></span><input id="from" class="field" data-t-aria="datapad.from.aria">
-          <button class="soft" type="button" data-act="from" data-arg="text" data-input="from" data-t="datapad.set"></button></div>
-        <div class="row"><span class="dim" data-t="datapad.subject"></span><input id="subject" class="field" data-t-aria="datapad.subject.aria">
-          <button class="soft" type="button" data-act="subject" data-arg="text" data-input="subject" data-t="datapad.set"></button></div>
-        <button class="soft wide" type="button" data-act="new" data-t="datapad.new"></button>
+        <div class="row"><span class="dim" data-t="datapad.to"></span><input id="to" data-t-tip="datapad.to.tip" class="field" data-t-aria="datapad.to.aria">
+          <button class="soft" type="button" data-act="to" data-t-tip="datapad.set.to.tip" data-arg="text" data-input="to" data-t="datapad.set"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.from"></span><input id="from" data-t-tip="datapad.from.tip" class="field" data-t-aria="datapad.from.aria">
+          <button class="soft" type="button" data-act="from" data-t-tip="datapad.set.from.tip" data-arg="text" data-input="from" data-t="datapad.set"></button></div>
+        <div class="row"><span class="dim" data-t="datapad.subject"></span><input id="subject" data-t-tip="datapad.subject.tip" class="field" data-t-aria="datapad.subject.aria">
+          <button class="soft" type="button" data-act="subject" data-t-tip="datapad.set.subject.tip" data-arg="text" data-input="subject" data-t="datapad.set"></button></div>
+        <button class="soft wide" type="button" data-act="new" data-t-tip="datapad.new.tip" data-t="datapad.new"></button>
         <div class="note" data-t="datapad.compose.note"></div>
       </div>
     </section>
     <section data-panel="inbox" hidden>
-      <button class="soft" type="button" data-act="receive" data-t="datapad.receive"></button>
+      <button class="soft" type="button" data-act="receive" data-t= data-t-tip="datapad.receive.tip""datapad.receive"></button>
       <div class="note" data-t="datapad.inbox.note"></div>
     </section>
     <section data-panel="disks" hidden>
-      <div class="row"><span class="dim" data-t="datapad.keyword"></span><input id="keyword" class="field" data-t-aria="datapad.keyword.aria">
-        <button class="soft" type="button" data-act="load" data-arg="keyword" data-t="datapad.load"></button></div>
+      <div class="row"><span class="dim" data-t="datapad.keyword"></span><input id="keyword" data-t-tip="datapad.keyword.tip" class="field" data-t-aria="datapad.keyword.aria">
+        <button class="soft" type="button" data-act="load" data-t-tip="datapad.load.tip" data-arg="keyword" data-t="datapad.load"></button></div>
       <div class="note" data-t="datapad.disks.note"></div>
     </section>
     <section data-panel="security" hidden>
-      <button class="soft" type="button" data-act="setbiometrics" data-t="datapad.setbiometrics"></button>
+      <button class="soft" type="button" data-act="setbiometrics" data-t-tip="datapad.setbiometrics.tip" data-t="datapad.setbiometrics"></button>
       <div class="note" data-t="datapad.security.note"></div>
     </section>
     <section data-panel="status" hidden>
-      <button class="soft" type="button" data-act="datastat" data-t="datapad.datastat"></button>
+      <button class="soft" type="button" data-act="datastat" data-t= data-t-tip="datapad.datastat.tip""datapad.datastat"></button>
       <div class="note" data-t="datapad.status.note"></div>
     </section>
     <div id="readout" class="readout" aria-live="polite" data-t="datapad.ready"></div>
   </div></div></div>
   <div class="keys">
-    <button class="key amber" type="button" data-step="-1"><span class="lbl" data-t="datapad.key.prev"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key amber" type="button" data-step="1"><span class="lbl" data-t="datapad.key.next"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key green" type="button" data-act="view"><span class="lbl" data-t="datapad.key.open"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key blue" type="button" data-act="receive"><span class="lbl" data-t="datapad.key.receive"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key white" type="button" data-goto="disks"><span class="lbl" data-t="datapad.key.load"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key amber" type="button" data-step="-1" data-t-tip="datapad.key.prev.tip"><span class="lbl" data-t="datapad.key.prev"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key amber" type="button" data-step="1" data-t-tip="datapad.key.next.tip"><span class="lbl" data-t="datapad.key.next"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key green" type="button" data-act="view" data-t-tip="datapad.view.tip"><span class="lbl" data-t="datapad.key.open"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key blue" type="button" data-act="receive" data-t-tip="datapad.receive.tip"><span class="lbl" data-t="datapad.key.receive"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-goto="disks" data-t-tip="datapad.tab.disks.tip"><span class="lbl" data-t="datapad.key.load"></span><span class="well"><span class="cap"></span></span></button>
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]

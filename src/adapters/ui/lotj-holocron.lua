@@ -20,8 +20,8 @@ local BODY = [==[
         <div id="d-cat" class="dim"></div>
         <div id="d-title" class="title" data-t="holocron.pick"></div>
         <div class="softs">
-          <button class="soft" type="button" id="help" disabled data-t="holocron.help"></button>
-          <button class="soft" type="button" id="page" disabled data-t="holocron.page"></button>
+          <button class="soft" type="button" id="help" data-t-tip="holocron.help.tip" disabled data-t="holocron.help"></button>
+          <button class="soft" type="button" id="page" data-t-tip="holocron.page.tip" disabled data-t="holocron.page"></button>
         </div>
         <div class="dim" data-t="holocron.see"></div>
         <div id="see" class="chips"></div>
@@ -32,8 +32,8 @@ local BODY = [==[
   </div></div></div>
   <div class="keys">
     <span class="gap"></span>
-    <button class="key white" type="button" data-window="dock"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
-    <button class="key red" type="button" data-window="off"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key white" type="button" data-window="dock" data-t-tip="kit.dock.tip"><span class="lbl" data-t="kit.dock"></span><span class="well"><span class="cap"></span></span></button>
+    <button class="key red" type="button" data-window="off" data-t-tip="kit.off.tip"><span class="lbl" data-t="kit.off"></span><span class="well"><span class="cap"></span></span></button>
   </div>
 </div>
 ]==]
