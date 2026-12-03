@@ -468,6 +468,25 @@ env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Rojan
 const told = out.children[out.children.length - 1];
 assert.equal(told.getAttribute("data-with"), "rojan", "a tell line says who it is with");
 env.receive({ event: "view", view: view() });
+// DECK-21 live: TAB away from TELL ROJAN while the log shows @ROJAN brings
+// the log back to ALL (a CMD's answer was hidden); another TELL opens its tab.
+const anaMode = { id: "tell:ana", label: "TELL ANA", prefix: "tell Ana " };
+const personView = (channel, list) => view({ modes: list, channel });
+env.receive({ event: "view", view: personView("tell:rojan", modes.concat([tellMode, anaMode])) });
+env.receive({ event: "mode", id: "tell:rojan" });
+take();
+input.dispatch("keydown", { key: "Tab" });
+assert.equal($("mode").textContent, "TELL ANA ▾");
+assert.deepEqual(take(), [["channel", { name: "tell:ana" }]], "another TELL: its tab");
+env.receive({ event: "view", view: personView("tell:ana", modes.concat([tellMode, anaMode])) });
+$("mode").click();
+assert.equal($("mode").textContent, "CMD ▾");
+assert.deepEqual(take(), [["channel", { name: "all" }]], "out of TELL: the whole log again");
+env.receive({ event: "view", view: personView("all", modes.concat([tellMode, anaMode])) });
+input.dispatch("keydown", { key: "Tab" });
+assert.deepEqual(take(), [], "on ALL, the mode does not move the log");
+[1, 2, 3].forEach(() => $("mode").click());
+assert.equal($("mode").textContent, "CMD ▾");
 console.log("PASS: a whisper picks the TELL <NAME> mode and its tab");
 env.receive({ event: "prefill", text: "scan " });
 assert.equal(input.value, "scan ");
