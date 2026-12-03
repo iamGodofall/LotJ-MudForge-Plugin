@@ -14,6 +14,11 @@
 --                             deck bar sent was echoed by submit, one typed in
 --                             MudForge's own prompt is echoed here, so every
 --                             command shows the same way (live 2026-12-03)
+--   heard(clean)              DECK-29: every game line, the ones a subscriber
+--                             hides too: the answer of the oldest command in
+--                             flight until its prompt, then its outcome
+--                             ({ event = "outcome", id, outcome, answer }, or
+--                             on the echo itself while it is still in the batch)
 -- ports:
 --   rules     src/domain/terminal-buffer.lua
 --   limit     scrollback cap (default rules.LIMIT)
@@ -24,7 +29,12 @@
 --   run       run(command): the command as if typed (aliases, ";" stacking)
 --   echo      optional echo() -> false while typed commands must not be
 --             shown (before login: a password prompt the check missed)
+--   outcome   optional src/domain/command-outcome.lua (DECK-29); without it
+--             echoes get no outcome
+--   isPrompt  isPrompt(clean) -> true for the game's prompt (with outcome)
 local BATCH_MS = 40
+-- A command with no prompt after this long closes with what came (DECK-29).
+local ANSWER_MS = 4000
 
 local function new(ports)
   local rules = ports.rules
@@ -102,6 +112,39 @@ local function new(ports)
     local entry = { id = reserve(), text = text }
     entry.kind = "echo"
     queue(entry)
+    return entry
+  end
+
+  -- DECK-29: the commands in flight, oldest first: { entry, prompts, lines }.
+  local rulesOut, waiting = ports.outcome, {}
+  local function settle(item, result)
+    for index, other in ipairs(waiting) do
+      if other == item then table.remove(waiting, index); break end
+    end
+    local entry = item.entry
+    if entry.outcome then return end
+    entry.outcome = result or rulesOut.classify(item.lines)
+    entry.answer = rulesOut.answer(item.lines)
+    if not pendingIds[entry.id] then
+      ports.publish({ event = "outcome", id = entry.id, outcome = entry.outcome, answer = entry.answer })
+    end
+  end
+  local function await(entry, text)
+    if not rulesOut then return nil end
+    local item = { entry = entry, prompts = rulesOut.commands(text), lines = {} }
+    waiting[#waiting + 1] = item
+    ports.schedule(ANSWER_MS, function() settle(item) end)
+    return item
+  end
+  local function heard(clean)
+    local item = waiting[1]
+    if not item or type(clean) ~= "string" then return end
+    if ports.isPrompt and ports.isPrompt(clean) then
+      item.prompts = item.prompts - 1
+      if item.prompts <= 0 then settle(item) end
+    else
+      item.lines[#item.lines + 1] = clean
+    end
   end
 
   local function submit(text)
@@ -109,8 +152,8 @@ local function new(ports)
     if secret then
       setSecret(false)
     elseif text ~= "" and echoes() then
-      echo(text)
-      typed[#typed + 1] = key(text:match("^%s*(%S*)%s*(.-)%s*$"))
+      local item = await(echo(text), text)
+      typed[#typed + 1] = { key = key(text:match("^%s*(%S*)%s*(.-)%s*$")), item = item }
       if #typed > TYPED then table.remove(typed, 1) end
     end
     ports.run(text)
@@ -119,11 +162,17 @@ local function new(ports)
   local function command(name, args)
     local wanted = key(name, (tostring(args or ""):gsub("^%s+", "")))
     for index, entry in ipairs(typed) do
-      if entry == wanted then table.remove(typed, index); return false end
+      if entry.key == wanted then
+        table.remove(typed, index)
+        -- A plugin command runs here: no prompt of the game answers it.
+        if entry.item then settle(entry.item, "ok") end
+        return false
+      end
     end
     if secret or not echoes() then return false end
     args = tostring(args or ""):match("^%s*(.-)%s*$")
-    echo("/" .. name .. (args ~= "" and (" " .. args) or ""))
+    local entry = echo("/" .. name .. (args ~= "" and (" " .. args) or ""))
+    if rulesOut then entry.outcome, entry.answer = "ok", "" end
     return true
   end
 
@@ -145,7 +194,7 @@ local function new(ports)
   end
 
   return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit, note = note,
-    command = command, echoed = echoed }
+    command = command, echoed = echoed, heard = heard }
 end
 
-return { new = new }
+return { new = new, ANSWER_MS = ANSWER_MS }

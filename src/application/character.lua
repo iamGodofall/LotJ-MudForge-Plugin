@@ -7,7 +7,8 @@
 -- prefills "tell <name> " for the message.
 -- ports: rules (src/adapters/text/character-output.lua), send(command) -> bool,
 -- prefill(text), publish(view), isPrompt(line) -> bool,
--- schedule(ms, fn) -> cancel function or nil.
+-- schedule(ms, fn) -> cancel function or nil; t(key, vars, default) (I18N-02,
+-- optional): tab labels by key (char.tab.<id>), the English here as default.
 
 local TABS = {
   -- The inventory tab also lists what you wear: equipment is read right after it.
@@ -32,7 +33,10 @@ local function new(ports)
 
   local function view()
     local tabs = {}
-    for _, entry in ipairs(TABS) do tabs[#tabs + 1] = { id = entry.id, label = entry.label } end
+    for _, entry in ipairs(TABS) do
+      local key = "char.tab." .. entry.id
+      tabs[#tabs + 1] = { id = entry.id, label = ports.t and ports.t(key, nil, entry.label) or entry.label }
+    end
     return { open = open, tab = current, tabs = tabs, loading = loading or false,
       inventory = data.inventory or false, equipment = data.equipment or false,
       stats = data.stats or false, who = data.who or false }

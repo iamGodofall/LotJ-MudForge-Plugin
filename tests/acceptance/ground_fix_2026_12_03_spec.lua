@@ -8,22 +8,22 @@ local function key(host, id)
   for _, k in ipairs(view(host).keys) do if k.id == id then return k end end
 end
 
-do -- 1 · DECK-8: the SIT/REST key follows LotJ's posture lines
+do -- 1 · DECK-8: the REST/WAKE key follows LotJ's posture lines
   local host = fake_host.new()
   host.loadPlugin()
   host.post(D, "ready", {})
   local steps = {
-    { "You sit down.", "STAND" }, { "You wake and climb quickly to your feet.", "SIT/REST" },
-    { "You sprawl out haphazardly.", "STAND" }, { "You close your eyes and drift into slumber.", "WAKE" },
-    { "You gather yourself and stand up.", "SIT/REST" }, { "You lie back and sprawl out to rest.", "STAND" },
-    { "You slump over and fall dead asleep.", "WAKE" }, { "You move quickly to your feet.", "SIT/REST" },
-    { "If you want to go to sleep, try laying down first.", "SIT/REST" },
+    { "You sit down.", "REST" }, { "You wake and climb quickly to your feet.", "REST" },
+    { "You sprawl out haphazardly.", "WAKE" }, { "You close your eyes and drift into slumber.", "WAKE" },
+    { "You gather yourself and stand up.", "REST" }, { "You lie back and sprawl out to rest.", "WAKE" },
+    { "You slump over and fall dead asleep.", "WAKE" }, { "You move quickly to your feet.", "REST" },
+    { "If you want to go to sleep, try laying down first.", "REST" },
   }
   for _, step in ipairs(steps) do
     host.line(step[1])
     assert(key(host, "rest").label == step[2], step[1] .. " -> " .. key(host, "rest").label)
   end
-  print("PASS: 1 · the SIT/REST key follows LotJ's posture lines")
+  print("PASS: 1 · the REST/WAKE key follows LotJ's posture lines")
 end
 
 do -- 3 · ROOM-02: a second room with the same name (text before Room.Info, as live)

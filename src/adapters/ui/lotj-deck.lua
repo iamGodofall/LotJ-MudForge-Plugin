@@ -312,6 +312,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .script .dk:hover .lbl,.script .dk:focus-visible .lbl,.script .dk.kbd-focus:focus .lbl,.script .dk .lbl.basic{font-family:var(--mono);font-size:11px;
   font-weight:700;-webkit-text-stroke:.4px currentColor;letter-spacing:.2px}
 #actions .dk{flex:1 1 0;min-width:0;align-items:center}
+#actions .dk.active{outline:1px solid var(--cream);outline-offset:1px}
 .look{--pad-y:8px;--pad-x:10px}
 .look-name{font:13px/15px var(--title);color:var(--cyan);margin-bottom:6px;text-transform:uppercase}.look-name:empty{display:none}
 .look-cond{display:inline-block;font-size:9px;color:var(--amber);border:1px solid var(--stroke-lo);padding:1px 6px;margin-bottom:6px}
@@ -400,7 +401,12 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body .line.echo{color:var(--cream)}
 .rp-body .line.note{color:var(--muted);font-style:italic}
 .rp-body .line.note::after{content:"◆";color:var(--amber)}
-.rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:2px;background:var(--green)}
+.rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:2px;background:var(--edge)}
+/* DECK-29: a sent command takes the colour of its outcome; the hover is the game's answer. */
+.rp-body .line.echo.out-ok{color:var(--green)}.rp-body .line.echo.out-ok::after{background:var(--green)}
+.rp-body .line.echo.out-incomplete{color:var(--amber)}.rp-body .line.echo.out-incomplete::after{background:var(--amber)}
+.rp-body .line.echo.out-fail{color:var(--red)}.rp-body .line.echo.out-fail::after{background:var(--red)}
+.rp-body .line.echo[data-answer]{cursor:help}
 .rp-body .line.tag{display:grid;grid-template-columns:48px 8px 36px 106px minmax(0,1fr);align-items:baseline;padding:5px 0 6px}
 .rp-body .line.tag::before{position:static;padding-left:6px}
 .rp-body .line.tag::after{content:none}
@@ -1351,6 +1357,14 @@ local SCRIPT = [==[<script>
       if (pendingLinks[line.id]) { linkify(row, pendingLinks[line.id]); delete pendingLinks[line.id]; }
     };
     term.onSecret = function (on) { $("cmd").type = on ? "password" : "text"; };
+    term.onOutcome = function (row) { hover(row); };
+  }
+  // DECK-29: the hover of a sent command: its outcome and the game's answer.
+  function hover(row) {
+    var answer = row.getAttribute("data-answer") || "";
+    var outcome = ["ok", "incomplete", "fail"].filter(function (name) { return row.classList.contains("out-" + name); })[0];
+    if (!outcome) return;
+    row.setAttribute("title", [t("deck.echo." + outcome)].concat(answer ? [t("deck.echo.answer"), answer] : [t("deck.echo.none")]).join("\n"));
   }
   function tag(message) {
     var row = term && term.row(message.id);
@@ -1605,6 +1619,7 @@ local SCRIPT = [==[<script>
     $("fire-label").textContent = t("deck.fire", { weapon: "LASER" });
     if (lastTheme) applyDeckTheme(lastTheme);
     if (view) render(view);
+    if (term) Array.prototype.slice.call(document.getElementById("lotj-term-out").children).forEach(hover);
   }
   relabel();
   LotjI18n.onChange(relabel);

@@ -78,61 +78,61 @@ local HTML = [=[
 </head>
 <body>
 <header>
-  <div class="tabs" role="tablist" aria-label="Navigation views">
-    <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map" tabindex="-1">Map</button>
-    <button id="tab-system" class="tab" type="button" role="tab" aria-selected="true" aria-controls="system">System</button>
-    <button id="tab-galaxy" class="tab" type="button" role="tab" aria-selected="false" aria-controls="galaxy" tabindex="-1">Galaxy</button>
+  <div class="tabs" role="tablist" data-t-aria="nav.tabs">
+    <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map" tabindex="-1" data-t="nav.tab.map"></button>
+    <button id="tab-system" class="tab" type="button" role="tab" aria-selected="true" aria-controls="system" data-t="nav.tab.system"></button>
+    <button id="tab-galaxy" class="tab" type="button" role="tab" aria-selected="false" aria-controls="galaxy" tabindex="-1" data-t="nav.tab.galaxy"></button>
   </div>
   <div class="actions">
-    <button id="open-comms" class="tool" type="button">Comms</button>
-    <button id="fit-panel" class="tool" type="button" aria-label="Fit navigation panel" title="Fit navigation panel">Fit</button>
+    <button id="open-comms" class="tool" type="button" data-t="nav.comms"></button>
+    <button id="fit-panel" class="tool" type="button" data-t-aria="nav.fit.tip" data-t-title="nav.fit.tip" data-t="nav.fit"></button>
   </div>
 </header>
 <section id="map" class="panel" role="tabpanel" aria-labelledby="tab-map" hidden>
-  <div class="map-info"><p id="room">Waiting for room information</p>
-    <button id="open-map" class="tool primary" type="button">Open ground map</button></div>
+  <div class="map-info"><p id="room" data-t="nav.room.waiting"></p>
+    <button id="open-map" class="tool primary" type="button" data-t="nav.openMap"></button></div>
 </section>
 <section id="system" class="panel" role="tabpanel" aria-labelledby="tab-system">
   <div class="bar">
     <div class="actions">
-      <button id="radar" class="tool primary" type="button">Radar</button>
-      <button id="proximity" class="tool" type="button">Proximity</button>
-      <button id="hyper" class="tool" type="button" disabled title="Ready after the game reports hyperspace calculations completed">Hyper</button>
-      <span id="chaff" class="badge chaff" role="status" hidden>CHAFF</span>
+      <button id="radar" class="tool primary" type="button" data-t="nav.radar"></button>
+      <button id="proximity" class="tool" type="button" data-t="nav.proximity"></button>
+      <button id="hyper" class="tool" type="button" disabled data-t-title="nav.hyper.tip" data-t="nav.hyper"></button>
+      <span id="chaff" class="badge chaff" role="status" hidden data-t="nav.chaff"></span>
     </div>
     <div class="actions">
-      <button id="zoom-out" class="tool" type="button" aria-label="Increase radar range">−</button>
+      <button id="zoom-out" class="tool" type="button" data-t-aria="nav.range.up">−</button>
       <output id="range" class="range" aria-live="polite"></output>
-      <button id="zoom-in" class="tool" type="button" aria-label="Decrease radar range">+</button>
+      <button id="zoom-in" class="tool" type="button" data-t-aria="nav.range.down">+</button>
     </div>
   </div>
-  <div id="position" class="readout">Waiting for ship position</div>
+  <div id="position" class="readout" data-t="nav.position.waiting"></div>
   <div class="radar">
-    <canvas id="plot" width="720" height="448" role="img" aria-label="Orthographic isometric radar with X, Y and Z axes"></canvas>
+    <canvas id="plot" width="720" height="448" role="img" data-t-aria="nav.plot"></canvas>
   </div>
-  <div class="legend" aria-label="Contact symbols"><span><b class="ship">◆</b>Ship</span>
-    <span><b class="planet">●</b>Planet</span><span><b class="star">✦</b>Star</span><span>Stems show elevation</span></div>
+  <div class="legend" data-t-aria="nav.legend"><span><b class="ship">◆</b><span data-t="nav.legend.ship"></span></span>
+    <span><b class="planet">●</b><span data-t="nav.legend.planet"></span></span><span><b class="star">✦</b><span data-t="nav.legend.star"></span></span><span data-t="nav.legend.stems"></span></div>
   <p id="notice" role="status"></p>
-  <div id="contacts" class="contacts" aria-label="Contacts in range"></div>
+  <div id="contacts" class="contacts" data-t-aria="nav.contacts"></div>
   <p id="contact-detail" class="detail" aria-live="polite"></p>
-  <section id="target" class="target" aria-label="Target" data-status="none" hidden>
+  <section id="target" class="target" data-t-aria="nav.target" data-status="none" hidden>
     <h3><span id="target-name"></span><span id="target-status" class="badge"></span></h3>
     <div id="target-geo" class="readout" aria-live="polite"></div>
     <div class="actions" style="margin-top:8px">
-      <button id="target-aim" class="tool primary" type="button">Target</button>
-      <button id="target-face" class="tool" type="button">Face</button>
-      <select id="target-weapon" class="tool" aria-label="Weapon"><option value="">Best weapon</option><option value="turbolaser">Turbolaser</option><option value="laser">Laser</option><option value="ion">Ion</option><option value="autoblaster">Autoblaster</option><option value="missile">Missile</option><option value="torpedo">Torpedo</option><option value="rocket">Rocket</option><option value="burst">Burst</option></select>
-      <button id="target-fire" class="tool" type="button">Fire</button>
-      <button id="target-clear" class="tool" type="button">Clear</button>
+      <button id="target-aim" class="tool primary" type="button" data-t="nav.aim"></button>
+      <button id="target-face" class="tool" type="button" data-t="nav.face"></button>
+      <select id="target-weapon" class="tool" data-t-aria="nav.weapon"><option value="" data-t="nav.weapon.best"></option><option value="turbolaser" data-t="nav.weapon.turbolaser"></option><option value="laser" data-t="nav.weapon.laser"></option><option value="ion" data-t="nav.weapon.ion"></option><option value="autoblaster" data-t="nav.weapon.autoblaster"></option><option value="missile" data-t="nav.weapon.missile"></option><option value="torpedo" data-t="nav.weapon.torpedo"></option><option value="rocket" data-t="nav.weapon.rocket"></option><option value="burst" data-t="nav.weapon.burst"></option></select>
+      <button id="target-fire" class="tool" type="button" data-t="nav.fire"></button>
+      <button id="target-clear" class="tool" type="button" data-t="nav.clear"></button>
     </div>
-    <p id="target-warning" role="alert" hidden>Targeting is an aggressive act: the other ship may target and fire back. Press Target again to confirm.</p>
+    <p id="target-warning" role="alert" hidden data-t="nav.aim.warning"></p>
   </section>
 </section>
 <section id="galaxy" class="panel" role="tabpanel" aria-labelledby="tab-galaxy" hidden>
-  <div class="bar"><span class="readout">Systems · galactic X / Y · right-click for route</span>
-    <a href="https://www.legendsofthejedi.com/galaxy-map" target="_blank" rel="noopener noreferrer" style="color:var(--mint)">Source</a></div>
-  <div id="galaxy-chart" class="sky" aria-label="Galaxy map"></div>
-  <p id="sector-detail" class="detail" aria-live="polite">Select a system for its coordinates and planets.</p>
+  <div class="bar"><span class="readout" data-t="nav.galaxy.head"></span>
+    <a href="https://www.legendsofthejedi.com/galaxy-map" target="_blank" rel="noopener noreferrer" style="color:var(--mint)" data-t="nav.galaxy.source"></a></div>
+  <div id="galaxy-chart" class="sky" data-t-aria="nav.galaxy.aria"></div>
+  <p id="sector-detail" class="detail" aria-live="polite" data-t="nav.galaxy.pick"></p>
 </section>
 <script>
 // Lua tables reach the page as JSON objects: a list may arrive as {} (empty)
@@ -167,8 +167,10 @@ function LotjOnMessage(fn) {
   const canvas = $("plot"), ctx = canvas.getContext("2d");
   let position, contacts = [], selected, plotted = [], rangeIndex = 2, scanState = "idle";
   let target = { status: "none" }, armedFor;
-  const targetLabels = { selected: "Selected · not targeted", sent: "Target sent · unconfirmed",
-    lost: "Lost from radar · run Radar" };
+  const tr = (key, vars) => LotjI18n.t(key, vars);
+  const targetLabels = { selected: "nav.target.selected", sent: "nav.target.sent", lost: "nav.target.lost" };
+  const NOTICES = ["scanning", "timeout", "rejected", "failed", "truncated", "proximity", "awaiting-origin"];
+  const last = {};
   let systems = [], galaxyLocation, galaxyPlanet, sector;
   const worlds = s => typeof s.planets === "string" ? s.planets.split(", ") : list(s.planets);
 
@@ -213,9 +215,9 @@ function LotjOnMessage(fn) {
     if (armedFor === undefined) $("target-warning").hidden = true;
     if (status === "none") return;
     $("target-name").textContent = target.name;
-    $("target-status").textContent = targetLabels[status] || status;
-    $("target-geo").textContent = "Distance " + Math.round(target.distance) + " · Bearing " + Math.round(target.bearing)
-      + "° · Elevation " + Math.round(target.elevation) + "° · ΔX " + target.dx + " · ΔY " + target.dy + " · ΔZ " + target.dz;
+    $("target-status").textContent = targetLabels[status] ? tr(targetLabels[status]) : status;
+    $("target-geo").textContent = tr("nav.target.geo", { distance: Math.round(target.distance), bearing: Math.round(target.bearing),
+      elevation: Math.round(target.elevation), dx: target.dx, dy: target.dy, dz: target.dz });
     const visible = status === "selected" || status === "sent";
     $("target-aim").disabled = !visible;
     $("target-face").disabled = !visible;
@@ -260,7 +262,7 @@ function LotjOnMessage(fn) {
     }
     ctx.fillStyle = position ? "#c6fff1" : "#79919a";
     ctx.beginPath(); ctx.arc(360,246,5,0,Math.PI*2); ctx.fill();
-    ctx.fillText("YOU", 369, 239);
+    ctx.fillText(tr("nav.you"), 369, 239);
 
     plotted = position ? contacts.map((c, id) => {
       const x = c.x - position.x, y = c.y - position.y, z = c.z - position.z;
@@ -342,7 +344,7 @@ function LotjOnMessage(fn) {
         sector = s.name;
         const names = worlds(s);
         $("sector-detail").textContent = s.name + " · X " + s.x + " · Y " + s.y
-          + (s.manual ? " · Local marker (gmap)" : names.length ? " · " + names.join(", ") : " · No known planets")
+          + " · " + (s.manual ? tr("nav.galaxy.local") : names.length ? names.join(", ") : tr("nav.galaxy.none"))
           + (s.government ? " · " + s.government : "");
         drawGalaxy();
         $("galaxy-chart").querySelector('[aria-pressed="true"]')?.focus();
@@ -358,33 +360,34 @@ function LotjOnMessage(fn) {
     $("galaxy-chart").replaceChildren(fragment);
   }
 
-  LotjOnMessage(message => {
-    if (message.event === "position") {
+  function handle(message) {
+    if (message.event === "position" || message.event === "disconnected") last.notice = message;
+    if (message.event === "room") last.room = message;
+    if (message.event === "i18n") {
+      // I18N-02: a new language relabels the page and draws what it was told again.
+      LotjI18n.set(message.lang, message.strings);
+      if (last.notice) handle(last.notice);
+      if (last.room) handle(last.room);
+      renderTarget();
+      drawRadar();
+    } else if (message.event === "position") {
       position = message.position;
       const next = list(message.contacts);
       const updated = JSON.stringify(next) !== JSON.stringify(contacts);
       if (updated) { contacts = next; selected = undefined; }
       scanState = message.scanState || "idle";
       $("position").textContent = position ? "X " + position.x + " · Y " + position.y + " · Z " + position.z
-        : "Waiting for ship position";
+        : tr("nav.position.waiting");
       $("radar").disabled = message.radarBusy === true;
-      const active = {
-        scanning: "Waiting for radar readout…",
-        timeout: message.radarBusy ? "Discarding late lines after an incomplete radar readout…" : "No complete radar readout arrived.",
-        rejected: "The game requires a ship cockpit or turret to scan.",
-        failed: "You fail to work the controls properly. Try the scan again.",
-        truncated: "Showing the first 256 contacts from this scan.",
-        proximity: "Proximity readout goes to the terminal.",
-        "awaiting-origin": "Run Radar to establish position in the new system.",
-      };
-      $("notice").textContent = active[scanState] || "";
+      const notice = scanState === "timeout" && message.radarBusy ? "timeout.busy" : scanState;
+      $("notice").textContent = NOTICES.includes(scanState) ? tr("nav.scan." + notice) : "";
       drawRadar();
     } else if (message.event === "target") {
       target = message.target && message.target.status ? message.target : { status: "none" };
       renderTarget();
       drawRadar();
     } else if (message.event === "disconnected") {
-      $("notice").textContent = "Connect to the game to scan.";
+      $("notice").textContent = tr("nav.disconnected");
     } else if (message.event === "galaxy") {
       if (message.systems) systems = list(message.systems);
       galaxyLocation = message.location;
@@ -398,9 +401,10 @@ function LotjOnMessage(fn) {
       if (tabs.includes(message.name)) switchTab(message.name, false);
     } else if (message.event === "room") {
       $("room").textContent = message.name ? message.name + (message.zone ? " · " + message.zone : "")
-        : "Waiting for room information";
+        : tr("nav.room.waiting");
     }
-  });
+  }
+  LotjOnMessage(handle);
   drawRadar();
   mudforge.send("ready", {});
 </script>
@@ -408,7 +412,15 @@ function LotjOnMessage(fn) {
 </html>
 ]=]
 
+-- ports: skin, publicGalaxy, openMap, openComms, place; t(key, vars, default)
+-- and localize(html) (src/adapters/ui/lotj-ui-kit.lua; I18N-02, optional).
 local function create(ports)
+  local function t(key) return ports.t and ports.t(key) or key end
+  -- render(): the page in its skin, then with the strings (so the grip is labelled too).
+  local function render()
+    local html = ports.skin and ports.skin.apply(HTML) or HTML
+    return ports.localize and ports.localize(html) or html
+  end
   local window = getWindowSize()
   local width = math.min(650, math.max(290, math.floor(window.width * 0.54)))
   local height = math.min(635, math.max(360, window.height - 140))
@@ -416,7 +428,7 @@ local function create(ports)
   local id = createWidget({
     type = "html",
     name = "lotj-navigation", -- was "lotj-scrapper-cockpit": a fresh name floats again (see lotj.lua, Comms Hub)
-    title = "LOTJ Navigation",
+    title = t("nav.window"),
     position = { x = math.max(12, window.width - width - 16), y = 68 },
     size = { width = width, height = height },
     visible = false,
@@ -537,7 +549,7 @@ local function create(ports)
         hideWidget(id) -- the strip's ✕ (QA-05); NAV opens it again
       end
     end)
-    setWidgetProperty(id, "content", ports.skin and ports.skin.apply(HTML) or HTML)
+    setWidgetProperty(id, "content", render())
 
     -- ports.place(id, width, height): the first show puts it inside the window
     -- (and gives the drag strip its real starting place).
@@ -546,8 +558,8 @@ local function create(ports)
       if ports.place and not placed then placed = ports.place(id, width, height) ~= nil end
       showWidget(id, true)
     end
-    registerCommand("lotj-nav", showNavigation, "Open LOTJ Navigation")
-    registerCommand("lotj-cockpit", showNavigation, "Open LOTJ Navigation")
+    registerCommand("lotj-nav", showNavigation, t("nav.command"))
+    registerCommand("lotj-cockpit", showNavigation, t("nav.command"))
   end
 
   return {
@@ -557,7 +569,7 @@ local function create(ports)
     -- reskin(skin): redraw in another skin (a deck theme); the page reloads and asks for its data again.
     reskin = function(skin)
       ports.skin, ready = skin, false
-      setWidgetProperty(id, "content", skin and skin.apply(HTML) or HTML)
+      setWidgetProperty(id, "content", render())
     end,
     bind = bind, publish = publish, publishSystem = publishSystem, publishRoom = publishRoom,
     publishSystems = publishSystems, publishPlanet = publishPlanet,

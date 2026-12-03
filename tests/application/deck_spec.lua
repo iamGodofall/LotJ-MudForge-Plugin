@@ -183,12 +183,12 @@ local labels = {}
 for _, item in ipairs(last("view").view.top.items) do labels[#labels + 1] = item.label end
 assert(table.concat(labels, ","):find("TONE NONE,OOC 6,COMM 42 🔒$"))
 deck.comm({})
--- The position port turns SIT/REST into STAND.
+-- The position port turns REST into a lit WAKE (DECK-26).
 local seated, seatedSent = nil, {}
 local posed = app.new({ rules = rules, publish = function(m) if m.event == "view" then seated = m end end, position = function() return "resting" end,
   send = function(command) seatedSent[#seatedSent + 1] = command; return true end })
 posed.ready()
-assert(seated.view.keys[3].label == "STAND" and posed.key("rest") == true and seatedSent[1] == "stand")
+assert(seated.view.keys[3].label == "WAKE" and seated.view.keys[3].active == true and posed.key("rest") == true and seatedSent[1] == "stand")
 -- Without a CHARACTER panel the dock's INV still reads the inventory.
 assert(app.new({ rules = rules, publish = function() end, send = function() return true end }).characterOp("open") == false)
 -- Without the optional ports nothing opens or walks.
@@ -274,4 +274,43 @@ do -- ONB-04 on the deck: an RP LOG line that carries commands becomes a link; a
   for _, m in ipairs(out) do if m.event == "link" then again = again + 1 end end
   assert(again == 200, "a reloaded RP LOG gets the links of the lines it still shows: " .. again)
   print("PASS: RP LOG links send only their own commands")
+end
+
+do -- I18N-02: with t, the view's labels by key (pt-BR), the English as default; relabel sends it again
+  local i18n = dofile("src/domain/i18n.lua")
+  local tr = i18n.new({ locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+    interpolate = dofile("src/domain/i18n-interpolate.lua") })
+  tr.setLocale("pt-BR")
+  local out = {}
+  local d = app.new({ rules = rules, t = tr.t, publish = function(m) out[#out + 1] = m end,
+    send = function() return true end, position = function() return "resting" end })
+  local function view() for i = #out, 1, -1 do if out[i].event == "view" then return out[i].view end end end
+  d.room({ name = "Cantina | Mos Eisley", exits = { { dir = "north", name = "Street" }, { dir = "up" } } })
+  d.vitals({ hp = { text = "10/20", pct = 50 }, move = { text = "5/9", pct = 50 } })
+  d.prompt({ time = "night", tone = "calm", ooc = 3 })
+  d.comm({ commChannel = 123, commEncrypt = true })
+  d.selectChannel("tell")
+  d.chat({ channel = "clan", sender = "Kyle", text = "hi" }, 7)
+  local v = view()
+  assert(v.keys[1].label == "PROCURAR" and v.keys[3].label == "ACORDAR", "keys, and REST's WAKE state by its own key")
+  assert(v.room.exits[1].label == "N" and v.room.exits[2].label == "SOBE")
+  assert(v.filters[1].label == "TODOS" and v.filters[4].label == "CLÃ·1", "a filter keeps its unread count")
+  assert(v.stations[1].label == "PILOTO" and v.modes[3].label == "EMOTE" and v.modes[2].label == "FALAR")
+  assert(v.panes[1].label == "SALA" and v.dock[2].label == "CM·1" and v.dock[4].label == "AJUDA" and v.dock[4].hint == "holocron")
+  assert(v.dock[4].tip:find("^O Holocron"))
+  local labels = {}
+  for _, item in ipairs(v.top.items) do labels[#labels + 1] = item.label end
+  assert(table.concat(labels, "|") == "HP 10/20|MV 5/9|☾ NIGHT|TOM CALM|OOC 3|COM 123 🔒", table.concat(labels, "|"))
+  assert(v.top.items[6].tip:find("criptografada"))
+  local tag
+  for _, m in ipairs(out) do if m.event == "tag" then tag = m.tag end end
+  assert(tag == "CLÃ")
+  d.ship({ aboard = true, piloting = true, space = true }, { gauges = { { id = "hull", pct = 80 } } })
+  v = view()
+  assert(v.top.title == "NO LEME" and v.systems.rows[1].label == "CASCO" and v.panes[1].label == "LEME")
+  assert(v.keys[1].label == "POUSAR ▸" and v.keys[1].hint == "plataforma · hangar")
+  local before = #out
+  d.relabel()
+  assert(#out == before + 1 and out[#out].event == "view", "relabel publishes the view again")
+  print("PASS: the deck view in pt-BR by key")
 end

@@ -71,5 +71,11 @@ jobs:
       - name: Check the starter map module matches the upstream export (HOLOMAP)
         run: python3 tests/test_build_starter_map.py -v
 
+      - name: Install Pillow for the map tileset (MAP-05)
+        run: python3 -m pip install --disable-pip-version-check "pillow==12.3.0"
+
+      - name: Check the Star Wars map tileset is in MudForge's format and current (MAP-05)
+        run: python3 tests/test_sw_tileset.py -v
+
       - name: Release version, changelog notes and reproducible ZIP (REL-01)
         run: python3 tests/test_release.py -v

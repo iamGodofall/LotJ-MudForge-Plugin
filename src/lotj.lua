@@ -472,6 +472,8 @@ function init()
   local terminalRules = loadModule("src/domain/terminal-buffer.lua")
   local ownTerminalApplication = loadModule("src/application/terminal.lua")
   local terminalComponent = loadModule("src/adapters/ui/lotj-terminal.lua")
+  local commandOutcome = loadModule("src/domain/command-outcome.lua")
+  local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
@@ -483,14 +485,15 @@ function init()
           return timer ~= nil and timer ~= ""
         end,
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
-        run = function(command) (executeCommand or send)(command) end })
+        run = function(command) (executeCommand or send)(command) end,
+        -- DECK-29: each command's answer until its prompt, for its colour and hover.
+        outcome = commandOutcome, isPrompt = roomRules.isPromptLine })
     end,
   })
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
   if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
   local gameLineRules = loadModule("src/domain/game-line.lua")
-  local roomRules = loadModule("src/domain/room.lua")
   local roomStatus = loadModule("src/domain/room-status.lua")
   local roomApplication = loadModule("src/application/room-panel.lua")
   local roomWidget = loadModule("src/adapters/ui/lotj-room-panel.lua")
@@ -554,8 +557,8 @@ function init()
   -- I18N-02: the pages the kit does not build get the strings with localize
   -- and follow language changes.
   statusBar.init(WIDGET_STATUS_BAR, { vitals = vitalsHud, ship = shipHud }, consoleSkin, uiKit.localize)
-  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT }) do uiKit.follow(id) end
-  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll)
+  for _, id in ipairs({ WIDGET_STATUS_BAR, WIDGET_EVENT_FEED, WIDGET_OPPONENT, WIDGET_COMMS_HUB }) do uiKit.follow(id) end
+  commsWidget.init(WIDGET_COMMS_HUB, padSkin, uiKit.scroll, uiKit.localize)
   commsHub, chatLine = commsWidget, chatParser
   -- HUD-02: effects instead of more terminal text; the button collapses MudForge's terminal.
   eventFeed = eventFeedApplication.new({
@@ -603,8 +606,10 @@ function init()
     openMap = groundMap.open,
     openComms = showComms,
     place = placePad,
+    t = i18n.t, localize = uiKit.localize,
   })
   if navigation then
+    uiKit.follow(navigation.id)
     if padSkin.place then padSkin.place(navigation.id, navigation.place.x, navigation.place.y) end
     targetCockpit = targetApplication.new({
       targetLock = targetLock,
@@ -768,7 +773,7 @@ function init()
     -- CHARACTER panel: inventory, equipment, stats and who without typing.
     local characterOutput = loadModule("src/adapters/text/character-output.lua")
     local characterApplication = loadModule("src/application/character.lua")
-    characterPanel = characterApplication.new({ rules = characterOutput,
+    characterPanel = characterApplication.new({ rules = characterOutput, t = i18n.t,
       send = function(command)
         local session = getSession()
         if not session or not session.connected then return false end
@@ -824,7 +829,7 @@ function init()
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
       newApp = function(publish)
-        return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel,
+        return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel, t = i18n.t,
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
           pane = function() return layoutSaved.pane end,
           savePane = function(id) saveLayout({ pane = id }) end,
@@ -858,6 +863,12 @@ function init()
     })
     if deck then
       deckApp = deck.app
+      -- I18N-02: the view's labels come from Lua; a new language sends it again.
+      language.onChange(function()
+        if characterPanel then deck.app.character(characterPanel.view()) end
+        if automationPanel then automationPanel.refresh() end
+        deck.app.relabel()
+      end)
       deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
       -- What the deck replaces: MudForge's own widgets and our earlier base ones.
@@ -962,14 +973,15 @@ function init()
       local addPaletteCommand = host.addPaletteCommand or addPaletteCommand
       for _, shortcut in ipairs(deckRules.SHORTCUTS) do
         local function run() return deck.shortcut(shortcut.action, shortcut.arg) end
-        if addMacro then addMacro(shortcut.key, run, { name = shortcut.title, description = shortcut.title }) end
+        local title = i18n.t("deck.shortcut." .. shortcut.id, nil, shortcut.title)
+        if addMacro then addMacro(shortcut.key, run, { name = title, description = title }) end
         if addPaletteCommand then
-          addPaletteCommand({ title = shortcut.title, subtitle = shortcut.key, section = "LOTJ deck", run = run })
+          addPaletteCommand({ title = title, subtitle = shortcut.key, section = "LOTJ deck", run = run })
         end
       end
       if addPaletteCommand then
         for _, entry in ipairs(deckThemes.list()) do
-          addPaletteCommand({ title = "LOTJ deck theme · " .. entry.label, subtitle = entry.lore, section = "LOTJ deck",
+          addPaletteCommand({ title = i18n.t("deck.palette.theme", { name = entry.label }), subtitle = entry.lore, section = "LOTJ deck",
             id = "lotj-deck-theme-" .. entry.id, keywords = { "theme", "console", entry.id },
             run = function() chooseTheme(entry.id) end })
         end
@@ -1263,7 +1275,7 @@ function init()
   -- AUTO panel: the bot loops and the switches as deck keys.
   if deckApp then
     local automationApplication = loadModule("src/application/automation.lua")
-    automationPanel = automationApplication.new({ bot = botLoop, settings = settings,
+    automationPanel = automationApplication.new({ bot = botLoop, settings = settings, t = i18n.t,
       list = settingsRules.list, prompt = promptInfo.DECK_PROMPT,
       prefill = function(text) deckApp.prefill(text) end,
       publish = function(view) deckApp.automation(view) end })
@@ -1486,6 +1498,8 @@ function onLine(sessionId, rawLine, cleanLine)
   -- Own terminal: the id is taken first so a subscriber can retract the line
   -- later; a line a subscriber hides never reaches it.
   local id = ownTerminal.app.reserve()
+  -- DECK-29: every line is part of a command's answer, the hidden ones too.
+  ownTerminal.app.heard(cleanLine)
   if events.publish("line", cleanLine, id, rawLine) == false then return false end
   ownTerminal.app.line(rawLine, id, cleanLine)
 end

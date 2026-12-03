@@ -1,12 +1,16 @@
 // LotjScroll (UI kit): every [data-scroll] box gets our own scrollbar from
 // OverlayScrollbars instead of the browser's. The box stays the scroller (its
-// id, children and scrollTop) inside a host that takes its classes.
+// id, children and scrollTop) inside a host that takes its classes. Track
+// clicks glide (the library's ClickScrollPlugin) and the wheel glides (Lenis,
+// UI-08).
 const assert = require("node:assert/strict");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
 
 const KIT = "src/adapters/ui/lotj-ui-kit.lua";
 const BASE = "https://cdn.jsdelivr.net/npm/overlayscrollbars@2.17.1/";
+const GLIDE = "https://cdn.jsdelivr.net/npm/lenis@1.3.30/+esm";
+const CLICK = { name: "ClickScrollPlugin" };
 
 function page(markup) {
   const env = sandbox(markup);
@@ -24,10 +28,23 @@ function page(markup) {
   };
   return env;
 }
+// library(env): fake imports; the returned load("bars" | "wheel" | nothing)
+// answers one or both. Lenis instances record their options and scrollTo calls.
 function library(env) {
-  let resolve;
-  env.LotjImport = url => { env.imports.push(url); return new Promise(r => { resolve = r; }); };
-  return () => resolve({ OverlayScrollbars: (target, options) => { env.made.push([target, options]); return {}; } });
+  const waiting = {};
+  env.plugins = [];
+  env.glides = [];
+  env.LotjImport = url => { env.imports.push(url); return new Promise(r => { waiting[url] = r; }); };
+  const OverlayScrollbars = (target, options) => { env.made.push([target, options]); return {}; };
+  OverlayScrollbars.plugin = plugin => { env.plugins.push(plugin); };
+  class Lenis {
+    constructor(options) { this.options = options; this.to = []; env.glides.push(this); }
+    scrollTo(top) { this.to.push(top); }
+  }
+  return which => {
+    if (which !== "wheel") waiting[BASE + "+esm"]({ OverlayScrollbars, ClickScrollPlugin: CLICK });
+    if (which !== "bars") waiting[GLIDE]({ default: Lenis });
+  };
 }
 const flush = () => new Promise(r => setImmediate(r));
 
@@ -42,10 +59,10 @@ const flush = () => new Promise(r => setImmediate(r));
   const link = document.head.children[0];
   assert.equal(link.rel, "stylesheet");
   assert.equal(link.href, BASE + "styles/overlayscrollbars.min.css");
-  assert.deepEqual(env.imports, [BASE + "+esm"]);
+  assert.deepEqual(env.imports, [BASE + "+esm", GLIDE]);
   a.scrollTop = 40;
   // Nothing changes until both the module and the stylesheet are in.
-  loaded();
+  loaded("bars");
   await flush();
   assert.equal(a.parentNode, document.body, "the module alone does not wrap");
   link.onload();
@@ -67,7 +84,39 @@ const flush = () => new Promise(r => setImmediate(r));
     scrollbars: { theme: "os-theme-lotj", autoHide: "leave", autoHideDelay: 700, clickScroll: true },
   });
   assert.deepEqual(JSON.parse(JSON.stringify(env.made[1][1].overflow)), { x: "scroll", y: "scroll" }, 'data-scroll="xy" scrolls both ways');
+  assert.deepEqual(env.plugins, [CLICK], "track clicks glide: the library's own ClickScrollPlugin is on");
   console.log("PASS: a [data-scroll] box becomes the viewport of a host with its classes");
+
+  // The wheel glides (Lenis) in every box that scrolls up and down; the box
+  // stays the scroller, so a log that writes scrollTop still sticks to the bottom.
+  assert.equal(env.glides.length, 0, "no wheel glide before Lenis is in");
+  loaded("wheel");
+  await flush();
+  assert.equal(env.glides.length, 2);
+  const glide = env.glides[0].options;
+  assert.equal(glide.wrapper, a);
+  assert.equal(glide.content, a);
+  assert.equal(glide.eventsTarget, a);
+  assert.equal(glide.autoRaf, true, "Lenis runs its own frames and idles when still");
+  assert.equal(glide.naiveDimensions, true, "the bottom is read live, so new log lines are reachable");
+  assert.ok(glide.lerp > 0 && glide.lerp < 1);
+  assert.equal(env.glides[1].options.wrapper, b);
+  // Lenis marks the scroller with lenis-* classes; the host does not take them.
+  a.className = "screen box lotj-scroll-vp lenis lenis-smooth lenis-scrolling";
+  env.mutated();
+  assert.equal(hostA.className, "screen box lotj-scroll");
+  a.className = "screen box lotj-scroll-vp";
+  // LotjScroll.to: a smooth programmatic jump.
+  env.LotjScroll.to(a, 120);
+  assert.deepEqual(env.glides[0].to, [120]);
+  const plainBox = env.document.createElement("div");
+  plainBox.scrollTo = options => { plainBox.went = options; };
+  env.LotjScroll.to(plainBox, 30);
+  assert.deepEqual(JSON.parse(JSON.stringify(plainBox.went)), { top: 30, behavior: "smooth" }, "a box without Lenis scrolls smoothly too");
+  const bareBox = env.document.createElement("div");
+  env.LotjScroll.to(bareBox, 7);
+  assert.equal(bareBox.scrollTop, 7, "and an old engine just jumps");
+  console.log("PASS: the wheel and programmatic jumps glide; the host ignores Lenis's classes");
 
   // The host follows the box's classes, hidden flag and display.
   const [target, options] = env.observed[0];
@@ -93,11 +142,15 @@ const flush = () => new Promise(r => setImmediate(r));
   // A floating box (a dropdown menu) keeps floating: the library's own
   // [data-overlayscrollbars]{position:relative} loads after the page's CSS and
   // would put the host back in the flow (live: the theme menu stretched the top bar).
-  const menuPage = page('<div class="theme-menu" id="m" data-scroll hidden></div><div id="f" data-scroll></div>');
+  const menuPage = page('<div class="theme-menu" id="m" data-scroll hidden></div><div id="f" data-scroll></div>'
+    + '<div id="x" data-scroll="x"></div>');
   const menuLoaded = library(menuPage);
   widgetScript.run(KIT, menuPage);
   menuPage.position.set(menuPage.document.getElementById("m"), "absolute");
-  menuLoaded();
+  menuLoaded("wheel");
+  await flush();
+  assert.equal(menuPage.glides.length, 0, "Lenis waits for the boxes");
+  menuLoaded("bars");
   await flush();
   menuPage.document.head.children[0].onload();
   const menuHost = menuPage.document.getElementById("m").parentNode;
@@ -105,6 +158,7 @@ const flush = () => new Promise(r => setImmediate(r));
   assert.deepEqual(menuHost.style.props, { position: "absolute" }, "the host keeps the box's position");
   assert.equal(menuHost.style.priority, "important");
   assert.deepEqual(menuPage.document.getElementById("f").parentNode.style.props, {}, "a box in the flow sets nothing");
+  assert.deepEqual(menuPage.glides.map(g => g.options.wrapper.id), ["m", "f"], "a box that only scrolls sideways keeps the native wheel");
   console.log("PASS: a floating box's host keeps its position over the library's relative");
 
   // A page without scrolling boxes loads nothing.

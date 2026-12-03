@@ -107,6 +107,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/application/holomap.lua": "src/application/holomap.lua",
             "LOTJ Companion/src/adapters/ui/lotj-holomap.lua": "src/adapters/ui/lotj-holomap.lua",
             "LOTJ Companion/src/domain/terminal-buffer.lua": "src/domain/terminal-buffer.lua",
+            "LOTJ Companion/src/domain/command-outcome.lua": "src/domain/command-outcome.lua",
             "LOTJ Companion/src/adapters/text/status-output.lua": "src/adapters/text/status-output.lua",
             "LOTJ Companion/src/application/game-state.lua": "src/application/game-state.lua",
             "LOTJ Companion/src/domain/bot.lua": "src/domain/bot.lua",

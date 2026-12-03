@@ -6,10 +6,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const widgetScript = require("./support/widget_script.js");
 const { sandbox } = require("./support/mini_dom.js");
+const locale = require("./support/locale.js");
 
 const LUA = "src/adapters/ui/lotj-holomap.lua";
 const body = /local BODY = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
-const env = sandbox(body);
+const env = locale.install(sandbox(body));
 // The real map layout; the 3D view is recorded.
 const real = sandbox("<div></div>");
 real.window = real;
@@ -140,3 +141,11 @@ assert.equal(document.documentElement.style.props["--map-top"], "#3A0A0A", "the 
 assert.deepEqual(take(), []);
 delete env.getComputedStyle;
 console.log("PASS: the map follows the theme's holo colours and redraws when it changes");
+
+// I18N-02: a new language relabels the window and asks Lua for the legend and map again.
+env.receive({ event: "i18n", lang: "pt-BR", strings: locale.strings("pt-BR") });
+assert.deepEqual(take(), [["ready", {}]]);
+assert.equal($("holo-empty").textContent, "SEM DADOS DO MAPA · ANDE PARA MAPEAR ESTA ÁREA");
+env.receive({ event: "view", view: { area: "Bay", floor: 1, floors: [0, 1], current: 1, rooms: [], links: [], trail: [] } });
+assert.equal($("holo-floors").children[1].getAttribute("title"), "Andar 1");
+console.log("PASS: pt-BR holomap");

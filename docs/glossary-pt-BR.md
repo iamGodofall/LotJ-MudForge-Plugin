@@ -117,3 +117,12 @@ Termos da interface do LOTJ Companion em português do Brasil. Vale para
 | ready | pronto | |
 | sent / nothing sent | enviado / nada enviado | |
 | press again | aperte de novo | |
+| Target (verbo, tecla da navegação) | Mirar | o substantivo continua "alvo" |
+| bearing | rumo | |
+| elevation | elevação | |
+| proximity | proximidade | |
+| radar readout / scan | leitura do radar / varredura | |
+| chaff | CHAFF | nome do comando, não se traduz |
+| inventory / equipment / who | inventário / equipamento / quem | abas do PERSONAGEM |
+| ponder / study / build | refletir / estudar / construir | loops de bot; o comando continua em inglês |
+| idle / paused | parado / pausado | |
