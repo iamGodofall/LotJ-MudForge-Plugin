@@ -846,6 +846,7 @@ function init()
         if characterPanel then deck.app.character(characterPanel.view()) end
         if automationPanel then automationPanel.refresh() end
         deck.app.relabel()
+        deck.theme(layoutSaved.theme or "neutral")
       end)
       deckLink.shown = function() return deck.layout() ~= "off" end
       settings.onChange("aurebesh", function(on) deck.script(on) end)
@@ -912,7 +913,8 @@ function init()
       registerCommand("lotj-deck-theme", function(args)
         local word = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
         if chooseTheme(word) then
-          print(i18n.t("out.deckTheme", { name = deckThemes.get(deckThemes.id(word)).label }))
+          local key = deckThemes.id(word)
+          print(i18n.t("out.deckTheme", { name = i18n.t("theme." .. key, nil, deckThemes.get(key).label) }))
         else
           local names = {}
           for _, entry in ipairs(deckThemes.list()) do names[#names + 1] = entry.id end
@@ -954,7 +956,7 @@ function init()
         end
       end
       if addPaletteCommand then
-        for _, entry in ipairs(deckThemes.list()) do
+        for _, entry in ipairs(deckThemes.list(nil, i18n.t)) do
           addPaletteCommand({ title = i18n.t("deck.palette.theme", { name = entry.label }), subtitle = entry.lore, section = "LOTJ deck",
             id = "lotj-deck-theme-" .. entry.id, keywords = { "theme", "console", entry.id },
             run = function() chooseTheme(entry.id) end })

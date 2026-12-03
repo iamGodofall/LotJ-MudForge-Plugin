@@ -1717,8 +1717,8 @@ local function create(ports)
     if not ports.themes then return false end
     theme = ports.themes.id(name) or "neutral"
     local chosen = ports.themes.get(theme)
-    local message = { event = "deckTheme", id = theme, label = chosen.label, hw = chosen.hw, vars = chosen.vars,
-      list = ports.themes.list(ports.clan and ports.clan() or nil) }
+    local message = { event = "deckTheme", id = theme, label = ports.kit.t("theme." .. theme, nil, chosen.label),
+      hw = chosen.hw, vars = chosen.vars, list = ports.themes.list(ports.clan and ports.clan() or nil, ports.kit.t) }
     sendWidgetMessage(id, message)
     for _, part in ipairs(parts) do sendWidgetMessage(part.id, message) end
     return true

@@ -18,7 +18,9 @@ local CATALOGS = { "^tutorial%.[%w_]+%.title$", "^tutorial%.[%w_]+%.body$", "^tu
   "^map%.legend%.",
   -- The CHARACTER and AUTO panels and the switches (src/application/character.lua,
   -- automation.lua, src/domain/settings.lua).
-  "^char%.tab%.", "^auto%.", "^setting%." }
+  "^char%.tab%.", "^auto%.", "^setting%.",
+  -- The deck themes (src/domain/deck-themes.lua).
+  "^theme%." }
 local extra = {}
 for _, key in ipairs(I18n.missing(PT, EN)) do
   local catalog = false
