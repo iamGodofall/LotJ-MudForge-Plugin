@@ -184,6 +184,10 @@ document.elementFromPoint(left + 180, top + y)
 // → DIV.jsx-1eb390156b1fe83d "absolute top-0 left-0 right-0 h-5 z-10"   (every y up to 20)
 ```
 
+The band painted red from the console (2026-12-02, web 2.0.6923). It covers the top of the full-screen deck, which is created with `movable = false`:
+
+![The client's 20 px handle, painted red, over the deck's top bar](feedback/img/mudforge-4-5-top-handle.png)
+
 - **Impact:** a frameless widget can't use its own top edge for anything clickable. A drag strip there never works.
 - **Workaround:** the strip sits just under that band (`top: 20px`), and the band is painted as hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Request:** don't lay the top-edge handle over the page when the widget is not movable, or document the 20 px band.
