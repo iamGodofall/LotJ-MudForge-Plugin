@@ -107,7 +107,16 @@ local function new(options)
     host.links[#host.links + 1] = { text = text, action = action, options = linkOptions }
   end)
   host.handlers = {}
-  define("on", function(name, fn) host.handlers[name] = fn end)
+  -- Every handler of an event runs (the deck and the ground map both follow windowResize).
+  local listeners = {}
+  define("on", function(name, fn)
+    if not listeners[name] then
+      local list = {}
+      listeners[name] = list
+      host.handlers[name] = function(...) for _, each in ipairs(list) do each(...) end end
+    end
+    table.insert(listeners[name], fn)
+  end)
   define("emit", function() end)
   define("addTimer", function(interval, callback)
     if options.timersFail then return "" end

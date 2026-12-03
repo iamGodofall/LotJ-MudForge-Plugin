@@ -450,6 +450,24 @@ local function step(id, n)
   return order[(at - 1 + n) % #order + 1].id
 end
 
+-- UI-01 · phone fit: MudForge's top and bottom bars take part of getWindowSize()
+-- and no call reports the area left for widgets (docs/mudforge-questions.md 2.6).
+-- Measured live: a wide window leaves INSET px to them; MudForge's phone layout
+-- (375 x 812 and 700 x 800) shows widgets from 58 px down to 160 px above the
+-- bottom edge. The player tunes either one with lotj-layout inset <px>.
+local INSET, PHONE_INSET = 92, 160
+
+-- insetKey(width): the saved setting for this window, phone or desktop.
+local function insetKey(width)
+  return width < NARROW and "phoneInset" or "inset"
+end
+
+-- inset(width, saved): the px the deck leaves above the window's bottom edge.
+local function inset(width, saved)
+  local key = insetKey(width)
+  return tonumber((saved or {})[key]) or (key == "inset" and INSET or PHONE_INSET)
+end
+
 -- Plugin shortcuts (addMacro and the command palette): MudForge gives the
 -- keyboard back to its own prompt, so the deck's keys can't count on the
 -- page having focus (docs/mudforge-feedback.md 4.6). Alt+Shift keys only:
@@ -472,4 +490,5 @@ return {
   context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
+  INSET = INSET, PHONE_INSET = PHONE_INSET, inset = inset, insetKey = insetKey,
 }

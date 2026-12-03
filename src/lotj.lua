@@ -43,8 +43,6 @@ local lotjThemeCommand
 local consoleFrames -- src/adapters/ui/lotj-console-frames.lua, created in init
 local deckApp -- src/application/deck.lua through the deck widget, created in init when the deck is on
 local gameState -- src/application/game-state.lua: the facts the action requirements read
--- Pixels of getWindowSize() the deck leaves to MudForge's bottom bar (tuned live; lotj-layout inset).
-local DECK_INSET = 92
 local events -- src/application/event-bus.lua, created in init
 
 -- ── Widget IDs (created in init) ──────────────────────────────
@@ -714,7 +712,7 @@ function init()
       graphics = uiGraphics,
       layout = function() return layoutSaved.layout end,
       narrow = deckRules.NARROW,
-      inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
+      inset = function(width) return deckRules.inset(width or getWindowSize().width, layoutSaved) end,
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,
       -- The RP LOG is the own terminal (the QA-07 harness mounts it instead when present).
       terminal = not host.mountTerminal and ownTerminal or nil,
@@ -774,10 +772,11 @@ function init()
       end
       -- MudForge's top and bottom bars take part of getWindowSize() and no call
       -- reports the area left for widgets (docs/mudforge-questions.md 2.6):
-      -- the deck stops `inset` px above the window's bottom edge
-      -- (lotj-layout inset <px>, saved per world).
-      local inset = tonumber(layoutSaved.inset) or DECK_INSET
-      local function fitDeck(width, height) deck.fit(width, math.max(200, height - inset)) end
+      -- the deck stops deckRules.inset px above the window's bottom edge, more on
+      -- a phone (lotj-layout inset <px>, saved per world for the window's kind).
+      local function fitDeck(width, height)
+        deck.fit(width, math.max(200, height - deckRules.inset(width, layoutSaved)))
+      end
       local start = getWindowSize()
       fitDeck(start.width, start.height)
       if on then on("windowResize", function(event) fitDeck(event.width, event.height) end) end
@@ -832,16 +831,17 @@ function init()
           fitDeck(size.width, size.height)
           print("LOTJ layout · locked in place")
         elseif word == "inset" and tonumber(args:match("^%s*%S+%s+(%-?%d+)")) then
-          inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
-          saveLayout({ inset = inset })
           local size = getWindowSize()
+          local inset = math.max(0, tonumber(args:match("^%s*%S+%s+(%-?%d+)")))
+          saveLayout({ [deckRules.insetKey(size.width)] = inset })
           fitDeck(size.width, size.height)
-          print("LOTJ layout · the deck stops " .. inset .. " px above the bottom edge")
+          print("LOTJ layout · the deck stops " .. inset .. " px above the bottom edge"
+            .. (size.width < deckRules.NARROW and " on a narrow window" or ""))
         elseif word == "full" or word == "parts" or word == "off" then
           applyLayout(word)
         else
           print("LOTJ layout · usage: lotj-layout full | parts | off | unlock | lock | reset | inset <px> (now "
-            .. inset .. ", " .. deck.layout() .. ")")
+            .. deckRules.inset(getWindowSize().width, layoutSaved) .. ", " .. deck.layout() .. ")")
         end
       end, "Deck layout: lotj-layout full | parts | off | unlock | lock | reset | inset <px>")
       -- UI-01 · keyboard: MudForge keeps the keyboard in its own prompt (docs/mudforge-feedback.md
