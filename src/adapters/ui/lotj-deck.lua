@@ -203,6 +203,7 @@ local BODY = [==[
       </form>
       <div class="dock" id="dock"></div>
       <nav class="panes" id="panes" role="tablist" data-t-aria="deck.panes.aria"></nav>
+      <div class="skills" id="skills" data-scroll data-t-aria="deck.skills.aria" hidden></div>
     </footer><!--/part-->
   </main>
 </div>
@@ -775,6 +776,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
+/* DECK-27: the skills bar sits under the left column, one row that scrolls sideways. */
+.skills{grid-column:1;grid-row:1;min-width:0;height:40px;display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden}
+.skill-group{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+.skill-group .cls{font:9px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.skills .dk{width:auto;flex:0 0 auto;height:30px;min-width:0;padding:0 7px;align-items:center}
 .dock{grid-column:3;display:flex;gap:6px;justify-content:center;container-type:inline-size}
 .dock .dk{width:auto;flex:0 0 auto;height:40px;min-width:58px;align-items:center;padding:0 var(--key-pad,9px)}
 /* A dock narrower than its hints at full size keeps them, smaller and closer (they help
@@ -859,6 +865,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   .dock .dk .hint{display:none}
   .dock > .dk:last-child{border-radius:var(--key-radius,3px)}
   .panes{display:flex;gap:6px;grid-column:1}
+  .skills{grid-row:auto;height:44px}
+  .skills .dk{height:40px}
   .panes .dk{flex:1 1 0;min-width:0;height:44px;align-items:center}
   .panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
   .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}
@@ -1186,6 +1194,19 @@ local SCRIPT = [==[<script>
     });
   }
   // HAIL (ROOM-06): the destinations of a bare hail, each a key that hails there.
+  // DECK-27: the skills bar: per class, its name then the learned live skills.
+  function renderSkills(groups) {
+    $("skills").hidden = !groups.length;
+    fill("skills", groups, function (g) {
+      var box = el("div", "skill-group");
+      box.appendChild(el("span", "cls", g.label));
+      g.keys.forEach(function (k) {
+        box.appendChild(key({ label: k.label, color: "amber", tip: t("deck.skills.tip", { skill: k.id }) },
+          function () { LotjUi.send("skill", { id: k.id }); }));
+      });
+      return box;
+    });
+  }
   function renderHail(h) {
     $("hail").hidden = !h || !h.open;
     if (!h || !h.open) return;
@@ -1474,6 +1495,7 @@ local SCRIPT = [==[<script>
     renderCharacter(v.character);
     renderAutomation(v.automation);
     renderHail(v.hail);
+    renderSkills(v.skills || []);
     if (cockpit) cockpit.render(v.cockpit || false);
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", byColour(v.lookKeys), function (k) {
@@ -2010,6 +2032,7 @@ local function create(ports)
     elseif event == "auto" then app.autoOp(data.op, data.a)
     elseif event == "hail" then app.hailOp(data.op, data.a)
     elseif event == "hint" then app.hint(data.index)
+    elseif event == "skill" then app.skill(data.id)
     elseif event == "exit" then app.exit(data.dir, data.peek == true)
     elseif event == "follow" then app.follow(data.id, data.index)
     elseif event == "uncast" then app.uncast(data.id)

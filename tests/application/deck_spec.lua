@@ -320,3 +320,27 @@ do -- I18N-02: with t, the view's labels by key (pt-BR), the English as default;
   assert(#out == before + 1 and out[#out].event == "view", "relabel publishes the view again")
   print("PASS: the deck view in pt-BR by key")
 end
+
+do -- DECK-27: the skills bar from the practice answer, by class; a click sends or prefills
+  local out, sentSkills, learned = {}, {}, nil
+  local skillBar = dofile("src/domain/skill-bar.lua").new(dofile("src/domain/skill-bar-data.lua"))
+  local d = app.new({ rules = rules, publish = function(m) out[#out + 1] = m end,
+    send = function(command) sentSkills[#sentSkills + 1] = command; return true end,
+    skillBar = skillBar, skills = function() return learned end,
+    t = function(key, vars, default) return key == "deck.skills.class.medical" and "MED" or default end })
+  local function view() for i = #out, 1, -1 do if out[i].event == "view" then return out[i].view end end end
+  d.ready()
+  assert(#view().skills == 0, "practice not read yet: no bar")
+  learned = { kick = true, ["first aid"] = true, dodge = true }
+  d.refresh()
+  local skills = view().skills
+  assert(#skills == 2 and skills[1].label == "Combat" and skills[2].label == "MED", "class labels by key")
+  assert(skills[1].keys[1].id == "kick" and skills[1].keys[1].label == "KICK")
+  assert(d.skill("kick") == true and sentSkills[#sentSkills] == "kick")
+  assert(d.skill("first aid") == true and out[#out].event == "prefill" and out[#out].text == "first ")
+  assert(d.skill("dodge") == false and d.skill("bash") == false)
+  local bare = app.new({ rules = rules, publish = function(m) out[#out + 1] = m end, send = function() return true end })
+  bare.ready()
+  assert(#view().skills == 0 and bare.skill("kick") == false, "no skills port: no bar")
+  print("PASS: the skills bar shows the learned live skills by class; a key uses the skill")
+end
