@@ -219,7 +219,8 @@ local function top(now, state)
     if text then items[#items + 1] = { id = spec[1], value = text, label = spec[2] .. " " .. text, pct = gauge.pct or 0, color = spec[3] } end
   end
   -- The game's bot flag (Char.Info.botting): no AFK protection while it is on.
-  if state.botting then items[#items + 1] = { id = "botting", label = "BOTTING", light = true } end
+  if state.botting then items[#items + 1] = { id = "botting", label = "BOTTING", light = true,
+    tip = "The game's bot flag is on: only HELP BOTTING skills may run, and AFK does not protect you." } end
   -- What the prompt tells (src/domain/prompt-info.lua) and the comlink (GMCP Char.Chat).
   local prompt = state.prompt or {}
   if prompt.time then items[#items + 1] = { id = "time", value = prompt.time:upper(),
@@ -231,12 +232,29 @@ local function top(now, state)
     tip = "How loud this area is: how far yells and comlinks carry (HELP AMBIENCE)." } end
   if prompt.ooc then items[#items + 1] = { id = "ooc", value = prompt.ooc, label = "OOC " .. prompt.ooc,
     tip = "OOC points left: each OOC message spends one; they refill over time." } end
+  -- HUD-05: the rest of the deck prompt (src/domain/prompt-info.lua DECK_PROMPT).
+  if prompt.lang then items[#items + 1] = { id = "lang", value = prompt.lang:upper(), label = "LANG " .. prompt.lang:upper(),
+    tip = "The language you speak: SPEAK <language> changes it (HELP LANGUAGES)." } end
+  if prompt.carry then
+    local value = prompt.carry .. "/" .. (prompt.maxCarry or "?")
+    local max = tonumber(prompt.maxCarry) or 0
+    items[#items + 1] = { id = "carry", value = value, label = "CARRY " .. value, color = "amber",
+      pct = max > 0 and math.min(100, math.floor(prompt.carry * 100 / max + 0.5)) or 0,
+      tip = "Weight you carry and the most you can carry; past it you cannot pick more up." }
+  end
   local comm = state.comm
   if comm and comm.channel and comm.channel ~= "" then
     items[#items + 1] = { id = comm.encrypted and "commLocked" or "comm", value = comm.channel,
       label = "COMM " .. comm.channel .. (comm.encrypted and " 🔒" or ""),
       tip = "Your comlink frequency" .. (comm.encrypted and ", encrypted" or "") .. " (HELP COMMFREQ)." }
+  elseif prompt.comm then
+    items[#items + 1] = { id = "comm", value = prompt.comm, label = "COMM " .. prompt.comm,
+      tip = "Your comlink frequency (HELP COMMFREQ)." }
   end
+  if prompt.timer and prompt.timer > 0 then items[#items + 1] = { id = "timer", value = prompt.timer,
+    label = "WAIT " .. prompt.timer, tip = "Action timer: you are busy with a skill and must wait before the next one." } end
+  if prompt.mind then items[#items + 1] = { id = "mind", value = prompt.mind:upper(), label = "MIND " .. prompt.mind:upper(),
+    tip = "Your mental state (SCORE: Mental status): drink, drugs and wounds change it." } end
   return { title = now.place == "ship" and "AT HELM" or nil, items = items }
 end
 
