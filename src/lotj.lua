@@ -969,10 +969,16 @@ function init()
       for _, line in ipairs(roomPanel.app.debug()) do print("LOTJ debug · " .. line) end
     elseif what == "gmcp" then
       for _, line in ipairs(gmcpLog.lines()) do print("LOTJ debug · " .. line) end
+    elseif what == "echo" then
+      -- The RP LOG's last typed commands as Lua holds them (never a password:
+      -- one typed after a password prompt is not echoed).
+      for _, entry in ipairs(ownTerminal.app.echoed(10)) do
+        print("LOTJ debug · echo #" .. entry.id .. (entry.sent and " sent " or " waiting ") .. entry.text)
+      end
     else
-      print("LOTJ debug · usage: lotj-debug room | lotj-debug gmcp")
+      print("LOTJ debug · usage: lotj-debug room | gmcp | echo")
     end
-  end, "Diagnostics for bug reports: lotj-debug room | lotj-debug gmcp")
+  end, "Diagnostics for bug reports: lotj-debug room | gmcp | echo")
   registerCommand("lotj-theme", lotjThemeCommand, "LotJ console look: lotj-theme | lotj-theme widget <id> | lotj-theme off")
   registerCommand("lotj-log", function()
     for _, line in ipairs(sessionLog.status()) do print("LOTJ log · " .. line) end

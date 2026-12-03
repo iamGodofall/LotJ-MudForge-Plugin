@@ -57,7 +57,8 @@ local function new(options)
     host.messages[id] = host.messages[id] or {}
     table.insert(host.messages[id], message)
   end)
-  define("focusPrompt", function() end)
+  host.prompts = {}
+  define("focusPrompt", function(text) host.prompts[#host.prompts + 1] = text or false end)
   define("registerTheme", function(theme)
     host.themes[#host.themes + 1] = theme
     return options.themeId ~= false and theme.id or nil
@@ -130,7 +131,14 @@ local function new(options)
   define("send", function(command) host.sends[#host.sends + 1] = command end)
   host.executed = {}
   if not options.noExecute then
-    define("executeCommand", function(command) host.executed[#host.executed + 1] = command end)
+    -- options.runCommands: as MudForge, a line naming a plugin command runs it
+    -- (a leading "/" ignored, the rest as its argument) before returning.
+    define("executeCommand", function(command)
+      host.executed[#host.executed + 1] = command
+      local name, rest = command:match("^%s*/?(%S+)%s*(.-)%s*$")
+      local handler = options.runCommands and name and host.commands[name:lower()]
+      if handler then handler(rest) end
+    end)
   end
   host.files = {}
   define("appendPluginFile", function(name, text)

@@ -166,3 +166,23 @@ do -- plugin commands echo the same way wherever they were typed (live 2026-12-0
   assert(app.command("lotj-refresh", "") == true, "each submit answers one run")
   print("PASS: plugin commands echo once, typed in the deck bar or in MudForge's prompt")
 end
+
+do -- echoed(count): the last echoes the RP LOG holds, with whether the page was sent them (lotj-debug echo)
+  local app, _, _, fire = make(true)
+  app.submit("look")
+  app.line("A room.", app.reserve(), "A room.")
+  app.submit("/cgradient x")
+  local list = app.echoed(5)
+  assert(#list == 2 and list[1].text == "look" and list[2].text == "/cgradient x", "oldest first")
+  assert(list[1].sent == false and list[2].sent == false, "not sent before the batch goes")
+  fire()
+  assert(app.echoed(5)[2].sent == true, "sent with the batch")
+  for index = 1, 6 do app.submit("say " .. index) end
+  fire()
+  list = app.echoed(3)
+  assert(#list == 3 and list[3].text == "say 6" and list[1].text == "say 4", "the last count")
+  assert(type(list[3].id) == "number")
+  app.ready()
+  assert(app.echoed(1)[1].sent == true, "a scrollback sends them too")
+  print("PASS: echoed(count) lists the RP LOG's last echoes for lotj-debug echo")
+end

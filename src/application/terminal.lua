@@ -9,6 +9,7 @@
 --   ready()                   a page opened: the whole scrollback
 --   submit(text)              a typed command: echoed (unless secret) and run
 --   note(text)                a message from the plugin itself (kind "note")
+--   echoed(count) -> { { id, text, sent } }: the last echoes, oldest first (lotj-debug echo)
 --   command(name, args) -> true when it echoed: a plugin command ran; one the
 --                             deck bar sent was echoed by submit, one typed in
 --                             MudForge's own prompt is echoed here, so every
@@ -29,6 +30,8 @@ local function new(ports)
   local rules = ports.rules
   local buffer = rules.new(ports.limit)
   local nextId, pending, pendingIds, scheduled, secret = 0, {}, {}, false, false
+  -- The echo ids the page was sent (a batch or a scrollback), for echoed().
+  local sent = {}
 
   local function reserve()
     nextId = nextId + 1
@@ -43,6 +46,7 @@ local function new(ports)
     -- In id order: a command a subscriber sends in answer to a line is queued
     -- before that line (which is queued once every subscriber has seen it).
     table.sort(lines, function(a, b) return a.id < b.id end)
+    for _, entry in ipairs(lines) do if entry.kind == "echo" then sent[entry.id] = true end end
     ports.publish({ event = "lines", lines = lines })
   end
 
@@ -82,7 +86,9 @@ local function new(ports)
 
   local function ready()
     pending, pendingIds = {}, {}
-    ports.publish({ event = "reset", lines = buffer.list(), secret = secret })
+    local lines = buffer.list()
+    for _, entry in ipairs(lines) do if entry.kind == "echo" then sent[entry.id] = true end end
+    ports.publish({ event = "reset", lines = lines, secret = secret })
   end
 
   -- The commands submit echoed, as "<name> <args>" (lower-case name, single
@@ -125,8 +131,21 @@ local function new(ports)
     if type(text) == "string" and text ~= "" then queue({ id = reserve(), text = text, kind = "note" }) end
   end
 
+  -- echoed(count): the last count echoes the scrollback holds, oldest first,
+  -- as { id, text, sent } (sent: in a batch or scrollback posted to the page),
+  -- so `lotj-debug echo` tells an echo Lua lost from one the page lost.
+  local function echoed(count)
+    local out, lines = {}, buffer.list()
+    for index = #lines, 1, -1 do
+      if #out >= count then break end
+      local entry = lines[index]
+      if entry.kind == "echo" then table.insert(out, 1, { id = entry.id, text = entry.text, sent = sent[entry.id] == true }) end
+    end
+    return out
+  end
+
   return { reserve = reserve, line = line, retract = retract, ready = ready, submit = submit, note = note,
-    command = command }
+    command = command, echoed = echoed }
 end
 
 return { new = new }
