@@ -145,3 +145,40 @@ do -- LOOKING AT in parts: the first paragraph, the health line, what they wear,
   assert(#deck.lookParts(nil).desc == 0)
   print("PASS: LOOKING AT splits into description, condition, worn items and the rest")
 end
+
+do -- UI-01 narrow deck: under NARROW px the three columns become one pane, chosen on a tab bar
+  local deck = dofile("src/domain/deck.lua")
+  assert(deck.NARROW == 720, "the breakpoint: a phone, a tablet in portrait, a split screen")
+  local function labels(list)
+    local out = {}
+    for i, tab in ipairs(list) do out[i] = tab.id .. "=" .. tab.label .. (tab.active and "*" or "") end
+    return table.concat(out, " ")
+  end
+  local ground, ship = deck.context(), deck.context({ ship = { aboard = true } })
+  assert(labels(deck.panes(ground, "center")) == "left=ROOM center=RP LOG* right=MAP", labels(deck.panes(ground, "center")))
+  assert(labels(deck.panes(ship, "right")) == "left=HELM center=RP LOG right=RADAR*", "aboard: the helm and the radar")
+  -- A pane id names a column, so the choice holds on the ground and aboard.
+  assert(deck.pane("left") == "left" and deck.pane("right") == "right" and deck.pane("center") == "center")
+  assert(deck.pane("map") == nil and deck.pane(nil) == nil and deck.pane(3) == nil, "anything else is no pane")
+  assert(deck.PANE == "center", "the RP LOG first: the game talks there")
+  assert(labels(deck.panes(ground, "bogus")) == "left=ROOM center=RP LOG* right=MAP", "an unknown choice shows the RP LOG")
+  -- step(id, n): the next or previous pane, round the bar (the plugin's shortcuts).
+  assert(deck.step("center", 1) == "right" and deck.step("right", 1) == "left" and deck.step("left", -1) == "right")
+  assert(deck.step("bogus", 1) == "right", "from the default")
+  print("PASS: the narrow deck shows one pane at a time: ROOM/HELM, RP LOG, MAP/RADAR")
+end
+
+do -- UI-01 keyboard: MudForge keeps the focus in its own prompt, so the plugin binds shortcuts too
+  local deck = dofile("src/domain/deck.lua")
+  local seen, actions = {}, {}
+  for _, s in ipairs(deck.SHORTCUTS) do
+    assert(s.key:match("^Alt%+Shift%+"), s.key .. ": MudForge binds only F keys, the numpad or Ctrl/Alt/Cmd combos")
+    assert(s.key ~= "Alt+Shift+D", "Alt+Shift+D stays MudForge's Disconnect")
+    assert(not seen[s.key], s.key .. " is bound once")
+    seen[s.key] = true
+    assert(type(s.title) == "string" and s.title:find("^LOTJ deck"), "each one is a named palette command too")
+    actions[#actions + 1] = s.action .. (s.arg ~= nil and (":" .. tostring(s.arg)) or "")
+  end
+  assert(table.concat(actions, " ") == "pane:-1 pane:1 pane:left pane:center pane:right theme keys", table.concat(actions, " "))
+  print("PASS: deck shortcuts: panes, the THEME menu and the keys, on keys MudForge allows")
+end

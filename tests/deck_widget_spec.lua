@@ -24,8 +24,45 @@ end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
 assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
-assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 4,
-  "narrow windows: the side columns give way; the room column, the RP LOG and the dock rearrange")
+assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 5,
+  "narrow windows: the side columns give way; the room column, the RP LOG and the dock rearrange; a phone gets one pane")
+
+do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and the keyboard focus ring
+  local narrow = content:match("@container deck %(width < 720px%)(%b{})")
+  assert(narrow, "the full deck's container query, at the domain's breakpoint")
+  assert(content:find(".deck:not(.part){container:deck / inline-size}", 1, true), "only the full deck: the parts keep their widths")
+  assert(content:find("\n.panes{display:none}", 1, true), "no tab bar on a wide deck")
+  local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
+  has('grid-template-areas:"pane" "bottom"', "one column: the pane over the command bar, dock and tabs")
+  has(".left,.center,.right{grid-area:pane}")
+  has('.deck:not([data-pane="left"]) .left,.deck:not([data-pane="right"]) .right,', "only the chosen pane shows")
+  has('.deck:is([data-pane="left"],[data-pane="right"]) .center{display:none}')
+  has(".panes{display:flex;", "the tab bar shows")
+  has(".dk{min-height:44px}", "keys are 44 px touch targets")
+  has(".script .dk .lbl{font-family:var(--mono);font-weight:700}", "no hover on a touch screen: keys read in Basic")
+  has(".left{overflow:auto}", "a long ROOM pane scrolls")
+  has(".rp-body .lotj-term-out{font-size:13px", "the game log reads at 13 px")
+  for size in narrow:gmatch("font%-size:(%d+)px") do assert(tonumber(size) >= 11, "no text under 11 px: " .. size) end
+  -- Concentric corners: the command bar takes the bottom panel's top corners, the tab bar its bottom ones.
+  has(".bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
+  has(".panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}")
+  has(".panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}")
+  has(".dock > .dk:last-child{border-radius:var(--key-radius,3px)}", "the dock is no longer in a corner")
+  -- Overlays open under the whole top bar, never over their trigger, and fit the width.
+  has(".keys-legend .legend-tip{left:8px;right:8px;top:calc(100% + 4px);width:auto}")
+  has(".theme-menu{left:8px;right:8px;width:auto;grid-template-columns:minmax(0,1fr)}")
+  -- The focus ring: every key, row and control, in the console's own contrast-checked colour.
+  assert(content:find('#deck :is(button,[role="button"],[tabindex]:not([tabindex="-1"]),input[type="range"]):focus-visible{\n  outline:2px solid var(--focus-ring,#FFE7B0)', 1, true))
+  assert(content:find('[data-hw="droid"] #deck .dk:focus-visible,[data-hw="sith"] #deck .dk:focus-visible{outline-offset:-4px}', 1, true),
+    "clipped keys draw their ring inside")
+  for hw, body in content:gmatch('%[data%-hw="(%w+)"%] %.dk{([^}]*)}') do
+    if body:find("clip-path", 1, true) then
+      assert(hw == "droid" or hw == "sith", hw .. " clips its keys: give its focus ring an inside offset")
+    end
+  end
+  assert(content:find('id="panes" role="tablist"', 1, true) and content:find('aria-expanded="false" aria-controls="theme-menu"', 1, true))
+  print("PASS: UI-01 narrow deck CSS (one pane, tabs, 44 px keys, 11 px text, concentric corners) and the focus ring")
+end
 
 do -- what the live check in the web client found (DECK-22)
   local function rule(selector)
@@ -643,4 +680,38 @@ do -- HELP opens the Holocron; AUTO opens the automations panel: bot loops and s
   me.post(D, "auto", { op = "close" })
   assert(me.last(D, "view").view.automation.open == false)
   print("PASS: HELP opens the Holocron and AUTO runs bot loops and switches without typing")
+end
+
+do -- UI-01: the narrow deck's pane is saved per character; shortcuts reach the deck from MudForge's prompt
+  local me = fake_host.new({ tables = { ["lotj-layout"] = { pane = "right" } } })
+  me.loadPlugin()
+  me.post(D, "ready", {})
+  assert(me.last(D, "view").view.pane == "right", "the saved pane comes back on reload")
+  me.post(D, "pane", { id = "left" })
+  assert(me.last(D, "view").view.pane == "left" and me.tables["lotj-layout"].pane == "left", "a tab is saved")
+  me.post(D, "pane", { id = "nowhere" })
+  assert(me.tables["lotj-layout"].pane == "left", "no such pane: nothing saved")
+  -- addMacro keys (MudForge's prompt keeps the keyboard, docs/mudforge-feedback.md 4.6).
+  assert(me.press("Alt+Shift+Right") and me.last(D, "view").view.pane == "center")
+  assert(me.press("Alt+Shift+Left") and me.last(D, "view").view.pane == "left")
+  assert(me.press("Alt+Shift+M") and me.tables["lotj-layout"].pane == "right")
+  assert(me.press("Alt+Shift+L") and me.press("Alt+Shift+R") and me.tables["lotj-layout"].pane == "left")
+  assert(me.press("Alt+Shift+T") and me.last(D).event == "themeMenu", "the THEME menu opens on the deck")
+  assert(me.press("Alt+Shift+K") and me.last(D).event == "keys", "the keyboard goes to the deck's keys")
+  local named = {}
+  for _, macro in ipairs(me.macros) do if macro.key:match("^Alt%+Shift") then named[#named + 1] = macro.options and macro.options.name end end
+  assert(#named == 7 and named[1]:find("^LOTJ deck"), "seven named deck shortcuts")
+  -- The command palette (Ctrl+K): the same actions and every console, all by keyboard.
+  assert(me.runPalette("LOTJ deck · RP LOG panel") and me.tables["lotj-layout"].pane == "center")
+  assert(me.runPalette("LOTJ deck · THEME menu") and me.last(D).event == "themeMenu")
+  assert(me.runPalette("LOTJ deck theme · JEDI ORDER") and me.tables["lotj-layout"].theme == "jedi", "a console from the palette")
+  local consoles = 0
+  for _, row in ipairs(me.palette) do if row.title:find("^LOTJ deck theme · ") then consoles = consoles + 1; assert(row.section == "LOTJ deck") end end
+  assert(consoles == 18, "every console is a palette row")
+  -- The deck off: the shortcuts do nothing to it.
+  me.commands["lotj-layout"]("off")
+  local before = #(me.messages[D] or {})
+  me.press("Alt+Shift+T")
+  assert(#(me.messages[D] or {}) == before, "no deck shown: no menu")
+  print("PASS: UI-01 pane saved per character; Alt+Shift shortcuts and palette rows drive the deck")
 end

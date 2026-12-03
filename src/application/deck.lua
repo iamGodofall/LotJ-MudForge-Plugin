@@ -16,12 +16,14 @@
 --   isPrompt(line) -> true for a game prompt (ends a LOOKING AT capture)
 --   allowed(id) -> true | false | "unknown"   the action requirements check
 --                      (optional; a key it answers false for is not shown)
+--   pane() -> id | nil, savePane(id)   the narrow deck's pane, kept per character (optional)
 -- LOOKING AT: at most LOOK_LINES lines are taken, for at most LOOK_MS.
 local LOOK_LINES, LOOK_MS = 30, 1500
 
 local function new(ports)
   local rules = ports.rules
-  local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1] }
+  local state = { channel = "all", unread = {}, weapon = rules.WEAPONS[1],
+    pane = rules.pane(ports.pane and ports.pane()) or rules.PANE }
 
   local function now()
     return rules.context({ ship = state.ship, enemy = state.enemy, position = ports.position and ports.position() })
@@ -95,6 +97,7 @@ local function new(ports)
       filters = filters(), channel = state.channel,
       modes = rules.MODES,
       dock = dock(context.place),
+      pane = state.pane, panes = rules.panes(context, state.pane),
     }
   end
   local function refresh() ports.publish({ event = "view", view = view() }) end
@@ -173,6 +176,20 @@ local function new(ports)
     state.unread[name] = nil
     refresh()
   end
+
+  -- pane(id): the narrow deck's pane (UI-01), saved when it changes.
+  function api.pane(id)
+    id = rules.pane(id)
+    if not id then return false end
+    if id ~= state.pane then
+      state.pane = id
+      if ports.savePane then ports.savePane(id) end
+    end
+    refresh()
+    return true
+  end
+  -- stepPane(n): the pane n tabs on (the plugin's shortcuts).
+  function api.stepPane(n) return api.pane(rules.step(state.pane, n)) end
 
   -- key(id, arg): a left-panel or looking-at key.
   function api.key(id, arg)

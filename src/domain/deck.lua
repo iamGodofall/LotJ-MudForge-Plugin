@@ -417,10 +417,59 @@ local function tag(name)
   return TAGS[name]
 end
 
+-- UI-01 · narrow deck: under NARROW px of width (a phone, a tablet in
+-- portrait, a split screen) the three columns become one pane, chosen on a
+-- tab bar at the bottom (the phone screens, scripts/ui/cards/mobile_se.py).
+-- A pane names a column, so the choice holds on the ground and aboard.
+local NARROW, PANE = 720, "center"
+local PANES = {
+  ground = { { id = "left", label = "ROOM" }, { id = "center", label = "RP LOG" }, { id = "right", label = "MAP" } },
+  ship = { { id = "left", label = "HELM" }, { id = "center", label = "RP LOG" }, { id = "right", label = "RADAR" } },
+}
+local PANE_IDS = { left = 1, center = 2, right = 3 }
+
+-- pane(id): the pane id, or nil for anything that is not one.
+local function pane(id)
+  return PANE_IDS[id] and id or nil
+end
+
+-- panes(now, active): the tab bar for this place, the chosen pane lit (the RP LOG when unknown).
+local function panes(now, active)
+  active = pane(active) or PANE
+  local out = {}
+  for i, tab in ipairs(PANES[now.place] or PANES.ground) do
+    out[i] = { id = tab.id, label = tab.label, active = tab.id == active }
+  end
+  return out
+end
+
+-- step(id, n): the pane n tabs on, round the bar.
+local function step(id, n)
+  local order = PANES.ground
+  local at = PANE_IDS[pane(id) or PANE]
+  return order[(at - 1 + n) % #order + 1].id
+end
+
+-- Plugin shortcuts (addMacro and the command palette): MudForge gives the
+-- keyboard back to its own prompt, so the deck's keys can't count on the
+-- page having focus (docs/mudforge-feedback.md 4.6). Alt+Shift keys only:
+-- MudForge binds F keys, the numpad or Ctrl/Alt/Cmd combos, Alt+1..0 are the
+-- chat tabs and Alt+Shift+D is its Disconnect.
+local SHORTCUTS = {
+  { key = "Alt+Shift+Left", action = "pane", arg = -1, title = "LOTJ deck · previous panel" },
+  { key = "Alt+Shift+Right", action = "pane", arg = 1, title = "LOTJ deck · next panel" },
+  { key = "Alt+Shift+R", action = "pane", arg = "left", title = "LOTJ deck · ROOM / HELM panel" },
+  { key = "Alt+Shift+L", action = "pane", arg = "center", title = "LOTJ deck · RP LOG panel" },
+  { key = "Alt+Shift+M", action = "pane", arg = "right", title = "LOTJ deck · MAP / RADAR panel" },
+  { key = "Alt+Shift+T", action = "theme", title = "LOTJ deck · THEME menu" },
+  { key = "Alt+Shift+K", action = "keys", title = "LOTJ deck · keyboard to the deck keys" },
+}
+
 return {
   ACTIONS = ACTIONS, LOOK_KEYS = LOOK_KEYS, STATIONS = STATIONS, PILOT = PILOT, WEAPONS = WEAPONS,
   FILTERS = FILTERS, CHANNELS = CHANNELS, MODES = MODES,
   HELM = HELM, DIRECTIONS = DIRECTIONS,
   context = context, keys = keys, lookTarget = lookTarget, lookParts = lookParts, speed = speed, helmKeys = helmKeys, lookKeys = lookKeys, radarKeys = radarKeys, room = room, exit = exit, places = places, press = press, top = top, systems = systems, radar = radar, fire = fire,
   channel = channel, tag = tag,
+  NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
 }

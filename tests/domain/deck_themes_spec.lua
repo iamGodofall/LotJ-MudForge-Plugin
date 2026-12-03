@@ -77,3 +77,28 @@ do -- each corner's radius, from box-radius, so inner boxes can follow the shell
   for _, id in ipairs(themes.ORDER) do assert(themes.get(id).vars["r-tl"], id .. " has its corners") end
   print("PASS: every console names each corner's radius")
 end
+
+do -- UI-01: the keyboard focus ring reads on every console (WCAG 2.2: 3:1 against what it sits on)
+  local function lum(hex)
+    local function ch(i)
+      local v = tonumber(hex:sub(i, i + 1), 16) / 255
+      return v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+    end
+    return 0.2126 * ch(2) + 0.7152 * ch(4) + 0.0722 * ch(6)
+  end
+  local function ratio(a, b)
+    local x, y = lum(a), lum(b)
+    if x < y then x, y = y, x end
+    return (x + 0.05) / (y + 0.05)
+  end
+  for _, id in ipairs(themes.ORDER) do
+    local vars = themes.get(id).vars
+    local ring = vars["focus-ring"]
+    assert(type(ring) == "string" and ring:match("^#%x%x%x%x%x%x$"), id .. " names its focus ring")
+    for _, under in ipairs({ "panel", "well", "bar" }) do
+      assert(ratio(ring, vars[under]) >= 3, ("%s: ring %s on %s %s is %.2f:1"):format(id, ring, under, vars[under], ratio(ring, vars[under])))
+    end
+  end
+  assert(themes.get("neutral").vars["focus-ring"] == "#FFE7B0", "a dark console rings in its own cream")
+  print("PASS: every console's focus ring reads on its panels, wells and bars")
+end

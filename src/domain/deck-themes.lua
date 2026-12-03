@@ -242,6 +242,8 @@ local THEMES = {
       case = "#B9BFC6", bar = "#D9DDE2", panel = "#C8CDD3", stroke = "#7C848D", ["stroke-lo"] = "#9AA2AA",
       edge = "#5C646C", well = "#14181C", row = "#1C2126", note = "#8E99A4", paper = "#E9EEF2",
       cream = "#FFFFFF", amber = "#E5671A", emote = "#9FC2DE",
+      -- White plasteel round dark wells: a deep safety orange reads on both (UI-01 focus ring).
+      ["focus-ring"] = "#B84A0C",
       ["key-radius"] = "4px", ["box-radius"] = "6px",
       hull = "repeating-linear-gradient(90deg,#00000014 0 1px,transparent 1px 120px),repeating-linear-gradient(0deg,#00000014 0 1px,transparent 1px 90px),linear-gradient(180deg,#C9CED4,#AEB5BD)",
       title = "\"Michroma\",sans-serif", ["title-track"] = "2px" },
@@ -304,6 +306,9 @@ for _, theme in pairs(THEMES) do
   local least = math.min(corners[1], corners[2], corners[3], corners[4])
   for i, name in ipairs({ "r-tl", "r-tr", "r-br", "r-bl" }) do theme.vars[name] = corners[i] .. "px" end
   theme.vars["r-min"] = least .. "px"
+  -- The keyboard focus ring (UI-01): the console's cream, unless it names its own
+  -- (it must reach 3:1 against its panels, wells and bars).
+  theme.vars["focus-ring"] = theme.vars["focus-ring"] or theme.vars.cream
 end
 
 -- The pads carry their console's holo map screen too (holo-*, map-*): the
