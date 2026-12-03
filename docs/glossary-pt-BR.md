@@ -230,6 +230,14 @@ As linhas do jogo aparecem em português no REG. RP; o original fica no hover e 
 clique. A tradução roda no aparelho (Translator API do Chrome no computador).
 Sem tradutor, o texto vai como escrito, com um aviso.
 
+**Tradutor offline (Bergamot):** onde o navegador não tem tradutor próprio (app de
+desktop do MudForge, Safari, painel do Claude), `lotj-set offline_translator on`
+liga o Bergamot da Mozilla, que roda no aparelho em WASM. Baixa cerca de 73 MB uma
+vez só (motor do jsDelivr, modelos pt↔en v2 do CDN da Mozilla), guardados no cache
+do navegador. Desligado, nada é baixado. No Chrome, ele só entra se o tradutor do
+Chrome responder que não existe ou travar. O REG. RP avisa "baixando", "pronto" ou
+"não carregou".
+
 | Inglês (jogo) | Português (REG. RP) |
 | --- | --- |
 | Huh? | Hã? (comando desconhecido) |

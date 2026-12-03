@@ -56,6 +56,136 @@ local SCRIPT = [==[<script>
 // device), "download" (the language pack needs a click to download), "failed"
 // or "dropped" (a burst over QUEUE lines). One line at a time; urgent (typed)
 // text jumps the queue. stats(): { done, ms, max, dropped, queued }.
+// I18N-04: Mozilla's Bergamot translator (WASM) for a browser with no
+// translator of its own (MudForge's desktop app, Safari), only after the
+// player turns it on (lotj-set offline_translator on): about 73 MB, once, kept
+// in the page's cache. The engine (@browsermt/bergamot-translator 0.4.9, from
+// jsDelivr) runs in a worker made from body(); the pt<->en models (v2) come
+// from Mozilla's model CDN (both answer CORS *).
+var LotjBergamot = (function () {
+  var CONFIG = {
+    engine: "https://cdn.jsdelivr.net/npm/@browsermt/bergamot-translator@0.4.9/worker/",
+    models: "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models/",
+    files: {
+      pten: { model: "6a2cb71f-cf08-431a-a4a2-22e450750408.bin", lex: "3a6531f9-2ab9-4164-852e-29d5242ceeaa.bin",
+        vocab: "9f79e7dc-18ca-4ee7-ad79-2935e46b7d9a.spm" },
+      enpt: { model: "357d1004-e004-4f93-bbb5-b6b90641e9b4.bin", lex: "c4192576-e76a-4edc-9346-1f90af10f6ae.bin",
+        vocab: "e5688e52-a5c1-458b-9dbb-459fdcec0b7d.spm" },
+    },
+  };
+  // body(config): the worker. Messages { id, name: "init" | "translate", args };
+  // answers { id, result } or { id, error }.
+  function body(config) {
+    var GEMM = { int8_prepare_a: "int8PrepareAFallback", int8_prepare_b: "int8PrepareBFallback",
+      int8_prepare_b_from_transposed: "int8PrepareBFromTransposedFallback",
+      int8_prepare_b_from_quantized_transposed: "int8PrepareBFromQuantizedTransposedFallback",
+      int8_prepare_bias: "int8PrepareBiasFallback", int8_multiply_and_add_bias: "int8MultiplyAndAddBiasFallback",
+      int8_select_columns_of_b: "int8SelectColumnsOfBFallback" };
+    var MARIAN = "beam-size: 1\nnormalize: 1.0\nword-penalty: 0\ncpu-threads: 0\ngemm-precision: int8shiftAlphaAll\n" // i18n-ok: engine config
+      + "skip-cost: true\nalignment: soft\nquiet: true\nquiet-translation: true\nmax-length-break: 128\n"
+      + "mini-batch-words: 1024\nworkspace: 128\nmax-length-factor: 2.0";
+    var service = null, models = {}, started = null;
+    // get(url): the file, from the cache after the first download.
+    function get(url) {
+      function download() {
+        return fetch(url).then(function (response) {
+          if (!response.ok) throw new Error("download " + response.status);
+          return response;
+        });
+      }
+      var found = self.caches ? caches.open("lotj-bergamot-v2").then(function (cache) {
+        return cache.match(url).then(function (hit) {
+          return hit || download().then(function (response) { return cache.put(url, response.clone()).then(function () { return response; }); });
+        });
+      }) : download();
+      return found.then(function (response) { return response.arrayBuffer(); });
+    }
+    function init() {
+      if (started) return started;
+      started = get(config.engine + "bergamot-translator-worker.wasm").then(function (wasm) {
+        return new Promise(function (resolve, reject) {
+          self.Module = {
+            instantiateWasm: function (info, accept) {
+              var gemm = {};
+              Object.keys(GEMM).forEach(function (name) {
+                gemm[name] = function () { return self.Module.asm[GEMM[name]].apply(null, arguments); };
+              });
+              info = Object.assign({}, info, { wasm_gemm: gemm });
+              WebAssembly.instantiate(wasm, info).then(function (made) { accept(made.instance); }, reject);
+              return {};
+            },
+            onRuntimeInitialized: function () {
+              service = new self.Module.BlockingService({ cacheSize: 0 });
+              resolve(true);
+            },
+          };
+          importScripts(config.engine + "bergamot-translator-worker.js");
+        });
+      });
+      return started;
+    }
+    function memory(buffer, align) {
+      var made = new self.Module.AlignedMemory(buffer.byteLength, align);
+      made.getByteArrayView().set(new Int8Array(buffer));
+      return made;
+    }
+    function model(pair) {
+      var files = config.files[pair];
+      if (!files) return Promise.reject(new Error("no model " + pair));
+      if (!models[pair]) {
+        models[pair] = Promise.all([get(config.models + files.model), get(config.models + files.lex), get(config.models + files.vocab)])
+          .then(function (parts) {
+            var vocabs = new self.Module.AlignedMemoryList();
+            vocabs.push_back(memory(parts[2], 64));
+            return new self.Module.TranslationModel(MARIAN, memory(parts[0], 256), memory(parts[1], 64), vocabs, null);
+          });
+      }
+      return models[pair];
+    }
+    function translate(args) {
+      return init().then(function () { return model(args.from + args.to); }).then(function (pair) {
+        var input = new self.Module.VectorString(), options = new self.Module.VectorResponseOptions();
+        input.push_back(args.text);
+        options.push_back({ alignment: false, html: false, qualityScores: false });
+        var responses = service.translate(pair, input, options);
+        var text = responses.get(0).getTranslatedText();
+        input.delete(); options.delete(); responses.delete();
+        return text;
+      });
+    }
+    self.onmessage = function (event) {
+      var data = event.data;
+      var work = data.name === "init" ? init().then(function () { return Promise.all([model("pten"), model("enpt")]); }).then(function () { return true; })
+        : translate(data.args);
+      work.then(function (result) { self.postMessage({ id: data.id, result: result }); },
+        function (error) { self.postMessage({ id: data.id, error: String(error && error.message || error) }); });
+    };
+  }
+  var worker = null, ready = null, calls = {}, last = 0;
+  function supported() { return typeof Worker === "function" && typeof WebAssembly === "object" && typeof Blob === "function"; }
+  function call(name, args) {
+    return new Promise(function (resolve, reject) {
+      last += 1;
+      calls[last] = { resolve: resolve, reject: reject };
+      worker.postMessage({ id: last, name: name, args: args });
+    });
+  }
+  // start(): the worker, its engine and both models (the download, once).
+  function start() {
+    if (ready) return ready;
+    var source = "(" + body.toString() + ")(" + JSON.stringify(CONFIG) + ");";
+    worker = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
+    worker.onmessage = function (event) {
+      var waiting = calls[event.data.id];
+      delete calls[event.data.id];
+      if (event.data.error) waiting.reject(new Error(event.data.error)); else waiting.resolve(event.data.result);
+    };
+    ready = call("init").catch(function (error) { ready = null; worker.terminate(); throw error; });
+    return ready;
+  }
+  return { supported: supported, start: start, body: body, CONFIG: CONFIG, SIZE_MB: 73,
+    translate: function (text, from, to) { return start().then(function () { return call("translate", { text: text, from: from, to: to }); }); } };
+})();
 var LotjTranslate = (function () {
   var CACHE = 500, QUEUE = 200;
   // waiting: the promise of a text already queued (a burst repeats lines).
@@ -123,11 +253,40 @@ var LotjTranslate = (function () {
     }
     return text;
   }
-  function engine() { return typeof Translator === "function" || typeof Translator === "object" ? "translator" : "none"; }
+  // Engines: the browser's Translator (desktop Chrome); Bergamot (LotjBergamot)
+  // when the player turned it on and the browser has none, or its own fails
+  // as unavailable (MudForge's desktop app: availability() hangs).
+  // use("bergamot") forces it (the quality bench); onState(state) hears
+  // "bergamot.loading", "bergamot.ready" and "bergamot.failed".
+  var offline = false, forced = null, api = { onState: null };
+  function state(name) { if (typeof api.onState === "function") api.onState(name); }
+  function chrome() { return typeof Translator === "function" || typeof Translator === "object"; }
+  function canBergamot() { return (offline || forced === "bergamot") && LotjBergamot.supported(); }
+  function engine() {
+    if (forced === "bergamot" && canBergamot()) return "bergamot";
+    if (chrome()) return "translator";
+    return canBergamot() ? "bergamot" : "none";
+  }
+  var loading = null;
+  function bergamot(from, to) {
+    if (!loading) {
+      state("bergamot.loading");
+      loading = LotjBergamot.start().then(function () { state("bergamot.ready"); },
+        function () { loading = null; state("bergamot.failed"); throw fail("download"); });
+    }
+    return loading.then(function () {
+      return { translate: function (text) { return LotjBergamot.translate(text, from, to); } };
+    });
+  }
   function translator(from, to) {
     var key = from + ">" + to;
     if (made[key]) return made[key];
-    if (engine() === "none") return Promise.reject(fail("unavailable"));
+    var kind = engine();
+    if (kind === "none") return Promise.reject(fail("unavailable"));
+    if (kind === "bergamot") {
+      made[key] = bergamot(from, to).catch(function (error) { delete made[key]; throw error; });
+      return made[key];
+    }
     var pair = { sourceLanguage: from, targetLanguage: to };
     made[key] = within(Promise.resolve(Translator.availability(pair)), ASK_MS, "unavailable").then(function (state) {
       if (state === "unavailable") throw fail("unavailable");
@@ -135,9 +294,20 @@ var LotjTranslate = (function () {
         delete made[key];
         throw fail(state === "available" ? "failed" : "download");
       });
+    }).catch(function (error) {
+      if (error.kind !== "unavailable" || !canBergamot()) throw error;
+      delete made[key];
+      forced = "bergamot";
+      return translator(from, to);
     });
     return made[key];
   }
+  // setOffline(on): the player's switch; with no Translator here the download starts now.
+  function setOffline(on) {
+    offline = on === true;
+    if (offline && !chrome() && LotjBergamot.supported()) bergamot("pt", "en").catch(function () {});
+  }
+  function use(name) { forced = name === "bergamot" ? "bergamot" : null; made = {}; cache.clear(); }
   function remember(key, value) {
     cache.delete(key);
     cache.set(key, value);
@@ -194,10 +364,11 @@ var LotjTranslate = (function () {
     if (command !== "emote") return translate(text, "pt", "en", true);
     return translate("Ele " + text, "pt", "en", true).then(function (out) { return out.replace(SUBJECT, ""); }); // i18n-ok: the subject the translator needs, never shown
   }
-  return { translate: translate, outgoing: outgoing, engine: engine, prepare: prepare,
-    phrases: function (table) { phrases = table && typeof table === "object" ? table : {}; },
-    terms: setTerms, mask: mask, unmask: unmask,
-    stats: function () { return { done: counts.done, ms: counts.ms, max: counts.max, dropped: counts.dropped, queued: queue.length }; } };
+  api.translate = translate; api.outgoing = outgoing; api.engine = engine; api.prepare = prepare;
+  api.phrases = function (table) { phrases = table && typeof table === "object" ? table : {}; };
+  api.terms = setTerms; api.mask = mask; api.unmask = unmask; api.offline = setOffline; api.use = use;
+  api.stats = function () { return { done: counts.done, ms: counts.ms, max: counts.max, dropped: counts.dropped, queued: queue.length }; };
+  return api;
 })();
 var LotjTerminal = (function () {
   var LIMIT = 2000, HISTORY = 100;
@@ -444,6 +615,8 @@ var LotjTerminal = (function () {
       LotjTranslate.phrases(message.phrases);
       var terms = message.terms || {};
       LotjTranslate.terms(terms.keep, terms.pt, terms.chat);
+      LotjTranslate.onState = tell;
+      LotjTranslate.offline(translating && message.bergamot === true);
       if (translating && LotjTranslate.engine() === "none") tell("unavailable");
     } else if (message.event === "term.translate") {
       var id = message.id;
@@ -466,7 +639,7 @@ var LotjTerminal = (function () {
 -- optional: ports.translated(data) gets a "term.translated" answer and
 -- ports.trState(state) a translator state ("unavailable", "download", "failed").
 -- Returns { css, markup, script, app, attach(post), handle(event, data),
---   translating(on, phrases), ask(id, text) -> true when a page took it }.
+--   translating(on, phrases, terms, bergamot), ask(id, text) -> true when a page took it }.
 local function create(ports)
   local post
   local setup = { event = "term.tr", on = false }
@@ -479,8 +652,9 @@ local function create(ports)
     -- attach(post): the deck's window post; a later "term.ready" sends the scrollback.
     attach = function(fn) post = fn end,
     -- I18N-04: game lines shown in Portuguese (phrases: the fixed lines, en -> pt).
-    translating = function(on, phrases, terms)
-      setup = { event = "term.tr", on = on == true, phrases = phrases, terms = terms }
+    -- bergamot: the player's offline translator switch (lotj-set offline_translator).
+    translating = function(on, phrases, terms, bergamot)
+      setup = { event = "term.tr", on = on == true, phrases = phrases, terms = terms, bergamot = bergamot == true }
       if post then post(setup) end
     end,
     ask = function(id, text, command)

@@ -707,11 +707,14 @@ return {
 
   -- Two-way translation (I18N-04: src/application/speech-translation.lua, the RP LOG page)
   ["tr.sent"] = "→ %{line}",
-  ["tr.unavailable"] = "No translator on this device: sent as written. → %{line}",
+  ["tr.unavailable"] = "No translator on this device: sent as written (lotj-set offline_translator on adds one). → %{line}",
   ["tr.failed.failed"] = "Not sent: the translation failed. Type \\%{line} to send it as written.",
   ["tr.failed.timeout"] = "Not sent: the translation took too long. Type \\%{line} to send it as written.",
   ["tr.failed.download"] = "Not sent: the translator's language pack is not on this device yet. Click the RP LOG once to download it, then send again, or type \\%{line} to send it as written.",
-  ["tr.state.unavailable"] = "No translator on this device: game lines stay in English and what you write goes as written (desktop Chrome has one).",
+  ["tr.state.unavailable"] = "No translator on this device: game lines stay in English and what you write goes as written (desktop Chrome has one, or lotj-set offline_translator on: a ~73 MB download).",
+  ["tr.state.bergamot.loading"] = "Offline translator: downloading about 73 MB, once (it stays in the browser's cache)...",
+  ["tr.state.bergamot.ready"] = "Offline translator ready: game lines in Portuguese, what you write goes in English.",
+  ["tr.state.bergamot.failed"] = "The offline translator did not load (download or browser): game lines stay in English.",
   ["tr.state.download"] = "Click the RP LOG once to download the translator's Portuguese pack.",
   ["tr.state.failed"] = "The translator failed: game lines stay in English.",
 
