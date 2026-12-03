@@ -186,6 +186,7 @@ document.elementFromPoint(left + 180, top + y)
 
 - **Impact:** a frameless widget can't use its own top edge for anything clickable. A drag strip there never works.
 - **Workaround:** the strip sits just under that band (`top: 20px`), and the band is painted as hull (`src/adapters/ui/lotj-console-skin.lua`).
+  The full-screen deck hit it too (2026-12-02): its top-bar keys (KEY COLOURS, ◱ MUDFORGE, THEME) answered only on their bottom 2 px. The bar now starts 20 px lower and keeps 64 px free on the right, where the band's ⚙ *Widget Settings* button sits (32–56 px from the edge) (`src/adapters/ui/lotj-deck.lua`).
 - **Request:** don't lay the top-edge handle over the page when the widget is not movable, or document the 20 px band.
 
 ## 6. Testing and tooling
