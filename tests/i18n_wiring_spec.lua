@@ -72,3 +72,13 @@ do -- I18N-02: command descriptions and the plugin's own answers in the saved la
   assert(printed():find("^LOTJ · lendo score"), printed())
   print("PASS: command descriptions and answers follow the saved language")
 end
+
+do -- I18N-02: a new language sends the deck theme again, its name and menu in that language
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post("lotj-deck", "ready", {})
+  host.commands["lotj-lang"]("pt")
+  local message = assert(host.last("lotj-deck", "deckTheme"), "the theme is sent again")
+  assert(message.label == "NEUTRO" and message.list[1].label == "NEUTRO" and message.list[2].lore:find("^República"), message.label)
+  print("PASS: lotj-lang relabels the deck theme and its menu")
+end

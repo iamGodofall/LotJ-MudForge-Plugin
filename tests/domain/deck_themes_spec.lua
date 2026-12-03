@@ -102,3 +102,14 @@ do -- UI-01: the keyboard focus ring reads on every console (WCAG 2.2: 3:1 again
   assert(themes.get("neutral").vars["focus-ring"] == "#FFE7B0", "a dark console rings in its own cream")
   print("PASS: every console's focus ring reads on its panels, wells and bars")
 end
+
+do -- I18N-02: list(clan, t) names and lore by key (theme.<id>, theme.<id>.lore), the English as default
+  local Themes = dofile("src/domain/deck-themes.lua")
+  local PT = dofile("src/domain/locale-pt-BR.lua")
+  local function t(key, _, default) return PT[key] or default end
+  local list = Themes.list(nil, t)
+  assert(list[1].id == "neutral" and list[1].label == "NEUTRO" and list[1].lore:find("^Cargueiro corelliano"), list[1].label)
+  assert(Themes.list()[1].label == "NEUTRAL", "without t, the English")
+  for _, key in ipairs(Themes.ORDER) do assert(PT["theme." .. key] and PT["theme." .. key .. ".lore"], key) end
+  print("PASS: deck theme names and lore in pt-BR")
+end
