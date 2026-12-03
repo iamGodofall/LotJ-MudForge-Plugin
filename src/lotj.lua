@@ -45,7 +45,8 @@ local deckApp -- src/application/deck.lua through the deck widget, created in in
 local gameState -- src/application/game-state.lua: the facts the action requirements read
 local events -- src/application/event-bus.lua, created in init
 -- (init sets events.ptCommand(line) -> the English line for a Portuguese command word, or nil:
--- I18N-03; a field, not a local, because init is at Lua 5.1's 60-upvalue limit)
+-- I18N-03; events.ptSpeech(line) -> true when free text went to be translated: I18N-04;
+-- fields, not locals, because init is at Lua 5.1's 60-upvalue limit)
 
 -- ── Widget IDs (created in init) ──────────────────────────────
 local WIDGET_STATUS_BAR = nil
@@ -230,7 +231,6 @@ function init()
   -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
   local ptWords = loadModule("src/domain/pt-commands.lua")
   events.ptCommand = function(command) return i18n.locale() == "pt-BR" and ptWords.translate(command) or nil end
-  -- I18N-03: with pt-BR chosen, "olhar" is sent as "look" (src/domain/pt-commands.lua).
   -- FND-06: saved per world (loadTable/saveTable default scope).
   settings = settingsApplication.new({
     rules = settingsRules, t = i18n.t,
@@ -253,6 +253,7 @@ function init()
   language.onChange(function(lang)
     i18n.setLocale(lang)
     uiKit.relabel()
+    if events.ptTranslating then events.ptTranslating() end
   end)
   registerCommand("lotj-lang", function(args)
     for _, line in ipairs(language.command(args)) do print("LOTJ " .. line) end
@@ -508,6 +509,11 @@ function init()
   local commandOutcome = loadModule("src/domain/command-outcome.lua")
   local roomRules = loadModule("src/domain/room.lua")
   ownTerminal = terminalComponent.create({
+    -- I18N-04: the page's translation answers and translator states.
+    translated = function(data) events.ptAnswer(data) end,
+    trState = function(state)
+      ownTerminal.app.note(i18n.t("tr.state." .. tostring(state), nil, "Translator: " .. tostring(state)))
+    end,
     newApp = function(publish)
       return ownTerminalApplication.new({ rules = terminalRules, publish = publish,
         -- Nothing typed is echoed before the game logs the player in (GMCP
@@ -518,13 +524,29 @@ function init()
           return timer ~= nil and timer ~= ""
         end,
         -- As if typed: aliases, ";" stacking and the plugins' own commands.
-        run = function(command) (executeCommand or send)(events.ptCommand(command) or command) end,
+        run = function(command)
+          if events.ptSpeech(command) then return end
+          (executeCommand or send)(events.ptCommand(command) or command)
+        end,
         -- DECK-29: each command's answer until its prompt, for its colour and hover.
         outcome = commandOutcome, isPrompt = roomRules.isPromptLine,
         -- DECK-28: lotj-set ui_responses on shows every key command's answer.
         verbose = function() return settings.get("ui_responses") end, t = i18n.t })
     end,
   })
+  -- I18N-04: in pt-BR, free text (say, tell, ooc...) goes to the game in English,
+  -- translated on the device by the RP LOG page; game lines show in Portuguese.
+  local speechTranslation = loadModule("src/application/speech-translation.lua")
+  local gamePhrases = loadModule("src/domain/game-phrases.lua")
+  local speech = speechTranslation.new({
+    speech = ptWords.speech, ask = ownTerminal.ask, send = send, note = ownTerminal.app.note, t = i18n.t,
+    schedule = function(milliseconds, callback) addTimer(milliseconds, callback) end })
+  events.ptSpeech = function(command) return i18n.locale() == "pt-BR" and speech.take(command) end
+  events.ptAnswer = speech.answer
+  events.ptTranslating = function()
+    ownTerminal.translating(i18n.locale() == "pt-BR", gamePhrases)
+  end
+  events.ptTranslating()
   -- QA-07 host port: the DEV harness and specs mount the component until the deck does.
   if host.mountTerminal then host.mountTerminal(ownTerminal) end
   -- ROOM-01: room panel fed by Room.Info and the FND-05 line classifier.
@@ -1584,6 +1606,8 @@ end
 
 function onCommand(sessionId, command)
   -- I18N-03: a Portuguese command word goes to the game as the LotJ command.
+  -- I18N-04: free text goes to be translated first ("\" before a line: as typed).
+  if events and events.ptSpeech and events.ptSpeech(command) then return false end
   local english = events and events.ptCommand and events.ptCommand(command)
   if english then
     send(english)

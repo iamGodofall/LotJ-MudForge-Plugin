@@ -1074,4 +1074,14 @@ return {
   ["tools.paste.usage"] = "uso: lotj-paste plain|escape|colors <texto> (o resultado vai para a linha de comando)",
   ["setting.ui_responses.label"] = "mostrar no REGISTRO RP a resposta de cada comando de tecla (barulhento)",
   ["setting.data_reports.label"] = "anotar itens e modelos de nave desconhecidos para você mesmo relatar (DATA-02)",
+
+  -- Tradução nos dois sentidos (I18N-04)
+  ["tr.sent"] = "→ %{line}",
+  ["tr.unavailable"] = "Sem tradutor neste dispositivo: enviado como escrito. → %{line}",
+  ["tr.failed.failed"] = "Não enviado: a tradução falhou. Digite \\%{line} para enviar como escrito.",
+  ["tr.failed.timeout"] = "Não enviado: a tradução demorou demais. Digite \\%{line} para enviar como escrito.",
+  ["tr.failed.download"] = "Não enviado: o pacote de idioma do tradutor ainda não está neste dispositivo. Clique uma vez no REG. RP para baixá-lo e envie de novo, ou digite \\%{line} para enviar como escrito.",
+  ["tr.state.unavailable"] = "Sem tradutor neste dispositivo: as linhas do jogo ficam em inglês e o que você escreve vai como escrito (o Chrome no computador tem um).",
+  ["tr.state.download"] = "Clique uma vez no REG. RP para baixar o pacote de português do tradutor.",
+  ["tr.state.failed"] = "O tradutor falhou: as linhas do jogo ficam em inglês.",
 }

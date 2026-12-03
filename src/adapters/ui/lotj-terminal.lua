@@ -16,6 +16,11 @@
 -- each has an id so the room panel can take back a description it
 -- recognises only after Room.Info. Lines a "line" subscriber hides never
 -- reach it. Theme: the neutral console: amber on #0a0804.
+-- I18N-04: LotjTranslate translates on the device (Chrome's Translator API;
+-- none elsewhere): with "term.tr" on, each game line shows in Portuguese (the
+-- fixed phrases first, then the translator, cached) with the original on hover
+-- or a click; "term.translate" { id, text } asks for a typed text in English
+-- and the page answers "term.translated" { id, text | error }.
 
 local MARKUP = [==[
 <div class="lotj-term"><div id="lotj-term-out" class="lotj-term-out" data-scroll role="log" aria-live="off"></div></div>
@@ -38,9 +43,87 @@ local CSS = [==[
 .lotj-term-out .echo.out-incomplete{color:#ffd27a}
 .lotj-term-out .echo.out-fail{color:#ff8a78}
 .lotj-term-out .note{color:var(--term-dim,#8A8478);font-style:italic}
+/* I18N-04: a translated game line; a click shows the original again. */
+.lotj-term-out .line.tr > span{display:none}
+.lotj-term-out .line.tr > .tr-text{display:inline}
+.lotj-term-out .line.tr.orig > span{display:inline}
+.lotj-term-out .line.tr.orig > .tr-text{display:none}
 ]==]
 
 local SCRIPT = [==[<script>
+// I18N-04: on-device translation. translate(text, from, to, urgent) -> Promise
+// of the text; it fails with .kind "unavailable" (no translator on this
+// device), "download" (the language pack needs a click to download), "failed"
+// or "dropped" (a burst over QUEUE lines). One line at a time; urgent (typed)
+// text jumps the queue. stats(): { done, ms, max, dropped, queued }.
+var LotjTranslate = (function () {
+  var CACHE = 500, QUEUE = 200;
+  // waiting: the promise of a text already queued (a burst repeats lines).
+  var cache = new Map(), phrases = {}, made = {}, queue = [], busy = false, waiting = {};
+  var counts = { done: 0, ms: 0, max: 0, dropped: 0 };
+  function now() { return typeof performance === "object" ? performance.now() : Date.now(); }
+  function fail(kind) { var error = new Error(kind); error.kind = kind; return error; }
+  function engine() { return typeof Translator === "function" || typeof Translator === "object" ? "translator" : "none"; }
+  function translator(from, to) {
+    var key = from + ">" + to;
+    if (made[key]) return made[key];
+    if (engine() === "none") return Promise.reject(fail("unavailable"));
+    var pair = { sourceLanguage: from, targetLanguage: to };
+    made[key] = Promise.resolve(Translator.availability(pair)).then(function (state) {
+      if (state === "unavailable") throw fail("unavailable");
+      return Translator.create(pair).catch(function () {
+        delete made[key];
+        throw fail(state === "available" ? "failed" : "download");
+      });
+    });
+    return made[key];
+  }
+  function remember(key, value) {
+    cache.delete(key);
+    cache.set(key, value);
+    if (cache.size > CACHE) cache.delete(cache.keys().next().value);
+  }
+  function pump() {
+    if (busy || !queue.length) return;
+    busy = true;
+    var job = queue.shift(), start = now();
+    translator(job.from, job.to).then(function (tool) { return tool.translate(job.text); }).then(function (out) {
+      var ms = now() - start;
+      counts.done += 1; counts.ms += ms; counts.max = Math.max(counts.max, ms);
+      remember(job.key, out);
+      job.resolve(out);
+    }, function (error) {
+      job.reject(error && error.kind ? error : fail("failed"));
+    }).then(function () { busy = false; pump(); });
+  }
+  function translate(text, from, to, urgent) {
+    text = String(text);
+    var key = from + ">" + to + ":" + text, fixed = to === "pt" && phrases[text.trim()];
+    if (fixed) return Promise.resolve(fixed);
+    if (cache.has(key)) { var hit = cache.get(key); remember(key, hit); return Promise.resolve(hit); }
+    if (waiting[key]) return waiting[key];
+    var promise = waiting[key] = new Promise(function (resolve, reject) {
+      var job = { key: key, text: text, from: from, to: to, urgent: urgent === true, resolve: resolve, reject: reject };
+      if (urgent) queue.unshift(job); else queue.push(job);
+      // Over QUEUE (a combat burst): the oldest game line stays in English.
+      if (queue.length > QUEUE) {
+        counts.dropped += 1;
+        queue.splice(queue.findIndex(function (each) { return !each.urgent; }), 1)[0].reject(fail("dropped"));
+      }
+      pump();
+    });
+    function done() { delete waiting[key]; }
+    promise.then(done, done);
+    return promise;
+  }
+  // prepare(): inside a click or key press, so a language pack may download.
+  function prepare() {
+    return Promise.all([translator("en", "pt"), translator("pt", "en")]).then(function () { return true; }, function () { return false; });
+  }
+  return { translate: translate, engine: engine, prepare: prepare,
+    phrases: function (table) { phrases = table && typeof table === "object" ? table : {}; },
+    stats: function () { return { done: counts.done, ms: counts.ms, max: counts.max, dropped: counts.dropped, queued: queue.length }; } };
+})();
 var LotjTerminal = (function () {
   var LIMIT = 2000, HISTORY = 100;
   // The terminal palette of the LOTJ theme (src/lotj.lua LOTJ_THEME.terminalColors);
@@ -131,6 +214,8 @@ var LotjTerminal = (function () {
   var out = document.getElementById("lotj-term-out");
   var byId = {}, ansi = initial();
   var history = [], cursor = 0, draft = "", secret = false;
+  // I18N-04: translating is on when Lua says so ("term.tr"); a state is told once.
+  var translating = false, told = {}, LETTERS = /[A-Za-z]{2}/;
   // onAppend(row, line): the deck decorates each new row (RP LOG time, chat tag).
   var api = { parse: parse, initial: initial, LIMIT: LIMIT, onSecret: null, onAppend: null, onOutcome: null };
   var OUTCOMES = { ok: 1, incomplete: 1, fail: 1 };
@@ -178,12 +263,37 @@ var LotjTerminal = (function () {
     byId[line.id] = row;
     if (typeof api.onAppend === "function") api.onAppend(row, line);
     if (line.kind === "echo") settle(row, line);
+    if (translating && !line.kind && !row.classList.contains("pre") && LETTERS.test(plain)) incoming(row, plain);
     while (out.children.length > LIMIT) {
       var oldest = out.children[0];
       delete byId[oldest.getAttribute("data-id")];
       oldest.remove();
     }
   }
+  function tell(state) {
+    if (told[state]) return;
+    told[state] = true;
+    mudforge.send("term.trState", { state: state });
+  }
+  // incoming(row, plain): the row shows the Portuguese; hover or click: the original.
+  function incoming(row, plain) {
+    LotjTranslate.translate(plain, "en", "pt").then(function (text) {
+      if (text === plain || !row.parentNode) return;
+      var span = document.createElement("span");
+      span.className = "tr-text";
+      span.textContent = text;
+      row.appendChild(span);
+      row.classList.add("tr");
+      row.setAttribute("title", plain);
+      row.addEventListener("click", function () {
+        if (row.classList.contains("orig")) row.classList.remove("orig"); else row.classList.add("orig");
+      });
+    }, function (error) { if (error.kind !== "dropped") tell(error.kind); });
+  }
+  // A click or key press may download a language pack the translator needs.
+  function gesture() { if (translating && told.download) { told.download = false; LotjTranslate.prepare(); } }
+  document.addEventListener("pointerdown", gesture);
+  document.addEventListener("keydown", gesture);
   function show(lines, pin) {
     var stick = pin || atBottom();
     lines.forEach(append);
@@ -254,6 +364,19 @@ var LotjTerminal = (function () {
       setSecret(message.secret);
       show(list(message.lines), true);
     } else if (message.event === "term.secret") setSecret(message.on);
+    else if (message.event === "term.tr") {
+      translating = message.on === true;
+      LotjTranslate.phrases(message.phrases);
+      if (translating && LotjTranslate.engine() === "none") tell("unavailable");
+    } else if (message.event === "term.translate") {
+      var id = message.id;
+      LotjTranslate.translate(String(message.text), "pt", "en", true).then(function (text) {
+        mudforge.send("term.translated", { id: id, text: text });
+      }, function (error) {
+        if (error.kind === "download") told.download = true;
+        mudforge.send("term.translated", { id: id, error: error.kind });
+      });
+    }
     else return false;
     return true;
   };
@@ -262,10 +385,14 @@ var LotjTerminal = (function () {
 })();
 </script>]==]
 
--- create(ports): ports.newApp(publish) → the terminal use case.
--- Returns { css, markup, script, app, attach(post), handle(event, data) }.
+-- create(ports): ports.newApp(publish) → the terminal use case; I18N-04,
+-- optional: ports.translated(data) gets a "term.translated" answer and
+-- ports.trState(state) a translator state ("unavailable", "download", "failed").
+-- Returns { css, markup, script, app, attach(post), handle(event, data),
+--   translating(on, phrases), ask(id, text) -> true when a page took it }.
 local function create(ports)
   local post
+  local setup = { event = "term.tr", on = false }
   local app = ports.newApp(function(message)
     message.event = "term." .. message.event
     if post then post(message) end
@@ -274,10 +401,23 @@ local function create(ports)
     css = CSS, markup = MARKUP, script = SCRIPT, app = app,
     -- attach(post): the deck's window post; a later "term.ready" sends the scrollback.
     attach = function(fn) post = fn end,
+    -- I18N-04: game lines shown in Portuguese (phrases: the fixed lines, en -> pt).
+    translating = function(on, phrases)
+      setup = { event = "term.tr", on = on == true, phrases = phrases }
+      if post then post(setup) end
+    end,
+    ask = function(id, text)
+      return post ~= nil and post({ event = "term.translate", id = id, text = text }) == true
+    end,
     -- handle(event, data): a page message; true when it was the terminal's.
     handle = function(event, data)
       if event == "term.ready" then
         app.ready()
+        if post then post(setup) end
+      elseif event == "term.translated" then
+        if ports.translated then ports.translated(data) end
+      elseif event == "term.trState" then
+        if ports.trState and type(data) == "table" then ports.trState(data.state) end
       elseif event == "term.command" then
         app.submit(type(data) == "table" and data.text or nil)
       else

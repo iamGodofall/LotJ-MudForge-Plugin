@@ -50,7 +50,29 @@ local function translate(line)
   return lead .. english .. rest
 end
 
+-- I18N-04: the commands whose words are free text a player writes (the text,
+-- not the command, is machine-translated). target = how many words after the
+-- command name who it goes to (never translated).
+local SPEECH = { say = 0, yell = 0, ooc = 0, emote = 0, clantalk = 0, tell = 1, whisper = 1, sayto = 1, reply = 0 }
+
+-- speech(line) -> { command, target, text } when the line is a free-text command
+-- (its command word in English or Portuguese) with text after it, else nil.
+local function speech(line)
+  if type(line) ~= "string" then return nil end
+  local word, rest = line:match("^%s*(%S+)%s*(.-)%s*$")
+  if not word then return nil end
+  local command = WORDS[fold(word)] or word:lower()
+  local targets = SPEECH[command]
+  if not targets then return nil end
+  local target = ""
+  if targets == 1 then
+    target, rest = rest:match("^(%S*)%s*(.-)$")
+  end
+  if rest == "" then return nil end
+  return { command = command, target = target, text = rest }
+end
+
 -- english(word) -> the LotJ command a Portuguese word stands for, or nil.
 local function english(word) return type(word) == "string" and WORDS[fold(word)] or nil end
 
-return { WORDS = WORDS, translate = translate, english = english, fold = fold }
+return { WORDS = WORDS, SPEECH = SPEECH, translate = translate, english = english, fold = fold, speech = speech }
