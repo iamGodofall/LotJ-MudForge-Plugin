@@ -312,6 +312,35 @@ var LotjUi = (function () {
   return { send: send, applyTheme: applyTheme, setScript: setScript, grip: grip, bindWindow: bindWindow, handle: handle,
     lockAll: lockAll };
 })();
+// <LotjFull>
+// Full text on hover (UI-07): a box a rule cuts with an ellipsis (text-overflow
+// or line-clamp) gets its whole text as its title while it is cut, on hover
+// and on keyboard focus, in every kit page and every page localize() builds.
+// The nearest cut box within four levels of the pointer wins; a box with its
+// own title keeps it.
+var LotjFull = (function () {
+  function clipped(el) {
+    var style = getComputedStyle(el);
+    var cuts = style.textOverflow === "ellipsis" || (!!style.webkitLineClamp && style.webkitLineClamp !== "none");
+    return cuts && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+  }
+  function show(event) {
+    for (var el = event.target, depth = 0; el && el.getAttribute && depth < 4; el = el.parentNode, depth++) {
+      var ours = el.getAttribute("data-full-title") !== null;
+      if (!ours && el.getAttribute("title")) return;
+      if (clipped(el)) {
+        el.setAttribute("title", (el.textContent || "").replace(/\s+/g, " ").trim());
+        el.setAttribute("data-full-title", "");
+        return;
+      }
+      if (ours) { el.removeAttribute("title"); el.removeAttribute("data-full-title"); }
+    }
+  }
+  document.addEventListener("mouseover", show);
+  document.addEventListener("focusin", show);
+  return { show: show };
+})();
+// </LotjFull>
 // <LotjScroll>
 // Our own scrollbars (live 2026-12-03: the browser's grey bar looked wrong in
 // the consoles). OverlayScrollbars 2.17.1 (jsDelivr) draws the bar of every
@@ -407,10 +436,12 @@ var LotjScroll = (function () {
 </script>]==]
 
 -- scroll: our scrollbars for a page the kit does not build (the Comms Hub):
--- the CSS and the LotjScroll script, cut from the kit script above.
+-- the CSS and the LotjScroll script, cut from the kit script above, plus
+-- LotjFull (full text on hover).
 local scroll = {
   css = SCROLL_CSS,
-  script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>") .. "</script>",
+  script = "<script>" .. SCRIPT:match("// <LotjScroll>%s(.-)// </LotjScroll>")
+    .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>") .. "</script>",
 }
 
 -- A floating pad's close key: bindWindow sends window "off", which hides it.
@@ -540,10 +571,12 @@ end
 
 -- localize(html): a page the kit does not build (status bar, event feed,
 -- opponent, Comms Hub, navigation) gets the strings and LotjI18n right after
--- <body>, and its data-t attributes filled just before </body>. The page
+-- <body> (with LotjFull, full text on hover), and its data-t attributes
+-- filled just before </body>. The page
 -- hands the "i18n" message to LotjI18n.set itself, and its widget must
 -- follow(id) to be relabelled.
 local I18N_JS = SCRIPT:match("// <LotjI18n>%s(.-)// </LotjI18n>")
+  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjFull>")
 local function localize(html)
   local lang = i18n and i18n.lang() or "en"
   local bundle = "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang="
