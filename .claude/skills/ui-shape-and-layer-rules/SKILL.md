@@ -115,7 +115,24 @@ your menus unless the layer that holds them is a stacking context.
   sticky bars 10–19, menus/popovers 20–29, modal/floating windows 30+.
   Document the scale next to the CSS. No magic `9999`.
 
-### 5. Check every variant at its smallest size
+### 5. Hit areas stay off siblings and off the host's chrome
+
+A small key often gets an invisible hit area (`::before` with a negative
+inset) to reach 44 px for touch. That area clicks like the key itself.
+
+- The hit area never covers another control of the same window, nor the
+  next row. Keep it inside its own row, and drop a close key from a window
+  that is a single key (live 2026-12-03: the ✕ on the ◈ DECK window took
+  the DECK key's click).
+- MudForge draws its own settings gear over every plugin widget: about
+  24x24 at (right-56, top+4), invisible until hovered, and it takes clicks
+  (docs/mudforge-feedback.md 4.10). No control or hit area of ours may
+  overlap that box. Put corner keys left of right-59, or below top+32.
+- Prove it with numbers: compute each hit box from its CSS and assert it
+  clears the gear and the neighbouring controls
+  (`tests/acceptance/ground_retest_2026_12_03_spec.lua`).
+
+### 6. Check every variant at its smallest size
 
 A theme or variant system multiplies these bugs. A rule is done only when
 it holds for every theme, on the smallest instance of each component
@@ -131,7 +148,8 @@ it holds for every theme, on the smallest instance of each component
 | Corner ornament not visible | 2 | ornament layer above the children, or more padding |
 | Menu hides its button, hard to close | 3 | open below the trigger; toggle + Escape + outside click |
 | Map icons or labels above menus/windows | 4 | `isolation:isolate` on the label layer |
-| Fine in one theme, broken in another | 5 | test every theme at the smallest component |
+| A click opens MudForge's settings or the wrong key | 5 | hit area clear of the gear (right-56, top+4, 24x24) and of sibling keys |
+| Fine in one theme, broken in another | 6 | test every theme at the smallest component |
 
 ## Common mistakes
 

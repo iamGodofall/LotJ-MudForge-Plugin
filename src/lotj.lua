@@ -844,9 +844,11 @@ function init()
       -- The ◈ DECK key: a small floating window shown while the deck is off.
       local deckIcon = padKit.window({
         name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK",
-        position = { x = math.max(0, start.width - 170), y = 56 }, size = { width = 92, height = 64 },
-        zIndex = 40, visible = deck.layout() == "off", font = uiFont, aurebesh = aurebesh,
-        css = ".deck-icon{border-radius:12px;padding:6px;gap:4px;align-items:center;justify-content:center}"
+        -- No ✕ (it covered the key), and the key starts below MudForge's settings gear
+        -- (24x24 at right-56, top+4, invisible until hover; mudforge-feedback 4.10).
+        position = { x = math.max(0, start.width - 170), y = 56 }, size = { width = 92, height = 96 },
+        zIndex = 40, visible = deck.layout() == "off", font = uiFont, aurebesh = aurebesh, close = false,
+        css = ".deck-icon{border-radius:12px;padding:6px;padding-top:26px;gap:4px;align-items:center;justify-content:flex-start}"
           .. ".deck-icon .key{width:auto;min-width:64px}",
         body = '<div class="case deck-icon" data-grip><button class="key amber" type="button" id="deck-on" '
           .. 'title="Turn the LOTJ deck back on"><span class="lbl">◈ DECK</span>'
