@@ -2,8 +2,9 @@
 -- Graphics through established libraries, loaded from the jsDelivr CDN as ES
 -- modules (a widget's iframe may import them; checked live in the web client
 -- 2.0.6923, 2026-12-02):
---   three.js 0.170 (+ OrbitControls, CSS2DRenderer): the 3D holo map. Rooms
---     are closed, lit boxes; the library sorts depth, so no wall shows through.
+--   three.js 0.170 (+ OrbitControls, CSS2DRenderer): the 3D holo map (in the
+--     deck and in the HOLOMAP window) and the 3D radar. Rooms are closed, lit
+--     boxes; the library sorts depth, so no wall shows through.
 --   simplex-noise 4, inside a CSS Paint API worklet ("lotj-wear"): every
 --     panel and key paints its own wear at its own size: corrosion eating in
 --     from the corners and edges, chipped paint, rust drips, grime. The
@@ -11,7 +12,7 @@
 --     size gets its own drawing. The console theme sets how worn (--wear-*).
 --   fitty 2: a key's label shrinks to fit its key.
 -- The page gets window.LotjGfx; a page whose libraries fail keeps working
--- without them (the map says it is offline, labels keep their size).
+-- without them (map and radar say they are offline, labels keep their size).
 
 local SCRIPT = [==[<script>
 (function () {
@@ -215,62 +216,175 @@ local SCRIPT = [==[<script>
     }, function () { return 0; });
   }
 
-  // ---- The 3D holo map (three.js). -----------------------------------------
-  // holo(stage, opts) -> { draw(layout), home(point), zoom(factor), turn(angle) }
-  // layout (from the deck): { gap, floors, rooms, corridors, lifts, trail }
-  // with grid points { gx, gy, z }; opts.colors() -> the theme's holo colours,
-  // opts.onWalk(vnum), opts.onFail().
-  var U = 10, HALF = 3.1, TALL = 4.2;
-  function holo(stage, opts) {
-    var api = { ready: false, failed: false }, T, renderer, labels, scene, camera, controls, group = null, boxes = [];
-    var want = { layout: null, home: null }, down = null, LabelObject;
-    function spot(p, up, gap) { return new T.Vector3(p.gx * U, p.z * gap + (up || 0), p.gy * U); }
-    function paintScene() { renderer.render(scene, camera); labels.render(scene, camera); }
+  // ---- 3D views (three.js): the holo map and the radar. ---------------------
+  // view3d(stage, opts): a WebGL canvas, a label layer on top (CSS2D) that takes
+  // the pointer, a lit scene and an orbit camera (drag pans, right-drag turns,
+  // wheel zooms). A click (not a drag) on one of v.picks calls
+  // opts.onPick(userData); hover titles the stage with opts.name(userData).
+  // opts.onReady() once three.js is in, opts.onFail() if it never comes.
+  function view3d(stage, opts) {
+    var v = { ready: false, failed: false, picks: [], group: null }, down = null, LabelObject;
+    v.paint = function () { v.renderer.render(v.scene, v.camera); v.labels.render(v.scene, v.camera); };
     function resize() {
       var w = stage.clientWidth || 300, h = stage.clientHeight || 200;
-      renderer.setSize(w, h); labels.setSize(w, h);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-      paintScene();
+      v.renderer.setSize(w, h); v.labels.setSize(w, h);
+      v.camera.aspect = w / h; v.camera.updateProjectionMatrix();
+      v.paint();
     }
-    function tag(text, cls, at) {
+    v.tag = function (text, cls, at) {
       var div = document.createElement("div");
       div.className = cls; div.textContent = text;
       var o = new LabelObject(div);
       o.position.copy(at);
       return o;
+    };
+    v.material = function (color, extra) {
+      return new v.T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.55, metalness: 0.25 }, extra || {}));
+    };
+    // begin(): a fresh group (the old one and its labels freed); end(): show it.
+    v.begin = function () {
+      if (v.group) {
+        v.scene.remove(v.group);
+        v.group.traverse(function (o) {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();
+          if (o.element) o.element.remove();
+        });
+      }
+      v.picks = [];
+      v.group = new v.T.Group();
+      return v.group;
+    };
+    v.end = function () { v.scene.add(v.group); v.paint(); };
+    v.zoom = function (factor) {
+      if (!v.ready) return;
+      var offset = v.camera.position.clone().sub(v.controls.target).multiplyScalar(factor);
+      v.camera.position.copy(v.controls.target).add(offset);
+      v.controls.update();
+    };
+    v.turn = function (angle) {
+      if (!v.ready) return;
+      var offset = v.camera.position.clone().sub(v.controls.target).applyAxisAngle(new v.T.Vector3(0, 1, 0), angle);
+      v.camera.position.copy(v.controls.target).add(offset);
+      v.controls.update();
+    };
+    function pick(event) {
+      var r = v.labels.domElement.getBoundingClientRect();
+      var ray = new v.T.Raycaster();
+      ray.setFromCamera(new v.T.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1), v.camera);
+      var hit = ray.intersectObjects(v.picks)[0];
+      return hit ? hit.object.userData : null;
     }
-    function material(color, extra) {
-      return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.55, metalness: 0.25 }, extra || {}));
-    }
-    function clear() {
-      if (!group) return;
-      scene.remove(group);
-      group.traverse(function (o) {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) o.material.dispose();
-        if (o.element) o.element.remove();
+    libs(["three", "orbit", "labels"]).then(function (m) {
+      var T = v.T = m[0];
+      LabelObject = m[2].CSS2DObject;
+      v.renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+      v.renderer.setPixelRatio(window.devicePixelRatio || 1);
+      v.renderer.domElement.className = "holo-gl";
+      stage.appendChild(v.renderer.domElement);
+      v.labels = new m[2].CSS2DRenderer();
+      v.labels.domElement.className = "holo-hit";
+      stage.appendChild(v.labels.domElement);
+      v.scene = new T.Scene();
+      v.camera = new T.PerspectiveCamera(38, 1, 1, 8000);
+      v.scene.add(new T.AmbientLight(0xffffff, 0.75));
+      var sun = new T.DirectionalLight(0xffffff, 1.7);
+      sun.position.set(-60, 140, -90);
+      v.scene.add(sun);
+      var controls = v.controls = new m[1].OrbitControls(v.camera, v.labels.domElement);
+      controls.mouseButtons = { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE };
+      controls.touches = { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_ROTATE };
+      controls.screenSpacePanning = false;
+      controls.maxPolarAngle = 1.4;
+      controls.minDistance = 12;
+      controls.maxDistance = 3000;
+      controls.addEventListener("change", v.paint);
+      var hit = v.labels.domElement;
+      hit.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
+      hit.addEventListener("pointerup", function (e) {
+        var moved = !down || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 4, found = moved ? null : pick(e);
+        down = null;
+        if (found) opts.onPick(found);
       });
-    }
-    api.draw = function (layout) {
+      hit.addEventListener("pointermove", function (e) {
+        var found = down ? null : pick(e);
+        hit.title = found ? opts.name(found) : "";
+        hit.style.cursor = found ? "pointer" : "grab";
+      });
+      if (window.ResizeObserver) new window.ResizeObserver(resize).observe(stage);
+      v.ready = true;
+      resize();
+      opts.onReady();
+    }, function () {
+      v.failed = true;
+      opts.onFail();
+    });
+    return v;
+  }
+
+  // layout(view): the holomap view (src/domain/holomap.lua: nodes with grid
+  // points gx, gy, z; links; trail; floor; current) as the holo map draws it:
+  // { gap, floors, corridors, lifts, rooms, trail }. Floors stand gap units
+  // apart, enough that the widest one never hides the next.
+  function layout(map) {
+    var nodes = (map && map.nodes) || [], byNum = {}, floors = {}, z0 = map && map.floor || 0, gap = 24;
+    var zOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : z0; };
+    var at = function (n) { return { gx: n.gx, gy: n.gy, z: zOf(n) }; };
+    nodes.forEach(function (n) {
+      byNum[n.num] = n;
+      var z = zOf(n), f = floors[z] || (floors[z] = { z: z, far: z !== z0, x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
+      f.x1 = Math.min(f.x1, n.gx); f.x2 = Math.max(f.x2, n.gx); f.y1 = Math.min(f.y1, n.gy); f.y2 = Math.max(f.y2, n.gy);
+    });
+    var list = Object.keys(floors).map(function (z) { return floors[z]; }).sort(function (a, b) { return a.z - b.z; });
+    list.forEach(function (f) { gap = Math.max(gap, Math.max(f.x2 - f.x1, f.y2 - f.y1) * 10 / 3); });
+    var corridors = [], lifts = [];
+    ((map && map.links) || []).forEach(function (l) {
+      var a = byNum[l.from], b = byNum[l.to];
+      if (a && b) (l.vertical ? lifts : corridors).push({ a: at(a), b: at(b), far: l.far === true || zOf(a) !== z0 });
+    });
+    return { gap: gap, floors: list, corridors: corridors, lifts: lifts,
+      rooms: nodes.map(function (n) {
+        var r = at(n);
+        r.num = n.num; r.name = n.name; r.here = n.num === map.current; r.far = r.z !== z0; r.up = n.up === true; r.down = n.down === true;
+        if (n.symbol) { r.symbol = n.symbol; r.color = n.color || null; }
+        return r;
+      }),
+      trail: ((map && map.trail) || []).filter(function (t) { return byNum[t.from] && byNum[t.to]; })
+        .map(function (t) { return { a: at(byNum[t.from]), b: at(byNum[t.to]), age: t.age }; }) };
+  }
+
+  // holo(stage, opts) -> view3d + { draw(layout), home(point, gap) }: the 3D map.
+  // Rooms are closed, lit boxes; floors are plates gap units apart. opts.colors()
+  // -> { room, edge, here, hereEdge, line, plate, trail }; opts.onWalk(vnum), opts.onFail().
+  var U = 10, HALF = 3.1, TALL = 4.2;
+  function holo(stage, opts) {
+    var want = { layout: null, home: null };
+    var v = view3d(stage, { onFail: opts.onFail,
+      onPick: function (room) { opts.onWalk(room.vnum); },
+      name: function (room) { return room.name + " · #" + room.vnum; },
+      onReady: function () {
+        if (want.layout) v.draw(want.layout);
+        if (want.home) v.home(want.home.point, want.home.gap);
+      } });
+    function spot(p, up, gap) { return new v.T.Vector3(p.gx * U, p.z * gap + (up || 0), p.gy * U); }
+    v.draw = function (layout) {
       want.layout = layout;
-      if (!api.ready) return;
-      clear();
-      var c = opts.colors(), gap = layout.gap;
-      group = new T.Group(); boxes = [];
+      if (!v.ready) return;
+      var T = v.T, c = opts.colors(), gap = layout.gap, group = v.begin();
       layout.floors.forEach(function (f) {
         var w = (f.x2 - f.x1 + 1.24) * U, d = (f.y2 - f.y1 + 1.24) * U, geo = new T.BoxGeometry(w, 0.4, d);
-        var plate = new T.Mesh(geo, material(c.plate, { transparent: true, opacity: f.far ? 0.06 : 0.14, depthWrite: false }));
+        var plate = new T.Mesh(geo, v.material(c.plate, { transparent: true, opacity: f.far ? 0.06 : 0.14, depthWrite: false }));
         plate.position.set((f.x1 + f.x2) / 2 * U, f.z * gap - 0.2, (f.y1 + f.y2) / 2 * U);
         group.add(plate);
         var rim = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: c.edge, transparent: true, opacity: f.far ? 0.35 : 0.8 }));
         rim.position.copy(plate.position);
         group.add(rim);
-        group.add(tag("DECK " + (f.z > 0 ? "+" + f.z : String(f.z)), "holo-tag" + (f.far ? " far" : ""),
+        group.add(v.tag("DECK " + (f.z > 0 ? "+" + f.z : String(f.z)), "holo-tag" + (f.far ? " far" : ""),
           new T.Vector3((f.x1 - 0.62) * U, f.z * gap, (f.y1 - 0.62) * U)));
       });
       layout.corridors.forEach(function (l) {
         var a = spot(l.a, 0.4, gap), b = spot(l.b, 0.4, gap), len = a.distanceTo(b);
-        var bar = new T.Mesh(new T.BoxGeometry(len, 0.5, 0.9), material(c.line, { emissive: c.line, emissiveIntensity: 0.4, transparent: l.far, opacity: l.far ? 0.35 : 1 }));
+        var bar = new T.Mesh(new T.BoxGeometry(len, 0.5, 0.9), v.material(c.line, { emissive: c.line, emissiveIntensity: 0.4, transparent: l.far, opacity: l.far ? 0.35 : 1 }));
         bar.position.copy(a.clone().add(b).multiplyScalar(0.5));
         bar.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         group.add(bar);
@@ -283,17 +397,22 @@ local SCRIPT = [==[<script>
       });
       layout.rooms.forEach(function (r) {
         var colour = r.here ? c.here : c.room, geo = new T.BoxGeometry(HALF * 2, TALL, HALF * 2);
-        var box = new T.Mesh(geo, material(colour, { emissive: colour, emissiveIntensity: r.here ? 0.45 : 0.15 }));
+        var box = new T.Mesh(geo, v.material(colour, { emissive: colour, emissiveIntensity: r.here ? 0.45 : 0.15 }));
         if (r.far) box.material.color.multiplyScalar(0.45);
         box.position.copy(spot(r, TALL / 2, gap));
         box.userData = { vnum: r.num, name: r.name };
-        boxes.push(box);
+        v.picks.push(box);
         group.add(box);
         var edges = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: r.here ? c.hereEdge : c.edge }));
         edges.position.copy(box.position);
         group.add(edges);
-        if (r.up) group.add(tag("▲", "holo-tag stair", spot(r, TALL + 1.5, gap)));
-        if (r.down) group.add(tag("▼", "holo-tag stair", spot(r, TALL + 1.5, gap)));
+        if (r.up) group.add(v.tag("▲", "holo-tag stair", spot(r, TALL + 1.5, gap)));
+        if (r.down) group.add(v.tag("▼", "holo-tag stair", spot(r, TALL + 1.5, gap)));
+        if (r.symbol) {
+          var sym = v.tag(r.symbol, "holo-tag sym" + (r.far ? " far" : ""), spot(r, TALL + 3.5, gap));
+          if (r.color) sym.element.style.color = r.color;
+          group.add(sym);
+        }
       });
       layout.trail.forEach(function (t) {
         var line = new T.Line(new T.BufferGeometry().setFromPoints([spot(t.a, TALL + 0.6, gap), spot(t.b, TALL + 0.6, gap)]),
@@ -301,85 +420,82 @@ local SCRIPT = [==[<script>
         line.computeLineDistances();
         group.add(line);
       });
-      scene.add(group);
-      paintScene();
+      v.end();
     };
-    // home(point): the RECENTER view on a grid point: close in, turned 45°, tilted.
-    api.home = function (point, gap) {
+    // home(point, gap): the RECENTER view on a grid point: close in, turned 45°, tilted.
+    v.home = function (point, gap) {
       want.home = { point: point, gap: gap };
-      if (!api.ready) return;
+      if (!v.ready) return;
       var target = spot(point, 0, gap);
-      controls.target.copy(target);
-      camera.position.copy(target).add(new T.Vector3(48, 62, 48));
-      controls.update();
+      v.controls.target.copy(target);
+      v.camera.position.copy(target).add(new v.T.Vector3(48, 62, 48));
+      v.controls.update();
     };
-    api.zoom = function (factor) {
-      if (!api.ready) return;
-      var offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-    };
-    api.turn = function (angle) {
-      if (!api.ready) return;
-      var offset = camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0, 1, 0), angle);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-    };
-    // A click (not a drag) on a room walks there.
-    function pick(event) {
-      var r = labels.domElement.getBoundingClientRect();
-      var ray = new T.Raycaster();
-      ray.setFromCamera(new T.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1), camera);
-      var hit = ray.intersectObjects(boxes)[0];
-      return hit ? hit.object.userData : null;
-    }
-    libs(["three", "orbit", "labels"]).then(function (m) {
-      T = m[0]; LabelObject = m[2].CSS2DObject;
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(window.devicePixelRatio || 1);
-      renderer.domElement.className = "holo-gl";
-      stage.appendChild(renderer.domElement);
-      labels = new m[2].CSS2DRenderer();
-      labels.domElement.className = "holo-hit";
-      stage.appendChild(labels.domElement);
-      scene = new T.Scene();
-      camera = new T.PerspectiveCamera(38, 1, 1, 8000);
-      scene.add(new T.AmbientLight(0xffffff, 0.75));
-      var sun = new T.DirectionalLight(0xffffff, 1.7);
-      sun.position.set(-60, 140, -90);
-      scene.add(sun);
-      controls = new m[1].OrbitControls(camera, labels.domElement);
-      controls.mouseButtons = { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE };
-      controls.touches = { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_ROTATE };
-      controls.screenSpacePanning = false;
-      controls.maxPolarAngle = 1.4;
-      controls.minDistance = 12;
-      controls.maxDistance = 3000;
-      controls.addEventListener("change", paintScene);
-      labels.domElement.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
-      labels.domElement.addEventListener("pointerup", function (e) {
-        var moved = !down || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 4, room = moved ? null : pick(e);
-        down = null;
-        if (room) opts.onWalk(room.vnum);
-      });
-      labels.domElement.addEventListener("pointermove", function (e) {
-        var room = down ? null : pick(e);
-        labels.domElement.title = room ? room.name + " · #" + room.vnum : "";
-        labels.domElement.style.cursor = room ? "pointer" : "grab";
-      });
-      if (window.ResizeObserver) new window.ResizeObserver(resize).observe(stage);
-      api.ready = true;
-      resize();
-      if (want.layout) api.draw(want.layout);
-      if (want.home) api.home(want.home.point, want.home.gap);
-    }, function () {
-      api.failed = true;
-      opts.onFail();
-    });
-    return api;
+    return v;
   }
 
-  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, holo: holo };
+  // radar(stage, opts) -> view3d + { draw(contacts, range) }: the ship's radar
+  // in 3D. Our ship (an arrow) sits in a range disc; each contact stands on a
+  // stem from the disc to its height (Δz); the target is a cube in a ring,
+  // planets and stations are green. contacts: { name, label, dx, dy, dz,
+  // target, world }; opts.colors() -> { ring, us, ship, world, target };
+  // opts.onLock(name) on a click, opts.onFail().
+  var REACH = 60;
+  function radar(stage, opts) {
+    var want = null;
+    var v = view3d(stage, { onFail: opts.onFail,
+      onPick: function (blip) { opts.onLock(blip.name); },
+      name: function (blip) { return blip.name; },
+      onReady: function () {
+        v.camera.position.set(0, 62, 96);
+        v.controls.update();
+        if (want) v.draw(want.contacts, want.range);
+      } });
+    v.draw = function (contacts, range) {
+      want = { contacts: contacts, range: range };
+      if (!v.ready) return;
+      var T = v.T, c = opts.colors(), group = v.begin();
+      var disc = new T.Mesh(new T.CircleGeometry(REACH, 72), new T.MeshBasicMaterial({ color: c.ring, transparent: true, opacity: 0.06, side: T.DoubleSide, depthWrite: false }));
+      disc.rotation.x = -Math.PI / 2;
+      group.add(disc);
+      [1, 0.62, 0.3].forEach(function (k, i) {
+        var ring = new T.Mesh(new T.RingGeometry(REACH * k - 0.35, REACH * k, 96), new T.MeshBasicMaterial({ color: c.ring, transparent: true, opacity: i ? 0.35 : 0.8, side: T.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2;
+        group.add(ring);
+      });
+      group.add(v.tag(String(range), "holo-tag rng", new T.Vector3(REACH + 3, 0, 0)));
+      var us = new T.Mesh(new T.ConeGeometry(2.2, 6, 3), v.material(c.us, { emissive: c.us, emissiveIntensity: 0.4 }));
+      us.rotation.x = -Math.PI / 2;
+      group.add(us);
+      contacts.forEach(function (k) {
+        var colour = k.target ? c.target : k.world ? c.world : c.ship;
+        var x = k.dx / range * REACH, z = -k.dy / range * REACH, y = Math.max(-REACH * 0.6, Math.min(REACH * 0.6, k.dz / range * REACH));
+        group.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, z), new T.Vector3(x, y, z)]),
+          new T.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.7 })));
+        var foot = new T.Mesh(new T.RingGeometry(0.6, 1.1, 16), new T.MeshBasicMaterial({ color: colour, side: T.DoubleSide }));
+        foot.rotation.x = -Math.PI / 2;
+        foot.position.set(x, 0, z);
+        group.add(foot);
+        var blip = new T.Mesh(k.target ? new T.BoxGeometry(3, 3, 3) : new T.SphereGeometry(k.world ? 2.4 : 1.6, 16, 12),
+          v.material(colour, { emissive: colour, emissiveIntensity: 0.5 }));
+        blip.position.set(x, y, z);
+        blip.userData = { name: k.name };
+        v.picks.push(blip);
+        group.add(blip);
+        if (k.target) {
+          var lock = new T.Mesh(new T.RingGeometry(4, 4.6, 32), new T.MeshBasicMaterial({ color: colour, side: T.DoubleSide }));
+          lock.rotation.x = -Math.PI / 2;
+          lock.position.copy(blip.position);
+          group.add(lock);
+        }
+        group.add(v.tag(k.label, "holo-tag blip" + (k.target ? " target" : k.world ? " world" : ""), new T.Vector3(x, y + 4, z)));
+      });
+      v.end();
+    };
+    return v;
+  }
+
+  window.LotjGfx = { lib: lib, wearPainter: wearPainter, wearModule: wearModule, wear: wear, fit: fit, layout: layout, holo: holo, radar: radar };
 })();
 </script>]==]
 
@@ -388,7 +504,8 @@ local CSS = [==[
 .holo-gl,.holo-hit{position:absolute;inset:0;width:100%;height:100%}
 .holo-hit{cursor:grab;touch-action:none}
 .holo-tag{font:9px var(--mono);color:var(--holo-dim,#6FA8C8);pointer-events:none;white-space:nowrap}
-.holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}
+.holo-tag.far{opacity:.6}.holo-tag.stair{color:var(--holo-trail,#9fe6ff);font-size:11px}.holo-tag.sym{font-size:11px;color:var(--holo-trail,#9fe6ff)}
+.holo-tag.rng{color:var(--muted,#8a8a8a)}.holo-tag.blip{color:var(--amber,#F0B13A)}.holo-tag.blip.target{color:var(--red,#E5484D)}.holo-tag.blip.world{color:var(--green,#3FB950)}
 /* Wear: every panel and key paints its own corrosion at its own size
    (the lotj-wear worklet). The console sets how worn, and in what colours. */
 :where(.panel,.casing){position:relative;isolation:isolate}

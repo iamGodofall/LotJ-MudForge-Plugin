@@ -561,8 +561,9 @@ function init()
   local starterMap = loadModule("src/domain/starter-map.lua")
   local holomapApplication = loadModule("src/application/holomap.lua")
   local holomapWidget = loadModule("src/adapters/ui/lotj-holomap.lua")
+  local uiGraphics = loadModule("src/adapters/ui/lotj-graphics.lua")
   local holomap = holomapWidget.create({
-    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh, legend = holomapRules.LEGEND,
+    kit = padKit, font = uiFont, dock = dock, aurebesh = aurebesh, legend = holomapRules.LEGEND, graphics = uiGraphics,
     position = { x = datapadX + 60, y = datapadY },
     native = groundMap.open,
     newApp = function(map, publish)
@@ -690,14 +691,13 @@ function init()
       end
       return true
     end
-    local deckGraphics = loadModule("src/adapters/ui/lotj-graphics.lua")
     deck = deckWidget.create({
       themes = deckThemes,
       theme = function() return layoutSaved.theme or "neutral" end,
       clan = function() return deckClan end,
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
-      graphics = deckGraphics,
+      graphics = uiGraphics,
       layout = function() return layoutSaved.layout end,
       inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,

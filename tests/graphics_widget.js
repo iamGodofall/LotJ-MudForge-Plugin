@@ -43,7 +43,8 @@ function fakeThree(env) {
     Scene: class extends Object3D { constructor() { super(); log.scene = this; } }, Group: Object3D, Mesh: Object3D, LineSegments: Object3D, Line,
     AmbientLight: Object3D, DirectionalLight: Object3D,
     PerspectiveCamera: class { constructor() { this.position = new Vector3(); } updateProjectionMatrix() { this.updated = true; } },
-    BoxGeometry: Disposable, EdgesGeometry: Disposable,
+    BoxGeometry: Disposable, EdgesGeometry: Disposable, CircleGeometry: Disposable, RingGeometry: Disposable, ConeGeometry: Disposable, SphereGeometry: Disposable,
+    MeshBasicMaterial: Material, DoubleSide: 2,
     BufferGeometry: class extends Disposable { setFromPoints(p) { this.points = p; return this; } },
     MeshStandardMaterial: Material, LineBasicMaterial: Material, LineDashedMaterial: Material,
     Raycaster: class { setFromCamera(at) { this.at = at; } intersectObjects(list) { log.hits.push(this.at); return log.miss ? [] : [{ object: list[0] }]; } },
@@ -216,7 +217,8 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     corridors: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, far: false }, { a: { gx: 0, gy: 0, z: 1 }, b: { gx: 0, gy: 1, z: 1 }, far: true }],
     lifts: [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 1 }, far: false }, { a: { gx: 1, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 1 }, far: true }],
     rooms: [{ gx: 0, gy: 0, z: 0, num: 1, name: "Bay", here: true, far: false, up: true, down: false },
-      { gx: 0, gy: 0, z: 1, num: 4, name: "Loft", here: false, far: true, up: false, down: true }],
+      { gx: 0, gy: 0, z: 1, num: 4, name: "Loft", here: false, far: true, up: false, down: true, symbol: "$", color: "#FFD700" },
+      { gx: 1, gy: 0, z: 0, num: 6, name: "Shop", here: false, far: false, up: false, down: false, symbol: "S", color: null }],
     trail: [{ a: { gx: 1, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 0 }, age: 1 }, { a: { gx: 0, gy: 0, z: 0 }, b: { gx: 1, gy: 0, z: 0 }, age: 9 }],
   };
   holo.draw(layout);
@@ -239,14 +241,16 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   const first = drawn();
   const items = first.children;
   const boxes = items.filter(o => o.userData.vnum);
-  assert.deepEqual(boxes.map(o => o.userData.vnum), [1, 4], "one box per room");
+  assert.deepEqual(boxes.map(o => o.userData.vnum), [1, 4, 6], "one box per room");
   assert.ok(boxes[0].geometry instanceof Disposable && boxes[0].material.o.emissiveIntensity === 0.45, "your room glows");
   assert.equal(boxes[0].material.o.color, "#FFB22E");
   assert.equal(boxes[0].material.o.transparent, undefined, "rooms are opaque: no wall shows through");
   assert.equal(boxes[1].material.color.k, 0.45, "a room on another floor is darker, still solid");
   assert.deepEqual([boxes[1].position.x, boxes[1].position.y, boxes[1].position.z], [0, 30 + 2.1, 0], "a floor stands gap units up");
   const tags = items.filter(o => o.element).map(o => o.element.textContent);
-  assert.deepEqual(tags, ["DECK 0", "DECK +1", "▲", "▼"], "deck labels and stairs");
+  assert.deepEqual(tags, ["DECK 0", "DECK +1", "▲", "▼", "$", "S"], "deck labels, stairs and room symbols");
+  const symbols = items.filter(o => o.element && o.element.className.includes("sym"));
+  assert.deepEqual(symbols.map(o => [o.element.className, o.element.style.color]), [["holo-tag sym far", "#FFD700"], ["holo-tag sym", undefined]], "a symbol in its legend colour");
   const dashed = items.filter(o => o.dashed);
   assert.equal(dashed.length, 4, "lifts and the trail are dashed lines");
   assert.deepEqual(dashed.slice(2).map(o => o.material.o.opacity), [0.9, 0.25], "the trail fades with age");
@@ -295,14 +299,77 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.ok(log.renders > 3, "each change repaints");
   console.log("PASS: the holo map zooms, turns, resizes, names rooms on hover and walks on a click");
 
+  // layout(view): the holomap view as the map draws it.
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const laid = plain(g.layout({ floor: 0, current: 1,
+    nodes: [{ num: 1, name: "Bay", gx: 0, gy: 0, z: 0, up: true }, { num: 2, name: "Hall", gx: 3, gy: 1, z: null, symbol: "$", color: "#FFD700" },
+      { num: 3, name: "Loft", gx: 0, gy: 0, z: 1, down: true, symbol: "B" }],
+    links: [{ from: 1, to: 2 }, { from: 1, to: 3, vertical: true }, { from: 3, to: 9 }, { from: 2, to: 1, far: true }],
+    trail: [{ from: 2, to: 1, age: 1 }, { from: 1, to: 9, age: 2 }] }));
+  assert.equal(laid.gap, 24, "floors stand at least 24 apart");
+  assert.deepEqual(laid.floors, [{ z: 0, far: false, x1: 0, x2: 3, y1: 0, y2: 1 }, { z: 1, far: true, x1: 0, x2: 0, y1: 0, y2: 0 }]);
+  assert.deepEqual(laid.corridors.map(c => c.far), [false, true], "a link to a missing room is skipped");
+  assert.deepEqual(laid.lifts, [{ a: { gx: 0, gy: 0, z: 0 }, b: { gx: 0, gy: 0, z: 1 }, far: false }]);
+  assert.deepEqual(laid.rooms.map(r => [r.num, r.z, r.here, r.far, r.up, r.down, r.symbol, r.color]),
+    [[1, 0, true, false, true, false, undefined, undefined], [2, 0, false, false, false, false, "$", "#FFD700"], [3, 1, false, true, false, true, "B", null]]);
+  assert.deepEqual(laid.trail, [{ a: { gx: 3, gy: 1, z: 0 }, b: { gx: 0, gy: 0, z: 0 }, age: 1 }]);
+  assert.equal(g.layout({ nodes: [{ num: 1, gx: 0, gy: 0 }, { num: 2, gx: 90, gy: 0 }] }).gap, 300, "a wide floor pushes the next one up");
+  assert.deepEqual(plain(g.layout(null)), { gap: 24, floors: [], corridors: [], lifts: [], rooms: [], trail: [] }, "no map: nothing");
+  console.log("PASS: the map layout stacks floors, links rooms and keeps their symbols");
+
+  // The radar: a range disc, our ship, contacts on height stems; click locks.
+  const sky = sandbox('<div id="stage"></div>');
+  const rg = load(sky);
+  const radarStage = sky.document.getElementById("stage");
+  const locked = [];
+  const radarColours = () => ({ ring: "#F0B13A", us: "#F2E6C9", ship: "#F0B13A", world: "#3FB950", target: "#E5484D" });
+  const scope = rg.radar(radarStage, { colors: radarColours, onLock: n => locked.push(n), onFail() { throw new Error("must not fail"); } });
+  const contacts = [
+    { name: "Junker 24", label: "JUNKER 24 +120", dx: 300, dy: 120, dz: 120, target: true, world: false },
+    { name: "Kuat Station", label: "KUAT STATION −40", dx: 600, dy: 0, dz: -40, target: false, world: true },
+    { name: "Raider", label: "RAIDER +9000", dx: -100, dy: 0, dz: 9000, target: false, world: false },
+  ];
+  scope.draw(contacts, 1000);
+  scope.zoom(0.5);
+  assert.equal(scope.ready, false, "until three.js arrives, the radar waits");
+  await tick(); await tick();
+  assert.equal(scope.ready, true);
+  const radarControls = log.controls;
+  assert.deepEqual([radarControls.camera.position.x, radarControls.camera.position.y, radarControls.camera.position.z], [0, 62, 96], "seen from behind and above");
+  const sweep = log.scene.children[log.scene.children.length - 1].children;
+  const blips = sweep.filter(o => o.userData.name);
+  assert.deepEqual(blips.map(o => o.userData.name), ["Junker 24", "Kuat Station", "Raider"], "one blip per contact");
+  assert.deepEqual([blips[0].position.x, blips[0].position.y, blips[0].position.z].map(n => Math.round(n * 100) / 100), [18, 7.2, -7.2], "placed by dx, dy and dz in range");
+  assert.equal(blips[2].position.y, 36, "a stem never runs off the screen");
+  assert.ok(blips[0].geometry instanceof Disposable && blips[0].material.o.color === "#E5484D", "the target is red");
+  assert.equal(blips[1].material.o.color, "#3FB950", "a station is green");
+  assert.equal(blips[2].material.o.color, "#F0B13A", "a ship is amber");
+  const radarTags = sweep.filter(o => o.element).map(o => [o.element.textContent, o.element.className]);
+  assert.deepEqual(radarTags, [["1000", "holo-tag rng"], ["JUNKER 24 +120", "holo-tag blip target"], ["KUAT STATION −40", "holo-tag blip world"], ["RAIDER +9000", "holo-tag blip"]]);
+  const stems = sweep.filter(o => o.geometry && o.geometry.points);
+  assert.equal(stems.length, 3, "a stem per contact");
+  assert.deepEqual([stems[1].geometry.points[0].y, stems[1].geometry.points[1].y], [0, -2.4], "from the disc down to a lower contact");
+  const radarHit = radarStage.children[1];
+  radarHit.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 });
+  radarHit.dispatch("pointermove", { clientX: 150, clientY: 100 });
+  assert.equal(radarHit.title, "Junker 24", "hover names the contact");
+  radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100 });
+  radarHit.dispatch("pointerup", { clientX: 150, clientY: 100 });
+  assert.deepEqual(locked, ["Junker 24"], "a click locks it");
+  scope.draw([], 1000);
+  assert.ok(blips[0].geometry.disposed, "a new sweep frees the old one");
+  console.log("PASS: the radar draws contacts in 3D on height stems and locks on a click");
+
   // No network: the map says so; the page carries on.
   const off = sandbox('<div id="stage"></div>');
   const og = load(off, /three@/);
   let failed = 0;
   const offHolo = og.holo(off.document.getElementById("stage"), { colors: colours, onWalk() {}, onFail() { failed++; } });
   offHolo.draw(layout); offHolo.home({ gx: 0, gy: 0, z: 0 }, 24); offHolo.zoom(2); offHolo.turn(1);
+  const offRadar = og.radar(off.document.getElementById("stage"), { colors: radarColours, onLock() {}, onFail() { failed++; } });
+  offRadar.draw(contacts, 1000);
   await tick(); await tick();
-  assert.equal(failed, 1);
+  assert.equal(failed, 2, "map and radar both say they are offline");
   assert.equal(offHolo.failed, true);
   assert.equal(await og.fit({ querySelectorAll: () => [] }), 0, "no fitty: labels keep their size");
   assert.equal(await og.wear({ querySelectorAll: () => [] }), false, "no Paint API: the theme keeps its plain colours");
