@@ -54,13 +54,15 @@ local function new(ports)
   end
   -- keyed(list, prefix): keys with their label, hint and tip by id (the REST
   -- key's WAKE state by its own key, deck.posture.wake).
-  local function keyed(list, prefix)
+  local keyed
+  function keyed(list, prefix)
     local out = {}
     for i, item in ipairs(list) do
       local it, key = copy(item), item.posture and ("deck.posture." .. item.posture) or (prefix .. item.id)
       it.label = tr(key, nil, item.label)
       if item.hint then it.hint = tr(key .. ".hint", nil, item.hint) end
       if item.tip then it.tip = tr(key .. ".tip", nil, item.tip) end
+      if item.menu then it.menu = keyed(item.menu, prefix) end
       out[i] = it
     end
     return out
@@ -205,6 +207,8 @@ local function new(ports)
       map = state.map or false, places = rules.places(state.map),
       systems = systemsView(), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
+      -- UI-09: a contact row's menu (right click, long press, ContextMenu key).
+      contactMenu = context.place == "ship" and keyed(rules.contactMenu(context), "deck.contactmenu.") or {},
       target = target or false,
       cockpit = cockpitView(context),
       look = look,
@@ -462,6 +466,15 @@ local function new(ports)
       if h then state.heading, state.headingSource = h, "face" end
     end
     refresh()
+    return true
+  end
+  -- contact(id, index): a CONTACTS row's menu choice on the index-th contact.
+  function api.contact(id, index)
+    local blip = rules.radar(state.position, state.contacts)[tonumber(index) or 0]
+    local action = blip and rules.contact(now(), id, blip.name)
+    if not action then return false end
+    if action.send then return ports.send(action.send) == true end
+    ports.publish({ event = "prefill", text = action.prefill })
     return true
   end
   -- cockpitMenu(choice): the canopy's right-click menu: "<id>", or
