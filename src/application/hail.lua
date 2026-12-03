@@ -61,6 +61,10 @@ local function new(ports)
   function api.line(text)
     if not capture or type(text) ~= "string" then return false end
     if ports.isPrompt and ports.isPrompt(text) then finish(); return false end
+    -- The live boxed list has no closing line: its first other line ends it.
+    local boxed = rules.boxed(text)
+    if capture.boxed and not boxed then finish(); return false end
+    capture.boxed = capture.boxed or boxed
     local lines = capture.lines
     lines[#lines + 1] = text
     if #lines >= MAX_LINES then finish() end
