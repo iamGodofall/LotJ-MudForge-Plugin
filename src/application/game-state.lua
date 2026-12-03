@@ -7,7 +7,10 @@
 --   Char.Vitals carries no field the requirements read (no position), so it
 --   changes nothing yet; every other package is ignored too.
 --   score -> position; inventory + equipment -> holds; equipment -> wields;
---   practice -> skills (the learned skills, a set of lower-case names)
+--   practice -> skills (the learned skills, a set of lower-case names);
+--   `practice <class>` lists one class only, and its output looks the same, so
+--   command(text) notes that the player typed one: that answer is added to the
+--   set instead of replacing it (live 2026-12-03: the skills bar shrank to COMBAT).
 -- Learned facts (from status commands) are saved per character and loaded at
 -- start; GMCP facts are live only.
 --
@@ -45,6 +48,7 @@ local function new(ports)
   local learned = {}       -- character, position, carried, worn, wields
   local shipState, character
   local queue, probe, capture, throttled = {}, nil, nil, false
+  local filtered = false   -- the last `practice` typed named a class
   local app = {}
 
   local stored = ports.load()
@@ -83,11 +87,17 @@ local function new(ports)
     if not timer then queue, throttled = {}, false end
   end
 
-  local function learn(command, facts)
+  local function learn(command, facts, partial)
     if command == "score" then learned.position = facts.position end
     if command == "inventory" then learned.carried = facts.carried end
     if command == "equipment" then learned.worn, learned.wields = facts.worn, facts.wields end
-    if command == "practice" then learned.skills = facts.skills end
+    if command == "practice" then
+      if partial and learned.skills then
+        for name in pairs(facts.skills) do learned.skills[name] = true end
+      else
+        learned.skills = facts.skills
+      end
+    end
     save()
     if ports.changed then ports.changed() end
   end
@@ -95,7 +105,7 @@ local function new(ports)
   local function finish()
     local done = capture
     capture = nil
-    learn(done.command, done.parser.facts(done.lines))
+    learn(done.command, done.parser.facts(done.lines), done.partial)
     if done.probe then endProbe() end
   end
 
@@ -186,7 +196,16 @@ local function new(ports)
     if not command then return false end
     local asked = probe ~= nil and probe.command == command
     capture = { command = command, parser = parsers.parser(command), lines = { line }, probe = asked }
+    if command == "practice" and not asked then capture.partial, filtered = filtered, false end
     return asked
+  end
+
+  -- command(text): a line the player sent. `practice <class>` (or an
+  -- abbreviation such as `prac combat`) marks the next practice answer as one class.
+  function app.command(text)
+    if type(text) ~= "string" then return end
+    local verb, rest = text:lower():match("^%s*(%a+)%s*(.-)%s*$")
+    if verb and #verb >= 3 and ("practice"):sub(1, #verb) == verb then filtered = rest ~= "" end
   end
 
   -- roomFlags(set): the flags on the room's name line ([HOTEL], [BANK] ...); nil while unknown.
