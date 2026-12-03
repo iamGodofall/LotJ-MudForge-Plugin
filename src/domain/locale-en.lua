@@ -588,4 +588,19 @@ return {
   ["nav.clear.tip"] = "Forget this target.",
   ["nav.galaxy.source.tip"] = "Open the official LotJ galaxy map in your browser.",
   ["nav.contact.tip"] = "Select this contact to see its bearing and distance.",
+
+
+  -- Cockpit (src/adapters/ui/lotj-cockpit.lua, SHIP-02)
+  ["cockpit.menu"] = "COCKPIT",
+  ["cockpit.menu.tip"] = "The view out of the canopy. Right-click for rare flight commands; click a contact to target it.",
+  ["cockpit.hdg"] = "HDG %{yaw}° %{pitch}°",
+  ["cockpit.hdg.none"] = "HDG ? · move or FACE a contact",
+  ["cockpit.docked"] = "DOCKED · LAUNCH TO FLY",
+  ["cockpit.docked.hdg"] = "HANGAR",
+  ["cockpit.contacts"] = "%{count}/%{total} IN VIEW · RADAR",
+  ["cockpit.source.move"] = "Heading estimated from the last two ship positions (Ship.Info).",
+  ["cockpit.source.face"] = "Heading set by FACE toward the target.",
+  ["cockpit.source.none"] = "Heading unknown: the game sends none. It shows once the ship moves or FACEs a contact.",
+  ["cockpit.blip.tip"] = "%{name} · click to target",
+  ["cockpit.blip.edge"] = "%{name} · off the canopy, this way · click to target",
 }

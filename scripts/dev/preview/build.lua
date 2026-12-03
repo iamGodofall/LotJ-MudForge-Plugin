@@ -47,6 +47,7 @@ local deckThemes = dofile("src/domain/deck-themes.lua")
 local deck = dofile("src/adapters/ui/lotj-deck.lua").create({
   themes = deckThemes,
   kit = kit, font = font, aurebesh = true, terminal = terminal, graphics = dofile("src/adapters/ui/lotj-graphics.lua"),
+  cockpit = dofile("src/adapters/ui/lotj-cockpit.lua"),
   size = function() return { width = 1440, height = 900 } end,
   newApp = function() return {} end,
 })
@@ -54,12 +55,13 @@ local deck = dofile("src/adapters/ui/lotj-deck.lua").create({
 -- The scenarios: each fixture drives the real deck use case.
 local rules = dofile("src/domain/deck.lua")
 local deckApp = dofile("src/application/deck.lua")
+local cockpitRules = dofile("src/domain/cockpit.lua")
 local fixtures = {}
 for _, name in ipairs(arg) do
   local fixture = dofile("scripts/dev/preview/fixtures/" .. name .. ".lua")
   local messages = {}
   local app = deckApp.new({
-    rules = rules,
+    rules = rules, cockpit = cockpitRules,
     publish = function(message) messages[#messages + 1] = message end,
     send = function() return true end,
     open = function() return true end,

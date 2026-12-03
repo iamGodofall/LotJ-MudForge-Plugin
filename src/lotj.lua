@@ -158,6 +158,8 @@ function init()
   local deckRules = loadModule("src/domain/deck.lua")
   local deckApplication = loadModule("src/application/deck.lua")
   local deckWidget = loadModule("src/adapters/ui/lotj-deck.lua")
+  local cockpitRules = loadModule("src/domain/cockpit.lua")
+  local cockpitUi = loadModule("src/adapters/ui/lotj-cockpit.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.
@@ -841,6 +843,7 @@ function init()
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       graphics = uiGraphics,
+      cockpit = cockpitUi, -- SHIP-02: the canopy over the RP LOG in the pilot seat
       layout = function() return layoutSaved.layout end,
       narrow = deckRules.NARROW, shortcuts = deckRules.SHORTCUTS,
       inset = function(width) return deckRules.inset(width or getWindowSize().width, layoutSaved) end,
@@ -849,7 +852,7 @@ function init()
       terminal = not host.mountTerminal and ownTerminal or nil,
       holocast = holocast, -- COMMS-04: broadcasts as holo projections
       newApp = function(publish)
-        return deckApplication.new({ rules = deckRules, publish = publish, character = characterPanel, t = i18n.t,
+        return deckApplication.new({ rules = deckRules, cockpit = cockpitRules, publish = publish, character = characterPanel, t = i18n.t,
           -- UI-01: the narrow deck's pane, kept per world (per character) with the layout.
           pane = function() return layoutSaved.pane end,
           savePane = function(id) saveLayout({ pane = id }) end,

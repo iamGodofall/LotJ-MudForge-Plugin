@@ -13,7 +13,8 @@
 -- The player cannot move it unless they run `lotj-layout unlock`.
 -- ports: kit, font, aurebesh, newApp(publish) -> src/application/deck.lua,
 --        size() -> { width, height }, terminal (own terminal component, optional),
---        narrow (the narrow deck's breakpoint in px, src/domain/deck.lua NARROW)
+--        narrow (the narrow deck's breakpoint in px, src/domain/deck.lua NARROW),
+--        cockpit (src/adapters/ui/lotj-cockpit.lua, optional: the canopy in the pilot seat)
 
 local host = LotjHost or {}
 local createWidget = host.createWidget or createWidget
@@ -97,7 +98,7 @@ local BODY = [==[
         </div>
       </div>
     </section><!--/part-->
-<!--part:log-->    <section class="center screen rp">
+<!--part:log-->    <section class="center screen rp">@COCKPIT@<!-- i18n-ok: the cockpit goes here -->
       <div class="rp-head"><span class="title" data-t="deck.rp"></span><span class="keyrow filters" id="filters"></span></div>
       <div class="rp-body" id="rp" data-filter="all"><!-- i18n-ok: the terminal goes here -->@TERMINAL@</div>
       <div class="char" id="char" hidden>
@@ -842,6 +843,7 @@ local SCRIPT = [==[<script>
     return document.getElementById(id) || absent[id] || (absent[id] = document.createElement("div"));
   };
   var term = typeof LotjTerminal === "object" ? LotjTerminal : null;
+  var cockpit = typeof LotjCockpit === "object" ? LotjCockpit : null; // SHIP-02, on the RP LOG's page
   var t = LotjI18n.t;
   var view = null, modes = [{ id: "cmd", label: "CMD", prefix: "" }], mode = 0, pending = {}, dragging = false;
   // Without the terminal on this page (the command bar as its own part), the
@@ -1246,6 +1248,7 @@ local SCRIPT = [==[<script>
     var vars = message.vars || {}, root = document.documentElement;
     Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
     root.setAttribute("data-hw", message.hw || "freighter");
+    if (cockpit) cockpit.theme(message.hw);
     LotjGfx.wear($("deck"));
     if (holo && lastLayout) holo.draw(lastLayout);
     if (radar && lastRadar) radar.draw(lastRadar.contacts, lastRadar.range);
@@ -1331,6 +1334,7 @@ local SCRIPT = [==[<script>
     renderCharacter(v.character);
     renderAutomation(v.automation);
     renderHail(v.hail);
+    if (cockpit) cockpit.render(v.cockpit || false);
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", byColour(v.lookKeys), function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
@@ -1835,29 +1839,39 @@ local function create(ports)
   local css = CSS:gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
   -- COMMS-04: broadcasts project on the full deck and on the top part only.
   local holocast = ports.holocast
+  -- SHIP-02: the cockpit's canopy goes with the RP LOG (the full deck and the log part).
+  local cockpit = ports.cockpit
   local function page(body, withTerminal, withCast)
     local cast = withCast and holocast or nil
     return ports.kit.page({ font = ports.font,
-      css = ports.graphics.css .. (terminal and terminal.css or "") .. (cast and cast.css or "") .. css,
+      css = ports.graphics.css .. (terminal and terminal.css or "") .. (cast and cast.css or "")
+        .. (cockpit and cockpit.css or "") .. css,
       body = body .. (cast and cast.markup or ""),
-      script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. (cast and cast.script or "") .. SCRIPT,
+      script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. (cast and cast.script or "")
+        .. (withTerminal and cockpit and cockpit.script or "") .. SCRIPT,
       aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
+  local cockpitMarkup = cockpit and cockpit.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)
   -- ROOM-02: the HERE rows' menu (mudforge.showMenu) answers as menuselect.
   -- A link's menu (ONB-04) answers "link:<line id>:<n>"; a HERE row's "<action>:<n>".
   local function onMenu(data)
     local choice = type(data) == "table" and data.id or nil
     local line, index = tostring(choice):match("^link:(%d+):(%d+)$")
-    if line then app.follow(line, index) elseif not tostring(choice):match("^link:") then app.entity(choice) end
+    local canopy = tostring(choice):match("^cockpit:(.+)$")
+    if line then app.follow(line, index)
+    elseif canopy then app.cockpitMenu(canopy)
+    elseif not tostring(choice):match("^link:") then app.entity(choice) end
   end
   registerWidgetEvent(id, "menuselect", onMenu)
-  setWidgetProperty(id, "content", page((BODY:gsub("@TERMINAL@", function() return markup end)), true, true))
+  local body = BODY:gsub("@TERMINAL@", function() return markup end):gsub("@COCKPIT@", function() return cockpitMarkup end)
+  setWidgetProperty(id, "content", page(body, true, true))
   for _, part in ipairs(parts) do
     registerWidgetEvent(part.id, "luamsg", onMessage)
     registerWidgetEvent(part.id, "menuselect", onMenu)
-    setWidgetProperty(part.id, "content", page(partBody(part.name, markup), part.name == "log", part.name == "top"))
+    local partMarkup = partBody(part.name, markup):gsub("@COCKPIT@", function() return cockpitMarkup end)
+    setWidgetProperty(part.id, "content", page(partMarkup, part.name == "log", part.name == "top"))
   end
 
   local api = { id = id, app = app, parts = parts }

@@ -890,4 +890,19 @@ return {
   ["console.station.onboarding.about"] = "Boas-vindas e conta: ajuda, raça, cores, tela, conta e personagem.",
   ["console.station.system"] = "SISTEMA",
   ["console.station.system.about"] = "Sistema e utilidades: os outros comandos, sem painel próprio.",
+
+
+  -- Cockpit (src/adapters/ui/lotj-cockpit.lua, SHIP-02)
+  ["cockpit.menu"] = "CABINE",
+  ["cockpit.menu.tip"] = "A vista da cabine. Botão direito para comandos de voo raros; clique num contato para travar a mira.",
+  ["cockpit.hdg"] = "RUMO %{yaw}° %{pitch}°",
+  ["cockpit.hdg.none"] = "RUMO ? · mova a nave ou use FACE num contato",
+  ["cockpit.docked"] = "ATRACADA · LAUNCH PARA VOAR",
+  ["cockpit.docked.hdg"] = "HANGAR",
+  ["cockpit.contacts"] = "%{count}/%{total} À VISTA · RADAR",
+  ["cockpit.source.move"] = "Rumo estimado pelas duas últimas posições da nave (Ship.Info).",
+  ["cockpit.source.face"] = "Rumo definido por FACE em direção ao alvo.",
+  ["cockpit.source.none"] = "Rumo desconhecido: o jogo não o envia. Aparece quando a nave se move ou usa FACE num contato.",
+  ["cockpit.blip.tip"] = "%{name} · clique para travar a mira",
+  ["cockpit.blip.edge"] = "%{name} · fora da cabine, nesta direção · clique para travar a mira",
 }

@@ -24,8 +24,12 @@ end
 local content = deck.properties.content
 assert(type(content) == "string" and content:find('id="lotj-term-out"', 1, true), "the own terminal is the RP LOG")
 assert(content:find("var LotjTerminal", 1, true) < content:find("RP LOG rows", 1, true), "terminal script first")
-assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 5,
-  "narrow windows: the side columns give way; the room column, the RP LOG and the dock rearrange; a phone gets one pane")
+assert(content:find("@media (max-width:1100px)", 1, true) and select(2, content:gsub("@container", "")) == 6,
+  "narrow windows: the side columns give way; the room column, the RP LOG, the cockpit and the dock rearrange; a phone gets one pane")
+-- SHIP-02: the cockpit's canopy opens the RP LOG's screen, its script before the deck's.
+assert(content:find('id="cockpit"', 1, true) < content:find('id="lotj-term-out"', 1, true), "the canopy above the RP LOG")
+assert(content:find("var LotjCockpit", 1, true) < content:find("RP LOG rows", 1, true), "cockpit script before the deck's")
+assert(not content:find("@COCKPIT@", 1, true))
 
 do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and the keyboard focus ring
   local narrow = content:match("@container deck %(width < 720px%)(%b{})")
