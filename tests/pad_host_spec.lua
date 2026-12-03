@@ -231,3 +231,50 @@ do -- without the deck every pad is still a MudForge widget, moved by its Lua gr
   assert(#host.moves == moved, "the plain console skin has no strip: nothing moves")
   print("PASS: without the deck the pads stay MudForge widgets")
 end
+
+do -- live 2026-12-03: the ◈ DECK key stays a MudForge widget, shown while the deck is off
+  local host = fake_host.new()
+  host.loadPlugin()
+  local made
+  for _, call in ipairs(host.calls) do if call[1] == "createWidget" and call[2].name == "lotj-deck-icon" then made = call[2] end end
+  assert(made and not host.widgets["lotj-deck-icon"].hosted, "the DECK key is a MudForge widget, not a pad")
+  assert(host.widgets["lotj-deck-icon"].visible == false, "hidden while the deck is on")
+  host.post(D, "layout", { mode = "off" })
+  assert(host.widgets["lotj-deck-icon"].visible == true, "◱ MUDFORGE shows the ◈ DECK key")
+  host.post("lotj-deck-icon", "deck", {})
+  assert(host.widgets["lotj-deck-icon"].visible == false and host.widgets[D].visible == true, "◈ DECK brings the deck back")
+  local off = fake_host.new({ tables = { ["lotj-layout"] = { layout = "off" } } })
+  off.loadPlugin()
+  assert(off.widgets["lotj-deck-icon"].visible == true, "a session that starts with the deck off shows the key")
+  print("PASS: the ◈ DECK key is a MudForge widget and shows with the deck off")
+end
+
+do -- live 2026-12-03: the Comms Hub pad gets the chat history and names itself in its head
+  local host = fake_host.new()
+  host.loadPlugin()
+  host.post(D, "ready", {})
+  host.gmcp("Char.Vitals", { hp = 1 })
+  host.line("(OOC) Ana: hi all")
+  host.line("CommNet 1 [Bob]: hello there")
+  host.post(D, "dock", { id = "comms" })
+  local open = lastPad(host, "open", "lotj-comms")
+  assert(open.html:find('<div id="lotj-grip-title" data-grip data-t="launcher.comms.title">', 1, true),
+    "the hub's name in its head, a grip too")
+  host.post(D, "pad", { pad = "lotj-comms", kind = "send", event = "ready", data = {} })
+  local chats = {}
+  for _, m in ipairs(padMessages(host, "post", "lotj-comms")) do
+    if m.message.event == "chatMessage" then chats[#chats + 1] = m.message.msg.channel end
+  end
+  assert(#chats == 2 and chats[1] == "ooc" and chats[2] == "commnet", "the pad's page gets the lines said before it opened")
+  host.line("(OOC) Ana: again")
+  assert(lastPad(host, "post", "lotj-comms").message.msg.text == "again", "and the new ones")
+  host.post(D, "station", { id = "nav" })
+  assert(lastPad(host, "open", "lotj-navigation").html:find('data-grip data-t="nav.window"', 1, true), "Navigation names itself too")
+  print("PASS: the Comms Hub pad gets its chat history and a title")
+end
+
+do -- live 2026-12-03: no broken data-t attribute in the datapad (a key showed raw markup)
+  local source = io.open("src/adapters/ui/lotj-datapad.lua"):read("*a")
+  assert(not source:find("data-t= ", 1, true) and not source:find('""', 1, true), "every attribute is well formed")
+  print("PASS: the datapad's keys have well-formed labels")
+end

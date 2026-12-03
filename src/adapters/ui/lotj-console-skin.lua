@@ -113,6 +113,10 @@ local function build(pad)
     .. "#lotj-close{position:fixed;top:18px;right:68px;width:26px;height:18px;z-index:101;padding:0;cursor:pointer;"
     .. "font:bold 11px/16px monospace;color:#1a1712;background:" .. hull1 .. ";border:1px solid " .. hull2 .. ";border-radius:3px}"
     .. "#lotj-close:hover,#lotj-close:focus-visible{background:#ff6a4d;outline:none}"
+    -- The window's name in the hull band, left of the ✕; it drags like the strip.
+    .. "#lotj-grip-title{position:fixed;top:0;left:0;right:100px;height:20px;z-index:100;cursor:move;padding:0 8px;"
+    .. "font:bold 10px/20px monospace;letter-spacing:1px;text-transform:uppercase;color:" .. (pad and pad["hull-ink"] or "#2a2822")
+    .. ";text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
     -- A 44px touch target around the small key (live 2026-12-03 nit).
     .. "#lotj-close::before{content:\"\";position:absolute;inset:-13px -9px}"
     .. "body{padding-top:16px!important}html{border:3px solid " .. hull2 .. ";border-top:20px solid " .. hull1
@@ -131,12 +135,15 @@ local function themed(pad)
     CSS = css,
   }
   function skin.retheme(newPad) css = build(newPad); skin.CSS = css end
-  function skin.apply(html)
+  -- apply(html, title): the skin and the strip; title, a locale key, names the
+  -- window in the hull band above the strip (UI-16: inside the deck it is the pad's head).
+  function skin.apply(html, title)
     local styled = insert(html, css)
     local at = styled:find("<body[^>]*>")
     if not at then return styled end
     local close = styled:find(">", at, true)
-    return styled:sub(1, close) .. GRIP .. styled:sub(close + 1)
+    local head = title and ('<div id="lotj-grip-title" data-grip data-t="' .. title .. '"></div>') or ""
+    return styled:sub(1, close) .. head .. GRIP .. styled:sub(close + 1)
   end
   return skin
 end

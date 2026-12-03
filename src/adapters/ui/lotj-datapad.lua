@@ -28,7 +28,7 @@ local BODY = [==[
       <div class="col">
         <div class="dim"># <span data-t="datapad.slot"></span> <b class="slot-label">1</b> · <span data-t="datapad.file"></span></div>
         <div class="softs">
-          <button class="soft" type="button" data-act="view" data-t= data-t-tip="datapad.view.tip""datapad.view"></button>
+          <button class="soft" type="button" data-act="view" data-t-tip="datapad.view.tip" data-t="datapad.view"></button>
           <button class="soft" type="button" data-act="write" data-t-tip="datapad.write.tip" data-t="datapad.write"></button>
           <button class="soft" type="button" data-act="send" data-t-tip="datapad.send.tip" data-t="datapad.send"></button>
           <button class="soft" type="button" data-act="download" data-t-tip="datapad.download.tip" data-t="datapad.download"></button>
@@ -54,7 +54,7 @@ local BODY = [==[
       </div>
     </section>
     <section data-panel="inbox" hidden>
-      <button class="soft" type="button" data-act="receive" data-t= data-t-tip="datapad.receive.tip""datapad.receive"></button>
+      <button class="soft" type="button" data-act="receive" data-t-tip="datapad.receive.tip" data-t="datapad.receive"></button>
       <div class="note" data-t="datapad.inbox.note"></div>
     </section>
     <section data-panel="disks" hidden>
@@ -67,7 +67,7 @@ local BODY = [==[
       <div class="note" data-t="datapad.security.note"></div>
     </section>
     <section data-panel="status" hidden>
-      <button class="soft" type="button" data-act="datastat" data-t= data-t-tip="datapad.datastat.tip""datapad.datastat"></button>
+      <button class="soft" type="button" data-act="datastat" data-t-tip="datapad.datastat.tip" data-t="datapad.datastat"></button>
       <div class="note" data-t="datapad.status.note"></div>
     </section>
     <div id="readout" class="readout" aria-live="polite" data-t="datapad.ready"></div>
