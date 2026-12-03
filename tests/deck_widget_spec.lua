@@ -37,16 +37,15 @@ do -- what the live check in the web client found (DECK-22)
   assert(not (rule(".top") or ""):find("overflow:hidden", 1, true)
     and (rule(".top-items") or ""):find("overflow:hidden", 1, true),
     "the KEY COLOURS card drops out of the top bar; only the status items are clipped")
-  for _, name in ipairs({ "rust", "dirt", "streak" }) do
-    local texture = content:match("%-%-tx%-" .. name .. ':url%("(.-)"%)') or ""
-    local slope = tonumber(texture:match("feFuncA type='linear' slope='([%d.]+)'"))
-    assert(slope and slope <= 0.5, name .. " stains stay faint")
+  -- Materials: one sheet per console, painted at the window's size (lotj-graphics), never a tile.
+  assert(not content:find("--tx-grain", 1, true) and not content:find("feTurbulence", 1, true), "no tiled SVG textures")
+  assert(content:find("window.LotjGfx", 1, true) < content:find("RP LOG rows", 1, true), "the graphics come before the deck script")
+  for hw in content:gmatch('%[data%-hw="(%w+)"%] %.dk{') do
+    assert(content:find("\n    " .. hw .. ": [", 1, true), hw .. " has its own material recipe")
   end
   for selector, body in content:gmatch("([^{}\n]+){([^}]*)}") do
     if selector:find(".screen", 1, true) then
-      for _, stain in ipairs({ "--tx-rust", "--tx-dirt", "--tx-streak" }) do
-        assert(not body:find(stain, 1, true), selector .. ": screens stay clean glass, no " .. stain)
-      end
+      assert(not body:find("--tx", 1, true), selector .. ": screens stay clean glass")
     end
   end
   assert((rule(".dk.mapkey") or ""):find("min-width:max-content", 1, true), "map keys are as wide as their words")

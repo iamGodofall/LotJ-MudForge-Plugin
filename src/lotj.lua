@@ -689,12 +689,14 @@ function init()
       end
       return true
     end
+    local deckGraphics = loadModule("src/adapters/ui/lotj-graphics.lua")
     deck = deckWidget.create({
       themes = deckThemes,
       theme = function() return layoutSaved.theme or "neutral" end,
       clan = function() return deckClan end,
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
+      graphics = deckGraphics,
       layout = function() return layoutSaved.layout end,
       inset = function() return tonumber(layoutSaved.inset) or DECK_INSET end,
       onLayout = function(mode) if applyLayout then applyLayout(mode) end end,

@@ -50,8 +50,11 @@ in the clan's name, then generic ones such as "house of" or "corp".
   - **Big shipyards** such as Kuat Drive Yards are industrial-scale and clean:
     white plasteel panels, seams and safety markings ([CultureSlate](https://cultureslate.com/news/the-star-wars-shipyard-that-built-the-republic-and-imperial-navy)).
 
-The materials are drawn without images: SVG noise filters (`--tx-grain`,
-`--tx-rust`, `--tx-dirt`, `--tx-streak`) layered with gradients.
+Each console paints its own material with simplex-noise (`RECIPES` in
+`src/adapters/ui/lotj-graphics.lua`): brushed gunmetal for the bridge,
+sandstone strata for the temple, rust drips for salvage, and so on. The sheet
+is painted once at the window's size and fixed to the window (`--tx`), so
+every panel shows its own part of it and nothing repeats as a tile.
 
 ## The consoles
 

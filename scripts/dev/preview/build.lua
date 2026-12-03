@@ -43,7 +43,7 @@ local kit = dofile("src/adapters/ui/lotj-ui-kit.lua")
 local font = dofile("src/adapters/ui/lotj-ui-font.lua")
 local terminal = dofile("src/adapters/ui/lotj-terminal.lua").create({ newApp = function() return {} end })
 dofile("src/adapters/ui/lotj-deck.lua").create({
-  kit = kit, font = font, aurebesh = true, terminal = terminal,
+  kit = kit, font = font, aurebesh = true, terminal = terminal, graphics = dofile("src/adapters/ui/lotj-graphics.lua"),
   size = function() return { width = 1440, height = 900 } end,
   newApp = function() return {} end,
 })

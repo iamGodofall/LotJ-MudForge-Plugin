@@ -11,6 +11,7 @@ function init()
   local deckRules = loadModule("src/domain/deck.lua")
   local deckApplication = loadModule("src/application/deck.lua")
   local deckWidget = loadModule("src/adapters/ui/lotj-deck.lua")
+  local deckGraphics = loadModule("src/adapters/ui/lotj-graphics.lua")
   local uiKit = loadModule("src/adapters/ui/lotj-ui-kit.lua")
   local uiFont = loadModule("src/adapters/ui/lotj-ui-font.lua")
   local vitalsHud = loadModule("src/domain/vitals-hud.lua")
@@ -32,7 +33,7 @@ function init()
   })
   local deckApp
   local deck = deckWidget.create({
-    kit = uiKit, font = uiFont, aurebesh = true, size = getWindowSize, terminal = terminal,
+    kit = uiKit, font = uiFont, aurebesh = true, size = getWindowSize, terminal = terminal, graphics = deckGraphics,
     only = PART ~= "full" and PART or nil,
     newApp = function(publish)
       return deckApplication.new({ rules = deckRules, publish = publish,

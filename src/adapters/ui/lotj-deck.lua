@@ -132,9 +132,8 @@ local BODY = [==[
               <span>▲ ▼ stairs up / down</span><span>··· your last 3 steps, oldest fades</span></span></span>
         </div>
         <div class="holo-stage">
-          <svg id="map-svg" class="holo-svg" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Area map">
-            <g id="map-links" class="links"></g><g id="map-trail"></g><g id="map-rooms"></g></svg>
-          <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div>
+          <div id="map-view" class="holo-view" role="img" aria-label="Area map"></div>
+          <div id="map-empty" class="holo-empty">WALK TO MAP THIS AREA</div><div id="map-offline" class="holo-empty" hidden>3D MAP OFFLINE · NO NETWORK FOR THREE.JS</div>
           <div id="map-floors" class="holo-floors"></div>
           <div class="places" id="places-menu" hidden>
             <div class="box-head"><span class="holo-hi">PLACES ON THIS DECK</span><span class="meta holo-dim">click = walk there</span></div>
@@ -422,35 +421,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .legend-tip b{color:var(--amber);font-weight:normal;font-size:10px}
 .legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip{display:flex}
 .holo-stage{position:relative;flex:1 1 auto;min-height:160px}
-.holo-svg{position:absolute;inset:0;width:100%;height:100%}
-.links line{stroke:var(--holo-line,#4fb8e8);stroke-width:1.1;opacity:.75}
-.corridor{stroke:var(--holo-line,#4fb8e8);stroke-width:1.6;opacity:.8;stroke-linecap:round}.corridor.far{opacity:.3}
-.grid{stroke:var(--holo-edge,#3B6F92);stroke-width:.4;opacity:.35;pointer-events:none}.grid.far{opacity:.15}
-.room .shadow{fill:#000;fill-opacity:.45;stroke:none;filter:blur(1px)}
-.trail{stroke:var(--holo-trail,#d4f6ff);stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round}
-.trail.age-1{opacity:.85}.trail.age-2{opacity:.5}.trail.age-3{opacity:.22}
-/* Rooms are solid isometric boxes drawn over the links, so a link only shows
-   between rooms, coming out of a box; floors stack as boxes. */
-.room{cursor:pointer}.room polygon{stroke-width:.7;stroke-linejoin:round}
-.room .top{fill:var(--map-top,#0E4560);stroke:var(--map-edge,#6fd8ff)}
-.room .lf{fill:var(--map-left,#06273A);stroke:var(--map-edge-lo,#2E7FA6)}
-.room .rt{fill:var(--map-right,#0A3550);stroke:var(--map-edge-lo,#2E7FA6)}
-.room:hover .top{fill:var(--map-hover,#2B87B0);stroke:#fff}
-.room.here .top{fill:var(--map-here,#FFB22E);stroke:#fff}.room.here .lf{fill:#9A6410}.room.here .rt{fill:#C98516}
-.room text{font:6px var(--mono);text-anchor:middle;pointer-events:none}
-.room text.stair{fill:var(--holo-trail,#9fe6ff)}
-/* Deck plates: each floor stands on its own slab, so levels read as levels. */
-.plate{fill:var(--holo-hi,#6FD8FF);fill-opacity:.07;stroke:var(--holo-edge,#3B6F92);stroke-width:.8;pointer-events:none}
-.plate.far{fill-opacity:.035;stroke-dasharray:3 2}
-.plate-label{font:6px var(--mono);fill:var(--holo-dim,#6FA8C8);pointer-events:none}.plate-label.far{opacity:.7}
+.holo-view{position:absolute;inset:0}
 /* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua,
    docs/ui/faction-themes.md): the same layout, another culture's machine:
    its material, its section labels, its frames, its keys and its screens. */
 :root{
-  --tx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --tx-rust:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .2 0 0 0 0 .07 3 0 0 0 -1.5'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.45'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3C/svg%3E");
-  --tx-dirt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .14 0 0 0 0 .08 2.4 0 0 0 -1.1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.4'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
-  --tx-streak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .012' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .1 2.6 0 0 0 -1.35'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.4'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
 }
 .panel,.casing,.inset,.screen,.holo,.char{border-radius:var(--box-radius,0)}
 .holo{position:relative}
@@ -461,11 +436,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 
 /* NEUTRAL · Corellian freighter: worn warm metal, rivets, stamped label plates, chunky caps, amber CRT. */
 [data-hw="freighter"] .panel,[data-hw="freighter"] .casing{background-image:radial-gradient(circle at 6px 6px,#8A846F 0 1.6px,transparent 2px),
-  radial-gradient(circle at calc(100% - 6px) 6px,#8A846F 0 1.6px,transparent 2px),var(--tx-grain)}
+  radial-gradient(circle at calc(100% - 6px) 6px,#8A846F 0 1.6px,transparent 2px)}
 [data-hw="freighter"] .sub{display:inline-block;align-self:flex-start;padding:2px 7px;margin:2px 0 -2px;background:#1A1815;border:1px solid #5C574E;
   box-shadow:inset 0 1px 0 #FFFFFF14,0 1px 0 #000}
 [data-hw="freighter"] .dk{border:2px solid #0D0C0A;box-shadow:inset 0 2px 0 #FFFFFF66,inset 0 -4px 0 #00000066,0 3px 0 1px #0D0C0A}
-[data-hw="freighter"] .dk::after{background:var(--tx-grain);opacity:.5;mix-blend-mode:multiply}
+[data-hw="freighter"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.5;mix-blend-mode:multiply}
 [data-hw="freighter"] .holo::after{background:repeating-linear-gradient(0deg,#00000038 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 60%,#000000AA 100%)}
 
 /* REPUBLIC · Clone Wars cruisers: white bezels, Republic-red tabs, white keys on a coloured band, blue holograms. */
@@ -478,7 +453,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="senate"] .holo::after{background:repeating-linear-gradient(0deg,#5FB4FF14 0 1px,transparent 1px 4px);box-shadow:inset 0 0 40px #5FB4FF33}
 
 /* JEDI · Temple: sandstone, double bronze frames, engraved centred labels, round bronze stones, holocron glow. */
-[data-hw="temple"] .panel{background-image:var(--tx-grain),linear-gradient(180deg,#3A2E22,#2A2118)}
+[data-hw="temple"] .panel{background-image:linear-gradient(180deg,#3A2E22,#2A2118)}
 [data-hw="temple"] .casing,[data-hw="temple"] .screen{border:3px double var(--edge)}
 [data-hw="temple"] .sub{text-align:center;color:var(--edge);text-shadow:0 1px 0 #000,0 -1px 0 #FFFFFF22;margin:4px 0 0}
 [data-hw="temple"] .sub::before{content:"⟡  "}[data-hw="temple"] .sub::after{content:"  ⟡"}
@@ -512,7 +487,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="bridge"] .title,[data-hw="bridge"] .room-name{text-transform:uppercase}
 
 /* REBELLION · fighters: battered grey, orange squadron stripes, stencil labels, toggle caps, green targeting CRT. */
-[data-hw="rebel"] .panel,[data-hw="rebel"] .casing{background-image:var(--tx-grain)}
 [data-hw="rebel"] .casing,[data-hw="rebel"] .panel{border-left:5px solid #E8891C}
 [data-hw="rebel"] .sub{color:#E8891C}
 [data-hw="rebel"] .dk{background:linear-gradient(180deg,#8E9092 0%,#5E6062 100%);color:#F2F0EA;border:1px solid #1A1A1A;
@@ -531,7 +505,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="beskar"] .title,[data-hw="beskar"] .room-name{font-size:15px;text-transform:uppercase}
 
 /* HUTT CARTEL · palace: gold arches, cartouche labels, ornate double gold, gem keys, swamp-green screens. */
-[data-hw="palace"] .panel{background-image:var(--tx-grain)}
 [data-hw="palace"] .casing,[data-hw="palace"] .panel{border:2px solid var(--edge);box-shadow:0 0 0 3px #2E2614,0 0 0 4px #B08A3A,var(--casing)}
 [data-hw="palace"] .sub{display:inline-block;align-self:flex-start;padding:1px 10px;border:1px solid #E0B44A;border-radius:12px;background:#2E2614;color:#FFE9A0}
 [data-hw="palace"] .dk{background:radial-gradient(ellipse at 40% 30%,#FFF3C0 0%,#E0B44A 45%,#7A5A18 100%);color:#2E2006;border:1px solid #4A3608;
@@ -583,11 +556,11 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 
 /* PIRATES · scrap: rusted patched plates, bolts, red painted tags, crooked keys. */
 [data-hw="scrap"] .panel,[data-hw="scrap"] .casing{border-style:dashed;
-  background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px),var(--tx-rust),var(--tx-grain)}
+  background-image:radial-gradient(circle at 5px 5px,#8A6A5A 0 1.5px,transparent 2px),radial-gradient(circle at calc(100% - 5px) 5px,#8A6A5A 0 1.5px,transparent 2px)}
 [data-hw="scrap"] .sub{display:inline-block;align-self:flex-start;padding:1px 8px;background:#8A1E14;color:#F2D8C8;transform:rotate(-2deg)}
 [data-hw="scrap"] .dk:nth-child(odd){transform:rotate(-.6deg)}
 [data-hw="scrap"] .dk:nth-child(even){transform:rotate(.5deg)}
-[data-hw="scrap"] .dk::after{background:var(--tx-rust);opacity:.7;mix-blend-mode:multiply}
+[data-hw="scrap"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.7;mix-blend-mode:multiply}
 
 /* SHIPYARD · big engineering: white plasteel with panel seams, dark screens in white bezels, orange safety marks. */
 [data-hw="plasteel"] .top{color:#1C2126;border-bottom:2px solid #E5671A}
@@ -602,7 +575,6 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="plasteel"] .dk .lbl,[data-hw="plasteel"] .dk .hint{color:#1C2126;text-shadow:none}
 
 /* ARMS MAKER · armory: olive plate, hazard-striped heads, stencil labels, heavy keys. */
-[data-hw="armory"] .panel,[data-hw="armory"] .casing{background-image:var(--tx-grain)}
 [data-hw="armory"] .box-head,[data-hw="armory"] .char-head{border-top:4px solid transparent;
   border-image:repeating-linear-gradient(45deg,#CBA44B 0 6px,#141B16 6px 12px) 4}
 [data-hw="armory"] .sub{text-transform:uppercase;color:#CBA44B}
@@ -613,35 +585,26 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 [data-hw="mining"] .screen{border:2px solid #5E3E26;box-shadow:inset 0 0 0 1px #000,inset 0 0 36px #000000CC}
 [data-hw="mining"] .panel,[data-hw="mining"] .casing{
   background-image:radial-gradient(circle at 7px 7px,#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),radial-gradient(circle at calc(100% - 7px) 7px,#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),
-  radial-gradient(circle at 7px calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),
-  var(--tx-rust),var(--tx-dirt),var(--tx-grain);border:2px solid #5E3E26}
+  radial-gradient(circle at 7px calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#B8783E 0 2.2px,#2A1E15 2.6px,transparent 3.2px);border:2px solid #5E3E26}
 [data-hw="mining"] .sub{display:inline-block;align-self:flex-start;padding:2px 8px 2px 6px;background:#16100B;color:#E8A53A;
   border-left:10px solid transparent;border-image:repeating-linear-gradient(45deg,#E8A53A 0 4px,#16100B 4px 8px) 0 0 0 10;text-transform:uppercase}
 [data-hw="mining"] .dk{height:32px;background:linear-gradient(180deg,#5A4632,#3A2A1C);color:#F2DEC0;border:2px solid #120C08;
   box-shadow:inset 0 2px 0 #FFFFFF22,inset 0 -4px 0 #00000088,0 2px 0 #000;border-top:4px solid var(--k2)}
-[data-hw="mining"] .dk::after{background:var(--tx-dirt),var(--tx-grain);opacity:.8;mix-blend-mode:multiply}
+[data-hw="mining"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.8;mix-blend-mode:multiply}
 [data-hw="mining"] .dk .lbl{color:#F2DEC0;text-shadow:0 1px 0 #000}
-[data-hw="mining"] .holo::after{background:var(--tx-dirt);opacity:.5;box-shadow:inset 0 0 60px #000000CC}
+[data-hw="mining"] .holo::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.5;box-shadow:inset 0 0 60px #000000CC}
 [data-hw="mining"] .title,[data-hw="mining"] .room-name{text-transform:uppercase}
 
 /* SALVAGE · shipbreakers (Bracca) and back-alley engineers: corroded steel, rain streaks, tape labels, yellow work lights. */
 [data-hw="salvage"] .top{border-bottom:2px solid #E0B020;box-shadow:0 2px 14px #E0B02055}
-[data-hw="salvage"] .panel,[data-hw="salvage"] .casing{background-image:var(--tx-streak),var(--tx-rust),var(--tx-grain)}
 [data-hw="salvage"] .screen{border:1px solid #121614;box-shadow:inset 0 0 0 1px #2A322E,inset 0 0 28px #000000B0,inset 0 -10px 24px #E0B0200F}
 [data-hw="salvage"] .sub{display:inline-block;align-self:flex-start;padding:1px 9px;background:#E8D24A;color:#1E2321;transform:rotate(-1.5deg);
   box-shadow:1px 2px 0 #00000066;text-transform:uppercase}
 [data-hw="salvage"] .dk{background:linear-gradient(180deg,#6E7A72,#3E4842);color:#EEF4EF;border:1px solid #121614;border-bottom:3px solid var(--k2)}
 [data-hw="salvage"] .dk::before{content:"";position:absolute;left:-3px;top:2px;width:14px;height:6px;background:#E8D24ACC;transform:rotate(-20deg)}
-[data-hw="salvage"] .dk::after{background:var(--tx-streak);opacity:.8;mix-blend-mode:multiply}
+[data-hw="salvage"] .dk::after{background:var(--tx,none) fixed 0 0/100vw 100vh no-repeat;opacity:.8;mix-blend-mode:multiply}
 [data-hw="salvage"] .dk .lbl{color:#EEF4EF;text-shadow:0 1px 0 #000}
-[data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px),var(--tx-streak);opacity:.7}
-/* 3D stack: other floors fade; up/down exits are dashed verticals. */
-.room.far .top{fill:var(--map-far-top,#0A2536);stroke:var(--map-far-edge,#2A5F7C)}
-.room.far .lf,.room.far .rt{fill:var(--map-far-side,#051522);stroke:var(--map-far-edge,#2A5F7C)}
-.room.far:hover .top{fill:var(--map-hover,#2B87B0)}
-.links line.far{opacity:.22}.links line.v{stroke-dasharray:2 2}
-.holo-svg{cursor:grab}.holo-svg.panning{cursor:grabbing}
-
+[data-hw="salvage"] .holo::after{background:repeating-linear-gradient(0deg,#00000044 0 1px,transparent 1px 3px);opacity:.7}
 .holo-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--holo-dim,#6FA8C8);letter-spacing:1px}
 .holo-floors{position:absolute;top:0;right:4px;display:flex;flex-direction:column;gap:3px}
 .holo-floors button{min-width:24px;border:1px solid var(--holo-edge,#3B6F92);background:var(--holo-glass,#061624D9);color:var(--holo-dim,#6FA8C8);cursor:pointer;font:9px var(--mono)}
@@ -1002,11 +965,11 @@ local SCRIPT = [==[<script>
     $("map-title").textContent = title ? title.toUpperCase() : "NO MAP DATA";
     $("map-sub").textContent = map && map.floor !== undefined && map.floor !== null ? "DECK " + map.floor : "";
     var nodes = map && map.nodes ? map.nodes : [];
+    lastLayout = layout(map);
+    holoMap().draw(lastLayout);
     // A new area (or the first map) puts the camera on your room.
     var area = map ? map.area : null;
-    if (!cam || area !== camArea) { home(map); camArea = area; }
-    lastMap = map;
-    draw3d();
+    if (area !== camArea) { home(map); camArea = area; }
     $("map-empty").hidden = nodes.length > 0;
     fill("map-floors", (map && map.floors) || [], function (z) {
       var b = el("button", "", z > 0 ? "+" + z : String(z));
@@ -1090,6 +1053,8 @@ local SCRIPT = [==[<script>
     var vars = message.vars || {}, root = document.documentElement;
     Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
     root.setAttribute("data-hw", message.hw || "freighter");
+    LotjGfx.skin(root, message.hw || "freighter");
+    if (holo && lastLayout) holo.draw(lastLayout);
     themeId = message.id || themeId;
     $("theme-btn").textContent = "THEME " + (message.label || "NEUTRAL") + " · ⚙";
     fill("theme-menu", message.list || [], function (t) {
@@ -1105,132 +1070,62 @@ local SCRIPT = [==[<script>
       return b;
     });
   }
-  // The 3D map (true perspective): rooms are cubes on a grid, floors stack
-  // on deck plates. cam = { tx, ty, tz } the point looked at (map grid
-  // units), yaw (turn), pitch (tilt, always from above) and zoom.
-  var cam = null, camArea = null, drag = null, dragged = false, lastMap = null;
-  var U = 10, FLOOR = 24, HALF = 3.1, TALL = 6, F = 320; // FLOOR grows with the area (draw3d)
-  function size() {
-    var el = $("map-svg"), r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    return { w: r && r.width ? r.width : 300, h: r && r.height ? r.height : 300, left: r ? r.left : 0, top: r ? r.top : 0 };
-  }
+  // The 3D map (three.js, through LotjGfx.holo): rooms are closed boxes on a
+  // grid; floors stack on deck plates a third of the widest floor apart.
+  var camArea, lastLayout = null, holo = null;
   function here(map) {
     var found = null;
     ((map && map.nodes) || []).forEach(function (n) { if (n.num === map.current) found = n; });
     return found;
   }
-  // home(map): the RECENTER view: on your room, close in, turned 45° and tilted.
-  function home(map) {
-    var h = here(map), s = size();
-    cam = { tx: h ? h.gx : 0, ty: h ? h.gy : 0, tz: h ? h.z || 0 : map && map.floor || 0, yaw: Math.PI / 4, pitch: 0.75,
-      zoom: Math.min(s.w, s.h) / (U * 9) };
-  }
-  // project(gx, gy, z, up): a grid point (up: height above its floor) on screen, and its depth.
-  function project(gx, gy, z, up) {
-    var dx = (gx - cam.tx) * U, dy = -(gy - cam.ty) * U, dz = (z - cam.tz) * FLOOR + (up || 0);
-    var c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
-    var x = c * dx - s * dy, y = s * dx + c * dy;
-    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    var depth = y * cp - dz * sp, k = F / Math.max(40, F + depth) * cam.zoom;
-    return { x: x * k, y: -(dz * cp + y * sp) * k, d: depth };
-  }
-  function pts(list) { return list.map(function (p) { return p.x.toFixed(2) + "," + p.y.toFixed(2); }).join(" "); }
-  // A face is drawn when it turns towards the camera (screen winding).
-  function facing(p) { return (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x) < 0; }
-  function draw3d() {
-    var map = lastMap, s = size(), svgEl = $("map-svg");
-    svgEl.setAttribute("viewBox", (-s.w / 2) + " " + (-s.h / 2) + " " + s.w + " " + s.h);
-    var links = $("map-links"), trail = $("map-trail"), rooms = $("map-rooms");
-    links.textContent = ""; trail.textContent = ""; rooms.textContent = "";
-    var nodes = (map && map.nodes) || [], byNum = {}, floors = {}, z0 = map && map.floor || 0;
+  // layout(map): what the map draws, as grid points { gx, gy, z }.
+  function layout(map) {
+    var nodes = (map && map.nodes) || [], byNum = {}, floors = {}, z0 = map && map.floor || 0, gap = 24;
     var zOf = function (n) { return n.z !== undefined && n.z !== null ? n.z : z0; };
+    var at = function (n) { return { gx: n.gx, gy: n.gy, z: zOf(n) }; };
     nodes.forEach(function (n) {
       byNum[n.num] = n;
-      var z = zOf(n), f = floors[z] || (floors[z] = { z: z, nodes: [], x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
-      f.nodes.push(n);
+      var z = zOf(n), f = floors[z] || (floors[z] = { z: z, far: z !== z0, x1: n.gx, x2: n.gx, y1: n.gy, y2: n.gy });
       f.x1 = Math.min(f.x1, n.gx); f.x2 = Math.max(f.x2, n.gx); f.y1 = Math.min(f.y1, n.gy); f.y2 = Math.max(f.y2, n.gy);
     });
-    // Floors stand a third of the widest floor apart, so each reads as its own level.
-    FLOOR = 24;
-    Object.keys(floors).forEach(function (z) {
-      var f = floors[z];
-      FLOOR = Math.max(FLOOR, Math.max(f.x2 - f.x1, f.y2 - f.y1) * U / 3);
-    });
-    var mid = function (n) { return project(n.gx, n.gy, zOf(n), 0.4); };
-    // Lifts between floors first, behind everything.
+    var list = Object.keys(floors).map(function (z) { return floors[z]; }).sort(function (a, b) { return a.z - b.z; });
+    list.forEach(function (f) { gap = Math.max(gap, Math.max(f.x2 - f.x1, f.y2 - f.y1) * 10 / 3); });
+    var corridors = [], lifts = [];
     ((map && map.links) || []).forEach(function (l) {
       var a = byNum[l.from], b = byNum[l.to];
-      if (!a || !b || !l.vertical) return;
-      var p = mid(a), q = mid(b);
-      links.appendChild(svg("line", { "class": "v" + (l.far ? " far" : ""), x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
+      if (a && b) (l.vertical ? lifts : corridors).push({ a: at(a), b: at(b), far: l.far === true || zOf(a) !== z0 });
     });
-    // Lower floors first; on each: its plate, its corridors, then its rooms back to front.
-    Object.keys(floors).map(Number).sort(function (a, b) { return a - b; }).forEach(function (z) {
-      var f = floors[z], far = z !== z0, m = 0.62;
-      var plate = [project(f.x1 - m, f.y1 - m, z, 0), project(f.x2 + m, f.y1 - m, z, 0),
-        project(f.x2 + m, f.y2 + m, z, 0), project(f.x1 - m, f.y2 + m, z, 0)];
-      rooms.appendChild(svg("polygon", { "class": "plate" + (far ? " far" : ""), points: pts(plate) }));
-      // A perspective grid on the plate: the eye reads depth from lines that converge.
-      for (var gx = Math.ceil(f.x1 - m); gx <= f.x2 + m; gx++) {
-        var a = project(gx - 0.5, f.y1 - m, z, 0), b = project(gx - 0.5, f.y2 + m, z, 0);
-        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
-      }
-      for (var gy = Math.ceil(f.y1 - m); gy <= f.y2 + m; gy++) {
-        var c1 = project(f.x1 - m, gy - 0.5, z, 0), c2 = project(f.x2 + m, gy - 0.5, z, 0);
-        rooms.appendChild(svg("line", { "class": "grid" + (far ? " far" : ""), x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y }));
-      }
-      var top = plate.reduce(function (best, p) { return p.y < best.y ? p : best; }, plate[0]);
-      rooms.appendChild(svg("text", { "class": "plate-label" + (far ? " far" : ""), x: top.x + 4, y: top.y - 3 },
-        "DECK " + (z > 0 ? "+" + z : String(z))));
-      ((map && map.links) || []).forEach(function (l) {
-        var a = byNum[l.from], b = byNum[l.to];
-        if (!a || !b || l.vertical || zOf(a) !== z) return;
-        var p = mid(a), q = mid(b);
-        rooms.appendChild(svg("line", { "class": "corridor" + (far ? " far" : ""), x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
-      });
-      f.nodes.map(function (n) { return { n: n, d: project(n.gx, n.gy, z, TALL / 2).d }; })
-        .sort(function (a, b) { return b.d - a.d; }).forEach(function (o) { rooms.appendChild(cube(o.n, z, map, far)); });
-    });
-    ((map && map.trail) || []).forEach(function (t) {
-      var a = byNum[t.from], b = byNum[t.to];
-      if (!a || !b) return;
-      var p = project(a.gx, a.gy, zOf(a), TALL + 0.6), q = project(b.gx, b.gy, zOf(b), TALL + 0.6);
-      trail.appendChild(svg("line", { "class": "trail age-" + t.age, x1: p.x, y1: p.y, x2: q.x, y2: q.y }));
-    });
+    return { gap: gap, floors: list, corridors: corridors, lifts: lifts,
+      rooms: nodes.map(function (n) {
+        var r = at(n);
+        r.num = n.num; r.name = n.name; r.here = n.num === map.current; r.far = r.z !== z0; r.up = n.up === true; r.down = n.down === true;
+        return r;
+      }),
+      trail: ((map && map.trail) || []).filter(function (t) { return byNum[t.from] && byNum[t.to]; })
+        .map(function (t) { return { a: at(byNum[t.from]), b: at(byNum[t.to]), age: t.age }; }) };
   }
-  // The light comes from the north-west and stays put while the camera turns.
-  var LIGHT = [-0.6, -0.8], SHADOW = [0.9, 1.2], NORMALS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  // cube(node, z, map, far): a room as a solid box (only its faces towards the camera).
-  function cube(n, z, map, far) {
-    var isHere = n.num === map.current;
-    var g = svg("g", { "class": "room" + (isHere ? " here" : "") + (far ? " far" : ""), "data-vnum": n.num });
-    var c = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(function (o) {
-      return { lo: project(n.gx + o[0] / U, n.gy + o[1] / U, z, 0), hi: project(n.gx + o[0] / U, n.gy + o[1] / U, z, TALL) };
-    });
-    // Depth cues: a shadow cast away from the light, fog with distance, and
-    // each side lit by how it faces a fixed light in the north-west.
-    var sx = SHADOW[0] * HALF / U, sy = SHADOW[1] * HALF / U;
-    g.appendChild(svg("polygon", { "class": "shadow", points: pts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (o) {
-      return project(n.gx + o[0] * HALF / U + sx, n.gy + o[1] * HALF / U + sy, z, 0.05);
-    })) }));
-    var depth = project(n.gx, n.gy, z, TALL / 2).d;
-    g.setAttribute("opacity", Math.max(0.4, Math.min(1, 1 - (depth + 80) / 520)).toFixed(2));
-    for (var i = 0; i < 4; i++) {
-      var j = (i + 1) % 4, side = [c[i].lo, c[j].lo, c[j].hi, c[i].hi];
-      if (facing(side)) {
-        var lit = 0.45 + 0.55 * Math.max(0, NORMALS[i][0] * LIGHT[0] + NORMALS[i][1] * LIGHT[1]);
-        g.appendChild(svg("polygon", { "class": i % 2 ? "rt" : "lf", points: pts(side), style: "filter:brightness(" + lit.toFixed(2) + ")" }));
-      }
-    }
-    g.appendChild(svg("polygon", { "class": "top", points: pts([c[0].hi, c[1].hi, c[2].hi, c[3].hi]) }));
-    var t = project(n.gx, n.gy, z, TALL);
-    if (n.up) g.appendChild(svg("text", { "class": "stair", x: t.x + 5, y: t.y - 2 }, "▲"));
-    if (n.down) g.appendChild(svg("text", { "class": "stair", x: t.x + 5, y: t.y + 5 }, "▼"));
-    g.appendChild(svg("title", {}, n.name + " · #" + n.num));
-    g.addEventListener("click", function () { if (!dragged) LotjUi.send("walk", { vnum: n.num }); });
-    return g;
+  // The map's colours come from the theme (8-digit hex loses its alpha).
+  function holoColours() {
+    var cs = typeof getComputedStyle === "function" ? getComputedStyle($("deck")) : null;
+    var v = function (name, fallback) {
+      var x = cs ? String(cs.getPropertyValue(name) || "").trim() : "";
+      return /^#[0-9a-f]{8}$/i.test(x) ? x.slice(0, 7) : x || fallback;
+    };
+    return { room: v("--map-top", "#0E4560"), edge: v("--map-edge", "#6FD8FF"), here: v("--map-here", "#FFB22E"), hereEdge: "#FFFFFF",
+      line: v("--holo-line", "#4FB8E8"), plate: v("--holo-hi", "#6FD8FF"), trail: v("--holo-trail", "#D4F6FF") };
   }
-  function applyCam() { if (lastMap) draw3d(); }
+  function holoMap() {
+    if (!holo) holo = LotjGfx.holo($("map-view"), { colors: holoColours,
+      onWalk: function (vnum) { LotjUi.send("walk", { vnum: vnum }); },
+      onFail: function () { $("map-offline").hidden = false; } });
+    return holo;
+  }
+  // home(map): the RECENTER view, on your room.
+  function home(map) {
+    var h = here(map);
+    holoMap().home(h ? { gx: h.gx, gy: h.gy, z: h.z !== undefined && h.z !== null ? h.z : map.floor || 0 } : { gx: 0, gy: 0, z: map && map.floor || 0 },
+      lastLayout.gap);
+  }
   function render(v) {
     view = v;
     $("deck").setAttribute("data-place", v.place);
@@ -1250,6 +1145,7 @@ local SCRIPT = [==[<script>
     renderMap(v.map, v.places);
     renderRadar(v);
     renderBottom(v);
+    LotjGfx.fit($("deck"));
   }
 
   // RP LOG rows: the own terminal's lines with the time; a chat line gets
@@ -1321,52 +1217,16 @@ local SCRIPT = [==[<script>
     if (floors.length > 1) LotjUi.send("floor", { z: floors[(floors.indexOf(view.map.floor) + 1) % floors.length] });
   });
   $("map-recenter").addEventListener("click", function () {
-    if (view && view.map) { home(view.map); applyCam(); } else cam = null;
+    if (view && view.map) home(view.map);
     LotjUi.send("recenter", {});
   });
   $("map-places").addEventListener("click", function () { $("places-menu").hidden = !$("places-menu").hidden; });
-  // Drag pans; right-drag or Shift+drag turns and tilts; wheel, + and − zoom; ⟲ ⟳ turn.
-  function zoom(factor) {
-    if (!cam) return;
-    cam.zoom = Math.max(0.05, Math.min(12, cam.zoom / factor));
-    applyCam();
-  }
-  function turn(by) { if (!cam) return; cam.yaw += by; applyCam(); }
-  $("map-zoom-in").addEventListener("click", function () { zoom(1 / 1.25); });
-  $("map-zoom-out").addEventListener("click", function () { zoom(1.25); });
-  $("map-turn-left").addEventListener("click", function () { turn(-Math.PI / 4); });
-  $("map-turn-right").addEventListener("click", function () { turn(Math.PI / 4); });
-  $("map-svg").addEventListener("wheel", function (event) {
-    if (event.preventDefault) event.preventDefault();
-    zoom(event.deltaY > 0 ? 1.15 : 1 / 1.15);
-  });
-  $("map-svg").addEventListener("contextmenu", function (event) { if (event.preventDefault) event.preventDefault(); });
-  $("map-svg").addEventListener("mousedown", function (event) {
-    if (!cam) return;
-    drag = { x: event.clientX, y: event.clientY, orbit: event.button === 2 || event.shiftKey === true,
-      tx: cam.tx, ty: cam.ty, yaw: cam.yaw, pitch: cam.pitch };
-    dragged = false;
-    $("map-svg").classList.add("panning");
-  });
-  $("map-svg").addEventListener("mousemove", function (event) {
-    if (!drag) return;
-    var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 0) dragged = true;
-    if (drag.orbit) {
-      cam.yaw = drag.yaw + dx * 0.01;
-      cam.pitch = Math.max(0.3, Math.min(1.45, drag.pitch + dy * 0.01));
-    } else {
-      // Screen motion back onto the ground: across the view and into it.
-      var k = U * cam.zoom, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), sp = Math.max(0.3, Math.sin(cam.pitch));
-      var ax = -dx / k, ay = dy / (k * sp);
-      cam.tx = drag.tx + (c * ax + s * ay);
-      cam.ty = drag.ty + (s * ax - c * ay);
-    }
-    applyCam();
-  });
-  function endDrag() { drag = null; $("map-svg").classList.remove("panning"); }
-  $("map-svg").addEventListener("mouseup", endDrag);
-  $("map-svg").addEventListener("mouseleave", endDrag);
+  // The map: drag pans, right-drag turns and tilts, the wheel zooms (OrbitControls);
+  // + and − zoom, ⟲ ⟳ turn by 45°.
+  $("map-zoom-in").addEventListener("click", function () { holoMap().zoom(0.8); });
+  $("map-zoom-out").addEventListener("click", function () { holoMap().zoom(1.25); });
+  $("map-turn-left").addEventListener("click", function () { holoMap().turn(-Math.PI / 4); });
+  $("map-turn-right").addEventListener("click", function () { holoMap().turn(Math.PI / 4); });
   $("back-full").addEventListener("click", function () { LotjUi.send("layout", { mode: "full" }); });
   $("theme-btn").addEventListener("click", function () { $("theme-menu").hidden = !$("theme-menu").hidden; });
   $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
@@ -1556,8 +1416,8 @@ local function create(ports)
 
   local function page(body, withTerminal)
     return ports.kit.page({ font = ports.font,
-      css = (terminal and terminal.css or "") .. CSS, body = body,
-      script = (withTerminal and terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh })
+      css = ports.graphics.css .. (terminal and terminal.css or "") .. CSS, body = body,
+      script = ports.graphics.script .. (withTerminal and terminal and terminal.script or "") .. SCRIPT, aurebesh = ports.aurebesh })
   end
   local markup = terminal and terminal.markup or ""
   registerWidgetEvent(id, "luamsg", onMessage)

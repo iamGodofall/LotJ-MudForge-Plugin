@@ -22,6 +22,7 @@ MODULES = [
     "src/adapters/ui/lotj-ui-kit.lua",
     "src/adapters/ui/lotj-ui-font.lua",
     "src/adapters/ui/lotj-deck.lua",
+    "src/adapters/ui/lotj-graphics.lua",
     "src/domain/vitals-hud.lua",
     "src/domain/ship-hud.lua",
     "src/domain/flight-gates.lua",
