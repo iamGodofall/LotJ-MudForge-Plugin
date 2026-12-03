@@ -245,13 +245,14 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .led{flex:0 0 8px;height:8px;background:var(--green);box-shadow:0 0 10px #33D9668C,inset 0 1px 0 #FFFFFF80;margin-right:-8px}
 .conn{color:var(--green)}
 .helm-title{color:var(--amber)}.helm-title:empty{display:none}
-.top-items{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0;align-self:stretch;overflow:hidden}
+.top-items{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;min-width:0;flex:0 1 auto;align-self:stretch;overflow:hidden}
 .top-clock{color:var(--note);font:10px var(--mono);white-space:nowrap}
 .keys-legend .legend-tip{width:330px;white-space:normal}
 .sw{display:inline-block;width:10px;height:10px;margin-right:6px;border:1px solid #000;vertical-align:-1px}
 .sw.amber{background:#FF9E1F}.sw.blue{background:#3399FF}.sw.green{background:#33D966}.sw.red{background:#EB2E24}.sw.off{background:#393D40}
-.top-item{display:inline-flex;gap:14px;align-items:center}
-.top-item .bar{display:inline-block;width:60px;height:6px;background:var(--stroke-lo);position:relative}
+.top-item{display:inline-flex;flex:none;gap:6px;align-items:center}
+.top-item.more{color:var(--amber);cursor:help}
+.top-item .bar{display:inline-block;width:44px;height:6px;background:var(--stroke-lo);position:relative}
 .top-item .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
 .top-item.light{color:var(--amber)}
 .grow{flex:1}.theme{color:var(--muted)}
@@ -931,6 +932,24 @@ local SCRIPT = [==[<script>
       }
       return span;
     });
+    fitTop(top.items);
+  }
+  // fitTop(): the bar is one row (live 2026-12-03, HUD-05 filled it past 1073 px):
+  // the items past its right edge hide behind a "+N" chip; its tip lists them.
+  var MORE_PX = 34;
+  function fitTop(list) {
+    var box = $("top-items"), items = [].slice.call(box.children);
+    var right = box.getBoundingClientRect().right, last = items[items.length - 1];
+    if (!right || !last || last.getBoundingClientRect().right <= right) return;
+    var hidden = [];
+    items.forEach(function (item, i) {
+      if (!hidden.length && item.getBoundingClientRect().right <= right - MORE_PX) return;
+      item.style.display = "none";
+      hidden.push(list[i].label);
+    });
+    var more = el("span", "top-item more", "+" + hidden.length);
+    more.title = hidden.join("\n");
+    box.appendChild(more);
   }
   // prose(lines): the game wraps text at 80 columns; the panels rewrap it, so
   // lines join into paragraphs and a blank line starts a new one.
