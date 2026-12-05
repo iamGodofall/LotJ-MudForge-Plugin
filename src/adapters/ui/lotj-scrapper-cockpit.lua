@@ -351,10 +351,10 @@ function LotjOnMessage(fn) {
         $("galaxy-chart").querySelector('[aria-pressed="true"]')?.focus();
       });
       // GAL-03: calculate and showplanet; Lua sends the command for the chosen id.
-      button.addEventListener("contextmenu", event => {
-        event.preventDefault();
+      // UI-17: the kit's LotjMenu (UI-09): right click, long press, ContextMenu key, Shift+F10.
+      LotjMenu.on(button, () => {
         const items = list(s.menu).map(item => ({ type: "item", id: item.id, text: item.text }));
-        if (items.length) mudforge.showMenu([{ type: "label", text: s.name }, ...items], event);
+        return items.length ? [{ type: "label", text: s.name }, ...items] : [];
       });
       fragment.appendChild(button);
     }

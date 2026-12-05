@@ -292,3 +292,25 @@ do -- ROOM-08: a HERE row is tinted only by the skin its text names (the user, 2
   assert(#deck.room({ name = "Empty" }).here == 0)
   print("PASS: ROOM-08 HERE names use the game's colours or the skin colour")
 end
+
+do -- UI-17: the first places of MudForge's own widgets come from the window (getWindowSize), like fitDeck
+  local wide = deck.startPlaces({ width = 1920, height = 1080 })
+  assert(wide.statusBar.x == 20 and wide.statusBar.y == 1080 - 96, "a wide window keeps the desktop places")
+  assert(wide.commsHub.x == 1172 and wide.commsHub.y == 540)
+  assert(wide.shipHud.x == 1172 and wide.shipHud.y == 20 and wide.radar.x == 1172 and wide.radar.y == 20)
+  assert(wide.datapad.x == 20 and wide.datapad.y == 60)
+  for _, window in ipairs({ { width = 1024, height = 768 }, { width = 768, height = 1024 }, { width = 375, height = 667 },
+    { width = 320, height = 480 } }) do
+    local places = deck.startPlaces(window)
+    for name, size in pairs(deck.START_SIZES) do
+      local p = places[name]
+      local where = name .. " in " .. window.width .. "x" .. window.height .. " at " .. p.x .. "," .. p.y
+      assert(p.x >= 0 and p.y >= 0, where .. ": never off the top or left edge")
+      assert(p.x + size.width <= window.width or p.x <= 8, where .. ": never past the right edge (or at its margin when wider)")
+      assert(p.y + size.height <= window.height or p.y <= deck.PAD_TOP, where .. ": never past the bottom edge (or at the top when taller)")
+    end
+  end
+  local phone = deck.startPlaces({ width = 375, height = 667 })
+  assert(phone.statusBar.y == 667 - deck.PHONE_INSET - 64, "a phone's status bar sits above its bigger bottom bars")
+  print("PASS: UI-17 MudForge widgets start inside the window on a tablet and a phone")
+end

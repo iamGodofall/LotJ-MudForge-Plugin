@@ -54,6 +54,9 @@ function page(withTerminal, only, withCockpit) {
   env.setTimeout = (fn, ms) => env.timers.push({ fn, ms });
   env.clearTimeout = id => { if (id) env.timers[id - 1] = null; };
   env.tick = () => { const due = env.timers.splice(0); due.forEach(t => { if (t) t.fn(); }); };
+  // UI-17: the window's resize and orientationchange (the panels clamp again).
+  env.window = { listeners: {}, addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    fire(type) { (this.listeners[type] || []).forEach(fn => fn({})); } };
   widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", env);
   if (withTerminal) widgetScript.run(TERM, env);
   if (withCockpit) widgetScript.run(COCKPIT, env);
@@ -814,13 +817,56 @@ env.receive({ event: "view", view: autoView({ bot: { running: true, status: "pon
 assert.ok(deep($("auto-status")).includes("ponder: ponder") && $("auto-status").className.includes("on"));
 // The panels float: drag the head to move them; a key on the head does not drag.
 const deckBody = $("auto").document.body;
-$("auto-head").dispatch("mousedown", { clientX: 100, clientY: 100, target: $("auto-close") });
-deckBody.dispatch("mousemove", { clientX: 150, clientY: 140 });
+$("auto-head").dispatch("pointerdown", { clientX: 100, clientY: 100, target: $("auto-close") });
+deckBody.dispatch("pointermove", { clientX: 150, clientY: 140 });
 assert.equal($("auto").style.left, undefined, "pressing a key does not drag");
-$("auto-head").dispatch("mousedown", { clientX: 100, clientY: 100, target: $("auto-head") });
-deckBody.dispatch("mousemove", { clientX: 150, clientY: 140 });
+$("auto-head").dispatch("pointerdown", { clientX: 100, clientY: 100, target: $("auto-head") });
+deckBody.dispatch("pointermove", { clientX: 150, clientY: 140 });
 assert.equal($("auto").style.left, "50px");
 assert.equal($("auto").style.top, "40px");
+deckBody.dispatch("pointerup", {});
+
+// UI-17: pointer events (a finger drags too), clamped to every window edge, and
+// clamped again when the window resizes or the tablet turns.
+{
+  const auto = $("auto"), head = $("auto-head");
+  env.innerWidth = 800; env.innerHeight = 600;
+  Object.assign(auto, { offsetWidth: 300, offsetHeight: 200, offsetLeft: 50, offsetTop: 40 });
+  const captured = [];
+  head.setPointerCapture = id => captured.push(id);
+  head.dispatch("pointerdown", { clientX: 100, clientY: 100, pointerId: 7, pointerType: "touch", target: head });
+  assert.deepEqual(captured, [7], "the head keeps the finger while it drags");
+  deckBody.dispatch("pointermove", { clientX: 2000, clientY: 2000 });
+  assert.equal(auto.style.left, "500px", "never past the right edge");
+  assert.equal(auto.style.top, "400px", "never past the bottom edge");
+  deckBody.dispatch("pointermove", { clientX: -500, clientY: -500 });
+  assert.equal(auto.style.left, "0px");
+  assert.equal(auto.style.top, "0px");
+  deckBody.dispatch("pointerup", {});
+  deckBody.dispatch("pointermove", { clientX: 300, clientY: 300 });
+  assert.equal(auto.style.left, "0px", "a lifted finger drags nothing");
+  Object.assign(auto, { offsetLeft: 0, offsetTop: 0 });
+  head.dispatch("pointerdown", { clientX: 0, clientY: 0, pointerId: 8, target: head });
+  deckBody.dispatch("pointermove", { clientX: 450, clientY: 350 });
+  deckBody.dispatch("pointercancel", {});
+  assert.equal(auto.style.left, "450px");
+  // The tablet turns: the panel that was in view stays in view.
+  Object.assign(auto, { offsetLeft: 450, offsetTop: 350 });
+  env.innerWidth = 600; env.innerHeight = 500;
+  env.window.fire("orientationchange");
+  assert.equal(auto.style.left, "300px");
+  assert.equal(auto.style.top, "300px");
+  env.innerWidth = 400; env.innerHeight = 300;
+  env.window.fire("resize");
+  assert.equal(auto.style.left, "100px");
+  assert.equal(auto.style.top, "100px");
+  // A panel never moved keeps its stylesheet place.
+  assert.equal($("hail").style.left, undefined, "an untouched panel keeps its CSS place");
+  head.dispatch("pointerdown", { clientX: 0, clientY: 0, target: $("auto-close") });
+  deckBody.dispatch("pointermove", { clientX: 30, clientY: 30 });
+  assert.equal(auto.style.left, "100px", "a key on the head does not drag");
+  console.log("PASS: CHARACTER/AUTO/HAIL drag by pointer, clamp to the window and again on resize or rotation");
+}
 
 // HAIL (ROOM-06): the destinations in their own window; a click hails there.
 env.receive({ event: "view", view: view({ hail: false }) });
@@ -845,13 +891,14 @@ assert.ok(deep($("hail-status")).includes("No destinations"));
 assert.equal($("hail-pick").hidden, true, "no places: only the empty note");
 assert.equal(kids("hail-notes").length, 0);
 console.log("PASS: the HAIL window lists destinations, notes and its keys");
-deckBody.dispatch("mousemove", { clientX: 0, clientY: 0 });
+$("auto-head").dispatch("pointerdown", { clientX: 100, clientY: 100, target: $("auto-head") });
+deckBody.dispatch("pointermove", { clientX: -900, clientY: 0 });
 assert.equal($("auto").style.left, "0px", "never off the left edge");
-deckBody.dispatch("mouseup");
-deckBody.dispatch("mousemove", { clientX: 300, clientY: 300 });
+deckBody.dispatch("pointerup");
+deckBody.dispatch("pointermove", { clientX: 300, clientY: 300 });
 assert.equal($("auto").style.left, "0px", "released: no drag");
-$("char-head").dispatch("mousedown", { clientX: 1, clientY: 1, target: {} });
-deckBody.dispatch("mouseup");
+$("char-head").dispatch("pointerdown", { clientX: 1, clientY: 1, target: {} });
+deckBody.dispatch("pointerup");
 console.log("PASS: the AUTO panel draws loops and switches with tooltips and sends its keys");
 
 // UI-01 · the narrow deck: one pane at a time, chosen on a tab bar (scripts/ui/cards/mobile_se.py).
@@ -1210,6 +1257,32 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(menus[2].items[0].text, "COCKPIT", "the keyboard opens the canopy's menu under it");
   assert.equal(menus[2].a, 28);
   console.log("PASS: the cockpit canopy's menu opens by right click, long press and the keyboard");
+}
+
+{ // UI-17: a legend opens by a tap (iOS does not focus a tapped button); a tap outside closes it.
+  const w = page(true);
+  const wraps = w.document.querySelectorAll(".legend-wrap");
+  assert.ok(wraps.length >= 3, "the colour legend and the map and radar legends");
+  const [first, second] = wraps;
+  const btn = first.children[0];
+  first.dispatch("click", { target: btn });
+  assert.ok(first.classList.contains("open"), "a tap opens it");
+  assert.equal(btn.getAttribute("aria-expanded"), "true");
+  second.dispatch("click", { target: second.children[0] });
+  assert.ok(second.classList.contains("open"));
+  assert.ok(!first.classList.contains("open"), "one legend at a time");
+  const tip = second.children.find(c => c.classList.contains("legend-tip"));
+  second.dispatch("click", { target: tip });
+  assert.ok(second.classList.contains("open"), "a tap inside the legend keeps it");
+  w.document.dispatch("pointerdown", { target: tip });
+  assert.ok(second.classList.contains("open"));
+  w.document.dispatch("pointerdown", { target: w.document.getElementById("room-name") });
+  assert.ok(!second.classList.contains("open"), "a tap outside closes it");
+  assert.equal(second.children[0].getAttribute("aria-expanded"), "false");
+  first.dispatch("click", { target: btn });
+  first.dispatch("click", { target: btn });
+  assert.ok(!first.classList.contains("open"), "a second tap on its key closes it");
+  console.log("PASS: legends open by a tap and close on a second tap or a tap outside");
 }
 
 { // A room read from its text alone (no Room.Info): the map says it has no data for it.

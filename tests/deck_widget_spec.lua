@@ -74,6 +74,36 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   print("PASS: UI-01 narrow deck CSS (one pane, tabs, 44 px keys, 11 px text, concentric corners) and the focus ring")
 end
 
+do -- UI-17: touch screens at any width (a tablet in landscape gets the wide deck)
+  local deckAt = content:find("@container deck (width < 720px)", 1, true)
+  local touch = content:match("@media %(hover:none%),%(pointer:coarse%)(%b{})", deckAt)
+  assert(touch, "a touch media query after the narrow deck's, independent of the width")
+  local function has(block, text, why) assert(block:find(text, 1, true), why or text) end
+  has(touch, ".dk{min-height:44px}", "deck keys are 44 px touch targets on a touch screen")
+  has(touch, ".script .dk .lbl{font-family:var(--mono);font-weight:700}", "no hover: deck keys read in Basic")
+  -- The kit's pads (in the deck and as their own windows): 44 px keys, Basic labels, grips that drag by touch.
+  local kitCss = content:sub((content:find("*{box-sizing:border-box}", 1, true)))
+  local kitBlock = kitCss:match("@media %(hover:none%),%(pointer:coarse%)(%b{})")
+  assert(kitBlock and content:find("*{box-sizing:border-box}", 1, true) < deckAt, "the kit has its own touch rules")
+  has(kitBlock, ".key,.soft{min-height:44px}", "pad keys are 44 px touch targets")
+  has(kitBlock, ".script .key .lbl,.script .soft{font-family:\"Share Tech Mono\"", "no hover: pad keys read in Basic")
+  has(kitCss, "[data-grip]{touch-action:none}", "a pad's head drags by touch instead of scrolling the page")
+  has(content, ".char-head{touch-action:none}", "CHARACTER/AUTO/HAIL heads drag by touch")
+  local skin = dofile("src/adapters/ui/lotj-console-skin.lua").themed(nil).CSS
+  has(skin, "#lotj-grip{position:fixed;top:20px;left:0;right:0;height:14px;z-index:100;cursor:move;touch-action:none;", "the console strip drags by touch")
+  has(skin, "#lotj-grip-title{position:fixed;top:0;left:0;right:100px;height:20px;z-index:100;cursor:move;touch-action:none;")
+  -- The pad's resize corner: 18 px drawn, a 44 px hit area on a touch screen.
+  local padTouch = content:match("@media %(hover:none%),%(pointer:coarse%)%s*(%b{})", content:find(".lotj-pad-corner{", 1, true))
+  assert(padTouch, "the pad host has a touch rule")
+  has(padTouch, ".lotj-pad-corner{width:44px;height:44px;background-size:18px 18px;background-position:right bottom;background-repeat:no-repeat}")
+  -- HAIL takes the whole narrow deck like CHARACTER and AUTO (its own #hail rule outranks .char).
+  local narrow = content:match("@container deck %(width < 720px%)(%b{})")
+  has(narrow, ".char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}")
+  -- A legend opens by a tap (.open), not only by hover or keyboard focus.
+  has(content, ".legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip,.legend-wrap.open .legend-tip{display:flex}")
+  print("PASS: UI-17 touch CSS (44 px keys, Basic labels, touch grips, 44 px pad corner, HAIL full screen, tap legends)")
+end
+
 do -- what the live check in the web client found (DECK-22)
   local function rule(selector)
     return content:match("\n" .. selector:gsub("[%p]", "%%%0") .. "{([^}]*)}")

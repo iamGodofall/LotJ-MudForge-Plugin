@@ -297,19 +297,14 @@ function init()
     sendGMCP = function(package, payload) return sendGMCP and sendGMCP(package, payload) end,
   })
 
-  -- Compute positions based on window size (60/40 split)
-  local win = getWindowSize()
-  local winW, winH = win.width, win.height
-  local statusBarX = 20
-  local statusBarY = winH - 96
-  local commsHubX = math.floor(winW * 0.60) + 20
-  local commsHubY = math.floor(winH * 0.50)
-  local shipHudX = math.floor(winW * 0.60) + 20
-  local shipHudY = 20
-  local radarX = math.floor(winW * 0.60) + 20
-  local radarY = 20
-  local datapadX = 20
-  local datapadY = 60
+  -- UI-17: first places from the window's size (a 60/40 split on a wide window;
+  -- inside a tablet's or a phone's window), src/domain/deck.lua startPlaces.
+  local firstPlaces = deckRules.startPlaces(getWindowSize())
+  local statusBarX, statusBarY = firstPlaces.statusBar.x, firstPlaces.statusBar.y
+  local commsHubX, commsHubY = firstPlaces.commsHub.x, firstPlaces.commsHub.y
+  local shipHudX, shipHudY = firstPlaces.shipHud.x, firstPlaces.shipHud.y
+  local radarX, radarY = firstPlaces.radar.x, firstPlaces.radar.y
+  local datapadX, datapadY = firstPlaces.datapad.x, firstPlaces.datapad.y
 
   -- Status Bar (HTML) — two-row layout: ship row (conditional) + vitals row
   WIDGET_STATUS_BAR = createWidget({

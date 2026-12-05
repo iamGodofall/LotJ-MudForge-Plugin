@@ -41,6 +41,10 @@ local CSS = [==[
 .lotj-pad-frame{flex:1;display:block;width:100%;height:100%;border:0;background:transparent}
 .lotj-pad-corner{position:absolute;right:0;bottom:0;width:18px;height:18px;z-index:1;cursor:nwse-resize;touch-action:none;
   background:linear-gradient(135deg,transparent 55%,#ffffff55 55% 62%,transparent 62% 72%,#ffffff55 72% 79%,transparent 79%)}
+/* UI-17: a finger needs 44 px to grab the corner; it still draws 18 px. */
+@media (hover:none),(pointer:coarse){
+  .lotj-pad-corner{width:44px;height:44px;background-size:18px 18px;background-position:right bottom;background-repeat:no-repeat}
+}
 body.pad-resizing .lotj-pad-frame{pointer-events:none}
 @media (max-width:@NARROW@px){.lotj-pad{left:0!important;width:100vw!important}}
 ]==]
