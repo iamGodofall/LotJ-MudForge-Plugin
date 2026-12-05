@@ -446,14 +446,14 @@ env.receive({ event: "view", view: view({ modes: [modes[0]] }) });
 assert.equal($("mode").textContent, "CMD ▾", "a shorter mode list resets the mode");
 // DECK-21: a whisper adds TELL <NAME> to the modes, picks it, and its tab
 // shows only the tells with that person; a blank line is never sent as a tell.
-const tellMode = { id: "tell:rojan", label: "TELL ROJAN", prefix: "tell Rojan " };
-env.receive({ event: "view", view: view({ modes: modes.concat([tellMode]), channel: "tell:rojan",
-  filters: [{ id: "all", label: "ALL", color: "amber" }, { id: "tell:rojan", label: "@ROJAN", color: "blue", active: true }] }) });
+const tellMode = { id: "tell:arlo", label: "TELL ARLO", prefix: "tell Arlo " };
+env.receive({ event: "view", view: view({ modes: modes.concat([tellMode]), channel: "tell:arlo",
+  filters: [{ id: "all", label: "ALL", color: "amber" }, { id: "tell:arlo", label: "@ARLO", color: "blue", active: true }] }) });
 assert.equal($("rp").getAttribute("data-filter"), "with", "a person's tab");
-assert.equal($("rp").getAttribute("data-with"), "rojan");
-assert.ok($("rp-with").textContent.includes('[data-with="rojan"]'), "only their lines show");
-env.receive({ event: "mode", id: "tell:rojan" });
-assert.equal($("mode").textContent, "TELL ROJAN ▾");
+assert.equal($("rp").getAttribute("data-with"), "arlo");
+assert.ok($("rp-with").textContent.includes('[data-with="arlo"]'), "only their lines show");
+env.receive({ event: "mode", id: "tell:arlo" });
+assert.equal($("mode").textContent, "TELL ARLO ▾");
 assert.equal(document.activeElement, input, "ready to type the message");
 take();
 input.value = "   ";
@@ -461,13 +461,13 @@ $("slot").dispatch("submit");
 assert.deepEqual(take(), [], "a blank tell is not sent");
 input.value = "On my way.";
 $("slot").dispatch("submit");
-assert.deepEqual(take().pop(), ["term.command", { text: "tell Rojan On my way." }]);
+assert.deepEqual(take().pop(), ["term.command", { text: "tell Arlo On my way." }]);
 env.receive({ event: "view", view: view({ modes: [tellMode].concat(modes), channel: "all" }) });
-assert.equal($("mode").textContent, "TELL ROJAN ▾", "the chosen mode holds when the list moves");
+assert.equal($("mode").textContent, "TELL ARLO ▾", "the chosen mode holds when the list moves");
 assert.equal($("rp").getAttribute("data-filter"), "all");
 assert.equal($("rp-with").textContent, "");
 env.receive({ event: "mode", id: "gone" });
-assert.equal($("mode").textContent, "TELL ROJAN ▾", "an unknown mode changes nothing");
+assert.equal($("mode").textContent, "TELL ARLO ▾", "an unknown mode changes nothing");
 // UI-12: a player's tab with SAY and TELL hides every line of neither.
 env.receive({ event: "view", view: view({ channel: "t1", filters: [{ id: "all", label: "ALL", color: "amber" },
   { id: "t1", label: "RP", color: "amber", channels: ["local", "tell"], active: true }] }) });
@@ -476,17 +476,17 @@ assert.equal($("rp-with").textContent, '.rp-body[data-filter="tab"] .line:not(.c
 env.receive({ event: "view", view: view({ channel: "gone" }) });
 assert.equal($("rp").getAttribute("data-filter"), "all", "an unknown tab shows everything");
 env.receive({ event: "view", view: view({ modes: [tellMode].concat(modes), channel: "all" }) });
-env.receive({ event: "term.lines", lines: [{ id: 40, text: "Rojan tells you 'hi'" }] });
-env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Rojan", text: "hi", with: "rojan" });
+env.receive({ event: "term.lines", lines: [{ id: 40, text: "Arlo tells you 'hi'" }] });
+env.receive({ event: "tag", id: 40, channel: "tell", tag: "TELL", sender: "Arlo", text: "hi", with: "arlo" });
 const told = out.children[out.children.length - 1];
-assert.equal(told.getAttribute("data-with"), "rojan", "a tell line says who it is with");
+assert.equal(told.getAttribute("data-with"), "arlo", "a tell line says who it is with");
 env.receive({ event: "view", view: view() });
-// DECK-21 live: TAB away from TELL ROJAN while the log shows @ROJAN brings
+// DECK-21 live: TAB away from TELL ARLO while the log shows @ARLO brings
 // the log back to ALL (a CMD's answer was hidden); another TELL opens its tab.
 const anaMode = { id: "tell:ana", label: "TELL ANA", prefix: "tell Ana " };
 const personView = (channel, list) => view({ modes: list, channel });
-env.receive({ event: "view", view: personView("tell:rojan", modes.concat([tellMode, anaMode])) });
-env.receive({ event: "mode", id: "tell:rojan" });
+env.receive({ event: "view", view: personView("tell:arlo", modes.concat([tellMode, anaMode])) });
+env.receive({ event: "mode", id: "tell:arlo" });
 take();
 input.dispatch("keydown", { key: "Tab" });
 assert.equal($("mode").textContent, "TELL ANA ▾");
@@ -753,14 +753,14 @@ assert.ok(deep($("char-body")).includes("Testchar the Hutt") && deep($("char-bod
 assert.ok(deep($("char-body")).includes("COMBAT") && deep($("char-body")).includes("—"), "a missing value shows a dash");
 env.receive({ event: "view", view: charView({ tab: "stats", stats: {} }) });
 env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Immortal Staff",
-  people: [{ text: "[Co-Owner] Rojan Q'Del", name: "Rojan" }, { text: "GTA6 thread" }] }], notes: ["66 players online."] } }) });
+  people: [{ text: "[Co-Owner] Arlo Q'Vin", name: "Arlo" }, { text: "GTA6 thread" }] }], notes: ["66 players online."] } }) });
 assert.ok(deep($("char-body")).includes("IMMORTAL STAFF") && deep($("char-body")).includes("66 players online."));
-const rojan = kids("char-body")[1].children[2].children;
-assert.deepEqual([rojan.length, deep(rojan[0]), deep(rojan[1])], [2, "TELL ▸", "LOOK"], "DECK-21: a named player gets TELL ▸ and LOOK");
+const arlo = kids("char-body")[1].children[2].children;
+assert.deepEqual([arlo.length, deep(arlo[0]), deep(arlo[1])], [2, "TELL ▸", "LOOK"], "DECK-21: a named player gets TELL ▸ and LOOK");
 assert.equal(kids("char-body")[2].children[2].children.length, 0, "a line with no name gets no keys");
-rojan[0].click();
-rojan[1].click();
-assert.deepEqual(take(), [["char", { op: "act", a: "tell", b: "Rojan" }], ["char", { op: "act", a: "look", b: "Rojan" }]]);
+arlo[0].click();
+arlo[1].click();
+assert.deepEqual(take(), [["char", { op: "act", a: "tell", b: "Arlo" }], ["char", { op: "act", a: "look", b: "Arlo" }]]);
 env.receive({ event: "view", view: charView({ tab: "who", who: {} }) });
 console.log("PASS: the CHARACTER panel draws every tab and sends its keys");
 
@@ -782,7 +782,7 @@ assert.equal(icoOf(cells[0].children[0]), undefined, "a field with no icon stays
 const attrs = kids("char-body")[2].children;
 assert.equal(icoOf(attrs[0].children[0]).className, "ico kind-arms");
 assert.equal(icoOf(attrs[1].children[0]), undefined);
-env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Players", people: [{ text: "Rojan", name: "Rojan" }] }] } }) });
+env.receive({ event: "view", view: charView({ tab: "who", who: { sections: [{ title: "Players", people: [{ text: "Arlo", name: "Arlo" }] }] } }) });
 assert.equal(kids("char-body")[1].children[0].className, "ico kind-misc", "a who line draws a person");
 console.log("PASS: CHARACTER rows and cells draw their kind icons (UI-10)");
 

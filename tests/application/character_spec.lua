@@ -67,14 +67,14 @@ do -- DECK-21: WHO name keys: TELL starts a whisper (or prefills without one), L
   local rec = make()
   rec.app.open("who")
   local sent = #rec.sends
-  assert(rec.app.act("tell", "Rojan") and rec.prefills[#rec.prefills] == "tell Rojan ", "no whisper port: TELL prefills")
+  assert(rec.app.act("tell", "Arlo") and rec.prefills[#rec.prefills] == "tell Arlo ", "no whisper port: TELL prefills")
   assert(#rec.sends == sent, "TELL sends nothing")
-  assert(rec.app.act("look", "Rojan") and rec.sends[#rec.sends] == "look Rojan")
+  assert(rec.app.act("look", "Arlo") and rec.sends[#rec.sends] == "look Arlo")
   assert(rec.app.act("tell", "") == false)
   local whispers = {}
   local panel = Character.new({ rules = rules, send = function() return true end, publish = function() end,
     prefill = function() error("no prefill") end, whisper = function(name) whispers[#whispers + 1] = name; return true end })
-  assert(panel.act("tell", "Rojan") == true and whispers[1] == "Rojan", "TELL opens the whisper to Rojan")
+  assert(panel.act("tell", "Arlo") == true and whispers[1] == "Arlo", "TELL opens the whisper to Arlo")
   print("PASS: WHO names get TELL and LOOK keys")
 end
 

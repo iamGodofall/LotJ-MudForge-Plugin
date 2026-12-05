@@ -36,7 +36,7 @@ do
   assert(tab.tip == "Show only roleplay lines in the RP LOG.")
   assert(find(view().filters, "tell") == nil, "a removed tab is gone at once")
   deck.selectChannel("clan")
-  deck.chat({ channel = "tell", sender = "Rojan", text = "hi" }, 1)
+  deck.chat({ channel = "tell", sender = "Arlo", text = "hi" }, 1)
   deck.chat({ channel = "local", sender = "Ana", text = "yo" }, 2)
   deck.chat({ channel = "ooc", sender = "Ana", text = "lol" }, 3)
   assert(find(view().filters, id).label == "roleplay·2", "one tab counts both its channels")

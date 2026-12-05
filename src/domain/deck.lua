@@ -515,8 +515,8 @@ local function places(map)
 end
 
 -- DECK-21 · whispers: partner(name) -> { id = "tell:<key>", key, name } for
--- one plain name (letters, ' and -), the person of a tell ("You → Rojan" is
--- Rojan); nil for anything else ("a tall Twi'lek").
+-- one plain name (letters, ' and -), the person of a tell ("You → Arlo" is
+-- Arlo); nil for anything else ("a tall Twi'lek").
 local NAME = "^%a[%a'%-]*$"
 local function partner(name)
   if type(name) ~= "string" then return nil end
