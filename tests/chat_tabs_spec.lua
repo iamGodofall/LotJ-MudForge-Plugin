@@ -21,7 +21,7 @@ end
 do
   local list = tabs.normalize({ tabs = {
     { id = "t1", name = "  rp chatter and more  ", channels = { "ooc", "local", "local", "imm", 7 } },
-    { id = "all", channels = { "local" } }, { id = "tell:rojan", channels = { "tell" } },
+    { id = "all", channels = { "local" } }, { id = "tell:arlo", channels = { "tell" } },
     { id = "t1", channels = { "clan" } }, { id = "bad id", channels = { "clan" } },
     { id = "t2", channels = {} }, { id = "t3" }, "x",
     { id = "clan", name = 5, channels = { "clan" } },

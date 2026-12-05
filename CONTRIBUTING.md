@@ -95,6 +95,18 @@ MudForge only copies a module into its plugin list when it sees the file saved w
 2. When publication is authorized, push only the topic branch and open its PR against `main`. Where real CI checks are defined for the change, verify they passed for the exact current PR head SHA. If the head changes, rerun or recheck against the new head. A placeholder job or a run for a different SHA is not evidence that the change passed. If no real checks are defined, say so rather than reporting green CI.
 3. Merge verified changes once applicable checks pass and repository rules are satisfied. Routine merges do not require separate owner approval. Ask before deleting branches, files, or other project data, and do not enable automatic branch deletion. These conventions do not override GitHub branch protections.
 
+## Releases
+
+1. Bump `version` in the plugin table of `src/lotj.lua`.
+2. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md` with the changes
+   from `[Unreleased]`.
+3. Run `python3 scripts/release.py check X.Y.Z`; it fails unless the plugin
+   version and the newest CHANGELOG release both say `X.Y.Z`.
+4. Merge that change through a PR, then push the tag from `main`:
+   `git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml`
+   builds the ZIP and its `.sha256`, checks the build is reproducible, and
+   publishes both on the GitHub release.
+
 ## History-preserving imports
 
 A source recovery or history-preserving import is not a routine topic change. Keep it on a dedicated integration branch, retain the original source commits and any archive refs involved, and document the source tip, conflict resolutions, and which files were checked against the source. Before review, verify that the imported source tip is an ancestor of the integration candidate (for example, `git merge-base --is-ancestor <source-tip> <candidate-tip>`). If the integration is approved, use a merge method that keeps those commits in the destination's ancestry; do not squash, rebase, or cherry-pick the import as a substitute for preserving history. Do not rewrite or force-push `main` to perform an import.

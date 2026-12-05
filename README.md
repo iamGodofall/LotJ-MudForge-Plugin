@@ -2,14 +2,27 @@
 
 Legacy of the Jedi companion plugin for the MudForge NextGen runtime.
 
-**Status: developer preview, not ready for player installation.** This snapshot
-includes a native plugin ZIP builder, but no published release, MudForge repository
-index (`plugins.json`), or `.mfp` server package. Don't import GitHub's **Download ZIP**
-archive into MudForge or paste `src/lotj.lua` on its own: the main script needs
-the separately registered Lua modules listed below. The installation
-workflow follows MudForge's authoring guide.[1]
+## Install
 
-## Load the source in the Plugin Editor
+1. Download `LOTJ-Companion-X.Y.Z.zip` from the
+   [latest release](https://github.com/maxjonata/LotJ-MudForge-Plugin/releases/latest).
+2. Optional: check it against `LOTJ-Companion-X.Y.Z.zip.sha256`
+   (`shasum -a 256 -c` on macOS, `Get-FileHash` on Windows).
+3. In MudForge, open **Plugin Manager**, import the ZIP into your LotJ world and
+   turn the plugin on.
+
+The ZIP uses MudForge's native multi-file plugin layout; it is not an `.mfp`
+server package. Don't import GitHub's **Download ZIP** archive or paste
+`src/lotj.lua` on its own: the main script needs its Lua modules. To update,
+import the newer ZIP over the installed plugin; your settings survive. See
+[docs/INSTALL.md](docs/INSTALL.md) for updating, recovering after a bad update
+and building the ZIP yourself, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+## License
+
+[MIT](LICENSE) © 2026 Sympath.
+
+## Developers: load the source in the Plugin Editor
 
 Use a MudForge client with multi-file plugin support and a disposable,
 disconnected test world. The plugin tries to apply the **LOTJ Holocron** theme
@@ -82,8 +95,7 @@ LOTJ Companion/src/adapters/ui/lotj-scrapper-cockpit.lua
 
 `LOTJ Companion.lua` is a copy of `src/lotj.lua`; each module keeps its
 path inside the matching directory. This native ZIP layout
-is not the `.mfp` server-package format, and a release ZIP is not supplied
-by this snapshot.[1]
+is not the `.mfp` server-package format.[1]
 
 ## Manual smoke checklist
 

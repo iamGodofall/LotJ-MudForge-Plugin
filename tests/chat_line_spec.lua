@@ -12,7 +12,7 @@ local examples = {
   {"[Incoming Transmission from Deck]", "clan", nil, "[Incoming Transmission from Deck]"},
   {"Broadcasting Network [News]: Bulletin", "broadcast", "News", "Bulletin"},
   {"Broadcasting Network [Tatoo News Service]: [*] Breaking News [*]", "broadcast", "Tatoo News Service", "[*] Breaking News [*]"},
-  {"[Broadcast from Kashyyyk] Rojan campaigns for Senate.", "broadcast", "Kashyyyk", "Rojan campaigns for Senate."},
+  {"[Broadcast from Kashyyyk] Arlo campaigns for Senate.", "broadcast", "Kashyyyk", "Arlo campaigns for Senate."},
   {"(Private Signal) [Broadcast from Nar Shaddaa] Cheap spice!", "broadcast", "Nar Shaddaa", "Cheap spice!"},
   {"Broadcasting Network [Coruscant] (Private Signal): Rally at noon", "broadcast", "Coruscant", "Rally at noon"},
   {"(OOC) Pilot: Have a good one", "ooc", "Pilot", "Have a good one"},
@@ -40,7 +40,7 @@ print("PASS: LotJ chat lines route to a single channel and terminal noise stays 
 -- broadcast carries "(Private Signal)" (HELP LEADPLANET).
 assert(chat.read("(Private Signal) [Broadcast from Nar Shaddaa] Cheap spice!").private == true)
 assert(chat.read("Broadcasting Network [Coruscant] (Private Signal): Rally at noon").private == true)
-assert(chat.read("[Broadcast from Kashyyyk] Rojan campaigns.").private == false)
+assert(chat.read("[Broadcast from Kashyyyk] Arlo campaigns.").private == false)
 local bare = chat.read("Broadcasting Network [News]")
 assert(bare.channel == "broadcast" and bare.sender == "News" and bare.text == "", "a header with no text yet")
 print("PASS: broadcasts carry their source and the private-signal flag")

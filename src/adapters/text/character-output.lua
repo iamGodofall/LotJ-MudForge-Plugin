@@ -86,7 +86,7 @@ end
 -- 18 columns; the player's name is the first word after it.
 local RANK_WIDTH = 18
 
--- whoName(line) -> the player's name ("[Co-Owner]        Rojan Q'Del" -> "Rojan"), or nil.
+-- whoName(line) -> the player's name ("[Co-Owner]        Arlo Q'Vin" -> "Arlo"), or nil.
 local function whoName(line)
   if line:sub(RANK_WIDTH, RANK_WIDTH) ~= " " then return nil end
   return line:sub(RANK_WIDTH + 1):match("^(%u[%a'%-]*)")
