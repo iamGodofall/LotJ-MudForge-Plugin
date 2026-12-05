@@ -272,6 +272,24 @@ The band painted red from the console (2026-12-02, web 2.0.6923). It covers the 
 - **Workaround:** the RP LOG shows the translation, with the original on hover or a click (`src/adapters/ui/lotj-terminal.lua`).
 - **Request:** a way to change a shown line by id later (for example `updateLine(id, text)`), or an async `onLine` that may return a promise for the text.
 
+### 4.12 `addTimer` needs a live connection, even for a timer that sends nothing (2026-12-04)
+**Seen on:** web client (play.mudvault.org), MudForge 2.0.6923, world disconnected.
+
+**Steps:**
+1. Load a plugin while the world is disconnected (or disconnect it).
+2. From `init` or a widget message, start a short UI-only timer, here a 40 ms batch that flushes lines into the plugin's own log widget:
+
+```lua
+local id = addTimer(40, function() sendWidgetMessage("log", { event = "lines" }) end)
+-- id == "" while disconnected
+```
+
+- **Expected:** a timer that only updates the plugin's own widgets runs whether the world is connected or not; or, if it cannot, `addTimer` returns `""` quietly so the plugin can take another path.
+- **Actual:** it returns `""` and shows **PLUGIN WARNING · LOTJ Companion · addTimer did nothing · not connected to the server, so the timer did not start. Timers need a live connection: start them from onConnect.** The guide (§8) documents the rule, but a UI timer has nothing to do with the connection, and nothing in `init` tells a plugin a timer will be refused except its own `getSession().connected` check.
+- **Impact:** every plugin that uses timers for its UI (batching, debounce, a short delay before focusing) shows a warning to players who load it offline, or must wrap `addTimer` itself. `tempTimer` and `DoAfter` start offline, so the rule differs between timer APIs.
+- **Workaround:** the plugin's `addTimer` checks `getSession().connected` first and returns `""` offline without calling MudForge's; every caller already falls back (the RP LOG flushes at once) (`src/lotj.lua`).
+- **Request:** let `addTimer` start offline as `tempTimer` does (dropping only what it `send`s), or add an option such as `addTimer(ms, fn, { offline = true })`, or make the refusal quiet when the return value is checked.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)

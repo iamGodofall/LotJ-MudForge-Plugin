@@ -190,7 +190,7 @@ end
 
 do -- UI-01 narrow deck: under NARROW px the three columns become one pane, chosen on a tab bar
   local deck = dofile("src/domain/deck.lua")
-  assert(deck.NARROW == 720, "the breakpoint: a phone, a tablet in portrait, a split screen")
+  assert(deck.NARROW == 768, "MudForge v2.0.6923's phone layout: innerWidth < 768 (measured live 2026-12-04)")
   local function labels(list)
     local out = {}
     for i, tab in ipairs(list) do out[i] = tab.id .. "=" .. tab.label .. (tab.active and "*" or "") end
@@ -209,7 +209,9 @@ do -- UI-01 narrow deck: under NARROW px the three columns become one pane, chos
   assert(deck.step("bogus", 1) == "right", "from the default")
   -- inset(width, saved): the px of the window MudForge's bars keep, phone or desktop.
   assert(deck.INSET == 92 and deck.PHONE_INSET == 160)
-  assert(deck.inset(1440) == 92 and deck.inset(375) == 160 and deck.inset(719) == 160 and deck.inset(720) == 92)
+  assert(deck.inset(1440) == 92 and deck.inset(375) == 160 and deck.inset(720) == 160 and deck.inset(767) == 160 and deck.inset(768) == 92,
+    "767 px is MudForge's phone layout, 768 its desktop one")
+  assert(deck.insetKey(767) == "phoneInset" and deck.insetKey(768) == "inset")
   assert(deck.inset(375, { inset = 60, phoneInset = 140 }) == 140 and deck.inset(1440, { inset = 60, phoneInset = 140 }) == 60)
   assert(deck.inset(375, { inset = 60 }) == 160, "the desktop inset is not the phone's")
   assert(deck.insetKey(375) == "phoneInset" and deck.insetKey(1440) == "inset")

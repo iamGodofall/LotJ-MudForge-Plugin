@@ -49,6 +49,7 @@ local deck = dofile("src/adapters/ui/lotj-deck.lua").create({
   kit = kit, font = font, aurebesh = true, terminal = terminal, graphics = dofile("src/adapters/ui/lotj-graphics.lua"),
   cockpit = dofile("src/adapters/ui/lotj-cockpit.lua"),
   size = function() return { width = 1440, height = 900 } end,
+  narrow = dofile("src/domain/deck.lua").NARROW,
   newApp = function() return {} end,
 })
 

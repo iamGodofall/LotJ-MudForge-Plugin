@@ -546,7 +546,12 @@ end
 -- portrait, a split screen) the three columns become one pane, chosen on a
 -- tab bar at the bottom (the phone screens, scripts/ui/cards/mobile_se.py).
 -- A pane names a column, so the choice holds on the ground and aboard.
-local NARROW, PANE = 720, "center"
+-- NARROW is MudForge's own phone switch: v2.0.6923 shows its phone layout
+-- (top session bar, bottom Look/Inv/Who/Score row and input) below
+-- innerWidth 768; 768 is desktop (measured live 2026-12-04,
+-- docs/mudforge-questions.md 2.6). The deck's container query and the pads'
+-- full-width rule take this number (src/adapters/ui/lotj-deck.lua @NARROW@).
+local NARROW, PANE = 768, "center"
 local PANES = {
   ground = { { id = "left", label = "ROOM" }, { id = "center", label = "RP LOG" }, { id = "right", label = "MAP" } },
   ship = { { id = "left", label = "HELM" }, { id = "center", label = "RP LOG" }, { id = "right", label = "RADAR" } },
@@ -578,8 +583,8 @@ end
 -- UI-01 · phone fit: MudForge's top and bottom bars take part of getWindowSize()
 -- and no call reports the area left for widgets (docs/mudforge-questions.md 2.6).
 -- Measured live: a wide window leaves INSET px to them; MudForge's phone layout
--- (375 x 812 and 700 x 800) shows widgets from 58 px down to 160 px above the
--- bottom edge. The player tunes either one with lotj-layout inset <px>.
+-- (below NARROW: 375 x 812, 700 x 800, 748 x 986) shows widgets from 58 px down
+-- to 160 px above the bottom edge. The player tunes either one with lotj-layout inset <px>.
 local INSET, PHONE_INSET = 92, 160
 
 -- insetKey(width): the saved setting for this window, phone or desktop.
