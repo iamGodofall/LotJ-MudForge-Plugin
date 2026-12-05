@@ -37,7 +37,7 @@ assert(content:find("var LotjCockpit", 1, true) < content:find("RP LOG rows", 1,
 assert(not content:find("@COCKPIT@", 1, true))
 
 do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and the keyboard focus ring
-  local narrow = content:match("@container deck %(width < 720px%)(%b{})")
+  local narrow = content:match("@container deck %(width < 768px%)(%b{})")
   assert(narrow, "the full deck's container query, at the domain's breakpoint")
   assert(content:find(".deck:not(.part){container:deck / inline-size}", 1, true), "only the full deck: the parts keep their widths")
   assert(content:find("\n.panes{display:none}", 1, true), "no tab bar on a wide deck")
@@ -75,7 +75,7 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
 end
 
 do -- UI-17: touch screens at any width (a tablet in landscape gets the wide deck)
-  local deckAt = content:find("@container deck (width < 720px)", 1, true)
+  local deckAt = content:find("@container deck (width < 768px)", 1, true)
   local touch = content:match("@media %(hover:none%),%(pointer:coarse%)(%b{})", deckAt)
   assert(touch, "a touch media query after the narrow deck's, independent of the width")
   local function has(block, text, why) assert(block:find(text, 1, true), why or text) end
@@ -97,7 +97,7 @@ do -- UI-17: touch screens at any width (a tablet in landscape gets the wide dec
   assert(padTouch, "the pad host has a touch rule")
   has(padTouch, ".lotj-pad-corner{width:44px;height:44px;background-size:18px 18px;background-position:right bottom;background-repeat:no-repeat}")
   -- HAIL takes the whole narrow deck like CHARACTER and AUTO (its own #hail rule outranks .char).
-  local narrow = content:match("@container deck %(width < 720px%)(%b{})")
+  local narrow = content:match("@container deck %(width < 768px%)(%b{})")
   has(narrow, ".char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}")
   -- A legend opens by a tap (.open), not only by hover or keyboard focus.
   has(content, ".legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip,.legend-wrap.open .legend-tip{display:flex}")
@@ -479,6 +479,12 @@ phone.loadPlugin()
 assert(height(phone) == 652, "a phone: the deck ends where MudForge's bottom bar starts")
 phone.handlers.windowResize({ width = 700, height = 800 })
 assert(height(phone) == 640)
+-- MudForge v2.0.6923 switches to its phone layout below innerWidth 768 (live 2026-12-04:
+-- at 748 x 986 its bottom row started at y 887, over the deck's command line).
+phone.handlers.windowResize({ width = 767, height = 986 })
+assert(height(phone) == 986 - 160, "767 px: MudForge's phone layout, the phone inset")
+phone.handlers.windowResize({ width = 768, height = 986 })
+assert(height(phone) == 986 - 92, "768 px: MudForge's desktop layout, the desktop inset")
 phone.handlers.windowResize({ width = 1440, height = 900 })
 assert(height(phone) == 900 - 92, "a wide window keeps the desktop inset")
 phone.handlers.windowResize({ width = 375, height = 812 })

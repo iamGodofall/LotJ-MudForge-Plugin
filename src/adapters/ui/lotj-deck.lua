@@ -2096,7 +2096,9 @@ local function create(ports)
   end
 
   -- The narrow deck's breakpoint (src/domain/deck.lua NARROW) goes into its container query.
-  local css = (CSS .. (pads and pads.CSS or "")):gsub("@NARROW@", tostring(tonumber(ports.narrow) or 720))
+  -- One number: no fallback here, so a caller cannot drift from MudForge's phone switch.
+  local narrow = assert(tonumber(ports.narrow), "ports.narrow: src/domain/deck.lua NARROW")
+  local css = (CSS .. (pads and pads.CSS or "")):gsub("@NARROW@", tostring(narrow))
   -- COMMS-04: broadcasts project on the full deck and on the top part only.
   local holocast = ports.holocast
   -- SHIP-02: the cockpit's canopy goes with the RP LOG (the full deck and the log part).

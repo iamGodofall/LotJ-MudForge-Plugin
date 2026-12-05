@@ -128,8 +128,15 @@ local function new(options)
     table.insert(listeners[name], fn)
   end)
   define("emit", function() end)
+  -- As MudForge: started while disconnected, addTimer starts nothing, returns ""
+  -- and warns "addTimer did nothing · not connected to the server" (live 2026-12-04).
+  host.warnings = {}
   define("addTimer", function(interval, callback)
     if options.timersFail then return "" end
+    if not host.session or not host.session.connected then
+      host.warnings[#host.warnings + 1] = "addTimer did nothing: not connected to the server"
+      return ""
+    end
     host.timers[#host.timers + 1] = { interval = interval, callback = callback }
     return tostring(#host.timers)
   end)

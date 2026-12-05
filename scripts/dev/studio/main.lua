@@ -34,7 +34,7 @@ function init()
   local deckApp
   local deck = deckWidget.create({
     kit = uiKit, font = uiFont, aurebesh = true, size = getWindowSize, terminal = terminal, graphics = deckGraphics,
-    only = PART ~= "full" and PART or nil,
+    only = PART ~= "full" and PART or nil, narrow = deckRules.NARROW,
     newApp = function(publish)
       return deckApplication.new({ rules = deckRules, publish = publish,
         send = function(command) return send(command) ~= false end })

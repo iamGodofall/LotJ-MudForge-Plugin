@@ -22,7 +22,7 @@ do -- the deck page carries the pads' panels and their narrow layout
   local content = host.widgets[D].properties.content
   assert(content:find("var LotjPads", 1, true) < content:find("RP LOG rows", 1, true), "LotjPads before the deck script")
   assert(content:find(".lotj-pad{position:fixed;z-index:31", 1, true), "pads float above the CHARACTER panel (30)")
-  assert(content:find("@media (max-width:720px){.lotj-pad{left:0!important;width:100vw!important}}", 1, true),
+  assert(content:find("@media (width < 768px){.lotj-pad{left:0!important;width:100vw!important}}", 1, true),
     "a phone opens a pad full width")
   for _, call in ipairs(host.calls) do
     if call[1] == "createWidget" then

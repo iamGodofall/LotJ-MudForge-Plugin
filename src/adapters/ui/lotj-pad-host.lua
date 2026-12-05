@@ -46,7 +46,7 @@ local CSS = [==[
   .lotj-pad-corner{width:44px;height:44px;background-size:18px 18px;background-position:right bottom;background-repeat:no-repeat}
 }
 body.pad-resizing .lotj-pad-frame{pointer-events:none}
-@media (max-width:@NARROW@px){.lotj-pad{left:0!important;width:100vw!important}}
+@media (width < @NARROW@px){.lotj-pad{left:0!important;width:100vw!important}}
 ]==]
 
 local SCRIPT = [==[<script>

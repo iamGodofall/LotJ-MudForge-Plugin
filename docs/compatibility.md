@@ -9,6 +9,7 @@
 | Widget JavaScript | ES5 page scripts in HTML widgets | `node tests/*_widget.js`, 100% line floor (`tests/js_coverage.js`) |
 | GMCP fields | `Char.Vitals`, `Ship.Info` and the other packages read | `scripts/ci/gmcp/validate.py src` |
 | Desktop and mobile layouts | 1440 px desktop, iPhone SE width | `tests/test_mobile_se.py` offline; **client check pending** |
+| MudForge phone layout switch | v2.0.6923: phone layout below `innerWidth` 768, desktop from 768 (measured live 2026-12-04). The deck's narrow layout and phone inset switch at the same width (`NARROW` in `src/domain/deck.lua`) | `tests/domain/deck_spec.lua`, `tests/deck_widget_spec.lua` (767 phone, 768 desktop) |
 
 ## Release cases
 

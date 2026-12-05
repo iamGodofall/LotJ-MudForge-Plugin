@@ -16,7 +16,17 @@ local host = LotjHost or {}
 local send = host.send or send
 local executeCommand = host.executeCommand or executeCommand
 local getSession = host.getSession or getSession
-local addTimer = host.addTimer or addTimer
+local hostAddTimer = host.addTimer or addTimer
+-- addTimer(ms, callback, repeating): MudForge's, but only while the world is
+-- connected. Called offline, MudForge starts nothing, returns "" and shows a
+-- PLUGIN WARNING (live 2026-12-04: the deck's translator note at load went to
+-- the RP LOG's batch timer). Offline it returns "" quietly, so every caller
+-- takes its no-timer path (the RP LOG flushes at once).
+local function addTimer(milliseconds, callback, repeating)
+  local session = getSession and getSession()
+  if not hostAddTimer or not session or not session.connected then return "" end
+  return hostAddTimer(milliseconds, callback, repeating)
+end
 local removeTimer = host.removeTimer or removeTimer
 local createWidget = host.createWidget or createWidget
 local onGMCPUpdate = host.onGMCPUpdate or onGMCPUpdate
