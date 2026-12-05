@@ -4,7 +4,7 @@
 plugin = {
   id          = "lotj",
   name        = "LOTJ Companion",
-  version     = "1.0.3",
+  version     = "1.1.0",
   author      = "Sympath",
   description = "Legends of the Jedi companion: ship HUD and radar, galaxy map, room panel and mapper, combat feed, Comms Hub, Datapad and Holocron.",
   settings    = { saveState = true },

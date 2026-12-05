@@ -6,6 +6,8 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Added
 - **Skills bar (DECK-27):** under the left column, at the bottom of the deck, a row of the skills you can use live, grouped by class (Combat, Piloting, Bounty hunting, Smuggling, Leadership, Espionage, Slicer, Medical). A click sends the skill (KICK), or puts it in the command line when it needs a target (THROW ▸, FIRST AID ▸). The skills are the ones your `practice` lists. The class of each skill and its command come from LotJ's `slist all` and help syntax (`scripts/ui/build_skill_bar.py`), nothing per character. Passive skills, weapon skills, research and other learning, and crafting are left out.
 - **Context menus instead of extra keys (UI-09):** a UX review (`docs/ui/ux-review-ui09.md`) moved the rare deck keys into menus. SAVE, RESEARCH, BANK, LOCKER and QUIT on the ground, and ACONFIG at the helm, sit in one MORE ▾ key. SCAN, FOLLOW and the pilot FACE key are gone: PEEK, the HERE row menu and the TARGET box send the same commands. A HERE row's menu adds TELL, SAYTO and GIVE. A CONTACTS row keeps targeting on a click and opens TARGET, FACE, COURSE AWAY and HAIL on its menu. Every menu opens on a right click, a long press and the ContextMenu key or Shift+F10.
