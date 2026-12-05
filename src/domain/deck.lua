@@ -605,6 +605,35 @@ local function padPlace(window, size, inset)
   return { x = math.max(PAD_MARGIN, window.width - width - 2 * PAD_MARGIN), y = PAD_TOP, width = width, height = height }
 end
 
+-- UI-17 · startPlaces(window): where MudForge's own widgets (status bar, Comms Hub,
+-- ship HUD, radar, Datapad) first show, from getWindowSize() like the deck's fit.
+-- A wide window keeps the desktop places (a 60/40 split, the status bar 96 px over
+-- the bottom edge); a smaller one keeps every widget inside it, PAD_MARGIN from the
+-- right edge, and a phone's status bar above its bigger bottom bars (PHONE_INSET).
+local START_SIZES = {
+  statusBar = { width = 320, height = 64 }, commsHub = { width = 360, height = 420 },
+  shipHud = { width = 320, height = 220 }, radar = { width = 180, height = 180 }, datapad = { width = 600, height = 470 },
+}
+local function startPlaces(window)
+  local width, height = tonumber(window and window.width) or 0, tonumber(window and window.height) or 0
+  local function place(name, x, y)
+    local size = START_SIZES[name]
+    return {
+      x = math.max(0, math.min(x, width - size.width - PAD_MARGIN)),
+      y = math.max(0, math.min(y, height - size.height)),
+    }
+  end
+  local right = math.floor(width * 0.60) + 20
+  local barY = width < NARROW and height - PHONE_INSET - START_SIZES.statusBar.height or height - 96
+  return {
+    statusBar = place("statusBar", 20, barY),
+    commsHub = place("commsHub", right, math.floor(height * 0.50)),
+    shipHud = place("shipHud", right, 20),
+    radar = place("radar", right, 20),
+    datapad = place("datapad", 20, 60),
+  }
+end
+
 -- Plugin shortcuts (addMacro and the command palette): MudForge gives the
 -- keyboard back to its own prompt, so the deck's keys can't count on the
 -- page having focus (docs/mudforge-feedback.md 4.6). Alt+Shift keys only:
@@ -630,4 +659,5 @@ return {
   NARROW = NARROW, PANE = PANE, SHORTCUTS = SHORTCUTS, pane = pane, panes = panes, step = step,
   INSET = INSET, PHONE_INSET = PHONE_INSET, inset = inset, insetKey = insetKey,
   PAD_TOP = PAD_TOP, PAD_BOTTOM = PAD_BOTTOM, padPlace = padPlace,
+  START_SIZES = START_SIZES, startPlaces = startPlaces,
 }

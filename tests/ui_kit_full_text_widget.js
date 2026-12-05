@@ -63,3 +63,17 @@ styles.delete($("d4"));
 over($("deep"));
 assert.equal($("d1").getAttribute("data-tip"), null, "the walk stops four boxes up");
 console.log("PASS: own titles win and the walk stays near the pointer");
+
+// UI-17: a touch screen has no hover: a press marks the cut box, so LotjTip's tap shows the full text.
+{
+  styles.set(cut, { textOverflow: "ellipsis", webkitLineClamp: "none" });
+  size(cut, 200, 80, 12, 12);
+  document.listeners.pointerdown.forEach(fn => fn({ target: cut, pointerType: "touch", clientX: 1, clientY: 1 }));
+  assert.equal(cut.getAttribute("data-tip"), "Lorem ipsum dolor", "a finger on cut text gets its full text");
+  document.listeners.pointerup.forEach(fn => fn({ target: cut, pointerType: "touch" }));
+  assert.equal(document.body.children.find(el => el.id === "lotj-tip").textContent, "Lorem ipsum dolor", "and the tap shows it");
+  size(cut, 80, 80, 12, 12);
+  document.listeners.pointerdown.forEach(fn => fn({ target: cut, pointerType: "mouse", clientX: 1, clientY: 1 }));
+  assert.equal(cut.getAttribute("data-tip"), "Lorem ipsum dolor", "a mouse press leaves it to hover");
+  console.log("PASS: a tap on cut text shows its full text (UI-17)");
+}

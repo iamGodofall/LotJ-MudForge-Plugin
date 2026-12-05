@@ -68,6 +68,7 @@ button,input{font:inherit;color:inherit}
   box-shadow:0 10px 24px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:10px;min-height:20px;color:var(--hull-ink);letter-spacing:2px;font-size:12px;
   user-select:none}
+[data-grip]{touch-action:none}
 .head .grip-lines{flex:1;height:6px;opacity:.5;
   background:repeating-linear-gradient(90deg,var(--hull-ink) 0 1px,transparent 1px 4px)}
 .bezel{flex:1;min-height:0;display:flex;border-radius:14px;padding:8px;background:var(--bezel);
@@ -113,6 +114,13 @@ button,input{font:inherit;color:inherit}
 .script .basic,.script .key .lbl.basic{
   font-family:"Share Tech Mono",Consolas,"Courier New",monospace;font-weight:700;
   -webkit-text-stroke:.35px currentColor;letter-spacing:.3px}
+/* UI-17 · A touch screen (any width) has no hover to translate Aurebesh nor a pointer
+   to aim at a small cap: keys read in Basic and are 44 px tall. */
+@media (hover:none),(pointer:coarse){
+  .key,.soft{min-height:44px}
+  .script .key .lbl,.script .soft{font-family:"Share Tech Mono",Consolas,"Courier New",monospace;font-weight:700;
+    -webkit-text-stroke:.35px currentColor;letter-spacing:.3px}
+}
 @keyframes lotj-blink{50%{opacity:.45}}
 /* A floating pad's ✕ (QA-05, live 2026-12-03: the Datapad and Holocron had no
    visible way out). It sits in the head row, left of MudForge's own settings gear
@@ -397,6 +405,10 @@ var LotjFull = (function () {
   }
   document.addEventListener("mouseover", show);
   document.addEventListener("focusin", show);
+  // UI-17: a touch screen has no hover: a press marks the cut box before LotjTip reads it.
+  document.addEventListener("pointerdown", function (event) {
+    if (event.pointerType === "touch" || event.pointerType === "pen") show(event);
+  });
   return { show: show };
 })();
 // </LotjFull>
@@ -407,11 +419,16 @@ var LotjFull = (function () {
 // shows). It opens after a short pause on hover and at once on keyboard
 // focus, below the element (above it when there is no room below), never over
 // it, clamped inside the window; pointer-events:none, so it never takes a
-// click. Escape, a press, leaving or blurring the element closes it. Its CSS
+// click. Escape, a press, leaving or blurring the element closes it.
+// UI-17 · Touch (no hover; iOS does not focus a tapped button): a tap on text
+// opens its tip, a second tap or a tap outside closes it; on a control the tap
+// stays the control's and a long press (HOLD) shows the tip, swallowing the
+// click its lift makes. A finger that moves is a scroll or a drag. Its CSS
 // comes with it (pages localize() builds have no kit CSS); colours fall back
 // to the neutral console when a page has no theme tokens. Level 29 (popovers).
 var LotjTip = (function () {
-  var DELAY = 350, GAP = 6, EDGE = 4;
+  var DELAY = 350, GAP = 6, EDGE = 4, HOLD = 500, SLOP = 10;
+  var CONTROL = 'button,a,input,select,textarea,label,[role="button"],[tabindex]';
   var CSS = "#lotj-tip{position:fixed;z-index:29;left:0;top:0;max-width:min(280px,calc(100vw - 8px));padding:4px 8px 5px;"
     + "pointer-events:none;font:10px/1.35 \"Share Tech Mono\",Consolas,\"Courier New\",monospace;letter-spacing:.3px;"
     + "white-space:pre-line;overflow-wrap:anywhere;color:var(--ph-hi,#d8ffa8);text-shadow:0 0 4px var(--ph-glow,rgba(168,232,106,.45));"
@@ -420,6 +437,9 @@ var LotjTip = (function () {
     + "box-shadow:0 0 8px var(--ph-glow,rgba(168,232,106,.45)),0 4px 12px rgba(0,0,0,.7)}"
     + "#lotj-tip[hidden]{display:none}";
   var box = null, timer = null, current = null;
+  // touched: the last pointer was a finger (its emulated mouseover and focus are
+  // not hover); press: the finger down now; swallow: the click after a long press.
+  var touched = false, press = null, swallow = false;
   // find(el): the nearest element with a tip (a title becomes its data-tip).
   function find(el) {
     for (; el && el.getAttribute; el = el.parentNode) {
@@ -472,22 +492,107 @@ var LotjTip = (function () {
     if (box) box.hidden = true;
   }
   document.addEventListener("mouseover", function (event) {
+    if (touched) return;
     var el = find(event.target);
     if (el && el === current) return;
     hide();
     if (el) timer = setTimeout(function () { show(el); }, DELAY);
   });
   document.addEventListener("focusin", function (event) {
+    if (touched) return;
     var el = find(event.target);
     hide();
     if (el) show(el);
   });
-  document.addEventListener("focusout", hide);
-  document.addEventListener("pointerdown", hide);
-  document.addEventListener("keydown", function (event) { if (event.key === "Escape") hide(); });
+  document.addEventListener("focusout", function () { if (!touched) hide(); });
+  function finger(event) { return event.pointerType === "touch" || event.pointerType === "pen"; }
+  document.addEventListener("pointerdown", function (event) {
+    var open = current;
+    touched = finger(event);
+    swallow = false;
+    hide();
+    press = null;
+    if (!touched) return;
+    var t = event.target, el = find(t);
+    if (!el) return;
+    var control = !!(t.closest && t.closest(CONTROL));
+    press = { el: el, x: event.clientX, y: event.clientY, control: control, open: el === open };
+    // A key with its own menu (LotjMenu) keeps its long press for the menu.
+    if (control && !(t.closest && t.closest("[data-menu]"))) {
+      timer = setTimeout(function () { timer = null; press = null; swallow = true; show(el); }, HOLD);
+    }
+  });
+  document.addEventListener("pointermove", function (event) {
+    if (!finger(event)) { touched = false; return; }
+    if (!press || Math.abs(event.clientX - press.x) + Math.abs(event.clientY - press.y) <= SLOP) return;
+    press = null;
+    hide();
+  });
+  document.addEventListener("pointerup", function () {
+    var p = press;
+    press = null;
+    if (timer && !current) { clearTimeout(timer); timer = null; }
+    if (p && !p.control && !p.open) show(p.el);
+  });
+  document.addEventListener("pointercancel", function () { press = null; if (!current) hide(); });
+  document.addEventListener("click", function (event) {
+    if (!swallow) return;
+    swallow = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  document.addEventListener("keydown", function (event) { touched = false; if (event.key === "Escape") hide(); });
   return { show: show, hide: hide };
 })();
 // </LotjTip>
+// <LotjMenu>
+// UI-09: LotjMenu.on(node, items): one menu on a right click, a long press (500 ms;
+// a move or a lift cancels it) and the ContextMenu key or Shift+F10. items(at)
+// builds the mudforge.showMenu list when it opens (at.target: what was pressed;
+// an empty list opens nothing); the keyboard opens it under the node. UI-17: the
+// deck and every page localize() builds share it (the Navigation pad's sectors),
+// and data-menu keeps LotjTip's long press off the node.
+var LotjMenu = (function () {
+  function showAt(node, items, at) {
+    var list = items(at);
+    if (!list || !list.length) return false;
+    if (at && at.clientX) return mudforge.showMenu(list, at);
+    var r = node.getBoundingClientRect();
+    return mudforge.showMenu(list, r.left + 8, r.bottom);
+  }
+  function on(node, items) {
+    var timer = null, pressedAt = 0;
+    function cancel() { clearTimeout(timer); timer = null; }
+    node.setAttribute("data-menu", "");
+    node.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+      cancel();
+      if (Date.now() - pressedAt < 1000) return; // the long press already opened it
+      showAt(node, items, event);
+    });
+    node.addEventListener("touchstart", function (event) {
+      var touch = event.touches[0];
+      cancel();
+      timer = setTimeout(function () {
+        timer = null;
+        pressedAt = Date.now();
+        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY, target: event.target });
+      }, 500);
+    });
+    node.addEventListener("touchmove", cancel);
+    node.addEventListener("touchend", function (event) {
+      cancel();
+      if (Date.now() - pressedAt < 1000) event.preventDefault(); // no click after a long press
+    });
+    node.addEventListener("keydown", function (event) {
+      if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+      event.preventDefault();
+      showAt(node, items, null);
+    });
+  }
+  return { on: on, showAt: showAt };
+})();
+// </LotjMenu>
 // LotjIcon(name, group): an icon for a list row (UI-10), a <span class="ico">
 // holding the SVG of LotjIconSet[name] (game-icons.net, CC BY 3.0, given to
 // pages built with icons = true; the box icon when the name is unknown) in the
@@ -740,7 +845,7 @@ end
 -- hands the "i18n" message to LotjI18n.set itself, and its widget must
 -- follow(id) to be relabelled.
 local I18N_JS = SCRIPT:match("// <LotjI18n>%s(.-)// </LotjI18n>")
-  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjTip>")
+  .. SCRIPT:match("// <LotjFull>%s(.-)// </LotjMenu>")
 local function localize(html)
   local lang = i18n and i18n.lang() or "en"
   local bundle = "<script>var LotjStrings=" .. jsStrings(i18n and i18n.strings() or {}) .. ",LotjLang="

@@ -107,14 +107,14 @@ local function build(pad)
   -- MudForge lays its own 20 px top-edge handle over a frameless widget (with
   -- movable = false it only swallows the mouse), so that band is plain hull
   -- and the strip sits just under it.
-  css = css .. "#lotj-grip{position:fixed;top:20px;left:0;right:0;height:14px;z-index:100;cursor:move;"
+  css = css .. "#lotj-grip{position:fixed;top:20px;left:0;right:0;height:14px;z-index:100;cursor:move;touch-action:none;"
     .. "background:repeating-linear-gradient(90deg,#00000040 0 1px,transparent 1px 5px),linear-gradient(180deg," .. hull1 .. "," .. hull2 .. ")}"
     -- Left of MudForge's settings gear (24x24 at right-56, top+4; mudforge-feedback 4.10).
     .. "#lotj-close{position:fixed;top:18px;right:68px;width:26px;height:18px;z-index:101;padding:0;cursor:pointer;"
     .. "font:bold 11px/16px monospace;color:#1a1712;background:" .. hull1 .. ";border:1px solid " .. hull2 .. ";border-radius:3px}"
     .. "#lotj-close:hover,#lotj-close:focus-visible{background:#ff6a4d;outline:none}"
     -- The window's name in the hull band, left of the ✕; it drags like the strip.
-    .. "#lotj-grip-title{position:fixed;top:0;left:0;right:100px;height:20px;z-index:100;cursor:move;padding:0 8px;"
+    .. "#lotj-grip-title{position:fixed;top:0;left:0;right:100px;height:20px;z-index:100;cursor:move;touch-action:none;padding:0 8px;"
     .. "font:bold 10px/20px monospace;letter-spacing:1px;text-transform:uppercase;color:" .. (pad and pad["hull-ink"] or "#2a2822")
     .. ";text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
     -- A 44px touch target around the small key (live 2026-12-03 nit).

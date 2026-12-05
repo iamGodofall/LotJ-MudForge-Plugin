@@ -384,6 +384,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
   z-index:30;display:flex;flex-direction:column;background:var(--panel);resize:both;overflow:hidden;
   border:1px solid var(--stroke);box-shadow:var(--casing),0 12px 40px #000C}
 #auto{left:30%;top:14%}
+/* UI-17: a finger drags the head; the page does not scroll or zoom under it. */
+.char-head{touch-action:none}
 /* HAIL (ROOM-06): the destinations of a bare hail; a click hails there. */
 #hail{left:34%;top:18%;width:min(480px,92vw);height:min(380px,82vh)}
 .hail-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px;margin-bottom:8px}
@@ -487,7 +489,7 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .legend-tip{display:none;position:absolute;right:0;top:26px;z-index:3;width:260px;padding:10px 12px;flex-direction:column;gap:6px;
   background:var(--well);border:1px solid var(--stroke);box-shadow:var(--casing);color:var(--ink);font-size:9px}
 .legend-tip b{color:var(--amber);font-weight:normal;font-size:10px}
-.legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip{display:flex}
+.legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip,.legend-wrap.open .legend-tip{display:flex}
 .holo-stage{position:relative;flex:1 1 auto;min-height:160px}
 .holo-view{position:absolute;inset:0}
 /* Console hardware per theme (data-hw on the page, src/domain/deck-themes.lua,
@@ -893,8 +895,15 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .panes .dk{flex:1 1 0;min-width:0;height:44px;align-items:center}
   .panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
   .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}
-  .char,#auto{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}
+  .char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}
   .places{width:calc(100% - 8px)}
+}
+/* UI-17 · Touch screens at any width (a tablet in landscape keeps the three columns): no
+   hover to read Aurebesh or to aim at a small cap, so the keys say it in Basic and are 44 px
+   tall, as on the narrow deck. Tips and legends open by a tap or a long press (LotjTip). */
+@media (hover:none),(pointer:coarse){
+  .dk{min-height:44px}
+  .script .dk .lbl{font-family:var(--mono);font-weight:700}
 }
 ]==]
 
@@ -929,46 +938,9 @@ local SCRIPT = [==[<script>
     b.addEventListener("click", onPress);
     return b;
   }
-  // UI-09: menuOn(node, items): one menu on a right click, a long press (500 ms;
-  // a move or a lift cancels it) and the ContextMenu key or Shift+F10. items()
-  // builds the mudforge.showMenu list when it opens; the keyboard opens it under the node.
-  // items(at) may read at.target (what was pressed); an empty list opens nothing.
-  function showAt(node, items, at) {
-    var list = items(at);
-    if (!list || !list.length) return false;
-    if (at && at.clientX) return mudforge.showMenu(list, at);
-    var r = node.getBoundingClientRect();
-    return mudforge.showMenu(list, r.left + 8, r.bottom);
-  }
-  function menuOn(node, items) {
-    var timer = null, pressedAt = 0;
-    function cancel() { clearTimeout(timer); timer = null; }
-    node.addEventListener("contextmenu", function (event) {
-      event.preventDefault();
-      cancel();
-      if (Date.now() - pressedAt < 1000) return; // the long press already opened it
-      showAt(node, items, event);
-    });
-    node.addEventListener("touchstart", function (event) {
-      var touch = event.touches[0];
-      cancel();
-      timer = setTimeout(function () {
-        timer = null;
-        pressedAt = Date.now();
-        showAt(node, items, { clientX: touch.clientX, clientY: touch.clientY, target: event.target });
-      }, 500);
-    });
-    node.addEventListener("touchmove", cancel);
-    node.addEventListener("touchend", function (event) {
-      cancel();
-      if (Date.now() - pressedAt < 1000) event.preventDefault(); // no click after a long press
-    });
-    node.addEventListener("keydown", function (event) {
-      if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
-      event.preventDefault();
-      showAt(node, items, null);
-    });
-  }
+  // UI-09: menuOn(node, items) and showAt(node, items, at): the kit's LotjMenu
+  // (lotj-ui-kit.lua; UI-17 shares it with the Navigation pad's sector menus).
+  var menuOn = LotjMenu.on, showAt = LotjMenu.showAt;
   // SHIP-02: the cockpit canopy's flight menu (the canopy, or the contact pressed).
   if (cockpit && document.getElementById("cp-canopy")) menuOn(document.getElementById("cp-canopy"), cockpit.items);
   // A key with a menu (MORE ▾) opens it on a press as well.
@@ -1736,24 +1708,62 @@ local SCRIPT = [==[<script>
   }
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("click", outside, true);
+  // UI-17: a legend opens by a tap too (no hover on a touch screen, and iOS does not
+  // focus a tapped button): its key toggles it, one at a time; a press outside closes it.
+  var legends = document.querySelectorAll(".legend-wrap");
+  function legend(wrap, open) {
+    if (open) wrap.classList.add("open"); else wrap.classList.remove("open");
+    if (wrap.children[0]) wrap.children[0].setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  legends.forEach(function (wrap) {
+    legend(wrap, false);
+    wrap.addEventListener("click", function (event) {
+      var t = event.target;
+      if (t && t.closest && t.closest(".legend-tip")) return;
+      var open = !wrap.classList.contains("open");
+      legends.forEach(function (other) { legend(other, false); });
+      legend(wrap, open);
+    });
+  });
+  document.addEventListener("pointerdown", function (event) {
+    var t = event.target, inside = t && t.closest ? t.closest(".legend-wrap") : null;
+    legends.forEach(function (wrap) { if (wrap !== inside) legend(wrap, false); });
+  }, true);
   $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
-  // floating(box, head): drag a panel by its head (not by its keys).
+  // floating(box, head): drag a panel by its head (not by its keys). UI-17: pointer
+  // events, so a finger drags it too (the head has touch-action:none), and it stays
+  // inside the window: clamped while it moves and again when the window resizes or
+  // the tablet turns. A panel never moved keeps its stylesheet place.
+  function within(value, size, room) {
+    var high = typeof room === "number" ? Math.max(0, room - (size || 0)) : Infinity;
+    return Math.max(0, Math.min(value, high));
+  }
   function floating(box, head) {
     var grab = null;
+    function place(left, top) {
+      box.style.left = within(left, box.offsetWidth, typeof innerWidth === "number" ? innerWidth : null) + "px";
+      box.style.top = within(top, box.offsetHeight, typeof innerHeight === "number" ? innerHeight : null) + "px";
+    }
     // UI-16: one stack with the pads; a click brings the panel to the front.
     box.addEventListener("pointerdown", function () { if (typeof LotjPads === "object") LotjPads.raise(box); });
-    head.addEventListener("mousedown", function (event) {
+    head.addEventListener("pointerdown", function (event) {
       if (event.target && event.target.closest && event.target.closest("button")) return;
       grab = { x: event.clientX, y: event.clientY, left: box.offsetLeft || 0, top: box.offsetTop || 0 };
+      if (head.setPointerCapture && event.pointerId !== undefined) head.setPointerCapture(event.pointerId);
       if (event.preventDefault) event.preventDefault();
     });
-    document.body.addEventListener("mousemove", function (event) {
-      if (!grab) return;
-      box.style.left = Math.max(0, grab.left + event.clientX - grab.x) + "px";
-      box.style.top = Math.max(0, grab.top + event.clientY - grab.y) + "px";
+    document.body.addEventListener("pointermove", function (event) {
+      if (grab) place(grab.left + event.clientX - grab.x, grab.top + event.clientY - grab.y);
     });
-    document.body.addEventListener("mouseup", function () { grab = null; });
+    function drop() { grab = null; }
+    document.body.addEventListener("pointerup", drop);
+    document.body.addEventListener("pointercancel", drop);
+    function refit() { if (box.style.left) place(box.offsetLeft || 0, box.offsetTop || 0); }
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("resize", refit);
+      window.addEventListener("orientationchange", refit);
+    }
   }
   floating($("char"), $("char-head"));
   floating($("auto"), $("auto-head"));

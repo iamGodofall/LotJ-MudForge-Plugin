@@ -103,3 +103,80 @@ line.rect = { left: 10, top: 110, right: 60, bottom: 126, width: 50, height: 16 
 document.dispatch("focusin", { target: line });
 assert.equal(box.style.top, "132px", "room inside the log: below as usual");
 console.log("PASS: a tip at the foot of a scrolling box flips above it");
+
+// UI-17 · Touch: no hover, and iOS does not focus a tapped button. A tap on
+// text with a tip opens it (a second tap or a tap outside closes it); on a key
+// the tap does the key's job and a long press (500 ms) shows its tip instead,
+// without the click its lift would make. A finger that moves is a scroll or a
+// drag: no tip.
+{
+  const touch = (type, el, at) => {
+    const event = { target: el, pointerType: "touch", clientX: 10, clientY: 10, ...at };
+    document.listeners[type].forEach(fn => fn(event));
+    return event;
+  };
+  const click = el => {
+    const event = { target: el, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+    document.listeners.click.forEach(fn => fn(event));
+    return event;
+  };
+  document.dispatch("keydown", { key: "Escape" });
+  line.rect = { left: 10, top: 110, right: 60, bottom: 126, width: 50, height: 16 };
+  touch("pointerdown", line);
+  assert.equal(box.hidden, true, "nothing on the press itself: it may be a drag");
+  touch("pointerup", line);
+  assert.equal(box.hidden, false, "a tap on text opens its tip");
+  assert.equal(box.textContent, "Echo of your command");
+  document.dispatch("mouseover", { target: $("plain") });
+  document.dispatch("focusin", { target: $("plain") });
+  assert.equal(box.hidden, false, "the mouse and focus events a tap brings do not close it");
+  touch("pointerdown", line); touch("pointerup", line);
+  assert.equal(box.hidden, true, "a second tap closes it");
+  touch("pointerdown", line); touch("pointerup", line);
+  touch("pointerdown", $("plain")); touch("pointerup", $("plain"));
+  assert.equal(box.hidden, true, "a tap outside closes it");
+  touch("pointerdown", line); touch("pointermove", line, { clientX: 40 }); touch("pointerup", line);
+  assert.equal(box.hidden, true, "a finger that moves (a scroll, a drag) opens nothing");
+  console.log("PASS: a tap on text opens its tip; a second tap or a tap outside closes it");
+
+  // A key: the tap is the key's own; no tip from it, nor from the focus and hover it brings.
+  touch("pointerdown", $("inner"));
+  const held = timers[timers.length - 1];
+  assert.equal(held.ms, 500, "a long press waits 500 ms");
+  touch("pointerup", $("inner"));
+  document.dispatch("focusin", { target: go });
+  document.dispatch("mouseover", { target: go });
+  fire();
+  assert.equal(box.hidden, true, "a tap on a key shows no tip");
+  assert.equal(click(go).prevented, undefined, "and its click goes through");
+  // A long press shows the key's tip; the click its lift makes is swallowed, once.
+  touch("pointerdown", $("inner"));
+  fire();
+  assert.equal(box.hidden, false, "a long press on a key shows its tip");
+  assert.equal(box.textContent, "Travel to the next room");
+  touch("pointerup", $("inner"));
+  assert.equal(box.hidden, false, "lifting the finger keeps it");
+  const swallowed = click(go);
+  assert.ok(swallowed.prevented && swallowed.stopped, "the lift's click does not press the key");
+  assert.equal(click(go).prevented, undefined, "the next click does");
+  touch("pointerdown", $("plain"));
+  assert.equal(box.hidden, true, "a press outside closes it");
+  // A finger that slides off cancels the long press.
+  touch("pointerdown", $("inner"));
+  touch("pointermove", $("inner"), { clientX: 30 });
+  fire();
+  assert.equal(box.hidden, true, "a moved finger cancels the long press");
+  touch("pointercancel", $("inner"));
+  // A key with its own menu (LotjMenu, data-menu) keeps its long press for the menu.
+  go.setAttribute("data-menu", "");
+  const before = timers.length;
+  touch("pointerdown", $("inner"));
+  assert.equal(timers.length, before, "no tip timer on a key with a menu");
+  go.removeAttribute("data-menu");
+  // Back on a mouse: hover tips work again.
+  document.listeners.pointermove.forEach(fn => fn({ target: go, pointerType: "mouse", clientX: 1, clientY: 1 }));
+  document.dispatch("mouseover", { target: $("inner") });
+  fire();
+  assert.equal(box.hidden, false, "a mouse brings hover tips back");
+  console.log("PASS: a long press on a key shows its tip and swallows the lift's click; a tap stays the key's");
+}

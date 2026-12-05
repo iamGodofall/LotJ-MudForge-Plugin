@@ -2,6 +2,7 @@ const widgetScript = require("./support/widget_script.js");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const locale = require("./support/locale.js");
+const { sandbox } = require("./support/mini_dom.js");
 
 const source = fs.readFileSync("src/adapters/ui/lotj-scrapper-cockpit.lua", "utf8");
 const script = source.match(/<script>([\s\S]*?)<\/script>/);
@@ -44,8 +45,16 @@ Object.assign(elements.get("plot"), { width: 720, height: 448, getContext: () =>
 const posted = [];
 const menus = [];
 let onMessage;
+// UI-17: the sector menus open through the kit's LotjMenu (localize() gives it to the page).
+const kit = sandbox("");
+const timers = [];
+kit.setTimeout = fn => timers.push(fn);
+kit.clearTimeout = () => {};
+kit.mudforge.showMenu = (items, event) => { menus.push({ items, event }); return true; };
+widgetScript.run("src/adapters/ui/lotj-ui-kit.lua", kit);
 widgetScript.run("src/adapters/ui/lotj-scrapper-cockpit.lua", {
   LotjI18n: locale.i18n(),
+  LotjMenu: kit.LotjMenu,
   document: {
     getElementById: id => elements.get(id),
     createElement: element,
@@ -186,7 +195,7 @@ assert.match(elements.get("sector-detail").textContent, /Kuat Sector · X 5 · Y
 empty.click();
 assert.match(elements.get("sector-detail").textContent, /No known planets/);
 let menuPrevented = 0;
-kuat.dispatch("contextmenu", { preventDefault: () => menuPrevented++ });
+kuat.dispatch("contextmenu", { clientX: 5, clientY: 6, preventDefault: () => menuPrevented++ });
 assert.equal(menus.length, 1);
 const shown = JSON.parse(JSON.stringify(menus[0].items));
 assert.equal(shown.length, 3);
@@ -196,16 +205,29 @@ assert.equal(shown[1].id, "calc:Kuat Sector");
 assert.equal(shown[1].type, "item");
 assert.equal(shown[1].command, undefined, "the command stays in Lua");
 assert.equal(shown[2].text, "Kuat · info");
-empty.dispatch("contextmenu", { preventDefault: () => menuPrevented++ });
+empty.dispatch("contextmenu", { clientX: 5, clientY: 6, preventDefault: () => menuPrevented++ });
 assert.equal(menus.length, 1, "a system with no menu opens none");
 assert.equal(menuPrevented, 2);
+// UI-17: a long press (touch) and the ContextMenu key open the same menu.
+kuat.dispatch("touchstart", { touches: [{ clientX: 7, clientY: 8 }], target: kuat });
+timers.splice(0).forEach(fn => fn());
+assert.equal(menus.length, 2, "a long press opens the sector's menu");
+assert.equal(menus[1].items[1].id, "calc:Kuat Sector");
+assert.equal(menus[1].event.clientX, 7);
+let lifted = false;
+kuat.dispatch("touchend", { preventDefault: () => { lifted = true; } });
+assert.ok(lifted, "the lift after a long press does not also click the sector");
+kuat.getBoundingClientRect = () => ({ left: 10, bottom: 20 });
+kuat.dispatch("keydown", { key: "ContextMenu", preventDefault() {} });
+assert.equal(menus.length, 3, "the keyboard opens it under the sector");
+assert.equal(kuat.getAttribute("data-menu"), "", "a sector with a menu keeps its long press from the tip");
 onMessage({ event: "galaxy", systems: { 1: { name: "Hidden Base", label: "Hidden Base", x: 1, y: 2, manual: true, color: "#AAAAAA",
   menu: { 1: { id: "calc:Hidden Base", text: "Calculate route" }, 2: { id: "delete:Hidden Base", text: "Delete marker" } } } } });
 const marker = elements.get("galaxy-chart").children[0];
 assert.equal(marker.dataset.manual, "true");
 marker.click();
 assert.match(elements.get("sector-detail").textContent, /Hidden Base · X 1 · Y 2 · Local marker/);
-marker.dispatch("contextmenu", { preventDefault() {} });
+marker.dispatch("contextmenu", { clientX: 1, clientY: 1, preventDefault() {} });
 assert.equal(JSON.parse(JSON.stringify(menus[menus.length - 1].items))[2].text, "Delete marker");
 assert.equal(kuat.dataset.manual, "false");
 console.log("PASS: galaxy systems show government colour, the current planet and a calculate/showplanet menu");
