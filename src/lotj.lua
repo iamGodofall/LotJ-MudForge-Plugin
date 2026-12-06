@@ -1078,10 +1078,15 @@ function init()
       end
       local start = getWindowSize()
       fitDeck(start.width, start.height)
-      if on then on("windowResize", function(event) fitDeck(event.width, event.height) end) end
+      local deckIcon
+      if on then on("windowResize", function(event)
+        fitDeck(event.width, event.height)
+        -- Live 2026-12-06: a window that shrank to a phone left the ◈ DECK key off the screen.
+        if deckIcon then moveWidget(deckIcon.id, math.max(0, event.width - 170), 56) end
+      end) end
       -- applyLayout(mode): full deck or parts, saved; MudForge's widgets follow.
       -- The ◈ DECK key: a small floating window shown while the deck is off.
-      local deckIcon = padKit.window({
+      deckIcon = padKit.window({
         name = "lotj-deck-icon", title = "LOTJ Deck", label = "DECK", native = true,
         -- No ✕ (it covered the key), and the key starts below MudForge's settings gear
         -- (24x24 at right-56, top+4, invisible until hover; mudforge-feedback 4.10).

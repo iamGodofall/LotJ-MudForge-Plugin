@@ -10,7 +10,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Phones read the chat (UI-18):** on a narrow deck the top bar is one line (MUDFORGE and THEME become icons), the RP LOG filters slide on one line, the log is 14 px, and the dock and skills sit in a drawer that the ⋯ key on the command bar opens. On a 375 x 812 phone the chat goes from 255 to about 400 px.
 - **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
 
+- **Phone type and top bar (UI-18):** on a phone the deck uses JetBrains Mono with its real bold (no more thin Share Tech Mono or a smeared fake bold), labels are 12 px with no emboss, the log is 15 px, HP and MV stack in one column, and the ◱ ? ⚙ icons are 36 px without frames. Game tables (WHO) wrap at 12 px instead of shrinking to 6 px, and the MAP's floor keys are 44 px.
+
 ### Fixed
+- The ◈ DECK key follows the window: a window that shrank to a phone left it off the screen, with no way back to the deck.
 - The room's area is named once when the game pads it with a space ("RING OF KAFRENE · RING OF KAFRENE").
 - HERE no longer lists the game's [INFO] and [WARINFO] notices.
 

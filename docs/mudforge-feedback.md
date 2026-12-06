@@ -112,6 +112,16 @@ The plugin draws its own terminal (the deck's RP LOG) from `onLine`, to replace 
 - **Workaround:** none. The deck lays out at any width, and its pads get their size back after the turn (`src/adapters/ui/lotj-pad-host.lua`).
 - **Request:** a setting or a plugin flag that allows landscape on phones, or show the notice once and let the player dismiss it.
 
+### 2.6 Phone panels (Party, Chat) have no close button (2026-12-06)
+**Seen on:** web 2.0.6923, phone viewport (375 × 812, touch).
+
+- **Steps:** on a phone, open ⌄ (sessions and tools) and tap Party, or Chat.
+- **Expected:** the panel has a ✕ or a back control, as dialogs do.
+- **Actual:** the panel fills the screen with no way out on it. A player has to find that tapping the same tool in the ⌄ menu again turns it off. With Party and Chat both on, turning one off shows the other, so neither the terminal nor a plugin widget comes back until both are off. (Found by the player: "when I open the party menu it has nowhere to close".)
+- **Impact:** on a phone, a player who opens Party out of curiosity loses the game screen. With a plugin that draws the whole screen (the LOTJ deck), it looks as if the plugin broke.
+- **Workaround:** none in the plugin: it cannot close or detect MudForge's built-in panels.
+- **Request:** a ✕ (or a back arrow) on each phone panel, or a swipe down to close it. Separately, an event or `getWidgetProperty` for the built-in panels, so a plugin can tell the player how to get back.
+
 ## 4. Commands and terminal output
 
 ### 4.1 Silent commands print an empty plugin tag (2026-11-30)
