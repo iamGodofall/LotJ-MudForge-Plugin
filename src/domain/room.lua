@@ -111,9 +111,10 @@ local function isPromptLine(line)
 end
 
 -- endsListing(line, kind): the room's contents end at a blank line, a
--- prompt or a line FND-05 classified as anything but other.
+-- prompt, a tagged notice ("[INFO] MXP ..." from the client at login,
+-- "[WARINFO] ..." from the game) or a line FND-05 classified as anything but other.
 local function endsListing(line, kind)
-  return line:match("^%s*$") ~= nil or isPromptLine(line) or kind ~= "other"
+  return line:match("^%s*$") ~= nil or isPromptLine(line) or line:match("^%s*%[%u[%u ]*%]%s") ~= nil or kind ~= "other"
 end
 
 -- endsDescription(line, kind): as endsListing, or the exits line.

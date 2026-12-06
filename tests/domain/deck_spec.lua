@@ -134,6 +134,8 @@ local room = deck.room({ name = "Docking Bay 94 | Mos Eisley", planet = "Tatooin
 assert(room.name == "Docking Bay 94" and room.area == "MOS EISLEY · TATOOINE" and room.entities[1] == "Ruhn")
 assert(#room.exits == 2 and room.exits[1].label == "N" and room.exits[1].name == "Corridor" and room.exits[1].note == "Spaceport")
 assert(room.exits[2].label == "UP" and room.exits[2].name == "" and room.exits[2].note == "")
+-- Live 2026-12-06: a station that is its own planet said "RING OF KAFRENE · RING OF KAFRENE".
+assert(deck.room({ name = "Alpha Block | Ring of Kafrene", planet = "Ring Of Kafrene" }).area == "RING OF KAFRENE")
 room = deck.room({ name = "Plain room |" })
 assert(room.name == "Plain room" and room.area == "" and #room.exits == 0 and #room.description == 0)
 assert(deck.exit("north") == "north" and deck.exit("north", true) == "scan north" and deck.exit("portal") == nil)

@@ -61,6 +61,11 @@ assert(room.endsListing("Health: 100%  Movement: 100%", "other"), "the prompt en
 assert(room.endsDescription("<20hp 10bp 20mv>", "other"), "a prompt ends the description")
 assert(room.endsListing("", "other") and room.endsListing("<5hp 1mv>", "other") and room.endsListing("x", "comms"))
 assert(not room.endsListing("A stormtrooper is standing here.", "other"))
+-- Live 2026-12-06: the client's notice at login ("[INFO] MXP version 0.5 detected and enabled.")
+-- and the game's own tags ("[WARINFO] ...") are not someone in the room.
+assert(room.endsListing("[INFO] MXP version 0.5 detected and enabled.", "other"))
+assert(room.endsListing("[WARINFO] No planets are currently up for grabs.", "other"))
+assert(not room.endsListing("(Glowing) A training saber lies here.", "other"))
 local reference = io.open("docs/reference/lotj-commands.json"):read("*a")
 for _, action in ipairs(room.ENTITY_ACTIONS) do
   assert(reference:find('"topic": "' .. action.help .. '"', 1, true), "help topic exists: " .. action.help)
