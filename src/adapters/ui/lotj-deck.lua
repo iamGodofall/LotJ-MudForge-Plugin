@@ -452,14 +452,15 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body .line.pre{--pre-gutter:124px;--pre-max:11px;word-break:normal}
 .rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
 .rp-body .line::after{content:"·";position:absolute;left:90px;top:5px;color:var(--edge)}
-.rp-body .line.echo{color:var(--cream)}
+.rp-body .line.echo{color:var(--cream);--out:transparent}
 .rp-body .line.note{color:var(--muted);font-style:italic}
 .rp-body .line.note::after{content:"◆";color:var(--amber)}
-.rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:2px;background:var(--edge)}
-/* DECK-29: a sent command takes the colour of its outcome; the hover is the game's answer. */
-.rp-body .line.echo.out-ok{color:var(--green)}.rp-body .line.echo.out-ok::after{background:var(--green)}
-.rp-body .line.echo.out-incomplete{color:var(--amber)}.rp-body .line.echo.out-incomplete::after{background:var(--amber)}
-.rp-body .line.echo.out-fail{color:var(--red)}.rp-body .line.echo.out-fail::after{background:var(--red)}
+.rp-body .line.echo::after{content:"";left:86px;top:3px;bottom:3px;width:7px;background:linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 4px,var(--out) 4px 7px)}
+/* DECK-29: a sent command keeps the command colour, so it still reads as a command; its
+   outcome is a bar just after the stroke (2026-12-06, the player's call); the hover is the game's answer. */
+.rp-body .line.echo.out-ok{--out:var(--green)}
+.rp-body .line.echo.out-incomplete{--out:var(--amber)}
+.rp-body .line.echo.out-fail{--out:var(--red)}
 .rp-body .line.echo[data-answer]{cursor:help}
 .rp-body .line.tag{display:grid;grid-template-columns:48px 8px 36px 106px minmax(0,1fr);align-items:baseline;padding:5px 0 6px}
 .rp-body .line.tag::before{position:static;padding-left:6px}

@@ -104,6 +104,22 @@ do -- UI-17: touch screens at any width (a tablet in landscape gets the wide dec
   print("PASS: UI-17 touch CSS (44 px keys, Basic labels, touch grips, 44 px pad corner, HAIL full screen, tap legends)")
 end
 
+do -- DECK-29 (2026-12-06): a sent command keeps the command colour; its outcome is a bar after the stroke
+  local function has(text, why) assert(content:find(text, 1, true), why or text) end
+  for _, out in ipairs({ "ok", "incomplete", "fail" }) do
+    assert(not content:find(".line.echo.out-" .. out .. "{color", 1, true), out .. ": the command text keeps its colour")
+    assert(not content:find(".echo.out-" .. out .. "{color", 1, true), out .. ": the terminal does not recolour it either")
+  end
+  has(".rp-body .line.echo{color:var(--cream);--out:transparent}", "a plain echo: command colour, no outcome bar")
+  has(".rp-body .line.echo::after{content:\"\";left:86px;top:3px;bottom:3px;width:7px;"
+    .. "background:linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 4px,var(--out) 4px 7px)}",
+    "the stroke stays; the outcome is a bar just after it")
+  has(".rp-body .line.echo.out-ok{--out:var(--green)}")
+  has(".rp-body .line.echo.out-incomplete{--out:var(--amber)}")
+  has(".rp-body .line.echo.out-fail{--out:var(--red)}")
+  print("PASS: DECK-29 a command keeps its colour; a bar after the stroke shows how it went")
+end
+
 do -- UI-17 fixes from the live pane check (2026-12-06, phone and tablet presets)
   local function has(block, text, why) assert(block:find(text, 1, true), why or text) end
   -- CHARACTER, AUTO and HAIL opened 0×0 from ROOM or MAP: they sat inside the

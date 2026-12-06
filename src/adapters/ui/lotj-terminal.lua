@@ -39,9 +39,7 @@ local CSS = [==[
 .lotj-term-out .line.pre{white-space:pre;word-break:normal;overflow:hidden;
   font-size:clamp(6px,calc((100cqw - var(--pre-gutter,16px)) / 48),var(--pre-max,10px))}
 .lotj-term-out .echo{color:var(--term-hi)}
-.lotj-term-out .echo.out-ok{color:#8ff06a}
-.lotj-term-out .echo.out-incomplete{color:#ffd27a}
-.lotj-term-out .echo.out-fail{color:#ff8a78}
+/* DECK-29: the outcome never recolours the command; the deck draws it as a bar. */
 .lotj-term-out .note{color:var(--term-dim,#8A8478);font-style:italic}
 /* I18N-04: a translated game line; a click shows the original again. */
 .lotj-term-out .line.tr > span{display:none}

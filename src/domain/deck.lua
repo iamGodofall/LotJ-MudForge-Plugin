@@ -402,7 +402,11 @@ local function room(snapshot)
   local name, area = split(snapshot.name)
   local where = {}
   if area then where[#where + 1] = area end
-  if type(snapshot.planet) == "string" and snapshot.planet ~= "" then where[#where + 1] = snapshot.planet end
+  -- A station that is its own planet (Ring of Kafrene) is named once.
+  local planet = snapshot.planet
+  if type(planet) == "string" and planet ~= "" and (not area or planet:lower() ~= area:lower()) then
+    where[#where + 1] = planet
+  end
   local exits = {}
   local function row(exit)
     if not DIRECTIONS[exit.dir] then return nil end
