@@ -279,6 +279,8 @@ return {
   ["deck.colours.off"] = "DARK · quiet tools: save, inventory",
   ["deck.colours.note"] = "Keys of one colour sit side by side.",
   ["deck.mudforge"] = "Turn the deck off and go back to MudForge's own layout. A floating ◈ DECK key brings it back.",
+  ["deck.keys.aria"] = "Keys: the dock and the skills",
+  ["deck.keys.tip"] = "Show or hide the keys (dock and skills)",
   ["deck.theme"] = "THEME %{name} · ⚙",
   ["deck.theme.neutral"] = "NEUTRAL",
   ["deck.theme.suggested"] = "The console whose lore your clan resembles",

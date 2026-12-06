@@ -318,6 +318,8 @@ return {
   ["deck.colours.off"] = "ESCURO · ferramentas discretas: salvar, inventário",
   ["deck.colours.note"] = "Teclas da mesma cor ficam lado a lado.",
   ["deck.mudforge"] = "Desliga o deck e volta ao layout do próprio MudForge. Uma tecla flutuante ◈ DECK traz ele de volta.",
+  ["deck.keys.aria"] = "Teclas: o dock e as perícias",
+  ["deck.keys.tip"] = "Mostra ou esconde as teclas (dock e perícias)",
   ["deck.theme"] = "TEMA %{name} · ⚙",
   ["deck.theme.neutral"] = "NEUTRO",
   ["deck.theme.suggested"] = "O console cuja história lembra a do seu clã",

@@ -50,7 +50,7 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   has(".dk{min-height:44px}", "keys are 44 px touch targets")
   has(".script .dk .lbl{font-family:var(--mono);font-weight:700}", "no hover on a touch screen: keys read in Basic")
   has(".left{overflow:auto}", "a long ROOM pane scrolls")
-  has(".rp-body .lotj-term-out{font-size:13px", "the game log reads at 13 px")
+  has(".rp-body .lotj-term-out{font-size:14px;line-height:20px}", "the game log reads at 14 px (UI-18)")
   for size in narrow:gmatch("font%-size:(%d+)px") do assert(tonumber(size) >= 11, "no text under 11 px: " .. size) end
   -- Concentric corners: the command bar takes the bottom panel's top corners, the tab bar its bottom ones.
   has(".bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
@@ -72,6 +72,27 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   end
   assert(content:find('id="panes" role="tablist"', 1, true) and content:find('aria-expanded="false" aria-controls="theme-menu"', 1, true))
   print("PASS: UI-01 narrow deck CSS (one pane, tabs, 44 px keys, 11 px text, concentric corners) and the focus ring")
+end
+
+do -- UI-18 (live 2026-12-06, the player: "mal da pra ler o chat"): on a phone the chat had
+  -- 255 of 812 px. The top bar and the filters take one line each; the dock and the skills
+  -- go into a drawer that the ... key on the command bar opens (the player's pick).
+  local narrow = content:match("@container deck %(width < 768px%)(%b{})")
+  local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
+  has(".top{flex:0 0 auto;flex-wrap:nowrap;gap:4px;padding:4px 6px 4px 10px;", "one line, no drag band (a phone widget has none)")
+  has(".top .led{flex:0 0 8px;margin-right:8px}", "the LED glow clears the HP readout")
+  has(".top-items{order:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}", "the readouts share the line and slide")
+  has("#deck-off,#theme-btn{font-size:0;min-width:44px;justify-content:center}", "MUDFORGE and THEME become icons")
+  has('#deck-off::before{content:"◱";font-size:16px}')
+  has('#theme-btn::before{content:"⚙";font-size:16px}')
+  has(".rp-head{flex-wrap:nowrap;padding:4px 6px}")
+  has(".rp-head > .title{display:none}", "the RP LOG tab already names the pane")
+  has(".rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}", "the filters slide on one line")
+  has(".deck:not(.keys-open) .bottom :is(.dock,.skills){display:none}", "the drawer starts closed")
+  has(".keys-btn{display:flex;", "the drawer key shows on a phone")
+  assert(content:find("\n.keys-btn{display:none}", 1, true), "and not on a wide deck")
+  assert(content:find('<button class="keys-btn" id="keys-btn" type="button" aria-expanded="false" aria-controls="dock skills" data-t-aria="deck.keys.aria" data-t-tip="deck.keys.tip">', 1, true))
+  print("PASS: UI-18 a phone reads the chat (one-line top bar and filters, keys in a drawer, 14 px log)")
 end
 
 do -- UI-17: touch screens at any width (a tablet in landscape gets the wide deck)

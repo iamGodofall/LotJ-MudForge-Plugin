@@ -203,6 +203,7 @@ local BODY = [==[
         <button class="mode" id="mode" type="button" data-t-tip="deck.mode.tip">CMD ▾</button><!-- i18n-ok: the mode is set by the script -->
         <input id="cmd" autocomplete="off" spellcheck="false" data-t-aria="deck.cmd.aria" data-t-tip="deck.cmd.tip">
         <span class="hint">TAB · ENTER</span><!-- i18n-ok: key names -->
+        <button class="keys-btn" id="keys-btn" type="button" aria-expanded="false" aria-controls="dock skills" data-t-aria="deck.keys.aria" data-t-tip="deck.keys.tip">⋯</button><!-- i18n-ok: an icon -->
       </form>
       <div class="dock" id="dock"></div>
       <nav class="panes" id="panes" role="tablist" data-t-aria="deck.panes.aria"></nav>
@@ -805,6 +806,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
 .mode{border:0;background:none;color:var(--amber);font:11px var(--mono);cursor:pointer;padding:0;min-width:42px;text-align:left}
 #cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--cream);font:11px var(--mono);caret-color:var(--cream)}
 .cmdbar .hint{font-size:9px;color:var(--muted);white-space:nowrap}
+.keys-btn{display:none}
 /* DECK-27: the skills bar sits under the left column, one row that scrolls sideways. */
 .skills{grid-column:1;grid-row:1;min-width:0;height:40px;display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden}
 .skill-group{display:flex;align-items:center;gap:3px;flex:0 0 auto}
@@ -859,9 +861,23 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
 .panes{display:none}
 .deck:not(.part){container:deck / inline-size}
 @container deck (width < @NARROW@px){
-  .top{flex:0 0 auto;flex-wrap:wrap;gap:6px 10px;padding:20px 64px 6px 10px;font-size:11px;line-height:14px}
+  /* UI-18 (live 2026-12-06): the chat had 255 of 812 px on a phone. The top bar is one line
+     (a phone widget has no drag band), MUDFORGE and THEME are icons, the readouts slide. */
+  .top{flex:0 0 auto;flex-wrap:nowrap;gap:4px;padding:4px 6px 4px 10px;font-size:11px;line-height:14px}
   .top .conn,.top-clock{display:none}
-  .top-items{order:1;flex:1 1 100%;gap:6px 12px}
+  .top .led{flex:0 0 8px;margin-right:8px}
+  .top-items{order:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+  #deck-off,#theme-btn{font-size:0;min-width:44px;justify-content:center}
+  #deck-off::before{content:"◱";font-size:16px}
+  #theme-btn::before{content:"⚙";font-size:16px}
+  .rp-head{flex-wrap:nowrap;padding:4px 6px}
+  .rp-head > .title{display:none}
+  .rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}
+  /* The dock and the skills are a drawer the ⋯ key on the command bar opens (the player's pick). */
+  .deck:not(.keys-open) .bottom :is(.dock,.skills){display:none}
+  .keys-btn{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;margin-right:-12px;padding:0;
+    border:0;background:none;color:var(--amber);font:18px var(--mono);cursor:pointer}
+  .keys-open .keys-btn{color:var(--cream)}
   .top .theme{font-size:11px;min-height:24px}
   .keys-legend{position:static}
   .keys-legend .legend-btn{font-size:0;gap:0;padding:0 5px}
@@ -878,7 +894,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .sub,.meta,.room-area,.exit .o,.look-desc,.look-cond,.look-worn,.look-more,.holo-sub,.legend-btn,.legend-tip,.legend-tip b,
   .sys-row,.sys-scale .ticks,.target-status,.rk,.char-row .slot,.char-cell b,.holo-floors button,.theme-menu button,.theme-menu .lore,
   .theme-menu .tip,.rp-body .line::before,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:11px;line-height:14px}
-  .rp-body .lotj-term-out{font-size:13px;line-height:18px}
+  .rp-body .lotj-term-out{font-size:14px;line-height:20px}
   .dk{min-height:44px}
   /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
@@ -1738,6 +1754,12 @@ local SCRIPT = [==[<script>
     legends.forEach(function (wrap) { if (wrap !== inside) legend(wrap, false); });
   }, true);
   $("deck-off").addEventListener("click", function () { LotjUi.send("layout", { mode: "off" }); });
+  // UI-18: the phone's keys drawer (the dock and the skills) is the page's own.
+  $("keys-btn").addEventListener("click", function () {
+    var open = !$("deck").classList.contains("keys-open");
+    $("deck").classList[open ? "add" : "remove"]("keys-open");
+    $("keys-btn").setAttribute("aria-expanded", open ? "true" : "false");
+  });
   $("char-close").addEventListener("click", function () { LotjUi.send("char", { op: "close" }); });
   // floating(box, head): drag a panel by its head (not by its keys). UI-17: pointer
   // events, so a finger drags it too (the head has touch-action:none), and it stays
