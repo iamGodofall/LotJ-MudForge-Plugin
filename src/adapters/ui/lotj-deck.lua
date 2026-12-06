@@ -103,6 +103,9 @@ local BODY = [==[
       <div class="rp-head"><span class="title" data-t="deck.rp"></span><span class="keyrow filters" id="filters"></span></div>
       <style id="rp-with"></style><!-- i18n-ok: DECK-21, the @NAME tab's own filter -->
       <div class="rp-body" id="rp" data-filter="all"><!-- i18n-ok: the terminal goes here -->@TERMINAL@</div>
+    </section>
+      <!-- UI-17: CHARACTER, AUTO and HAIL float beside the RP LOG's section, not in it: the
+           narrow deck hides that section under ROOM and MAP (live 2026-12-06: they opened 0x0). -->
       <div class="char" id="char" hidden>
         <div class="char-head" id="char-head" data-t-title="deck.drag"><span class="title" data-t="deck.char"></span><span class="keyrow char-tabs" id="char-tabs"></span>
           <span class="grow"></span>
@@ -136,7 +139,7 @@ local BODY = [==[
           <div id="hail-notes"></div>
         </div>
       </div>
-    </section><!--/part-->
+<!--/part-->
 <!--part:right-->    <section class="right">
       <div class="col ground-only holo">
         <div class="holo-head"><div><div class="holo-title" id="map-title" data-t="deck.map.empty"></div>
@@ -145,7 +148,7 @@ local BODY = [==[
             <span class="legend-tip"><b data-t="deck.map.legend"></b>
               <span data-t="deck.map.legend.here"></span><span data-t="deck.map.legend.room"></span>
               <span data-t="deck.map.legend.stairs"></span><span data-t="deck.map.legend.trail"></span>
-              <span data-t="deck.map.legend.mouse"></span>
+              <span data-t="deck.map.legend.mouse"></span><span data-t="deck.map.legend.touch"></span>
               <span id="map-places" class="map-places"></span></span></span>
         </div>
         <div class="holo-stage">
@@ -203,7 +206,7 @@ local BODY = [==[
       </form>
       <div class="dock" id="dock"></div>
       <nav class="panes" id="panes" role="tablist" data-t-aria="deck.panes.aria"></nav>
-      <div class="skills" id="skills" data-scroll data-t-aria="deck.skills.aria" hidden></div>
+      <div class="skills" id="skills" data-scroll="x" data-t-aria="deck.skills.aria" hidden></div>
     </footer><!--/part-->
   </main>
 </div>
@@ -904,6 +907,10 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
 @media (hover:none),(pointer:coarse){
   .dk{min-height:44px}
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
+  /* Live 2026-12-06: the top bar's caps, the legends and CMD were 15-24 px tall. */
+  .top .theme,.legend-btn,.mode{min-height:44px;min-width:44px}
+  /* A long press opens a menu or a tip, never a text selection or the iOS callout. */
+  .dk,.legend-btn,.theme,.mode,.char-head{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 ]==]
 

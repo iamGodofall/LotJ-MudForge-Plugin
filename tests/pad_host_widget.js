@@ -228,3 +228,31 @@ assert.deepEqual(pad.out.splice(0).map(m => m[0]), [
   { lotjPad: "lotj-comms", kind: "drop", data: {} },
 ], "the grip drags by screen deltas (the iframe moves under the pointer) and drops once");
 console.log("PASS: the shim gives a pad's page mudforge over postMessage and its grip drag");
+
+// UI-17 (live 2026-12-06): a rotation squashes a pad into the small window; the
+// window coming back gives it the size the player chose, not the squashed one.
+{
+  const turn = deckPage();
+  turn.LotjPads.receive({ event: "pad", op: "open", pad: "lotj-datapad", title: "DATAPAD", html: PAGE, rect: { x: 0, y: 40, w: 600, h: 470 } });
+  const pad = turn.box("lotj-datapad");
+  const size = () => [pad.style.width, pad.style.height];
+  turn.window.innerWidth = 740;
+  turn.window.innerHeight = 360;
+  turn.fire("resize");
+  assert.deepEqual(size(), ["600px", "328px"], "landscape: squashed under the top bar");
+  turn.window.innerWidth = 1200;
+  turn.window.innerHeight = 800;
+  turn.fire("resize");
+  assert.deepEqual(size(), ["600px", "470px"], "portrait again: the chosen size is back");
+  // A corner resize is the new chosen size.
+  const corner = pad.children[1];
+  corner.dispatch("pointerdown", { screenX: 600, screenY: 510, pointerId: 1 });
+  corner.dispatch("pointermove", { screenX: 500, screenY: 410 });
+  corner.dispatch("pointerup");
+  turn.window.innerHeight = 300;
+  turn.fire("resize");
+  turn.window.innerHeight = 800;
+  turn.fire("resize");
+  assert.deepEqual(size(), ["500px", "370px"], "the last corner resize is what comes back");
+  console.log("PASS: a pad gets its chosen size back after a rotation");
+}

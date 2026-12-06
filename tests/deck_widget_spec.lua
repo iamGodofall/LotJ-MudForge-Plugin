@@ -104,6 +104,32 @@ do -- UI-17: touch screens at any width (a tablet in landscape gets the wide dec
   print("PASS: UI-17 touch CSS (44 px keys, Basic labels, touch grips, 44 px pad corner, HAIL full screen, tap legends)")
 end
 
+do -- UI-17 fixes from the live pane check (2026-12-06, phone and tablet presets)
+  local function has(block, text, why) assert(block:find(text, 1, true), why or text) end
+  -- CHARACTER, AUTO and HAIL opened 0×0 from ROOM or MAP: they sat inside the
+  -- RP LOG's section, which the narrow deck hides. They float beside it now,
+  -- still inside the log part (lotj-layout parts).
+  local rpOpen = content:find('<section class="center screen rp">', 1, true)
+  local rpClose = content:find("</section>", rpOpen, true)
+  for _, id in ipairs({ "char", "auto", "hail" }) do
+    local at = content:find('id="' .. id .. '"', 1, true)
+    assert(at and at > rpClose, id .. " floats outside the RP LOG's section, so a hidden RP LOG does not hide it")
+  end
+  local partEnd = content:find("<!--/part-->", rpOpen, true)
+  assert(partEnd and content:find('id="hail"', 1, true) < partEnd, "the log part still carries the panels")
+  -- The skills row hid four groups: it scrolls sideways (finger, trackpad, wheel).
+  has(content, '<div class="skills" id="skills" data-scroll="x"', "the skills row scrolls sideways")
+  -- Touch: the top bar's caps, the legends and the mode key are 44 px; a long press selects no text.
+  local deckAt = content:find("@container deck (width < 768px)", 1, true)
+  local touch = content:match("@media %(hover:none%),%(pointer:coarse%)(%b{})", deckAt)
+  has(touch, ".top .theme,.legend-btn,.mode{min-height:44px;min-width:44px}", "small caps are 44 px on a touch screen")
+  has(touch, ".dk,.legend-btn,.theme,.mode,.char-head{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
+    "a long press opens a menu or a tip, never a text selection")
+  -- The map legend says the touch gestures too.
+  has(content, '<span data-t="deck.map.legend.touch"></span>', "the map legend lists the finger gestures")
+  print("PASS: UI-17 fixes (panels from any pane, sideways skills, 44 px caps, no select, touch legend)")
+end
+
 do -- what the live check in the web client found (DECK-22)
   local function rule(selector)
     return content:match("\n" .. selector:gsub("[%p]", "%%%0") .. "{([^}]*)}")
