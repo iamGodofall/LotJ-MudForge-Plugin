@@ -214,7 +214,7 @@ local BODY = [==[
 ]==]
 
 local CSS = [==[
-@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono&family=Share+Tech+Mono&family=Michroma&family=Cinzel:wght@500;700&family=Audiowide&family=Orbitron:wght@500;700&family=Saira+Stencil+One&family=Teko:wght@400;500&family=Marcellus+SC&family=Oxanium:wght@500&family=Poiret+One&family=Exo+2:wght@500&family=Rajdhani:wght@500;600&family=Russo+One&family=Staatliches&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&family=Michroma&family=Cinzel:wght@500;700&family=Audiowide&family=Orbitron:wght@500;700&family=Saira+Stencil+One&family=Teko:wght@400;500&family=Marcellus+SC&family=Oxanium:wght@500&family=Poiret+One&family=Exo+2:wght@500&family=Rajdhani:wght@500;600&family=Russo+One&family=Staatliches&display=swap");
 :root{--case:#26231F;--bar:#1A1815;--panel:#2F2C27;--stroke:#5C574E;--stroke-lo:#4A463F;--edge:#6B665C;
   --well:#14120F;--row:#2A2723;--ink:#D9D3C6;--muted:#8A8478;--note:#8A7A50;--paper:#E8D9B5;--cream:#FFE7B0;
   --amber:#F0B13A;--green:#7FD36B;--blue:#6FB2E6;--red:#E5674E;--cyan:#7FD6E6;--emote:#CFA45A;
@@ -866,10 +866,20 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .top{flex:0 0 auto;flex-wrap:nowrap;gap:4px;padding:4px 6px 4px 10px;font-size:11px;line-height:14px}
   .top .conn,.top-clock{display:none}
   .top .led{flex:0 0 8px;margin-right:8px}
-  .top-items{order:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
-  #deck-off,#theme-btn{font-size:0;min-width:44px;justify-content:center}
-  #deck-off::before{content:"◱";font-size:16px}
-  #theme-btn::before{content:"⚙";font-size:16px}
+  /* The player: the bars in one column, closer (HP over MV; a ship's readouts two to a column). */
+  .top-items{order:0;flex:1 1 auto;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:1px 14px;align-content:center;justify-content:start}
+  .top-item{justify-content:space-between}
+  .top-item .bar{width:40px;height:4px}
+  #deck-off,#theme-btn{font-size:0}
+  #deck-off::before{content:"◱";font-size:15px}
+  #theme-btn::before{content:"⚙";font-size:15px}
+  /* The player: the icons were out of place and too big: three 36 px icons, no frame. */
+  #deck .top :is(.legend-btn,.theme){min-width:36px;min-height:36px;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center}
+  /* The player: fonts too thin (Share Tech Mono) or too bold (a fake bold): JetBrains Mono, with its own bold. */
+  .top,.main{--mono:var(--jet);font-family:var(--jet)}
+  /* A 1 px emboss under 12 px text blurs it on a phone screen. */
+  .dk .lbl,.dk.off .lbl{text-shadow:none}
+  .script .dk .lbl.basic,.script .dk:is(:hover,:focus-visible) .lbl{-webkit-text-stroke:0}
   .rp-head{flex-wrap:nowrap;padding:4px 6px}
   .rp-head > .title{display:none}
   .rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}
@@ -878,7 +888,6 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .keys-btn{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;margin-right:-12px;padding:0;
     border:0;background:none;color:var(--amber);font:18px var(--mono);cursor:pointer}
   .keys-open .keys-btn{color:var(--cream)}
-  .top .theme{font-size:11px;min-height:24px}
   .keys-legend{position:static}
   .keys-legend .legend-btn{font-size:0;gap:0;padding:0 5px}
   .keys-legend .legend-btn i{font-size:11px;line-height:12px;width:14px;height:14px}
@@ -893,8 +902,15 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .deck:is([data-pane="left"],[data-pane="right"]) .center{display:none}
   .sub,.meta,.room-area,.exit .o,.look-desc,.look-cond,.look-worn,.look-more,.holo-sub,.legend-btn,.legend-tip,.legend-tip b,
   .sys-row,.sys-scale .ticks,.target-status,.rk,.char-row .slot,.char-cell b,.holo-floors button,.theme-menu button,.theme-menu .lore,
-  .theme-menu .tip,.rp-body .line::before,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:11px;line-height:14px}
-  .rp-body .lotj-term-out{font-size:14px;line-height:20px}
+  .theme-menu .tip,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:12px;line-height:15px}
+  .rp-body .lotj-term-out{font-size:15px;line-height:21px}
+  /* The time stays 11 px: wider, it ran into the outcome bar at 40 px. */
+  .rp-body .line::before{font-size:11px;line-height:14px}
+  /* A game table (WHO, PRACTICE) fitted to 80 columns is 6 px on a phone and cut off: it wraps, readable. */
+  .rp-body .lotj-term-out .line.pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:16px}
+  /* The MAP's floor keys were 18 px tall and its labels 9 px. */
+  .holo-floors button{min-width:44px;min-height:44px}
+  .holo-tag{font-size:11px}
   .dk{min-height:44px}
   /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
@@ -923,6 +939,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
    tall, as on the narrow deck. Tips and legends open by a tap or a long press (LotjTip). */
 @media (hover:none),(pointer:coarse){
   .dk{min-height:44px}
+  .holo-floors button{min-width:44px;min-height:44px}
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
   /* Live 2026-12-06: the top bar's caps, the legends and CMD were 15-24 px tall. */
   .top .theme,.legend-btn,.mode{min-height:44px;min-width:44px}

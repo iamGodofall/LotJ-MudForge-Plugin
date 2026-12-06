@@ -50,7 +50,7 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   has(".dk{min-height:44px}", "keys are 44 px touch targets")
   has(".script .dk .lbl{font-family:var(--mono);font-weight:700}", "no hover on a touch screen: keys read in Basic")
   has(".left{overflow:auto}", "a long ROOM pane scrolls")
-  has(".rp-body .lotj-term-out{font-size:14px;line-height:20px}", "the game log reads at 14 px (UI-18)")
+  has(".rp-body .lotj-term-out{font-size:15px;line-height:21px}", "the game log reads at 15 px (UI-18)")
   for size in narrow:gmatch("font%-size:(%d+)px") do assert(tonumber(size) >= 11, "no text under 11 px: " .. size) end
   -- Concentric corners: the command bar takes the bottom panel's top corners, the tab bar its bottom ones.
   has(".bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
@@ -81,17 +81,38 @@ do -- UI-18 (live 2026-12-06, the player: "mal da pra ler o chat"): on a phone t
   local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
   has(".top{flex:0 0 auto;flex-wrap:nowrap;gap:4px;padding:4px 6px 4px 10px;", "one line, no drag band (a phone widget has none)")
   has(".top .led{flex:0 0 8px;margin-right:8px}", "the LED glow clears the HP readout")
-  has(".top-items{order:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}", "the readouts share the line and slide")
-  has("#deck-off,#theme-btn{font-size:0;min-width:44px;justify-content:center}", "MUDFORGE and THEME become icons")
-  has('#deck-off::before{content:"◱";font-size:16px}')
-  has('#theme-btn::before{content:"⚙";font-size:16px}')
+  -- The player (live): "the other bars in the same column, closer": HP over MV, two rows a column.
+  has(".top-items{order:0;flex:1 1 auto;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:1px 14px;align-content:center;justify-content:start}",
+    "the readouts stack two to a column")
+  has(".top-item{justify-content:space-between}", "their bars line up")
+  has(".top-item .bar{width:40px;height:4px}")
+  -- "Icons out of place and taking too much room": three 36 px icons, no frame, side by side.
+  has("#deck .top :is(.legend-btn,.theme){min-width:36px;min-height:36px;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center}")
+  -- "Fonts too small, too thin or too bold": one clear font with a real bold on a phone.
+  has(".top,.main{--mono:var(--jet);font-family:var(--jet)}", "JetBrains Mono, not the thin Share Tech Mono (the keys inherit the font)")
+  has(".dk .lbl,.dk.off .lbl{text-shadow:none}", "no blurring emboss on small labels")
+  has(".script .dk .lbl.basic,.script .dk:is(:hover,:focus-visible) .lbl{-webkit-text-stroke:0}", "no stroke on top of a real bold")
+  has("#deck-off,#theme-btn{font-size:0}", "MUDFORGE and THEME become icons")
+  has('#deck-off::before{content:"◱";font-size:15px}')
+  has('#theme-btn::before{content:"⚙";font-size:15px}')
   has(".rp-head{flex-wrap:nowrap;padding:4px 6px}")
   has(".rp-head > .title{display:none}", "the RP LOG tab already names the pane")
   has(".rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}", "the filters slide on one line")
   has(".deck:not(.keys-open) .bottom :is(.dock,.skills){display:none}", "the drawer starts closed")
   has(".keys-btn{display:flex;", "the drawer key shows on a phone")
+  -- Live again: a game table (WHO, PRACTICE) shrank to 6 px and was cut off on a phone. It wraps at 12 px.
+  has(".rp-body .lotj-term-out .line.pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:16px}",
+    "a game table on a phone is read, not fitted")
+  -- The MAP's floor keys were 18 px tall and its labels 9 px on a phone.
+  has(".holo-floors button{min-width:44px;min-height:44px}", "floor keys are touch targets")
+  has(".holo-tag{font-size:11px}", "map labels read at 11 px")
   assert(content:find("\n.keys-btn{display:none}", 1, true), "and not on a wide deck")
   assert(content:find('<button class="keys-btn" id="keys-btn" type="button" aria-expanded="false" aria-controls="dock skills" data-t-aria="deck.keys.aria" data-t-tip="deck.keys.tip">', 1, true))
+  -- The bold that the game's colours ask for is JetBrains Mono's own, not a smeared fake.
+  assert(content:find("family=JetBrains+Mono:wght@400;700&", 1, true), "JetBrains Mono loads its bold")
+  -- Labels and keys read at 12 px on a phone.
+  has(".rp-body .line::before{font-size:11px;line-height:14px}", "the time clears the outcome bar")
+  has(".theme-menu .tip,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:12px;line-height:15px}")
   print("PASS: UI-18 a phone reads the chat (one-line top bar and filters, keys in a drawer, 14 px log)")
 end
 
@@ -122,6 +143,7 @@ do -- UI-17: touch screens at any width (a tablet in landscape gets the wide dec
   has(narrow, ".char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}")
   -- A legend opens by a tap (.open), not only by hover or keyboard focus.
   has(content, ".legend-wrap:hover .legend-tip,.legend-wrap:focus-within .legend-tip,.legend-wrap.open .legend-tip{display:flex}")
+  assert(touch:find(".holo-floors button{min-width:44px;min-height:44px}", 1, true), "a tablet's floor keys too")
   print("PASS: UI-17 touch CSS (44 px keys, Basic labels, touch grips, 44 px pad corner, HAIL full screen, tap legends)")
 end
 
@@ -551,6 +573,11 @@ assert(height(phone) == 986 - 92, "768 px: MudForge's desktop layout, the deskto
 phone.handlers.windowResize({ width = 1440, height = 900 })
 assert(height(phone) == 900 - 92, "a wide window keeps the desktop inset")
 phone.handlers.windowResize({ width = 375, height = 812 })
+-- Live 2026-12-06: a window that shrank to a phone left the ◈ DECK key at x 923, off the
+-- screen, so a phone had no way back to the deck. A resize puts it back in the corner.
+local iconMove
+for i = #phone.moves, 1, -1 do if phone.moves[i].id == "lotj-deck-icon" then iconMove = phone.moves[i]; break end end
+assert(iconMove and iconMove.x == 375 - 170 and iconMove.y == 56, "the ◈ DECK key follows the window")
 phone.commands["lotj-layout"]("inset 150")
 assert(phone.tables["lotj-layout"].phoneInset == 150, "on a phone, lotj-layout inset sets the phone inset")
 assert(phone.tables["lotj-layout"].inset == nil, "and leaves the desktop one")
