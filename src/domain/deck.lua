@@ -324,7 +324,7 @@ end
 -- split("Room | Area"): the room or place name and its area.
 local function split(text)
   if type(text) ~= "string" then return nil, nil end
-  local name, area = text:match("^(.-)%s*|%s*(.-)$")
+  local name, area = text:match("^(.-)%s*|%s*(.-)%s*$")
   if not name then return text, nil end
   return name, area ~= "" and area or nil
 end
@@ -403,8 +403,8 @@ local function room(snapshot)
   local where = {}
   if area then where[#where + 1] = area end
   -- A station that is its own planet (Ring of Kafrene) is named once.
-  local planet = snapshot.planet
-  if type(planet) == "string" and planet ~= "" and (not area or planet:lower() ~= area:lower()) then
+  local planet = type(snapshot.planet) == "string" and snapshot.planet:match("^%s*(.-)%s*$") or nil
+  if planet and planet ~= "" and (not area or planet:lower() ~= area:lower()) then
     where[#where + 1] = planet
   end
   local exits = {}

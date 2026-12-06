@@ -6,6 +6,14 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+### Changed
+- **Phones read the chat (UI-18):** on a narrow deck the top bar is one line (MUDFORGE and THEME become icons), the RP LOG filters slide on one line, the log is 14 px, and the dock and skills sit in a drawer that the ⋯ key on the command bar opens. On a 375 x 812 phone the chat goes from 255 to about 400 px.
+- **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
+
+### Fixed
+- The room's area is named once when the game pads it with a space ("RING OF KAFRENE · RING OF KAFRENE").
+- HERE no longer lists the game's [INFO] and [WARINFO] notices.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

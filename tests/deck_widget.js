@@ -922,6 +922,18 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.deepEqual(w.posted.splice(0), [["pane", { id: "left" }]], "and Lua saves it");
   console.log("PASS: the narrow deck's tab bar shows one pane and asks Lua to keep the choice");
 
+  // UI-18: on a phone the dock and the skills sit in a drawer; the ... key opens and closes it.
+  const keys = $w("keys-btn");
+  assert.equal(keys.getAttribute("aria-expanded"), "false");
+  keys.click();
+  assert.ok($w("deck").classList.contains("keys-open"), "the drawer opens");
+  assert.equal(keys.getAttribute("aria-expanded"), "true");
+  keys.click();
+  assert.ok(!$w("deck").classList.contains("keys-open"), "and closes");
+  assert.equal(keys.getAttribute("aria-expanded"), "false");
+  assert.deepEqual(w.posted.splice(0), [], "the drawer is the page's own: nothing goes to Lua");
+  console.log("PASS: UI-18 the keys drawer opens and closes");
+
   // UI-01 · keyboard: Tab reaches every key (buttons, and exit rows with tabindex);
   // Enter and Space press an exit row; arrows move inside a key grid.
   w.receive({ event: "view", view: view({ pane: "center", panes,
