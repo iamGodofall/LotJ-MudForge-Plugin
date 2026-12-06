@@ -664,6 +664,22 @@ var LotjScroll = (function () {
     sync(view);
     make({ target: host, elements: { viewport: view } }, { overflow: axes(view), scrollbars: BARS });
     glide(view);
+    sideways(view);
+  }
+  // sideways(view): UI-17 (live 2026-12-06: the skills row hid four groups) a
+  // box that only scrolls sideways takes the up/down wheel; a sideways wheel (a
+  // trackpad) and a finger stay the browser's; at an end the page scrolls on.
+  function sideways(view) {
+    var on = axes(view);
+    if (on.x !== "scroll" || on.y !== "hidden") return;
+    view.addEventListener("wheel", function (event) {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      var room = view.scrollWidth - view.clientWidth;
+      var next = Math.max(0, Math.min(room, view.scrollLeft + event.deltaY));
+      if (room <= 0 || next === view.scrollLeft) return;
+      view.scrollLeft = next;
+      event.preventDefault();
+    }, { passive: false });
   }
   function bind() {
     if (make) document.querySelectorAll("[data-scroll]").forEach(wrap);

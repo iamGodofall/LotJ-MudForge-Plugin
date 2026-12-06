@@ -161,6 +161,27 @@ const flush = () => new Promise(r => setImmediate(r));
   assert.deepEqual(menuPage.glides.map(g => g.options.wrapper.id), ["m", "f"], "a box that only scrolls sideways keeps the native wheel");
   console.log("PASS: a floating box's host keeps its position over the library's relative");
 
+  // UI-17 (live 2026-12-06): a box that only scrolls sideways (the skills row)
+  // turns an up/down wheel into a sideways scroll; a sideways wheel (a trackpad)
+  // and a finger stay native; a box with nothing hidden lets the page scroll.
+  const row = menuPage.document.getElementById("x");
+  assert.deepEqual(JSON.parse(JSON.stringify(menuPage.made[2][1].overflow)), { x: "scroll", y: "hidden" });
+  row.scrollWidth = 900; row.clientWidth = 300; row.scrollLeft = 0;
+  const down = row.dispatch("wheel", { deltaY: 80, deltaX: 0 });
+  assert.equal(row.scrollLeft, 80, "the wheel scrolls the row sideways");
+  assert.equal(down.prevented, true, "and the page does not scroll under it");
+  const side = row.dispatch("wheel", { deltaY: 2, deltaX: 40 });
+  assert.equal(row.scrollLeft, 80, "a sideways wheel is the browser's own");
+  assert.notEqual(side.prevented, true);
+  row.scrollLeft = 600;
+  const end = row.dispatch("wheel", { deltaY: 80, deltaX: 0 });
+  assert.equal(row.scrollLeft, 600, "at the end of the row");
+  assert.notEqual(end.prevented, true, "the page scrolls on");
+  row.scrollWidth = 300;
+  row.scrollLeft = 0;
+  assert.notEqual(row.dispatch("wheel", { deltaY: 80, deltaX: 0 }).prevented, true, "nothing hidden: the page scrolls");
+  console.log("PASS: a sideways-only box takes the up/down wheel");
+
   // A page without scrolling boxes loads nothing.
   const bare = page('<div id="c"></div>');
   library(bare);

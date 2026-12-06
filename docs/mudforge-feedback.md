@@ -102,6 +102,16 @@ The plugin draws its own terminal (the deck's RP LOG) from `onLine`, to replace 
   - **Focus.** `focusPrompt` targets MudForge's hidden input, not the deck's command slot.
 - **Request:** a standalone command-input widget, or an API to show the terminal's output inside a plugin widget, so a plugin can provide the whole screen. Failing that: an output hook for client and plugin lines, blank lines in `onLine`, the telnet echo state, and a way to redirect `focusPrompt`.
 
+### 2.5 Phones can't play in landscape (2026-12-06)
+**Seen on:** web 2.0.6923, phone viewport (740 × 360, touch).
+
+- **Steps:** open play.mudvault.org on a phone and turn it sideways.
+- **Expected:** the session keeps running in a wide layout, as on a small laptop or a tablet.
+- **Actual:** the client covers everything with "Rotate your device · MudForge works best in portrait on phones", and plugin widgets stay behind it until the phone is upright again.
+- **Impact:** a plugin can't offer a landscape layout on a phone (wider map, a two-column deck, a game pad), even though it lays out fine at that size.
+- **Workaround:** none. The deck lays out at any width, and its pads get their size back after the turn (`src/adapters/ui/lotj-pad-host.lua`).
+- **Request:** a setting or a plugin flag that allows landscape on phones, or show the notice once and let the player dismiss it.
+
 ## 4. Commands and terminal output
 
 ### 4.1 Silent commands print an empty plugin tag (2026-11-30)

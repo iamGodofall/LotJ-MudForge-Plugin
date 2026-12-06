@@ -172,6 +172,7 @@ var LotjPads = (function () {
     function end() {
       if (!grab) return;
       grab = null;
+      p.want = { w: p.w, h: p.h };
       document.body.classList.remove("pad-resizing");
       save(p);
     }
@@ -224,10 +225,14 @@ var LotjPads = (function () {
     } else if (m.kind === "drop") save(p);
     else if (m.kind === "menu") menu(p, d);
   });
+  // A window that comes back (a phone turned upright again) gives each pad the
+  // size the player chose (p.want), not the one a smaller window squashed it to.
   window.addEventListener("resize", function () {
     Object.keys(pads).forEach(function (name) {
-      fitPlace(pads[name]);
-      draw(pads[name]);
+      var p = pads[name];
+      if (p.want) { p.w = p.want.w; p.h = p.want.h; }
+      fitPlace(p);
+      draw(p);
     });
   });
 
@@ -242,6 +247,7 @@ var LotjPads = (function () {
       p.y = Number(r.y) || 0;
       p.w = Number(r.w) || MIN_W;
       p.h = Number(r.h) || MIN_H;
+      p.want = { w: p.w, h: p.h };
       fitPlace(p);
       draw(p);
       p.box.hidden = false;
