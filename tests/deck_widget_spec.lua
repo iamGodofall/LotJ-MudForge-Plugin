@@ -50,7 +50,7 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   has(".dk{min-height:44px}", "keys are 44 px touch targets")
   has(".script .dk .lbl{font-family:var(--mono);font-weight:700}", "no hover on a touch screen: keys read in Basic")
   has(".left{overflow:auto}", "a long ROOM pane scrolls")
-  has(".rp-body .lotj-term-out{font-size:15px;line-height:21px}", "the game log reads at 15 px (UI-18)")
+  has(".rp-body .lotj-term-out{font-size:14px;line-height:20px}", "the game log reads at 14 px (UI-18)")
   for size in narrow:gmatch("font%-size:(%d+)px") do assert(tonumber(size) >= 11, "no text under 11 px: " .. size) end
   -- Concentric corners: the command bar takes the bottom panel's top corners, the tab bar its bottom ones.
   has(".bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
@@ -95,7 +95,7 @@ do -- UI-18 (live 2026-12-06, the player: "mal da pra ler o chat"): on a phone t
   has("#deck-off,#theme-btn{font-size:0}", "MUDFORGE and THEME become icons")
   has('#deck-off::before{content:"◱";font-size:15px}')
   has('#theme-btn::before{content:"⚙";font-size:15px}')
-  has(".rp-head{flex-wrap:nowrap;padding:4px 6px}")
+  has(".rp-head{flex-wrap:nowrap;padding:2px 4px}")
   has(".rp-head > .title{display:none}", "the RP LOG tab already names the pane")
   has(".rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}", "the filters slide on one line")
   has(".deck:not(.keys-open) .bottom :is(.dock,.skills){display:none}", "the drawer starts closed")
@@ -111,9 +111,39 @@ do -- UI-18 (live 2026-12-06, the player: "mal da pra ler o chat"): on a phone t
   -- The bold that the game's colours ask for is JetBrains Mono's own, not a smeared fake.
   assert(content:find("family=JetBrains+Mono:wght@400;700&", 1, true), "JetBrains Mono loads its bold")
   -- Labels and keys read at 12 px on a phone.
-  has(".rp-body .line::before{font-size:11px;line-height:14px}", "the time clears the outcome bar")
+  has(".rp-body .line::before{font-size:11px;line-height:14px;top:6px}", "the time clears the outcome bar, on the first line")
   has(".theme-menu .tip,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:12px;line-height:15px}")
   print("PASS: UI-18 a phone reads the chat (one-line top bar and filters, keys in a drawer, 14 px log)")
+end
+
+do -- UI-18 (live 2026-12-07, the player): "less padding and margin on a phone", the ROOM pane
+  -- (the look) one size up, the chat one size down, and a broadcast's chips not over its text.
+  local narrow = content:match("@container deck %(width < 768px%)(%b{})")
+  local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
+  has(".left,.room-card,.look,.radar,.tbox,.holo,.exits,.contacts{--pad-y:4px;--pad-x:6px}", "boxes pad 4 px (a curved console keeps its --curve-pad)")
+  has(".rp{padding:4px max(4px,var(--curve-pad,0px))}")
+  has('html[data-hc]:not([data-hc="0"]) .top .grow{flex:0 0 52px}', "the spacer holds the broadcast icon; HP and MV keep their room")
+  has(".room-card{flex:1 1 auto}", "the room text fills the pane, not 38 % of it")
+  has(".rp-head{flex-wrap:nowrap;padding:2px 4px}")
+  has(".rp-body .line,.rp-body .line.tag{padding-top:3px;padding-bottom:4px}", "chat lines are closer")
+  has(".bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;")
+  has("padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}")
+  has(".panes{display:flex;gap:4px;grid-column:1}")
+  has("#actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}")
+  has(".room-desc,.room-desc div,.here div,.exit .n,.exit .o,.look-desc,.look-desc.has,.look-cond,.look-worn,.look-more{font-size:13px;line-height:18px}",
+    "the room and the look read at 13 px (11 and 12 before)")
+  -- Six chips wrapped over the RP LOG's filters: a phone shows the newest chip and +N. The
+  -- projector is outside the deck's container (live: the @container rules missed it): @media.
+  assert(not narrow:find(".hc-tray", 1, true), "a container query does not reach the projector")
+  narrow = content:match("@media %(width < 768px%)(%b{})")
+  has(".hc-tray{top:6px;right:128px;left:auto;transform:none;max-width:none;flex-wrap:nowrap;gap:2px}", "in the top bar, left of its three 36 px icons")
+  has(".hc-chip .hc-from{display:none}", "an icon: the projection names the source")
+  has(".hc-tray .hc-chip:not(:first-child){display:none}")
+  has('.hc-tray:not([data-more="0"])::after{content:"+" attr(data-more)')
+  has(".hc-chip{height:32px;border-radius:16px;padding:0 8px}", "a chip a thumb can hit")
+  has(".hc-chip .hc-x{display:none}", "the icon only: the projection has the ✕")
+  has(".hc-cast .hc-x{width:32px;height:32px;line-height:32px;", "a ✕ a thumb can hit")
+  print("PASS: UI-18 a tighter phone deck (4 px boxes, 13 px room, 14 px chat, one broadcast chip)")
 end
 
 do -- UI-17: touch screens at any width (a tablet in landscape gets the wide deck)

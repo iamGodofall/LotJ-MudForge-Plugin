@@ -870,6 +870,8 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .top-items{order:0;flex:1 1 auto;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:1px 14px;align-content:center;justify-content:start}
   .top-item{justify-content:space-between}
   .top-item .bar{width:40px;height:4px}
+  /* Waiting broadcasts: their projector icon takes the spacer left of the three icons (holocast). */
+  html[data-hc]:not([data-hc="0"]) .top .grow{flex:0 0 52px}
   #deck-off,#theme-btn{font-size:0}
   #deck-off::before{content:"◱";font-size:15px}
   #theme-btn::before{content:"⚙";font-size:15px}
@@ -880,7 +882,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   /* A 1 px emboss under 12 px text blurs it on a phone screen. */
   .dk .lbl,.dk.off .lbl{text-shadow:none}
   .script .dk .lbl.basic,.script .dk:is(:hover,:focus-visible) .lbl{-webkit-text-stroke:0}
-  .rp-head{flex-wrap:nowrap;padding:4px 6px}
+  .rp-head{flex-wrap:nowrap;padding:2px 4px}
   .rp-head > .title{display:none}
   .rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}
   /* The dock and the skills are a drawer the ⋯ key on the command bar opens (the player's pick). */
@@ -903,9 +905,18 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .sub,.meta,.room-area,.exit .o,.look-desc,.look-cond,.look-worn,.look-more,.holo-sub,.legend-btn,.legend-tip,.legend-tip b,
   .sys-row,.sys-scale .ticks,.target-status,.rk,.char-row .slot,.char-cell b,.holo-floors button,.theme-menu button,.theme-menu .lore,
   .theme-menu .tip,.rp-body .line .tg,.auto-status,.dk .lbl,.dk .hint,.script .dk .lbl{font-size:12px;line-height:15px}
-  .rp-body .lotj-term-out{font-size:15px;line-height:21px}
+  /* Live 2026-12-07, the player: the chat one size down, the room and the look one size up. */
+  .rp-body .lotj-term-out{font-size:14px;line-height:20px}
+  .room-desc,.room-desc div,.here div,.exit .n,.exit .o,.look-desc,.look-desc.has,.look-cond,.look-worn,.look-more{font-size:13px;line-height:18px}
   /* The time stays 11 px: wider, it ran into the outcome bar at 40 px. */
-  .rp-body .line::before{font-size:11px;line-height:14px}
+  .rp-body .line::before{font-size:11px;line-height:14px;top:6px}
+  /* The player: "less padding and margin on a phone". A curved console keeps its --curve-pad. */
+  .left,.room-card,.look,.radar,.tbox,.holo,.exits,.contacts{--pad-y:4px;--pad-x:6px}
+  .rp{padding:4px max(4px,var(--curve-pad,0px))}
+  /* The room text took 38 % and left the pane's foot empty: it grows into the free room. */
+  .room-card{flex:1 1 auto}
+  .rp-body .line,.rp-body .line.tag{padding-top:3px;padding-bottom:4px}
+  .rp-body .line::after{top:3px}
   /* A game table (WHO, PRACTICE) fitted to 80 columns is 6 px on a phone and cut off: it wraps, readable. */
   .rp-body .lotj-term-out .line.pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:16px}
   /* The MAP's floor keys were 18 px tall and its labels 9 px. */
@@ -915,9 +926,9 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
   .exit{height:auto;min-height:44px}
-  #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:6px;
-    padding:6px max(6px,var(--curve-pad,0px));--gap:max(6px,var(--curve-pad,0px))}
+  #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;
+    padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}
   .bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
   .cmdbar .hint{display:none}
   .mode,#cmd{font-size:13px}
@@ -925,7 +936,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .dock .dk{flex:1 1 0;min-width:0;height:44px;padding:0 4px}
   .dock .dk .hint{display:none}
   .dock > .dk:last-child{border-radius:var(--key-radius,3px)}
-  .panes{display:flex;gap:6px;grid-column:1}
+  .panes{display:flex;gap:4px;grid-column:1}
   .skills{grid-row:auto;height:44px}
   .skills .dk{height:40px}
   .panes .dk{flex:1 1 0;min-width:0;height:44px;align-items:center}
@@ -933,6 +944,20 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}
   .char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}
   .places{width:calc(100% - 8px)}
+}
+/* UI-18 (live 2026-12-07) · Six broadcast chips wrapped over the RP LOG's filters on a phone: the
+   newest one, as a projector icon and +N, in the top bar's spacer left of its three icons (the
+   projection names the source and has the ✕; HP and MV keep their room). The projector layer sits outside the deck's container, so the
+   page's own width (the deck fills it) picks this, at the same breakpoint. */
+@media (width < @NARROW@px){
+  .hc-tray{top:6px;right:128px;left:auto;transform:none;max-width:none;flex-wrap:nowrap;gap:2px}
+  .hc-chip .hc-from{display:none}
+  .hc-tray .hc-chip:not(:first-child){display:none}
+  .hc-tray:not([data-more="0"])::after{content:"+" attr(data-more);align-self:center;pointer-events:none;padding:0 2px;
+    color:#7FD6E6;font:12px/16px var(--jet);text-shadow:0 0 4px #000}
+  .hc-chip{height:32px;border-radius:16px;padding:0 8px}
+  .hc-chip .hc-x{display:none}
+  .hc-cast .hc-x{width:32px;height:32px;line-height:32px;border-radius:16px;margin:-8px -8px -8px auto}
 }
 /* UI-17 · Touch screens at any width (a tablet in landscape keeps the three columns): no
    hover to read Aurebesh or to aim at a small cap, so the keys say it in Basic and are 44 px

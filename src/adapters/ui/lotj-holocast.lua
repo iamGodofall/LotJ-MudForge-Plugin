@@ -12,7 +12,11 @@
 -- (src/application/deck.lua). The line stays in the RP LOG and the Comms Hub.
 -- Layers (deck scale): the tray is a bar (z 15), the projection a popover
 -- (z 25), under modal windows (30). The tray sits below top+32, clear of
--- MudForge's settings gear (ui-shape-and-layer-rules 5).
+-- MudForge's settings gear (ui-shape-and-layer-rules 5). Inside the layer the
+-- projection (z 20) is over the tray, and the tray hides while one shows
+-- (.casting): live 2026-12-07, six chips covered a broadcast's text. The tray's
+-- data-more counts the chips behind the newest (a phone shows that one, +N).
+-- The projection has its own ✕ too: a phone's chip is only the icon.
 
 local MARKUP = [==[
 <div class="holocast" id="holocast" aria-live="polite"><div class="hc-tray" id="hc-tray" role="list"></div></div>
@@ -40,7 +44,8 @@ local CSS = [==[
 .hc-chip .hc-x:hover{color:var(--hc-hi);background:#7FD6E61F}
 .hc-chip.private{border-style:dashed}
 /* The projection: a beam from the emitter at the top, then the figure. */
-.hc-cast{pointer-events:auto;position:absolute;top:0;left:50%;width:min(460px,86%);transform:translateX(-50%);
+.casting .hc-tray{visibility:hidden}
+.hc-cast{pointer-events:auto;position:absolute;z-index:20;top:0;left:50%;width:min(460px,86%);transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:hc-in .45s ease-out both}
 .hc-cast .hc-beam{width:100%;height:46px;background:linear-gradient(to bottom,#7FD6E6AA,#7FD6E61A);
   clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);filter:blur(.4px)}
@@ -51,6 +56,8 @@ local CSS = [==[
 .hc-cast .hc-head{display:flex;justify-content:space-between;gap:8px;font-size:10px;letter-spacing:.08em;color:var(--hc-hi);
   text-transform:uppercase;border-bottom:1px solid #7FD6E644;padding-bottom:4px;margin-bottom:6px}
 .hc-cast .hc-private{color:#E5674E;text-shadow:none}
+.hc-cast .hc-x{all:unset;cursor:pointer;margin-left:auto;width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;color:var(--hc)}
+.hc-cast .hc-x:hover,.hc-cast .hc-x:focus-visible{color:var(--hc-hi);background:#7FD6E61F}
 .hc-cast .hc-text{white-space:pre-wrap;word-break:break-word;max-height:9em;overflow:hidden}
 .hc-cast.out{animation:hc-out .4s ease-in both}
 @keyframes hc-in{from{opacity:0;transform:translate(-50%,-30%) scaleY(.2)}to{opacity:1;transform:translate(-50%,0) scaleY(1)}}
@@ -97,21 +104,30 @@ var LotjHolocast = (function () {
     chips[cast.id] = node;
     return node;
   }
+  // data-hc on the page: how many chips wait (a phone's top bar makes room for the icon).
+  function count() {
+    tray.setAttribute("data-more", String(Math.max(0, tray.children.length - 1)));
+    document.documentElement.setAttribute("data-hc", String(tray.children.length));
+  }
+  function casting(on) { root.classList[on ? "add" : "remove"]("casting"); }
   function dock(cast) {
     var node = chip(cast);
     if (!node.parentNode) tray.insertBefore(node, tray.children[0] || null);
+    count();
   }
   function dismiss(id) {
     var node = chips[id];
     if (node) { node.remove(); delete chips[id]; }
-    if (current && current.cast.id === id) { current.node.remove(); current = null; }
+    // done: the ✕'s click bubbles up to the projection, which must not dock it again.
+    if (current && current.cast.id === id) { current.done = true; current.node.remove(); current = null; casting(false); }
+    count();
     mudforge.send("uncast", { id: id });
   }
   // minimise(): the projection shrinks away and its chip joins the tray.
   function minimise(shown) {
     if (!shown || shown.done) return;
     shown.done = true;
-    if (current === shown) current = null;
+    if (current === shown) { current = null; casting(false); }
     shown.node.classList.add("out");
     if (typeof setTimeout === "function") later(function () { shown.node.remove(); }, OUT_MS);
     else shown.node.remove();
@@ -126,6 +142,12 @@ var LotjHolocast = (function () {
     var body = el("div", "hc-body"), head = el("div", "hc-head");
     head.appendChild(el("span", "hc-title", t("holo.cast.title", { from: label(cast) })));
     if (cast.private) head.appendChild(el("span", "hc-private", t("holo.cast.private")));
+    var close = el("button", "hc-x", "✕");
+    close.type = "button";
+    close.setAttribute("title", t("holo.cast.dismiss"));
+    close.setAttribute("aria-label", t("holo.cast.dismiss"));
+    close.addEventListener("click", function () { dismiss(cast.id); });
+    head.appendChild(close);
     body.appendChild(head);
     body.appendChild(el("div", "hc-text", cast.text));
     node.appendChild(el("div", "hc-beam"));
@@ -134,6 +156,7 @@ var LotjHolocast = (function () {
     node.addEventListener("click", function () { minimise(shown); });
     root.appendChild(node);
     current = shown;
+    casting(true);
     later(function () { minimise(shown); }, SHOW_MS);
     return shown;
   }
@@ -152,6 +175,7 @@ var LotjHolocast = (function () {
       tray.textContent = "";
       chips = {};
       list(message.casts).forEach(function (cast) { tray.appendChild(chip(cast)); });
+      count();
     } else return false;
     return true;
   }

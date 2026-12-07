@@ -24,7 +24,13 @@ const fresh = () => term.initial();
 let parsed = parse(`${ESC}[1;31mRed ${ESC}[0mplain`, fresh());
 assert.equal(parsed.segments[0].text, "Red ");
 assert.equal(parsed.segments[0].style.color, "#ff8a78", "bold red is the bright red");
-assert.equal(parsed.segments[0].style.fontWeight, "bold");
+// UI-18 (live 2026-12-07): the game sends almost every colour bold (&W is 1;37), so a bold
+// weight on top of the bright colour made the whole log bold. Bold is the bright colour
+// (as in xterm); text stays bold only when no basic colour shows it.
+assert.equal(parsed.segments[0].style.fontWeight, undefined, "bold red is bright, not heavier");
+assert.equal(parse(`${ESC}[1mB`, fresh()).segments[0].style.fontWeight, "bold", "bold without a colour stays bold");
+assert.equal(parse(`${ESC}[1;38;5;196mB`, fresh()).segments[0].style.fontWeight, "bold", "a 256 colour has no bright form: bold");
+assert.equal(parse(`${ESC}[1;91mB`, fresh()).segments[0].style.fontWeight, "bold", "an already bright colour stays bold");
 assert.deepEqual(parsed.segments[1], { text: "plain", style: {} });
 parsed = parse(`${ESC}[38;5;196mA${ESC}[38;5;9mB${ESC}[38;5;244mC${ESC}[48;5;21mD`, fresh());
 assert.deepEqual(parsed.segments.map(s => s.style.color), ["rgb(255,0,0)", "#ff8a78", "rgb(128,128,128)", "rgb(128,128,128)"]);
