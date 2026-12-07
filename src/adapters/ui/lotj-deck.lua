@@ -911,7 +911,10 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   /* The time stays 11 px: wider, it ran into the outcome bar at 40 px. */
   .rp-body .line::before{font-size:11px;line-height:14px;top:6px}
   /* The player: "less padding and margin on a phone". A curved console keeps its --curve-pad. */
-  .left,.room-card,.look,.radar,.tbox,.holo,.exits,.contacts{--pad-y:4px;--pad-x:6px}
+  .left,.room-card,.look,.radar,.tbox,.holo,.contacts{--pad-y:4px;--pad-x:6px}
+  /* Live 2026-12-07, the player: the exits and the keys use more of their margins. */
+  .col{gap:4px}
+  .exits{--pad-y:2px;--pad-x:2px;gap:2px}
   .rp{padding:4px max(4px,var(--curve-pad,0px))}
   /* The room text took 38 % and left the pane's foot empty: it grows into the free room. */
   .room-card{flex:1 1 auto}
@@ -925,8 +928,9 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .dk{min-height:44px}
   /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
-  .exit{height:auto;min-height:44px}
-  #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .exit{height:auto;min-height:40px;padding:0 8px}
+  #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #actions .dk{padding:0 4px}
   .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;
     padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}
   .bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}

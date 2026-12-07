@@ -11,7 +11,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
 
 - **Phone type and top bar (UI-18):** on a phone the deck uses JetBrains Mono with its real bold (no more thin Share Tech Mono or a smeared fake bold), labels are 12 px with no emboss, HP and MV stack in one column, and the ◱ ? ⚙ icons are 36 px without frames. Game tables (WHO) wrap at 12 px instead of shrinking to 6 px, and the MAP's floor keys are 44 px.
-- **A tighter phone deck (UI-18):** boxes, chat lines and the bottom bar pad 4 px; the ROOM pane and LOOKING AT read at 13 px and the room text fills the free space.
+- **A tighter phone deck (UI-18):** boxes, chat lines and the bottom bar pad 4 px; the ROOM pane and LOOKING AT read at 13 px and the room text fills the free space. The exits sit closer to their well (2 px) in 40 px rows, and the room column's boxes and action keys are 4 px apart.
 - **Bold is the bright colour:** the game sends almost every colour bold, so the whole log was bold. A basic colour now shows bold as its bright shade, as in xterm, and real bold stands out again.
 - **Broadcasts on a phone:** the waiting chips are one projector icon with +N in the top bar, and a projection has its own ✕.
 
