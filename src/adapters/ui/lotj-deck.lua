@@ -887,7 +887,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .rp-head .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;width:100%}
   /* The dock and the skills are a drawer the ⋯ key on the command bar opens (the player's pick). */
   .deck:not(.keys-open) .bottom :is(.dock,.skills){display:none}
-  .keys-btn{display:flex;align-items:center;justify-content:center;flex:0 0 44px;height:44px;margin-right:-12px;padding:0;
+  .keys-btn{display:flex;align-items:center;justify-content:center;flex:0 0 32px;height:25px;margin-right:-8px;padding:0;
     border:0;background:none;color:var(--amber);font:18px var(--mono);cursor:pointer}
   .keys-open .keys-btn{color:var(--cream)}
   .keys-legend{position:static}
@@ -932,20 +932,20 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
      under 40 % of their text (they were as tall as it). */
   .exit{height:auto;min-height:0;padding:3px 8px}
   #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-  #actions .dk,.panes .dk{min-height:0;height:25px;padding:0 4px}
-  #actions .dk .lbl,.panes .dk .lbl{font-size:13px;line-height:18px}
-  .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;
+  #actions .dk,.panes .dk,.dock .dk,.skills .dk{min-height:0;height:25px;padding:0 4px}
+  #actions .dk .lbl,.panes .dk .lbl,.dock .dk .lbl,.skills .dk .lbl{font-size:13px;line-height:18px}
+  .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:25px auto auto;gap:4px;
     padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}
-  .bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
+  .bottom .cmdbar{grid-column:1;height:25px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
   .cmdbar .hint{display:none}
   .mode,#cmd{font-size:13px}
+  .bottom .mode{min-height:0;line-height:18px}
   .dock{grid-column:1;justify-content:stretch}
-  .dock .dk{flex:1 1 0;min-width:0;height:44px;padding:0 4px}
+  .dock .dk{flex:1 1 0;min-width:0}
   .dock .dk .hint{display:none}
   .dock > .dk:last-child{border-radius:var(--key-radius,3px)}
   .panes{display:flex;gap:4px;grid-column:1}
-  .skills{grid-row:auto;height:44px}
-  .skills .dk{height:40px}
+  .skills{grid-row:auto;height:25px}
   .panes .dk{flex:1 1 0;min-width:0;align-items:center}
   .panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
   .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}

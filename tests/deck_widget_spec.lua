@@ -53,7 +53,7 @@ do -- UI-01: the narrow deck (one pane, a tab bar, 44 px keys, 11 px text) and t
   has(".rp-body .lotj-term-out{font-size:14px;line-height:20px}", "the game log reads at 14 px (UI-18)")
   for size in narrow:gmatch("font%-size:(%d+)px") do assert(tonumber(size) >= 11, "no text under 11 px: " .. size) end
   -- Concentric corners: the command bar takes the bottom panel's top corners, the tab bar its bottom ones.
-  has(".bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
+  has(".bottom .cmdbar{grid-column:1;height:25px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}")
   has(".panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}")
   has(".panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}")
   has(".dock > .dk:last-child{border-radius:var(--key-radius,3px)}", "the dock is no longer in a corner")
@@ -126,7 +126,7 @@ do -- UI-18 (live 2026-12-07, the player): "less padding and margin on a phone",
   has(".room-card{flex:1 1 auto}", "the room text fills the pane, not 38 % of it")
   has(".rp-head{flex-wrap:nowrap;padding:2px 4px}")
   has(".rp-body .line,.rp-body .line.tag{padding-top:3px;padding-bottom:4px}", "chat lines are closer")
-  has(".bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;")
+  has(".bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:25px auto auto;gap:4px;")
   has("padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}")
   has(".panes{display:flex;gap:4px;grid-column:1}")
   has("#actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}")
@@ -153,8 +153,13 @@ do -- UI-18 (live 2026-12-07, the player): the exits and the keys use more of th
   has(".exits{--pad-y:2px;--pad-x:2px;gap:2px}", "the exits fill their well")
   -- Then (same day): "margins under 40 % of the text, top and bottom together".
   has(".exit{height:auto;min-height:0;padding:3px 8px}", "an exit's 18 px line has 6 px of margin (33 %)")
-  has("#actions .dk,.panes .dk{min-height:0;height:25px;padding:0 4px}", "a 25 px key around an 18 px label: 7 px of margin (39 %)")
-  has("#actions .dk .lbl,.panes .dk .lbl{font-size:13px;line-height:18px}")
+  has("#actions .dk,.panes .dk,.dock .dk,.skills .dk{min-height:0;height:25px;padding:0 4px}", "a 25 px key around an 18 px label: 7 px of margin (39 %)")
+  has("#actions .dk .lbl,.panes .dk .lbl,.dock .dk .lbl,.skills .dk .lbl{font-size:13px;line-height:18px}")
+  -- And the keys at the bottom (the command bar, ⋯ and the drawer) the same size.
+  has(".bottom .cmdbar{grid-column:1;height:25px;", "the command bar is a 25 px row")
+  has(".bottom .mode{min-height:0;line-height:18px}", "CMD is not a 44 px touch box there")
+  has(".skills{grid-row:auto;height:25px}")
+  assert(not narrow:find(".dock .dk{flex:1 1 0;min-width:0;height:44px", 1, true), "the drawer's keys are not 44 px")
   assert(not narrow:find(".panes .dk{flex:1 1 0;min-width:0;height:44px", 1, true), "the tab bar's keys are not 44 px")
   assert(not narrow:find(".left,.room-card,.look,.radar,.tbox,.holo,.exits,", 1, true), "the exits keep their own, tighter well")
   print("PASS: UI-18 exits and action keys use their margins")
