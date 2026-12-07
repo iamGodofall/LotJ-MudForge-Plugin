@@ -958,6 +958,17 @@ function init()
         if deck then deck.theme(layoutSaved.theme or "neutral") end
       end
     end)
+    -- UI-19: on a phone, once per world, where to hide MudForge's Quick Actions row.
+    local quickActionsTipApplication = loadModule("src/application/quick-actions-tip.lua")
+    local quickActionsTip = quickActionsTipApplication.new({
+      narrow = deckRules.NARROW,
+      width = function() local size = getWindowSize(); return type(size) == "table" and size.width or nil end,
+      seen = function() return layoutSaved.quickActionsTip == true end,
+      markSeen = function() saveLayout({ quickActionsTip = true }) end,
+      note = print,
+      popup = function(text) if deckApp then deckApp.tip(text) end end,
+      t = i18n.t,
+    })
     local function chooseTheme(name)
       local id = deckThemes.id(name)
       if not id then return false end
@@ -970,6 +981,7 @@ function init()
         commsWidget.reskin(padSkin)
         if navigation then navigation.reskin(padSkin) end
       end
+      quickActionsTip.themeChosen()
       return true
     end
     deck = deckWidget.create({

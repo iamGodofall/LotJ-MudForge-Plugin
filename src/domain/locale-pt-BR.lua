@@ -841,6 +841,7 @@ return {
   ["out.layout.usage"] = "LOTJ layout · uso: lotj-layout full | parts | off | unlock | lock | reset | inset <px> (agora %{inset}, %{layout})",
   ["out.deckTheme"] = "LOTJ tema do deck · %{name}",
   ["out.deckTheme.usage"] = "LOTJ tema do deck · uso: lotj-deck-theme %{names}",
+  ["tip.quickActions"] = "LOTJ deck · Dica: o deck tem as próprias teclas. Para esconder a fileira Look / Inv / Who / Score do MudForge neste celular: Settings → Automation → Quick Actions → desligue Show quick actions on phones.",
   ["out.theme.off"] = "LOTJ tema · Forge (o padrão do MudForge); molduras removidas: %{frames}",
   ["out.theme.widget.usage"] = "LOTJ tema · uso: lotj-theme widget <id do widget>",
   ["out.theme.widget.on"] = "LOTJ tema · moldura de console em %{id}",
