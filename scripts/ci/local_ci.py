@@ -146,10 +146,15 @@ def write_shims(folder, programs):
         shim.chmod(0o755)
 
 
+def requirements_hash(data):
+    """The same pins with CRLF (a Windows checkout) or LF keep the venv."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
 def venv_python():
     python = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     stamp = VENV / "requirements.sha"
-    want = hashlib.sha256(REQUIREMENTS.read_bytes()).hexdigest()
+    want = requirements_hash(REQUIREMENTS.read_bytes())
     if not python.exists() or not stamp.exists() or stamp.read_text().strip() != want:
         print(f"local-ci: preparing {VENV} ({REQUIREMENTS.name})", flush=True)
         subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)

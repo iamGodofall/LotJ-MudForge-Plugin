@@ -120,6 +120,11 @@ class LocalCiTests(unittest.TestCase):
         self.assertIn('exec "C:/lua/lua54.exe" "$@"', text)
         self.assertIn('exec "C:/venv/python.exe" "$@"', (shims / "python3").read_text(encoding="utf-8"))
 
+    def test_line_endings_do_not_rebuild_the_venv(self):
+        crlf, lf = b"a==1\r\nb==2\r\n", b"a==1\nb==2\n"
+        self.assertEqual(local_ci.requirements_hash(crlf), local_ci.requirements_hash(lf))
+        self.assertNotEqual(local_ci.requirements_hash(b"a==1\n"), local_ci.requirements_hash(b"a==2\n"))
+
     def test_the_hook_runs_the_local_ci_on_pushed_branches(self):
         hook = (ROOT / ".githooks" / "pre-push").read_text(encoding="utf-8")
         self.assertTrue(hook.startswith("#!/bin/sh\n"))
