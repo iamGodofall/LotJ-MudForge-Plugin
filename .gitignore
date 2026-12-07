@@ -14,3 +14,4 @@ scratch/
 .coverage-js/
 dist/
 scripts/ui/figma/out/
+.ci/

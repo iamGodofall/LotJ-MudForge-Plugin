@@ -1,10 +1,10 @@
 name: UI Scaffold Smoke Test
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  # QA-10: GitHub Actions is over budget while the repo is private; the pre-push hook
+  # (.githooks/pre-push, scripts/ci/local_ci.py) runs these steps. Back to push and
+  # pull_request when the repo is public.
+  workflow_dispatch:
 
 permissions:
   contents: read
