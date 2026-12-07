@@ -433,7 +433,9 @@ var LotjTerminal = (function () {
     if (state.inverse) { var swap = fg || FOREGROUND; fg = bg || BACKGROUND; bg = swap; }
     if (fg) out.color = fg;
     if (bg) out.backgroundColor = bg;
-    if (state.bold) out.fontWeight = "bold";
+    // The game sends almost every colour bold (&W is 1;37): bold is the bright colour, as in
+    // xterm, so a whole log is not heavy. Bold stays only where no basic colour shows it.
+    if (state.bold && !(typeof state.fg === "number" && state.fg < 8)) out.fontWeight = "bold";
     if (state.dim) out.opacity = "0.7";
     if (state.italic) out.fontStyle = "italic";
     if (state.underline) out.textDecoration = "underline";
