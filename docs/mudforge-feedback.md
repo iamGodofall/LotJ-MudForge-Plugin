@@ -122,6 +122,16 @@ The plugin draws its own terminal (the deck's RP LOG) from `onLine`, to replace 
 - **Workaround:** none in the plugin: it cannot close or detect MudForge's built-in panels.
 - **Request:** a ✕ (or a back arrow) on each phone panel, or a swipe down to close it. Separately, an event or `getWidgetProperty` for the built-in panels, so a plugin can tell the player how to get back.
 
+### 2.7 The phone's quick actions and command row can't be sized or styled (2026-12-07)
+**Seen on:** web, phone viewport (375 × 812, touch).
+
+- **Steps:** on a phone, with a plugin that draws its own deck (keys 25 px tall, the player's choice), look at the bottom of the screen.
+- **Expected:** a plugin, or the player, can make the Quick Actions row (Look, Inv, Who, Score) and the command row (Enter, ›, ˄, ˅, Send) shorter, or give them the plugin's look.
+- **Actual:** both rows keep their own size (about 40 and 48 px, close to 100 px with their gaps) and MudForge's look. Settings → Automation → Quick Actions can only edit, disable or hide the buttons ("Show quick actions on phones"). There is no size setting and no plugin API for either row. (Found by the player: "the bottom buttons could also shrink and match the interface".)
+- **Impact:** about one eighth of a 812 px screen goes to two rows that look different from the deck right above them. The deck already has its own command bar and keys.
+- **Workaround:** the player can turn off "Show quick actions on phones". The command row stays.
+- **Request:** a compact size for both rows (a setting), and a plugin call to hide or theme them, for example `setQuickActionsVisible(false)` or theme colours that reach them, so a full-screen plugin can use its own command bar.
+
 ## 4. Commands and terminal output
 
 ### 4.1 Silent commands print an empty plugin tag (2026-11-30)
