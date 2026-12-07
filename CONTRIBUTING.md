@@ -95,6 +95,16 @@ MudForge only copies a module into its plugin list when it sees the file saved w
 2. When publication is authorized, push only the topic branch and open its PR against `main`. Where real CI checks are defined for the change, verify they passed for the exact current PR head SHA. If the head changes, rerun or recheck against the new head. A placeholder job or a run for a different SHA is not evidence that the change passed. If no real checks are defined, say so rather than reporting green CI.
 3. Merge verified changes once applicable checks pass and repository rules are satisfied. Routine merges do not require separate owner approval. Ask before deleting branches, files, or other project data, and do not enable automatic branch deletion. These conventions do not override GitHub branch protections.
 
+### Local CI (while the repo is private)
+
+GitHub Actions is over budget while the repository is private, so the workflows in `.github/workflows` only run when called by hand (`workflow_dispatch`). A pre-push hook runs their steps on this machine instead:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+On every pushed branch commit, `scripts/ci/local_ci.py` exports a clean copy of the commit, runs each PR workflow job (Lua 5.1 and 5.4, through `lua51`/`lua54` and `luac51`/`luac54` or `lua5.1`-style names on `PATH`), with Python packages from a private venv in `.ci/venv` (`scripts/ci/requirements.txt`). A failure stops the push. The report is `.ci/reports/<sha>.html`. After a green push, the PR shows a `local-ci` commit status for that SHA (posted with `gh`). That status is the PR's CI. When the repository is public, put `push` and `pull_request` back in the workflows (Actions is free there) and publish the reports with GitHub Pages.
+
 ## Releases
 
 1. Bump `version` in the plugin table of `src/lotj.lua`.

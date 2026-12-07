@@ -1,0 +1,2 @@
+# QA-10: the pre-push hook is a shell script; a CRLF checkout breaks it.
+.githooks/* text eol=lf
