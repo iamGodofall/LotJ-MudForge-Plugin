@@ -623,6 +623,7 @@ return {
   ["out.layout.usage"] = "LOTJ layout · usage: lotj-layout full | parts | off | unlock | lock | reset | inset <px> (now %{inset}, %{layout})",
   ["out.deckTheme"] = "LOTJ deck theme · %{name}",
   ["out.deckTheme.usage"] = "LOTJ deck theme · usage: lotj-deck-theme %{names}",
+  ["tip.quickActions"] = "LOTJ deck · Tip: the deck has its own keys. To hide MudForge's Look / Inv / Who / Score row on this phone: Settings → Automation → Quick Actions → turn off Show quick actions on phones.",
   ["out.theme.off"] = "LOTJ theme · Forge (MudForge's default); frames removed: %{frames}",
   ["out.theme.widget.usage"] = "LOTJ theme · usage: lotj-theme widget <widget id>",
   ["out.theme.widget.on"] = "LOTJ theme · console frame on %{id}",

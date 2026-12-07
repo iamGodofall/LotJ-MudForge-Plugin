@@ -6,6 +6,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+### Added
+
+- **Quick Actions tip on phones (UI-19):** picking a deck theme on a phone says once, per world, where to hide MudForge's own Look / Inv / Who / Score row (Settings → Automation → Quick Actions → Show quick actions on phones). A plugin cannot hide it itself (MudForge feedback 2.7).
+
 ### Changed
 - **Phones read the chat (UI-18):** on a narrow deck the top bar is one line (MUDFORGE and THEME become icons), the RP LOG filters slide on one line, the log is 14 px, and the dock and skills sit in a drawer that the ⋯ key on the command bar opens. On a 375 x 812 phone the chat goes from 255 to about 400 px.
 - **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
