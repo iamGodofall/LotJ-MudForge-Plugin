@@ -148,9 +148,7 @@ def write_shims(folder, programs):
 
 def requirements_hash(data):
     """The same pins with CRLF (a Windows checkout) or LF keep the venv."""
-    return hashlib.sha256(data.replace(b"
-", b"
-")).hexdigest()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def venv_python():
