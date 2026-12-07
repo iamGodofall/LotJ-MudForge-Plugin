@@ -7,6 +7,7 @@
 --   seen()       true once the tip was shown in this world
 --   markSeen()   remembers it
 --   note(text)   a line in the RP LOG
+--   showLog()    the phone deck turns to the RP LOG pane (the popup shows only over it)
 --   popup(text)  the deck's TIP popup over the RP LOG
 --   t(key)       the player's language
 local M = {}
@@ -22,6 +23,7 @@ function M.new(ports)
     ports.markSeen()
     local text = ports.t("tip.quickActions")
     ports.note(text)
+    ports.showLog()
     ports.popup(text)
     return true
   end

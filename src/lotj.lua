@@ -966,6 +966,7 @@ function init()
       seen = function() return layoutSaved.quickActionsTip == true end,
       markSeen = function() saveLayout({ quickActionsTip = true }) end,
       note = print,
+      showLog = function() if deckApp then deckApp.pane("center") end end,
       popup = function(text) if deckApp then deckApp.tip(text) end end,
       t = i18n.t,
     })
