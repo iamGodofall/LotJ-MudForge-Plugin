@@ -1,10 +1,10 @@
 name: Draft Combat and Log Regex Fixtures
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  # QA-10: GitHub Actions is over budget while the repo is private; the pre-push hook
+  # (.githooks/pre-push, scripts/ci/local_ci.py) runs these steps. Back to push and
+  # pull_request when the repo is public.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -88,3 +88,9 @@ jobs:
 
       - name: Release version, changelog notes and reproducible ZIP (REL-01)
         run: python3 tests/test_release.py -v
+
+      - name: Install the local CI's packages (QA-10)
+        run: python3 -m pip install --disable-pip-version-check -r scripts/ci/requirements.txt
+
+      - name: The local CI reads these workflows and runs their steps (QA-10)
+        run: python3 tests/test_local_ci.py -v

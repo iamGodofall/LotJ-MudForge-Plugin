@@ -1,0 +1,12 @@
+#!/bin/sh
+# QA-10 · Local CI (GitHub Actions is over budget while the repo is private).
+# Runs every PR workflow step on each pushed branch commit; a failure stops the push.
+# Turn it on once per clone: git config core.hooksPath .githooks
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue          # a deleted branch
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac   # tags are releases
+  python scripts/ci/local_ci.py --sha "$local_sha" --status-after-push || status=1
+done
+exit $status
