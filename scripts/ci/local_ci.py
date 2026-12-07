@@ -160,16 +160,28 @@ def venv_python():
 
 
 def export(sha, folder):
+    """A tracked-files-only copy of the commit, for reading its workflows."""
     data = subprocess.run(["git", "archive", "--format=tar", sha], cwd=ROOT, capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         tar.extractall(folder, filter="data")
+
+
+def checkout(sha, folder):
+    """A detached worktree of the commit: a clean git checkout with LF endings, as actions/checkout gives a job on Linux."""
+    subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "worktree", "add", "--detach", "--quiet", str(folder), sha], cwd=ROOT, check=True,
+                   capture_output=True)
+
+
+def drop(folder):
+    subprocess.run(["git", "worktree", "remove", "--force", str(folder)], cwd=ROOT, capture_output=True)
+    subprocess.run(["git", "worktree", "prune"], cwd=ROOT, capture_output=True)
 
 
 def run_job(job, sha, bash, python):
     work = Path(tempfile.mkdtemp(prefix="lotj-ci-"))
     try:
         tree, shims = work / "repo", work / "bin"
-        export(sha, tree)
+        checkout(sha, tree)
         programs = {"python3": python, "python": python}
         if job.lua:
             programs.update(find_lua(job.lua))
@@ -193,6 +205,7 @@ def run_job(job, sha, bash, python):
             results.append(StepResult(step, status, time.monotonic() - start, output))
         return JobResult(job, results)
     finally:
+        drop(work / "repo")
         shutil.rmtree(work, ignore_errors=True)
 
 
@@ -257,17 +270,24 @@ def main(argv=None):
     parser.add_argument("--status-after-push", action="store_true")
     parser.add_argument("--post", nargs=3, metavar=("SHA", "STATE", "DESCRIPTION"), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     if args.post:
         ok = post_status(*args.post)
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} local-ci {args.post[0][:7]} {args.post[1]}: "
               f"{'posted' if ok else 'NOT posted'}", flush=True)
         return 0 if ok else 1
 
+    CI_DIR.mkdir(exist_ok=True)
+    python = venv_python()
+    if Path(sys.executable).resolve() != Path(python).resolve():
+        # The workflows are read with the venv's PyYAML: run again under its Python.
+        return subprocess.run([python, str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])],
+                              cwd=ROOT).returncode
     sha = subprocess.run(["git", "rev-parse", args.sha], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     branch = subprocess.run(["git", "name-rev", "--name-only", "--exclude=tags/*", sha], cwd=ROOT,
                             capture_output=True, text=True).stdout.strip()
-    CI_DIR.mkdir(exist_ok=True)
-    python, bash = venv_python(), find_bash()
+    bash = find_bash()
     with tempfile.TemporaryDirectory() as flows:
         export(sha, flows)
         jobs = load_jobs(Path(flows) / ".github" / "workflows")
