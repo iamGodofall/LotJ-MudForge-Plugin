@@ -151,8 +151,11 @@ do -- UI-18 (live 2026-12-07, the player): the exits and the keys use more of th
   local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
   has(".col{gap:4px}", "the room column's boxes are 4 px apart, not 8")
   has(".exits{--pad-y:2px;--pad-x:2px;gap:2px}", "the exits fill their well")
-  has(".exit{height:auto;min-height:40px;padding:0 8px}", "an exit row is 40 px, not 44 with its text lost in it")
-  has("#actions .dk{padding:0 4px}", "an action key's label has its width")
+  -- Then (same day): "margins under 40 % of the text, top and bottom together".
+  has(".exit{height:auto;min-height:0;padding:3px 8px}", "an exit's 18 px line has 6 px of margin (33 %)")
+  has("#actions .dk,.panes .dk{min-height:0;height:25px;padding:0 4px}", "a 25 px key around an 18 px label: 7 px of margin (39 %)")
+  has("#actions .dk .lbl,.panes .dk .lbl{font-size:13px;line-height:18px}")
+  assert(not narrow:find(".panes .dk{flex:1 1 0;min-width:0;height:44px", 1, true), "the tab bar's keys are not 44 px")
   assert(not narrow:find(".left,.room-card,.look,.radar,.tbox,.holo,.exits,", 1, true), "the exits keep their own, tighter well")
   print("PASS: UI-18 exits and action keys use their margins")
 end

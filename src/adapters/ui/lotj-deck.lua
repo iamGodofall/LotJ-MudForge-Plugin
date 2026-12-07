@@ -928,9 +928,12 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .dk{min-height:44px}
   /* A touch screen has no hover to translate Aurebesh: keys say it in Basic (FIG-07). */
   .script .dk .lbl{font-family:var(--mono);font-weight:700}
-  .exit{height:auto;min-height:40px;padding:0 8px}
+  /* The player, live 2026-12-07: an exit's and a key's margins, top and bottom together, are
+     under 40 % of their text (they were as tall as it). */
+  .exit{height:auto;min-height:0;padding:3px 8px}
   #actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-  #actions .dk{padding:0 4px}
+  #actions .dk,.panes .dk{min-height:0;height:25px;padding:0 4px}
+  #actions .dk .lbl,.panes .dk .lbl{font-size:13px;line-height:18px}
   .bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;
     padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}
   .bottom .cmdbar{grid-column:1;height:44px;gap:10px;border-top-left-radius:var(--i-tl);border-top-right-radius:var(--i-tr)}
@@ -943,7 +946,7 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
   .panes{display:flex;gap:4px;grid-column:1}
   .skills{grid-row:auto;height:44px}
   .skills .dk{height:40px}
-  .panes .dk{flex:1 1 0;min-width:0;height:44px;align-items:center}
+  .panes .dk{flex:1 1 0;min-width:0;align-items:center}
   .panes > .dk:first-child{border-bottom-left-radius:var(--i-bl)}
   .panes > .dk:last-child{border-bottom-right-radius:var(--i-br)}
   .char,#auto,#hail{left:4px;top:56px;width:calc(100% - 8px);height:calc(100% - 64px);min-width:0;resize:none}
