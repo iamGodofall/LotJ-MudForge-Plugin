@@ -120,7 +120,7 @@ do -- UI-18 (live 2026-12-07, the player): "less padding and margin on a phone",
   -- (the look) one size up, the chat one size down, and a broadcast's chips not over its text.
   local narrow = content:match("@container deck %(width < 768px%)(%b{})")
   local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
-  has(".left,.room-card,.look,.radar,.tbox,.holo,.exits,.contacts{--pad-y:4px;--pad-x:6px}", "boxes pad 4 px (a curved console keeps its --curve-pad)")
+  has(".left,.room-card,.look,.radar,.tbox,.holo,.contacts{--pad-y:4px;--pad-x:6px}", "boxes pad 4 px (a curved console keeps its --curve-pad)")
   has(".rp{padding:4px max(4px,var(--curve-pad,0px))}")
   has('html[data-hc]:not([data-hc="0"]) .top .grow{flex:0 0 52px}', "the spacer holds the broadcast icon; HP and MV keep their room")
   has(".room-card{flex:1 1 auto}", "the room text fills the pane, not 38 % of it")
@@ -129,7 +129,7 @@ do -- UI-18 (live 2026-12-07, the player): "less padding and margin on a phone",
   has(".bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto auto;gap:4px;")
   has("padding:4px max(4px,var(--curve-pad,0px));--gap:max(4px,var(--curve-pad,0px))}")
   has(".panes{display:flex;gap:4px;grid-column:1}")
-  has("#actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}")
+  has("#actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}")
   has(".room-desc,.room-desc div,.here div,.exit .n,.exit .o,.look-desc,.look-desc.has,.look-cond,.look-worn,.look-more{font-size:13px;line-height:18px}",
     "the room and the look read at 13 px (11 and 12 before)")
   -- Six chips wrapped over the RP LOG's filters: a phone shows the newest chip and +N. The
@@ -144,6 +144,17 @@ do -- UI-18 (live 2026-12-07, the player): "less padding and margin on a phone",
   has(".hc-chip .hc-x{display:none}", "the icon only: the projection has the ✕")
   has(".hc-cast .hc-x{width:32px;height:32px;line-height:32px;", "a ✕ a thumb can hit")
   print("PASS: UI-18 a tighter phone deck (4 px boxes, 13 px room, 14 px chat, one broadcast chip)")
+end
+
+do -- UI-18 (live 2026-12-07, the player): the exits and the keys use more of their margins
+  local narrow = content:match("@container deck %(width < 768px%)(%b{})")
+  local function has(text, why) assert(narrow:find(text, 1, true), why or text) end
+  has(".col{gap:4px}", "the room column's boxes are 4 px apart, not 8")
+  has(".exits{--pad-y:2px;--pad-x:2px;gap:2px}", "the exits fill their well")
+  has(".exit{height:auto;min-height:40px;padding:0 8px}", "an exit row is 40 px, not 44 with its text lost in it")
+  has("#actions .dk{padding:0 4px}", "an action key's label has its width")
+  assert(not narrow:find(".left,.room-card,.look,.radar,.tbox,.holo,.exits,", 1, true), "the exits keep their own, tighter well")
+  print("PASS: UI-18 exits and action keys use their margins")
 end
 
 do -- UI-17: touch screens at any width (a tablet in landscape gets the wide deck)
