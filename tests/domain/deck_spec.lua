@@ -61,12 +61,23 @@ assert(ids(deck.keys(ground, deny({ save = true, research = true, bank = true, l
   "nothing left in the menu: no MORE key")
 -- A contact's menu (UI-09): what names a ship, plus the canopy's contact commands.
 local menu = deck.contactMenu(flying, { { id = "dock", label = "DOCK ▸" } })
-assert(menuIds({ menu = menu }) == "target face course away hail dock", menuIds({ menu = menu }))
+assert(menuIds({ menu = menu }) == "target face course away jump land hail dock", menuIds({ menu = menu }))
 -- Live 2026-12-08: a radar contact had no way to fly to it. LotJ steers only to
 -- coordinates (HELP VECTOR: course (x) (y) (z)), so COURSE sends the contact's own.
 assert(deck.contact(flying, "course", "Red Five", { x = 100.4, y = -200, z = 299.6 }).send == "course 100 -200 300")
 assert(deck.contact(flying, "course", "Red Five") == nil, "no coordinates: no course")
 assert(deck.contact(passenger, "course", "Red Five", { x = 1, y = 2, z = 3 }) == nil, "not at the controls")
+-- The user (2026-12-08): every command we would type on a contact. HELP HYPERSPACE:
+-- "calculate local (x) (y) (z)" jumps in-system, and the navcomputer refuses within
+-- 500 units of anything: JUMP prefills a point 600 short of the contact, to edit.
+local us = { x = 0, y = 0, z = 0 }
+assert(deck.contact(flying, "jump", "Red Five", { x = 1000, y = 0, z = 0 }, us).prefill == "calculate local 400 0 0 ")
+assert(deck.contact(flying, "jump", "Red Five", { x = 3, y = 4, z = 0 }, us) == nil, "too close to jump")
+assert(deck.contact(flying, "jump", "Red Five", { x = 1000, y = 0, z = 0 }) == nil, "our position unknown")
+-- HELP LAND: land <planet> <pad> | land <ship name> <hangar#>.
+assert(deck.contact(flying, "land", "Ring of Kafrene").prefill == "land Ring of Kafrene ")
+local docked = deck.context({ ship = { aboard = true, piloting = true, space = false } })
+assert(menuIds({ menu = deck.contactMenu(docked) }) == "target hail", "on the pad: nothing to steer to")
 assert(deck.contact(flying, "target", "Red Five").send == "target Red Five")
 assert(deck.contact(flying, "face", "Red Five").send == "face Red Five")
 assert(deck.contact(flying, "away", "Red Five").send == "course away Red Five")

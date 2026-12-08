@@ -283,7 +283,8 @@ local function new(ports)
       systems = systemsView(), throttle = context.piloting and context.space,
       contacts = rules.radar(state.position, state.contacts, targetName),
       -- UI-09: a contact row's menu (right click, long press, ContextMenu key).
-      contactMenu = context.place == "ship" and keyed(rules.contactMenu(context), "deck.contactmenu.") or {},
+      contactMenu = context.place == "ship"
+        and keyed(rules.contactMenu(context, ports.cockpit and ports.cockpit.contactMenu(context)), "deck.contactmenu.") or {},
       target = target or false,
       cockpit = cockpitView(context),
       look = look,
@@ -570,7 +571,14 @@ local function new(ports)
     local blip = rules.radar(state.position, state.contacts)[tonumber(index) or 0]
     local p = state.position or {}
     local at = blip and { x = (tonumber(p.x) or 0) + blip.dx, y = (tonumber(p.y) or 0) + blip.dy, z = (tonumber(p.z) or 0) + blip.dz }
-    local action = blip and rules.contact(now(), id, blip.name, at)
+    local context = now()
+    local action = blip and rules.contact(context, id, blip.name, at, state.position)
+    -- The canopy's contact commands (DOCK, BOARD, ...) on CONTACTS and the radar too.
+    if blip and not action and ports.cockpit then
+      for _, item in ipairs(ports.cockpit.contactMenu(context)) do
+        if item.id == id then action = ports.cockpit.choose(id, blip.name) end
+      end
+    end
     if not action then return false end
     if action.send then return ports.send(action.send) == true end
     ports.publish({ event = "prefill", text = action.prefill })

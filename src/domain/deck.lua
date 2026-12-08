@@ -369,33 +369,57 @@ end
 -- COURSE need the controls. COURSE flies to the contact: LotJ steers only to
 -- coordinates (HELP VECTOR: "course (x) (y) (z)"), the ones the radar read for it.
 -- The canopy's contact commands (src/domain/cockpit.lua) follow, answered by the cockpit.
+-- JUMP (HELP HYPERSPACE: "calculate local (x) (y) (z)", the navcomputer refuses within
+-- 500 units of anything) prefills a point JUMP_SHORT before the contact, to edit; LAND
+-- prefills "land <name> " (HELP LAND: land <planet> <pad> | land <ship name> <hangar#>).
+-- "flying" = at the controls in space.
+local JUMP_SHORT = 600
 local CONTACT = {
   { id = "target", label = "TARGET", send = "target", color = "red" },
-  { id = "face", label = "FACE", send = "face", color = "amber", needs = "piloting" },
-  { id = "course", label = "COURSE", to = true, color = "amber", needs = "piloting" },
-  { id = "away", label = "COURSE AWAY", send = "course away", color = "amber", needs = "piloting" },
+  { id = "face", label = "FACE", send = "face", color = "amber", needs = "flying" },
+  { id = "course", label = "COURSE", to = true, color = "amber", needs = "flying" },
+  { id = "away", label = "COURSE AWAY", send = "course away", color = "amber", needs = "flying" },
+  { id = "jump", label = "JUMP ▸", jump = true, color = "amber", needs = "flying" },
+  { id = "land", label = "LAND ▸", prefill = "land", color = "amber", needs = "flying" },
   { id = "hail", label = "HAIL ▸", prefill = "hail", color = "blue" },
 }
+local function can(item, now)
+  if item.needs == "flying" then return now.piloting == true and now.space == true end
+  return not item.needs or now[item.needs]
+end
+local function whole(n) return string.format("%d", math.floor(n + 0.5)) end
 local function contactMenu(now, extra)
   local out = {}
   for _, item in ipairs(CONTACT) do
-    if not item.needs or now[item.needs] then out[#out + 1] = { id = item.id, label = item.label, color = item.color } end
+    if can(item, now) then out[#out + 1] = { id = item.id, label = item.label, color = item.color } end
   end
   for _, item in ipairs(extra or {}) do out[#out + 1] = { id = item.id, label = item.label, color = "amber" } end
   return out
 end
 -- contact(now, id, name, at): { send } or { prefill } for one of CONTACT; nil for
 -- another id (the canopy's), a command not usable now or a name that is not a ship's.
--- at: the contact's galactic { x, y, z } from the radar, for COURSE.
-local function contact(now, id, name, at)
+-- at: the contact's galactic { x, y, z } from the radar, for COURSE and JUMP; us: ours, for JUMP.
+local function point(p)
+  local x, y, z = tonumber(p and p.x), tonumber(p and p.y), tonumber(p and p.z)
+  if x and y and z then return x, y, z end
+end
+local function contact(now, id, name, at, us)
   if type(name) ~= "string" or not name:match("^[%w][%w '%-]*$") then return nil end
   for _, item in ipairs(CONTACT) do
-    if item.id == id and (not item.needs or now[item.needs]) then
+    if item.id == id and can(item, now) then
+      local x, y, z = point(at)
       if item.to then
-        local x, y, z = tonumber(at and at.x), tonumber(at and at.y), tonumber(at and at.z)
-        if not (x and y and z) then return nil end
-        local function whole(n) return string.format("%d", math.floor(n + 0.5)) end
+        if not x then return nil end
         return { send = "course " .. whole(x) .. " " .. whole(y) .. " " .. whole(z) }
+      end
+      if item.jump then
+        local ux, uy, uz = point(us)
+        if not (x and ux) then return nil end
+        local dx, dy, dz = x - ux, y - uy, z - uz
+        local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if d <= JUMP_SHORT then return nil end
+        local k = (d - JUMP_SHORT) / d
+        return { prefill = "calculate local " .. whole(ux + dx * k) .. " " .. whole(uy + dy * k) .. " " .. whole(uz + dz * k) .. " " }
       end
       if item.send then return { send = item.send .. " " .. name } end
       return { prefill = item.prefill .. " " .. name .. " " }
