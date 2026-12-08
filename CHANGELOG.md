@@ -9,6 +9,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ### Added
 
 - **COURSE to a radar contact:** a contact's menu has COURSE, which flies to where the radar saw it (`course X Y Z`; LotJ steers only to coordinates). The points on the 3D radar open the same menu as the CONTACTS rows, with a right click (not a drag) or a long press.
+- **Every command on a contact:** the CONTACTS and radar menu also has JUMP ▸ (an in-system `calculate local X Y Z` 600 units short of the contact, as the navcomputer refuses within 500), LAND ▸ (`land <name> `), and the canopy's MATCHVECTOR, DOCK, BOARD, TRACTORBEAM and JAM. Steering commands need the controls in space.
 
 ### Fixed
 
