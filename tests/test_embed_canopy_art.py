@@ -10,7 +10,13 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets" / "art" / "canopy"
-MODULE = ROOT / "src" / "adapters" / "ui" / "lotj-canopy-art.lua"
+UI = ROOT / "src" / "adapters" / "ui"
+MODULE = UI / "lotj-canopy-art.lua"
+MUDFORGE_MODULE_LIMIT = 1_000_000  # MudForge refuses a plugin whose module file is over 1 MB (guide 16.4)
+
+
+def parts():
+    return sorted(UI.glob("lotj-canopy-art-*.lua"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
 
 
 class CanopyArtTests(unittest.TestCase):
@@ -19,8 +25,18 @@ class CanopyArtTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_each_part_fits_in_a_mudforge_module_file(self):
+        self.assertTrue(parts(), "the paintings live in lotj-canopy-art-<n>.lua parts")
+        for path in [MODULE] + parts():
+            self.assertLess(path.stat().st_size, MUDFORGE_MODULE_LIMIT, path.name)
+
+    def test_the_plugin_loads_every_part_in_order(self):
+        entry = (ROOT / "src" / "lotj.lua").read_text(encoding="utf-8")
+        loaded = re.findall(r'loadModule\("src/adapters/ui/(lotj-canopy-art-\d+)\.lua"\)', entry)
+        self.assertEqual(loaded, [p.stem for p in parts()])
+
     def test_each_painting_is_embedded_byte_for_byte(self):
-        text = MODULE.read_text(encoding="utf-8")
+        text = "".join(p.read_text(encoding="utf-8") for p in parts())
         for path in sorted(ASSETS.glob("*.webp")):
             match = re.search(r'\[data-hw="%s"\] \.cp-art\{background-image:url\("data:image/webp;base64,([A-Za-z0-9+/=]+)"\)'
                               % re.escape(path.stem), text)
