@@ -578,6 +578,8 @@ local SCRIPT = [==[<script>
   // the pointer, a lit scene and an orbit camera (drag pans, right-drag turns,
   // wheel zooms). A click (not a drag) on one of v.picks calls
   // opts.onPick(userData); hover titles the stage with opts.name(userData).
+  // opts.onMenu(userData, at), when given: a right click (not a drag) or a long
+  // press of a finger on a pick opens its menu at the pointer instead.
   // opts.onReady() once three.js is in, opts.onFail() if it never comes.
   function view3d(stage, opts) {
     var v = { ready: false, failed: false, picks: [], group: null }, down = null, LabelObject;
@@ -656,14 +658,34 @@ local SCRIPT = [==[<script>
       controls.minDistance = 12;
       controls.maxDistance = 3000;
       controls.addEventListener("change", v.paint);
-      var hit = v.labels.domElement;
-      hit.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
+      var hit = v.labels.domElement, press = null, held = false;
+      function far(e) { return !down || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 4; }
+      function release() { if (press) clearTimeout(press); press = null; }
+      hit.addEventListener("pointerdown", function (e) {
+        down = { x: e.clientX, y: e.clientY };
+        held = false;
+        release();
+        if (opts.onMenu && e.pointerType === "touch" && typeof setTimeout === "function") {
+          press = setTimeout(function () {
+            press = null;
+            var found = down ? pick({ clientX: down.x, clientY: down.y }) : null;
+            if (!found) return;
+            held = true;
+            opts.onMenu(found, { clientX: down.x, clientY: down.y });
+          }, 500);
+        }
+      });
       hit.addEventListener("pointerup", function (e) {
-        var moved = !down || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 4, found = moved ? null : pick(e);
+        var found = far(e) ? null : pick(e), wasHeld = held;
         down = null;
-        if (found) opts.onPick(found);
+        held = false;
+        release();
+        if (!found || wasHeld) return;
+        if (e.button === 2) { if (opts.onMenu) opts.onMenu(found, e); }
+        else opts.onPick(found);
       });
       hit.addEventListener("pointermove", function (e) {
+        if (down && far(e)) release();
         var found = down ? null : pick(e);
         hit.title = found ? opts.name(found) : "";
         hit.style.cursor = found ? "pointer" : "grab";
@@ -812,12 +834,14 @@ local SCRIPT = [==[<script>
   // stem from the disc to its height (Δz); the target is a cube in a ring,
   // planets and stations are green. contacts: { name, label, dx, dy, dz,
   // target, world }; opts.colors() -> { ring, us, ship, world, target };
-  // opts.onLock(name) on a click, opts.onFail().
+  // opts.onLock(name) on a click, opts.onMenu(name, at) on a right click or a
+  // long press, opts.onFail().
   var REACH = 60;
   function radar(stage, opts) {
     var want = null;
     var v = view3d(stage, { onFail: opts.onFail,
       onPick: function (blip) { opts.onLock(blip.name); },
+      onMenu: function (blip, at) { if (opts.onMenu) opts.onMenu(blip.name, at); },
       name: function (blip) { return blip.name; },
       onReady: function () {
         v.camera.position.set(0, 74, 120);

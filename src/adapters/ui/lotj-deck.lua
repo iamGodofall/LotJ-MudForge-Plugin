@@ -1402,8 +1402,20 @@ local SCRIPT = [==[<script>
       return b;
     });
   }
+  // contactItems(c): a radar contact's menu (UI-09), named by its place in CONTACTS;
+  // the CONTACTS rows and the radar's points open it.
+  var radarContacts = [], radarMenu = [];
+  function contactItems(c) {
+    var n = radarContacts.indexOf(c) + 1;
+    if (!n) return [];
+    return [{ type: "label", text: c.name }, { type: "separator" }].concat(radarMenu.map(function (m) {
+      return { type: "item", id: "contact:" + m.id + ":" + n, text: m.label };
+    }));
+  }
   function renderRadar(v) {
     var contacts = v.contacts, range = 1000;
+    radarContacts = contacts;
+    radarMenu = v.contactMenu || [];
     contacts.forEach(function (c) { if (c.dist > range) range = c.dist; });
     $("radar-meta").textContent = contacts.length ? t("deck.radar.range", { range: range }) : t("deck.radar.none");
     $("contacts-title").textContent = t("deck.contacts", { count: contacts.length });
@@ -1420,11 +1432,7 @@ local SCRIPT = [==[<script>
       b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
       // UI-09: the contact's commands; a click still targets it.
       b.title = t("deck.contact.menu.tip");
-      menuOn(b, function () {
-        return [{ type: "label", text: c.name }, { type: "separator" }].concat((v.contactMenu || []).map(function (m) {
-          return { type: "item", id: "contact:" + m.id + ":" + (contacts.indexOf(c) + 1), text: m.label };
-        }));
-      });
+      menuOn(b, function () { return contactItems(c); });
       return b;
     });
     fill("radar-keys", byColour(v.radarKeys), function (k) {
@@ -1552,6 +1560,11 @@ local SCRIPT = [==[<script>
         return { ring: v("--amber", "#F0B13A"), us: v("--cream", "#F2E6C9"), ship: v("--amber", "#F0B13A"), world: v("--green", "#3FB950"), target: v("--red", "#E5484D") };
       },
       onLock: function (name) { LotjUi.send("lock", { name: name }); },
+      // Live 2026-12-08: a point on the radar opens its contact's menu (COURSE to it, ...).
+      onMenu: function (name, at) {
+        var c = radarContacts.filter(function (k) { return k.name === name; })[0];
+        if (c) showAt($("radar-view"), function () { return contactItems(c); }, at);
+      },
       onFail: function () { $("radar-offline").hidden = false; } });
     return radar;
   }

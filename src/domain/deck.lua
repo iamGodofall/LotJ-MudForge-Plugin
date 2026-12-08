@@ -366,11 +366,13 @@ end
 
 -- UI-09: a radar contact's menu. Each command names the contact (HELP TARGET,
 -- FACE, COURSE "course AWAY <target>", HAIL "hail <ship> <message>"); FACE and
--- COURSE need the controls. The canopy's contact commands (src/domain/cockpit.lua)
--- follow, answered by the cockpit.
+-- COURSE need the controls. COURSE flies to the contact: LotJ steers only to
+-- coordinates (HELP VECTOR: "course (x) (y) (z)"), the ones the radar read for it.
+-- The canopy's contact commands (src/domain/cockpit.lua) follow, answered by the cockpit.
 local CONTACT = {
   { id = "target", label = "TARGET", send = "target", color = "red" },
   { id = "face", label = "FACE", send = "face", color = "amber", needs = "piloting" },
+  { id = "course", label = "COURSE", to = true, color = "amber", needs = "piloting" },
   { id = "away", label = "COURSE AWAY", send = "course away", color = "amber", needs = "piloting" },
   { id = "hail", label = "HAIL ▸", prefill = "hail", color = "blue" },
 }
@@ -382,12 +384,19 @@ local function contactMenu(now, extra)
   for _, item in ipairs(extra or {}) do out[#out + 1] = { id = item.id, label = item.label, color = "amber" } end
   return out
 end
--- contact(now, id, name): { send } or { prefill } for one of CONTACT; nil for
+-- contact(now, id, name, at): { send } or { prefill } for one of CONTACT; nil for
 -- another id (the canopy's), a command not usable now or a name that is not a ship's.
-local function contact(now, id, name)
+-- at: the contact's galactic { x, y, z } from the radar, for COURSE.
+local function contact(now, id, name, at)
   if type(name) ~= "string" or not name:match("^[%w][%w '%-]*$") then return nil end
   for _, item in ipairs(CONTACT) do
     if item.id == id and (not item.needs or now[item.needs]) then
+      if item.to then
+        local x, y, z = tonumber(at and at.x), tonumber(at and at.y), tonumber(at and at.z)
+        if not (x and y and z) then return nil end
+        local function whole(n) return string.format("%d", math.floor(n + 0.5)) end
+        return { send = "course " .. whole(x) .. " " .. whole(y) .. " " .. whole(z) }
+      end
       if item.send then return { send = item.send .. " " .. name } end
       return { prefill = item.prefill .. " " .. name .. " " }
     end
