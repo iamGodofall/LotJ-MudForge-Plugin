@@ -6,31 +6,13 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 
 - **Flight test fixes (2026-12-08):** the RP LOG stays at its last line when the canopy opens over it; a room description the game wraps reads as one entry; the radar's system line no longer shows alone in the RP LOG; radar contacts on one bearing stack their names instead of writing over each other; the CHAFF key burns while the chaff is out.
 - **A painted canopy (ART-01):** every theme's cockpit window is painted art (Recraft, its glass cut out) instead of the drawn frame: the neutral freighter, the Republic's white senate cruiser, the Hutts' gilded palace barge, the Mandalorian T-visor and the other fifteen; the stars, speed streaks, reticle and contacts show through it. `scripts/art/recraft.py` makes the art and keeps each prompt and cost.
 - **Quick Actions tip on phones (UI-19):** picking a deck theme on a phone says once, per world, where to hide MudForge's own Look / Inv / Who / Score row (Settings → Automation → Quick Actions → Show quick actions on phones). The deck turns to the RP LOG so the TIP popup is seen. A plugin cannot hide the row itself (MudForge feedback 2.7).
-
-### Changed
-- **Phones read the chat (UI-18):** on a narrow deck the top bar is one line (MUDFORGE and THEME become icons), the RP LOG filters slide on one line, the log is 14 px, and the dock and skills sit in a drawer that the ⋯ key on the command bar opens. On a 375 x 812 phone the chat goes from 255 to about 400 px.
-- **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
-
-- **Phone type and top bar (UI-18):** on a phone the deck uses JetBrains Mono with its real bold (no more thin Share Tech Mono or a smeared fake bold), labels are 12 px with no emboss, HP and MV stack in one column, and the ◱ ? ⚙ icons are 36 px without frames. Game tables (WHO) wrap at 12 px instead of shrinking to 6 px, and the MAP's floor keys are 44 px.
-- **A tighter phone deck (UI-18):** boxes, chat lines and the bottom bar pad 4 px; the ROOM pane and LOOKING AT read at 13 px and the room text fills the free space. The exits sit closer to their well (2 px), the room column's boxes and action keys are 4 px apart, and an exit, an action key or a tab key has margins under 40 % of its text (24 and 25 px rows around an 18 px line; the keys read at 13 px). The command bar, its ⋯ key and the drawer keys at the bottom are 25 px too.
-- **Bold is the bright colour:** the game sends almost every colour bold, so the whole log was bold. A basic colour now shows bold as its bright shade, as in xterm, and real bold stands out again.
-- **Broadcasts on a phone:** the waiting chips are one projector icon with +N in the top bar, and a projection has its own ✕.
-
-### Fixed
-- A broadcast's projection is drawn over the waiting chips, which hide while it shows (six chips covered its text).
-- The ◈ DECK key follows the window: a window that shrank to a phone left it off the screen, with no way back to the deck.
-- The room's area is named once when the game pads it with a space ("RING OF KAFRENE · RING OF KAFRENE").
-- HERE no longer lists the game's [INFO] and [WARINFO] notices.
-
-## [1.1.0] - 2026-12-04
-
-### Added
-
 - **Local CI (QA-10):** GitHub Actions is over budget while the repo is private, so a pre-push hook (`.githooks/pre-push`, `scripts/ci/local_ci.py`) runs every PR workflow step on a clean copy of each pushed commit, writes an HTML report and posts a `local-ci` commit status. The workflows run only by hand until the repo is public.
 - **Skills bar (DECK-27):** under the left column, at the bottom of the deck, a row of the skills you can use live, grouped by class (Combat, Piloting, Bounty hunting, Smuggling, Leadership, Espionage, Slicer, Medical). A click sends the skill (KICK), or puts it in the command line when it needs a target (THROW ▸, FIRST AID ▸). The skills are the ones your `practice` lists. The class of each skill and its command come from LotJ's `slist all` and help syntax (`scripts/ui/build_skill_bar.py`), nothing per character. Passive skills, weapon skills, research and other learning, and crafting are left out.
 - **Context menus instead of extra keys (UI-09):** a UX review (`docs/ui/ux-review-ui09.md`) moved the rare deck keys into menus. SAVE, RESEARCH, BANK, LOCKER and QUIT on the ground, and ACONFIG at the helm, sit in one MORE ▾ key. SCAN, FOLLOW and the pilot FACE key are gone: PEEK, the HERE row menu and the TARGET box send the same commands. A HERE row's menu adds TELL, SAYTO and GIVE. A CONTACTS row keeps targeting on a click and opens TARGET, FACE, COURSE AWAY and HAIL on its menu. Every menu opens on a right click, a long press and the ContextMenu key or Shift+F10.
@@ -67,6 +49,12 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Room description leaves the terminal after a move:** LotJ sends `Room.Info` after the room text, so the description was already printed when the room panel recognised it. Each line in the terminal now has an id, and the room panel takes back the lines it claims.
 
 ### Changed
+- **Phones read the chat (UI-18):** on a narrow deck the top bar is one line (MUDFORGE and THEME become icons), the RP LOG filters slide on one line, the log is 14 px, and the dock and skills sit in a drawer that the ⋯ key on the command bar opens. On a 375 x 812 phone the chat goes from 255 to about 400 px.
+- **Command outcome (DECK-29):** a sent command keeps the command colour; how it went is a green, amber or red bar after the grey stroke.
+- **Phone type and top bar (UI-18):** on a phone the deck uses JetBrains Mono with its real bold (no more thin Share Tech Mono or a smeared fake bold), labels are 12 px with no emboss, HP and MV stack in one column, and the ◱ ? ⚙ icons are 36 px without frames. Game tables (WHO) wrap at 12 px instead of shrinking to 6 px, and the MAP's floor keys are 44 px.
+- **A tighter phone deck (UI-18):** boxes, chat lines and the bottom bar pad 4 px; the ROOM pane and LOOKING AT read at 13 px and the room text fills the free space. The exits sit closer to their well (2 px), the room column's boxes and action keys are 4 px apart, and an exit, an action key or a tab key has margins under 40 % of its text (24 and 25 px rows around an 18 px line; the keys read at 13 px). The command bar, its ⋯ key and the drawer keys at the bottom are 25 px too.
+- **Bold is the bright colour:** the game sends almost every colour bold, so the whole log was bold. A basic colour now shows bold as its bright shade, as in xterm, and real bold stands out again.
+- **Broadcasts on a phone:** the waiting chips are one projector icon with +N in the top bar, and a projection has its own ✕.
 - **Design in the local HTML, not Figma:** the deck preview shows every faction console (`deck.html#helm:sith`), and the console-card and phone generators (`scripts/ui/cards/`) draw into one local page, `cards.html`. The design map is `docs/ui/design-nodes.json`, and the catalog's `figma_node` is now `design_node`.
 - **Console look everywhere:** the Navigation, the Comms Hub and the status bar now wear the same console as the kit windows. Text is green phosphor on a dark CRT with scanlines, headers are hull-coloured strips with lit square keys, the type is mono, and the native title bar is painted as the hull (`src/adapters/ui/lotj-console-skin.lua`).
 - **Room hints (ROOM-07):** commands that a room's text tells you to type ("typing HAIL by itself", "use hail hotel", "type 'HAIL (LOCATION)'") become amber keys under the room description. A key sends the command, or fills the command bar when the command needs a place. Only verbs from LotJ's help count (`src/domain/command-words.lua`, generated by `scripts/ui/build_command_words.py`), and directions stay on the exit rows.
@@ -78,6 +66,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 - **Skills hide actions (DECK-5):** a `practice` status probe at login reads the learned skills (format recorded live on LotJ); an action that needs a skill you lack is hidden. SEARCH needs `search`.
 
 ### Fixed
+- A broadcast's projection is drawn over the waiting chips, which hide while it shows (six chips covered its text).
+- The ◈ DECK key follows the window: a window that shrank to a phone left it off the screen, with no way back to the deck.
+- The room's area is named once when the game pads it with a space ("RING OF KAFRENE · RING OF KAFRENE").
+- HERE no longer lists the game's [INFO] and [WARINFO] notices.
 - **The map says when a room has no map data:** in a room the game sends no Room.Info for (read from its text), the holomap shows "NO MAP DATA FOR THIS ROOM · LAST KNOWN PLACE SHOWN" instead of sitting on the old room silently. A bare `look` there also moves the card to it, even right after a reload.
 - Skills bar (DECK-27): `practice <class>` adds that class to the learned skills instead of replacing them, so the bar no longer shrinks to one class.
 - **Room card in rooms without GMCP (live, Newbie Academy):** some rooms send no Room.Info ("TRAINING: Basic Commands"), so the card kept the last room and the text went to the RP LOG. When an "Obvious exits:" block follows the title a known exit named, the card now takes that room from its text: the trimmed title, the description, the exits and what is here. The map keeps its last place (no room number). A late Room.Info for that room keeps the text read.
