@@ -22,14 +22,21 @@ local REASONS = {
 }
 
 -- ship(packet, previous): the state after one Ship.Info packet.
+-- Live 2026-12-08: LotJ sends posX while the ship sits on its pad, so after the
+-- boarding or landing line (docked) posX alone is not space; the launch or hyperjump
+-- line, or a speed above 0, is.
+-- With no such line seen (the plugin loaded mid-flight) posX decides.
 local function ship(packet, previous)
   if type(packet) ~= "table" or next(packet) == nil then return { aboard = false } end
   local last = previous and previous.aboard and previous or {}
   local piloting = last.piloting == true
   if packet.piloting ~= nil then piloting = packet.piloting == true end
-  local space = packet.posX ~= nil or last.space == true
-  if packet.landed then space = false end
-  return { aboard = true, piloting = piloting, space = space }
+  local docked = last.docked == true
+  if packet.boarded or packet.landed then docked = true end
+  -- A docked ship does not move: speed above 0 (or a launch or hyperjump line) is space.
+  if packet.launched or (tonumber(packet.speed) or 0) > 0 then docked = false end
+  local space = not docked and (packet.posX ~= nil or packet.launched == true or last.space == true)
+  return { aboard = true, piloting = piloting, space = space, docked = docked }
 end
 
 -- signal(event, state): LotJ sends no Ship.Info when you board, leave or land
@@ -37,11 +44,13 @@ end
 -- Ship.Info packet the flight-events event implies, or nil.
 --   leftShip -> {} (off the ship)   boarded -> { boarded = true } (aboard)
 --   landed   -> { landed = true } (aboard, no longer in space)
+--   launch, hyperjump -> { launched = true } (aboard, now in space)
 local function signal(event, state)
   local aboard = type(state) == "table" and state.aboard == true
   if event == "leftShip" then return aboard and {} or nil end
   if event == "boarded" then return not aboard and { boarded = true } or nil end
   if event == "landed" then return aboard and { landed = true } or nil end
+  if event == "launch" or event == "hyperjump" then return aboard and { launched = true } or nil end
   return nil
 end
 

@@ -10,6 +10,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 - **COURSE to a radar contact:** a contact's menu has COURSE, which flies to where the radar saw it (`course X Y Z`; LotJ steers only to coordinates). The points on the 3D radar open the same menu as the CONTACTS rows, with a right click (not a drag) or a long press.
 
+### Fixed
+
+- At the controls on the pad, the canopy showed stars: LotJ sends the ship's coordinates while it is docked. After boarding or landing the ship counts as docked until the launch or hyperjump line, or a speed above 0.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

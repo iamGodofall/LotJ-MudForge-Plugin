@@ -47,10 +47,27 @@ do -- signal(event, state): the game's lines stand in for the Ship.Info LotJ nev
   local off, aboard = gates.ship({}), gates.ship({ hull = 60, piloting = true, posX = 1 })
   assert(next(gates.signal("leftShip", aboard)) == nil and gates.signal("leftShip", off) == nil)
   assert(gates.signal("boarded", off).boarded and gates.signal("boarded", nil).boarded and gates.signal("boarded", aboard) == nil)
-  assert(gates.signal("landed", aboard).landed and gates.signal("landed", off) == nil and gates.signal("launch", aboard) == nil)
+  assert(gates.signal("landed", aboard).landed and gates.signal("landed", off) == nil and gates.signal("launch", off) == nil)
   local landed = gates.ship(gates.signal("landed", aboard), aboard)
   assert(landed.aboard and landed.piloting and not landed.space, "landed: aboard, at the controls, not in space")
   local boarded = gates.ship(gates.signal("boarded", off), off)
   assert(boarded.aboard and not boarded.piloting and not boarded.space)
   print("PASS: boarding, leaving and landing come from the game's lines")
+end
+do -- Live 2026-12-08: at the controls on the pad, the canopy showed stars. LotJ sends
+  -- posX while the ship sits docked, so after boarding or landing posX alone is not
+  -- space: the launch line is. Loaded mid-flight (no line seen), posX still decides.
+  local off = gates.ship({})
+  local onPad = gates.ship({ piloting = true, posX = 5, posY = 0, posZ = 0 }, gates.ship(gates.signal("boarded", off), off))
+  assert(onPad.aboard and onPad.piloting and not onPad.space, "boarded on a pad: posX alone is not space")
+  local launched = gates.ship(gates.signal("launch", onPad), onPad)
+  assert(launched.space and launched.piloting, "the launch line puts it in space")
+  assert(gates.ship({ posX = 6 }, launched).space, "and posX keeps it there")
+  local landed = gates.ship(gates.signal("landed", launched), launched)
+  assert(not gates.ship({ posX = 7 }, landed).space, "landed: posX alone is not space again")
+  assert(gates.ship({ piloting = true, posX = 1 }).space, "no line seen (loaded mid-flight): posX decides")
+  assert(gates.ship({ posX = 5, speed = 40 }, onPad).space, "moving: the launch line was missed, it is space")
+  assert(gates.ship({ posX = 5, speed = 0 }, onPad).space == false, "still on the pad")
+  assert(gates.signal("hyperjump", onPad).launched, "a hyperjump is space too")
+  print("PASS: a docked ship is not in space until the launch line")
 end
