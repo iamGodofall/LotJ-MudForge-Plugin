@@ -1043,10 +1043,20 @@ local SCRIPT = [==[<script>
       return (ca === undefined ? 5 : ca) - (cb === undefined ? 5 : cb) || a[1] - b[1];
     }).map(function (pair) { return pair[0]; });
   }
-  function fill(id, items, make) {
-    var box = $(id);
+  // fill(id, items, make, extra): the box's elements, one per item. PERF-01 (live
+  // 2026-12-08): the game sends a view about every 2 s in flight; a box whose items
+  // (and extra: what else its make reads) did not change keeps its elements, so no
+  // key repaints its wear or is measured again. A new language or theme draws all.
+  var fillEpoch = 0, rebuilt = false;
+  function fill(id, items, make, extra) {
+    var box = $(id), sig = null;
+    try { sig = fillEpoch + "|" + JSON.stringify([items, extra === undefined ? null : extra]); } catch (e) { sig = null; }
+    if (sig !== null && box.lotjFill === sig) return false;
+    box.lotjFill = sig;
     box.textContent = "";
     items.forEach(function (item) { box.appendChild(make(item)); });
+    rebuilt = true;
+    return true;
   }
   function clock() {
     var now = new Date(), h = now.getHours(), m = now.getMinutes();
@@ -1077,9 +1087,14 @@ local SCRIPT = [==[<script>
         span.appendChild(bar);
       }
       return span;
-    });
-    fitTop(top.items);
+    }) && fitTop(top.items);
   }
+  // A new window size fits the top bar again (it no longer redraws on every view).
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("resize", function () {
+    if (!view) return;
+    $("top-items").lotjFill = null;
+    renderTop(view.top);
+  });
   // fitTop(): the bar is one row (live 2026-12-03, HUD-05 filled it past 1073 px):
   // the items past its right edge hide behind a "+N" chip; its tip lists them.
   var MORE_PX = 34;
@@ -1137,11 +1152,11 @@ local SCRIPT = [==[<script>
       menuOn(row, items);
       row.addEventListener("click", function (event) { showAt(row, items, event); });
       return row;
-    });
+    }, [room && room.here, actions]);
     bump(room && room.effect);
     $("here-label").hidden = !room || !room.entities.length;
     var exits = room ? room.exits : [];
-    fill("exits", exits, function (exit) {
+    if (fill("exits", exits, function (exit) {
       var row = el("div", "exit");
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0"); // Tab reaches it; Enter and Space press it (keyboard, below)
@@ -1156,8 +1171,7 @@ local SCRIPT = [==[<script>
       }
       row.addEventListener("click", function () { LotjUi.send("exit", { dir: exit.dir }); });
       return row;
-    });
-    if (!exits.length) $("exits").appendChild(el("div", "none", room ? t("deck.exits.none") : "—"));
+    }, [peekable, !!room]) && !exits.length) $("exits").appendChild(el("div", "none", room ? t("deck.exits.none") : "—"));
   }
   // bump(effect): ROOM-04, once per refused move (the effect's seq).
   var bumped = 0;
@@ -1199,7 +1213,7 @@ local SCRIPT = [==[<script>
     if (!c || !c.open) return;
     fill("char-tabs", c.tabs, function (t) {
       return key({ label: t.label, color: "amber", active: t.id === c.tab, tip: tabTip(t.label) }, function () { LotjUi.send("char", { op: "tab", a: t.id }); });
-    });
+    }, c.tab);
     var body = $("char-body"), data = c[c.tab];
     body.textContent = "";
     if (c.loading === c.tab || !data) { body.appendChild(el("div", "char-empty", c.loading === c.tab ? t("deck.char.reading") : t("deck.char.refresh"))); return; }
@@ -1392,7 +1406,7 @@ local SCRIPT = [==[<script>
       b.setAttribute("data-tip", t("deck.map.floor.tip", { floor: z }));
       b.addEventListener("click", function () { LotjUi.send("floor", { z: z }); });
       return b;
-    });
+    }, map && map.floor);
     fill("places", places, function (p) {
       var b = el("button", "place" + (p.here ? " here" : ""));
       b.type = "button";
@@ -1404,13 +1418,39 @@ local SCRIPT = [==[<script>
   }
   // contactItems(c): a radar contact's menu (UI-09), named by its place in CONTACTS;
   // the CONTACTS rows and the radar's points open it.
-  var radarContacts = [], radarMenu = [];
+  var radarContacts = [], radarMenu = [], radarDrawn = null;
   function contactItems(c) {
-    var n = radarContacts.indexOf(c) + 1;
+    var n = 0;
+    radarContacts.forEach(function (k, i) { if (!n && k.name === c.name) n = i + 1; });
     if (!n) return [];
     return [{ type: "label", text: c.name }, { type: "separator" }].concat(radarMenu.map(function (m) {
       return { type: "item", id: "contact:" + m.id + ":" + n, text: m.label };
     }));
+  }
+  // contactRow(b, c): a CONTACTS row's words and look for the contact now.
+  function contactRow(b, c) {
+    var cls = "contact" + (c.target ? " target" : "");
+    if (b.className !== cls) b.className = cls;
+    var name = (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " " + t("deck.contact.target") : "");
+    var at = c.dist + " " + signed(c.dz);
+    if (b.children[0].textContent !== name) b.children[0].textContent = name;
+    if (b.children[1].textContent !== at) b.children[1].textContent = at;
+  }
+  // fillContacts(contacts): the CONTACTS rows; a click targets, the menu has its commands.
+  function fillContacts(contacts) {
+    fill("contacts", contacts, function (c) {
+      var b = el("button");
+      b.type = "button";
+      b.lotjName = c.name;
+      b.appendChild(el("span"));
+      b.appendChild(el("span"));
+      contactRow(b, c);
+      b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
+      // UI-09: the contact's commands; a click still targets it.
+      b.title = t("deck.contact.menu.tip");
+      menuOn(b, function () { return contactItems(c); });
+      return b;
+    });
   }
   function renderRadar(v) {
     var contacts = v.contacts, range = 1000;
@@ -1423,18 +1463,18 @@ local SCRIPT = [==[<script>
       return { name: c.name, label: c.name.toUpperCase() + " " + signed(c.dz), dx: c.dx, dy: c.dy, dz: c.dz, target: c.target === true,
         world: c.category === "planet" || c.category === "star" || /station/i.test(c.name) };
     }) };
-    radarView().draw(lastRadar.contacts, range);
-    fill("contacts", contacts, function (c) {
-      var b = el("button", "contact" + (c.target ? " target" : ""));
-      b.type = "button";
-      b.appendChild(el("span", "", (c.target ? "▸ " : "") + c.name.toUpperCase() + (c.target ? " " + t("deck.contact.target") : "")));
-      b.appendChild(el("span", "", c.dist + " " + signed(c.dz)));
-      b.addEventListener("click", function () { LotjUi.send("lock", { name: c.name }); });
-      // UI-09: the contact's commands; a click still targets it.
-      b.title = t("deck.contact.menu.tip");
-      menuOn(b, function () { return contactItems(c); });
-      return b;
-    });
+    // PERF-01: the 3D radar is built again only when what it shows changed.
+    var drawn = fillEpoch + "|" + JSON.stringify(lastRadar);
+    if (drawn !== radarDrawn) { radarDrawn = drawn; radarView().draw(lastRadar.contacts, range); }
+    // PERF-01: the same contacts in the same order keep their rows; only the words change.
+    var rows = $("contacts").children, same = rows.length === contacts.length && $("contacts").lotjEpoch === fillEpoch;
+    contacts.forEach(function (c, i) { same = same && rows[i].lotjName === c.name; });
+    if (same) contacts.forEach(function (c, i) { contactRow(rows[i], c); });
+    else {
+      $("contacts").lotjEpoch = fillEpoch;
+      $("contacts").lotjFill = null;
+      fillContacts(contacts);
+    }
     fill("radar-keys", byColour(v.radarKeys), function (k) {
       var b = el("button", "rk" + (k.active ? " active" : ""));
       b.type = "button";
@@ -1454,7 +1494,7 @@ local SCRIPT = [==[<script>
       b.type = "button";
       b.addEventListener("click", function () { LotjUi.send("weapon", { name: w }); });
       return b;
-    });
+    }, v.weapon);
     $("fire-label").textContent = t("deck.fire", { weapon: String(v.weapon).toUpperCase() });
   }
   function renderBottom(v) {
@@ -1497,6 +1537,7 @@ local SCRIPT = [==[<script>
   var themeId = "neutral", lastTheme = null;
   // applyDeckTheme(message): the theme's tokens, its label and the menu.
   function applyDeckTheme(message) {
+    fillEpoch++;
     var vars = message.vars || {}, root = document.documentElement;
     Object.keys(vars).forEach(function (key) { root.style.setProperty("--" + key, vars[key]); });
     root.setAttribute("data-hw", message.hw || "freighter");
@@ -1518,7 +1559,7 @@ local SCRIPT = [==[<script>
       b.setAttribute("aria-pressed", t.id === themeId ? "true" : "false");
       b.addEventListener("click", function () { themeMenu(false, true); LotjUi.send("theme", { id: t.id }); });
       return b;
-    });
+    }, themeId);
     var close = el("button", "close", "✕ " + t("deck.close"));
     close.type = "button";
     close.addEventListener("click", function () { themeMenu(false, true); });
@@ -1581,6 +1622,7 @@ local SCRIPT = [==[<script>
   }
   function render(v) {
     view = v;
+    rebuilt = false;
     $("deck").setAttribute("data-place", v.place);
     if (v.combat) $("deck").classList.add("combat"); else $("deck").classList.remove("combat");
     renderTop(v.top);
@@ -1596,14 +1638,17 @@ local SCRIPT = [==[<script>
     var lookName = v.look ? v.look.name : null;
     fill("look-keys", byColour(v.lookKeys), function (k) {
       return key(k, function () { LotjUi.send("key", lookName ? { id: k.id, arg: lookName } : { id: k.id }); });
-    });
+    }, lookName);
     renderPilot(v);
     renderMap(v.map, v.places);
     renderRadar(v);
     renderBottom(v);
     renderPanes(v);
-    LotjGfx.wear($("deck"));
-    LotjGfx.fit($("deck"));
+    // PERF-01: only keys drawn anew need their wear and their labels fitted.
+    if (rebuilt) {
+      LotjGfx.wear($("deck"));
+      LotjGfx.fit($("deck"));
+    }
   }
 
   // RP LOG rows: the own terminal's lines with the time; a chat line gets
@@ -2001,6 +2046,7 @@ local SCRIPT = [==[<script>
   // when the page changes).
   // Text the view does not carry, and a new language: draw it all again.
   function relabel() {
+    fillEpoch++;
     $("theme-btn").textContent = t("deck.theme", { name: lastTheme && lastTheme.label || t("deck.theme.neutral") });
     $("contacts-title").textContent = t("deck.contacts", { count: 0 });
     $("fire-label").textContent = t("deck.fire", { weapon: "LASER" });

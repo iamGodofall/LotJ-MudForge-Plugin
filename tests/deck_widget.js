@@ -288,7 +288,7 @@ assert.equal($("room-hints").hidden, true, "no hints: no row");
   assert.equal(shown[3].textContent, "+3");
   assert.equal(shown[3].title, "OOC 6\nLANG BASIC\nMIND 0");
   $("top-items").rect = { left: 0, right: 400 };
-  env.receive({ event: "view", view: view({ top: { items: labels.map(label => ({ label })) } }) });
+  env.window.fire("resize"); // PERF-01: the same view keeps the bar; a new window size fits it again
   assert.equal(kids("top-items").length, 6, "all fit: no chip");
   proto.getBoundingClientRect = realRect;
   delete $("top-items").rect;
@@ -1352,6 +1352,37 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   groups[1].children[1].click();
   assert.deepEqual(w.posted.splice(0), [["skill", { id: "first aid" }]]);
   console.log("PASS: the skills bar shows the classes' keys and sends the skill");
+}
+
+{ // PERF-01 (live 2026-12-08): the game sends a view about every 2 s in flight, and each one
+  // rebuilt every key: new keys repaint their wear and fitty measures them again (~100 ms a time).
+  // A box whose data did not change keeps its elements; a contact that only moved keeps its row.
+  const w = page(true);
+  const $w = id => w.document.getElementById(id);
+  const menus = [];
+  w.mudforge.showMenu = (items, a) => { menus.push({ items, a }); return true; };
+  const ship = (dist, names) => view({ place: "ship", contactMenu: [{ id: "course", label: "COURSE" }],
+    contacts: (names || ["Junker 24", "Kuat"]).map((name, i) => ({ name, dx: i + 1, dy: 0, dz: 0, dist: i ? 2 : dist })) });
+  w.receive({ event: "view", view: ship(1) });
+  const laserKey = $w("weapons").children[0], row = $w("contacts").children[0], fits = w.gfx.fits;
+  w.receive({ event: "view", view: ship(1) });
+  assert.ok($w("weapons").children[0] === laserKey, "the same view keeps the same keys");
+  assert.ok($w("contacts").children[0] === row, "and the same contact rows");
+  assert.equal(w.gfx.fits, fits, "nothing new to fit");
+  w.receive({ event: "view", view: ship(7) });
+  assert.ok($w("contacts").children[0] === row, "a contact that moved keeps its row");
+  assert.deepEqual(texts(row), ["JUNKER 24", "7 0"], "with its new distance");
+  assert.ok($w("weapons").children[0] === laserKey);
+  row.dispatch("contextmenu", { clientX: 1, clientY: 1 });
+  assert.equal(menus[0].items[0].text, "Junker 24");
+  assert.equal(menus[0].items.slice(2).map(i => i.id).join(), "contact:course:1", "the kept row's menu still names it");
+  w.posted.splice(0);
+  row.click();
+  assert.deepEqual(w.posted.splice(0), [["lock", { name: "Junker 24" }]]);
+  w.receive({ event: "view", view: ship(7, ["Kuat"]) });
+  assert.deepEqual(texts($w("contacts").children[0]), ["KUAT", "7 0"], "another list draws its own rows");
+  assert.equal($w("contacts").children.length, 1);
+  console.log("PASS: a view that did not change keeps the deck's keys and rows (PERF-01)");
 }
 
 // UI-11: every control the deck drew in this run (static or made by the
