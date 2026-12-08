@@ -7,6 +7,7 @@
 -- English, such as a tutorial step) or else itself.
 
 local DEFAULT = "en"
+local CACHE_MAX = 2000
 
 -- plural(lang, n): CLDR cardinal rules for the locales we ship. pt (and so
 -- pt-BR) is one for 0 and 1 (i = 0..1); en is one for 1 only.
@@ -60,7 +61,24 @@ local function new(options)
     return value
   end
 
-  local function t(key, vars, default)
+  -- PERF-02: t() runs for every deck key on every view. A result is kept per
+  -- call (key, default and the values) until the locale changes; at most
+  -- CACHE_MAX results, then the cache starts over.
+  local cache, cached = {}, 0
+  local function cacheKey(key, vars, default)
+    local parts = {}
+    if vars then
+      for name, v in pairs(vars) do
+        local kind = type(v)
+        if kind ~= "string" and kind ~= "number" and kind ~= "boolean" then return nil end
+        parts[#parts + 1] = tostring(name) .. "=" .. tostring(v)
+      end
+      table.sort(parts)
+    end
+    return tostring(key) .. "" .. (default == nil and "" or tostring(default)) .. "" .. table.concat(parts, "")
+  end
+
+  local function compute(key, vars, default)
     vars = vars or {}
     local value = lookup(key)
     if value == nil then value = default end
@@ -68,13 +86,26 @@ local function new(options)
     if type(value) == "table" then
       value = value[plural(current, vars.count)] or value.other
     end
+    if type(value) == "string" and not value:find("%", 1, true) then return value end
     return (interpolate(value, vars))
+  end
+
+  local function t(key, vars, default)
+    local id = cacheKey(key, vars, default)
+    if id == nil then return compute(key, vars, default) end
+    local hit = cache[id]
+    if hit ~= nil then return hit end
+    hit = compute(key, vars, default)
+    if cached >= CACHE_MAX then cache, cached = {}, 0 end
+    cache[id], cached = hit, cached + 1
+    return hit
   end
 
   local function known(lang) return locales[lang] ~= nil end
 
   local function setLocale(lang)
     if not known(lang) then return false end
+    if lang ~= current then cache, cached = {}, 0 end
     current = lang
     return true
   end

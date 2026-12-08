@@ -1356,7 +1356,10 @@ function init()
   events.subscribe("gmcp:Char.Enemy", function(data)
     if deckApp then deckApp.enemy(vitalsHud.enemy(data)) end
   end)
-  gmcpBridge.install(onGMCPUpdate, events)
+  -- PERF-02: one deck view per GMCP packet, not one per listener.
+  gmcpBridge.install(onGMCPUpdate, events, nil, function(fn)
+    if deckApp then deckApp.batch(fn) else fn() end
+  end)
 
   -- Session hooks: onConnect/onDisconnect publish only for this session.
   events.subscribe("session:connected", function(sessionId)

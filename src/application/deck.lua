@@ -301,7 +301,21 @@ local function new(ports)
       pane = state.pane, panes = panesView(context),
     }
   end
-  local function refresh() ports.publish({ event = "view", view = view() }) end
+  -- PERF-02: inside batch(fn) a refresh only marks the view as changed; the
+  -- outermost batch publishes it once (one GMCP packet updates several parts).
+  local held, dirty = 0, false
+  local function refresh()
+    if held > 0 then dirty = true; return end
+    dirty = false
+    ports.publish({ event = "view", view = view() })
+  end
+  local function batch(fn)
+    held = held + 1
+    local ok, err = pcall(fn)
+    held = held - 1
+    if held == 0 and dirty then refresh() end
+    if not ok then error(err, 0) end
+  end
 
   local api = {}
   -- relabel(): the view again, after a language change (lotj-lang).
@@ -684,6 +698,7 @@ local function new(ports)
   api.ready = refresh
   -- refresh(): the known game state changed (a probe answered): redraw the keys.
   api.refresh = refresh
+  api.batch = batch
   api.view = view
   return api
 end
