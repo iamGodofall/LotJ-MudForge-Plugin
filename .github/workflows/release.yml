@@ -1,7 +1,9 @@
 name: Release
 
 # REL-01: pushing a tag vX.Y.Z builds the native MudForge plugin ZIP from that
-# commit and publishes it, with its SHA-256, as a GitHub release.
+# commit and publishes it, with its SHA-256, as a GitHub release. It also
+# publishes LOTJ-Companion-X.Y.Z.json, the plugin record that plugins.json (the
+# MudForge plugin repository index on the default branch) points at.
 on:
   push:
     tags: ['v*.*.*']
@@ -18,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the tag, plugin version and changelog agree
+      - name: Check the tag, plugin version, changelog and plugins.json agree
         run: python3 scripts/release.py check "${GITHUB_REF_NAME#v}"
 
       - name: Build the ZIP twice and require identical bytes
@@ -35,4 +37,5 @@ jobs:
           python3 scripts/release.py notes "$version" > dist/notes.md
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --title "LOTJ Companion $version" --notes-file dist/notes.md \
-            "dist/LOTJ-Companion-$version.zip" "dist/LOTJ-Companion-$version.zip.sha256"
+            "dist/LOTJ-Companion-$version.zip" "dist/LOTJ-Companion-$version.zip.sha256" \
+            "dist/LOTJ-Companion-$version.json"

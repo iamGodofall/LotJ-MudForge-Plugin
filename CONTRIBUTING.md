@@ -105,17 +105,71 @@ git config core.hooksPath .githooks
 
 On every pushed branch commit, `scripts/ci/local_ci.py` exports a clean copy of the commit, runs each PR workflow job (Lua 5.1 and 5.4, through `lua51`/`lua54` and `luac51`/`luac54` or `lua5.1`-style names on `PATH`), with Python packages from a private venv in `.ci/venv` (`scripts/ci/requirements.txt`). A failure stops the push. The report is `.ci/reports/<sha>.html`. After a green push, the PR shows a `local-ci` commit status for that SHA (posted with `gh`). That status is the PR's CI. When the repository is public, put `push` and `pull_request` back in the workflows (Actions is free there) and publish the reports with GitHub Pages.
 
+## Offline development checks
+
+From the repository root in Bash, with Git, Lua 5.1 and/or 5.4 (`lua` and `luac`), Node.js, and Python 3. MudForge runs Lua 5.1, and CI runs every Lua check on both versions:
+
+```sh
+git ls-files -z -- 'src/*.lua' | xargs -0 -n 1 luac -p
+lua tests/run.lua --coverage
+lua tests/coverage.lua
+node tests/comms_hub_widget.js
+node tests/scrapper_cockpit_widget.js
+node tests/target_cockpit_widget.js
+python3 tests/ci/gmcp/test_validate.py -v
+python3 scripts/ci/gmcp/validate.py src
+python3 tests/test_combat_regex_fixtures.py -v
+python3 tests/test_build_preview_zip.py -v
+```
+
+`tests/run.lua` runs every tracked `tests/**/*_spec.lua` in its own process and
+exits non-zero if any fails; pass a substring to run a subset
+(`lua tests/run.lua cockpit`). Specs load modules with a custom environment
+through [`tests/support/load_env.lua`](tests/support/load_env.lua), which works
+on Lua 5.1 and 5.4.
+
+`--coverage` records which `src/` lines the specs run; `tests/coverage.lua`
+prints per-file line coverage and fails if the total drops below this Lua
+version's floor in [`tests/coverage-floor.txt`](tests/coverage-floor.txt).
+Executable lines come from `luac -l -l` (set `LUAC` if the compiler has another
+name). When a change raises coverage, run `lua tests/coverage.lua --update` on
+each version and commit the new floor; the floor never goes down. Specs that
+need the client use the recording host in
+[`tests/support/fake_host.lua`](tests/support/fake_host.lua).
+
+The [widget smoke](tests/ui_scaffold_smoke_spec.lua) stubs the host calls and does
+not run `src/lotj.lua` or the embedded JavaScript. The
+[ground-map regression](tests/ground_map_triggers_spec.lua) supplies fixture captures
+and does not run the client, its regex engine, or a live mapper. Neither test
+establishes that the plugin loads in MudForge. The regex suite exercises Python
+`re`; the ZIP suite verifies packaging, not client import. See the
+[architecture guide](docs/architecture.md) for module boundaries.
+
+The [cockpit regression](tests/scrapper_cockpit_spec.lua) exercises module loading,
+GMCP dispatch, grouped terminal readouts, the HTML message interface, and
+manual scan requests against a stubbed host. The JavaScript test checks the
+view controls and projection of different elevations.
+
 ## Releases
 
 1. Bump `version` in the plugin table of `src/lotj.lua`.
 2. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md` with the changes
    from `[Unreleased]`.
-3. Run `python3 scripts/release.py check X.Y.Z`; it fails unless the plugin
-   version and the newest CHANGELOG release both say `X.Y.Z`.
-4. Merge that change through a PR, then push the tag from `main`:
-   `git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml`
-   builds the ZIP and its `.sha256`, checks the build is reproducible, and
-   publishes both on the GitHub release.
+3. Run `python3 scripts/release.py index` to rewrite `plugins.json`, the
+   MudForge plugin repository index. It lists version `X.Y.Z` and the SHA-256
+   of `LOTJ-Companion-X.Y.Z.json`, the plugin record built from this tree.
+4. Run `python3 scripts/release.py check X.Y.Z`; it fails unless the plugin
+   version, the newest CHANGELOG release and `plugins.json` all say `X.Y.Z`
+   and `plugins.json` hashes this tree's record. Between releases the CI only
+   checks that `plugins.json` lists the plugin table's version, so don't run
+   `index` for anything but a release.
+5. Merge that change through a PR, then push the tag from `main` right away
+   (until the tag is built, `plugins.json` on `main` names a record that does
+   not exist yet): `git tag vX.Y.Z && git push origin vX.Y.Z`.
+   `.github/workflows/release.yml` builds the ZIP, its `.sha256` and the
+   record, checks the build is reproducible and matches `plugins.json`, and
+   publishes all three on the GitHub release. Nothing may change the plugin
+   files between the release PR and the tag, or the check fails.
 
 ## History-preserving imports
 

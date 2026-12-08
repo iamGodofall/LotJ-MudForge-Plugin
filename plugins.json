@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "LOTJ Companion",
+  "description": "MudForge plugins for Legends of the Jedi.",
+  "plugins": [
+    {
+      "id": "lotj",
+      "name": "LOTJ Companion",
+      "version": "1.1.0",
+      "author": "Sympath",
+      "description": "Legends of the Jedi companion: ship HUD and radar, galaxy map, room panel and mapper, combat feed, Comms Hub, Datapad and Holocron.",
+      "category": "ui-enhancement",
+      "tags": [
+        "lotj",
+        "legends-of-the-jedi",
+        "star-wars",
+        "space",
+        "hud"
+      ],
+      "downloadUrl": "https://github.com/maxjonata/LotJ-MudForge-Plugin/releases/download/v1.1.0/LOTJ-Companion-1.1.0.json",
+      "format": "json",
+      "sha256": "a07cdcf784227a8a460a05304f94bfaafa226f06f196b26d35c75e2b2f586490",
+      "size": 2849081,
+      "license": "MIT",
+      "lastUpdated": "2026-12-08T00:00:00.000Z"
+    }
+  ]
+}
