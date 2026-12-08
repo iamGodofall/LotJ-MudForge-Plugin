@@ -16,6 +16,7 @@
 local MARKUP = [==[<div class="cockpit" id="cockpit" data-space="true" hidden>
   <div class="cp-canopy" id="cp-canopy" tabindex="0" aria-haspopup="menu" data-t-tip="cockpit.menu.tip">
     <div class="cp-sky" id="cp-sky"></div>
+    <div class="cp-art" aria-hidden="true"></div>
     <svg class="cp-frame" id="cp-frame" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"></svg>
     <div class="cp-reticle" aria-hidden="true"></div>
     <div class="cp-blips" id="cp-blips"></div>
@@ -25,7 +26,7 @@ local MARKUP = [==[<div class="cockpit" id="cockpit" data-space="true" hidden>
 </div>]==]
 
 -- z-index scale inside the canopy (an isolated stacking context):
--- sky 0, frame 1, reticle 2, contacts 3, HUD text 4. The deck's menus (20+) stay above it.
+-- sky 0, frame (painted art or SVG) 1, reticle 2, contacts 3, HUD text 4. The deck's menus (20+) stay above it.
 local CSS = [==[
 .cockpit{flex:0 0 clamp(150px,40%,340px);position:relative;min-height:0;border-bottom:1px solid var(--stroke);
   border-radius:var(--i-tl,0px) var(--i-tr,0px) 0 0;overflow:hidden}
@@ -43,6 +44,8 @@ local CSS = [==[
   animation:cp-warp 1.4s linear infinite}
 @keyframes cp-warp{from{transform:scale(1)}to{transform:scale(1.18)}}
 @media (prefers-reduced-motion:reduce){.cp-sky::after{animation:none}}
+/* ART-01: a painted frame (src/adapters/ui/lotj-canopy-art.lua) stretched like the SVG one. */
+.cp-art{position:absolute;inset:0;z-index:1;pointer-events:none;background:no-repeat center/100% 100%}
 .cp-frame{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .cp-frame *{vector-effect:non-scaling-stroke}
 .cp-frame .p{fill:var(--panel);fill-rule:evenodd;stroke:var(--stroke);stroke-width:1}

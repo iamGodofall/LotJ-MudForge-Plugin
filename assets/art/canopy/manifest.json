@@ -1,0 +1,13 @@
+[
+  {
+    "file": "freighter.webp",
+    "image_id": "f171b58b-07c3-45dd-95e5-5ce8502eca8a",
+    "prompt": "Interior first-person view from the pilot seat of a retro 1970s practical-model space freighter cockpit. A wide panoramic canopy window; the whole center of the window is open and unobstructed, with no strut crossing the middle. Only a few thick riveted metal struts near the left and right edges and a heavy curved frame along the top corners. Worn grey durasteel with scuffs, panel seams and bolts; a low instrument sill along the bottom edge with small amber indicator lamps and analog switches. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key (#00ff00), 1024x512 WebP q80",
+    "theme": "neutral"
+  }
+]

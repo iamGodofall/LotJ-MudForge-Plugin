@@ -89,6 +89,9 @@ jobs:
       - name: Check the Recraft art script (ART-01)
         run: python3 tests/test_recraft.py -v
 
+      - name: Check the painted canopy module matches its assets (ART-01)
+        run: python3 tests/test_embed_canopy_art.py -v
+
       - name: Release version, changelog notes and reproducible ZIP (REL-01)
         run: python3 tests/test_release.py -v
 

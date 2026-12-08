@@ -175,6 +175,8 @@ function init()
   local skillBarRules = loadModule("src/domain/skill-bar.lua")
   local skillBarData = loadModule("src/domain/skill-bar-data.lua")
   local cockpitUi = loadModule("src/adapters/ui/lotj-cockpit.lua")
+  -- ART-01: painted canopy frames over the SVG ones, per console.
+  local canopyArt = loadModule("src/adapters/ui/lotj-canopy-art.lua")
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.
@@ -992,7 +994,8 @@ function init()
       onTheme = chooseTheme,
       kit = uiKit, font = uiFont, aurebesh = aurebesh, size = getWindowSize,
       graphics = uiGraphics, pads = padHost,
-      cockpit = cockpitUi, -- SHIP-02: the canopy over the RP LOG in the pilot seat
+      -- SHIP-02: the canopy over the RP LOG in the pilot seat, with its painted frames (ART-01).
+      cockpit = { markup = cockpitUi.markup, css = cockpitUi.css .. canopyArt.css, script = cockpitUi.script },
       layout = function() return layoutSaved.layout end,
       narrow = deckRules.NARROW, shortcuts = deckRules.SHORTCUTS,
       inset = function(width) return deckRules.inset(width or getWindowSize().width, layoutSaved) end,
