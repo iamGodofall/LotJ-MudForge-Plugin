@@ -317,7 +317,7 @@ env.receive({ event: "view", view: view({
     { name: "Suns", category: "star", dx: 0, dy: 900, dz: 5000, dist: 5000 },
   ],
   target: { status: "sent", name: "Junker 24" }, weapon: "missile",
-  radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", color: "amber" }],
+  radarKeys: [{ id: "radar", label: "RADAR", color: "amber" }, { id: "chaff", label: "CHAFF", color: "amber", active: true }],
 }) });
 assert.equal($("deck").getAttribute("data-place"), "ship");
 assert.equal($("deck").classList.contains("combat"), true);
@@ -366,7 +366,8 @@ assert.equal(kids("weapons")[1].className, "weapon on");
 assert.equal($("fire-label").textContent, "FIRE MISSILE");
 assert.equal($("rp").getAttribute("data-filter"), "tab");
 assert.equal($("rp-with").textContent, '.rp-body[data-filter="tab"] .line:not(.ch-tell){display:none}');
-assert.equal(kids("radar-keys")[1].className, "rk");
+assert.equal(kids("radar-keys")[0].className, "rk");
+assert.equal(kids("radar-keys")[1].className, "rk active", "NAV-07: the chaff is out, its key is lit");
 console.log("PASS: the helm screen draws stations, systems, radar, contacts and the target");
 
 take();

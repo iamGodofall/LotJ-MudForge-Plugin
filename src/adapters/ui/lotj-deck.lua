@@ -784,6 +784,12 @@ html[data-read] .dk,html[data-clean] .dk{box-shadow:none!important}
 .rk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:9px var(--mono);cursor:pointer}
 .rk i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFDB80,#FF9E1F 60%,#B25905);
   box-shadow:0 0 8px #FF9E1F8C,0 2px 1px #000000CC}
+/* NAV-07: chaff is out: its lamp burns white-hot and pulses until the game says it cleared. */
+.rk.active{color:var(--amber)}
+.rk.active i{background:radial-gradient(circle at 50% 35%,#FFFFFF,#FFD27A 45%,#FF9E1F);
+  box-shadow:0 0 14px 3px #FFB84D,0 2px 1px #000000CC;animation:rk-pulse 1s ease-in-out infinite alternate}
+@keyframes rk-pulse{to{box-shadow:0 0 5px 1px #FFB84D80,0 2px 1px #000000CC}}
+@media (prefers-reduced-motion:reduce){.rk.active i{animation:none}}
 [data-place="ship"] .filters{gap:10px}
 [data-place="ship"] .filters .dk{background:none;border:0;box-shadow:none;height:auto;min-width:0;padding:0;color:var(--muted)}
 [data-place="ship"] .filters .dk.active{color:var(--amber);outline:0}
@@ -1422,7 +1428,7 @@ local SCRIPT = [==[<script>
       return b;
     });
     fill("radar-keys", byColour(v.radarKeys), function (k) {
-      var b = el("button", "rk");
+      var b = el("button", "rk" + (k.active ? " active" : ""));
       b.type = "button";
       b.appendChild(el("i"));
       b.appendChild(el("span", "", k.label));
