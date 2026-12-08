@@ -13,6 +13,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 ### Fixed
 
 - At the controls on the pad, the canopy showed stars: LotJ sends the ship's coordinates while it is docked. After boarding or landing the ship counts as docked until the launch or hyperjump line, or a speed above 0.
+- A skill key shows only where the skill is used (BEG showed at the helm): character skills off a ship (combat also aboard in a fight), Slicer and Medical anywhere, flight skills in space at the controls, hover FLY at the controls off space.
 
 ## [1.1.0] - 2026-12-08
 
