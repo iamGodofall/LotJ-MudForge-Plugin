@@ -41,6 +41,14 @@ LotjHost = {
   moveWidget = function() end, resizeWidget = function() end, setWidgetAppearance = function() end,
 }
 local kit = dofile("src/adapters/ui/lotj-ui-kit.lua")
+-- I18N-01: English strings, as src/lotj.lua hands them to the kit; without them
+-- the page shows the locale keys.
+local i18n = dofile("src/domain/i18n.lua").new({
+  locales = { en = dofile("src/domain/locale-en.lua"), ["pt-BR"] = dofile("src/domain/locale-pt-BR.lua") },
+  interpolate = dofile("src/domain/i18n-interpolate.lua"),
+})
+i18n.setLocale("en")
+kit.language({ lang = i18n.locale, strings = i18n.strings, t = i18n.t, detected = function() return "en" end })
 local font = dofile("src/adapters/ui/lotj-ui-font.lua")
 local terminal = dofile("src/adapters/ui/lotj-terminal.lua").create({ newApp = function() return {} end })
 local deckThemes = dofile("src/domain/deck-themes.lua")
