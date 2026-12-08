@@ -1,5 +1,5 @@
 -- ART-01: a console whose canopy has painted art (assets/art/canopy, scripts/ui/embed_canopy_art.py)
--- shows it over the sky, and its SVG frame steps aside; the others keep their SVG frame.
+-- shows it over the sky, and its SVG frame steps aside. Every theme's console is painted.
 local art = dofile("src/adapters/ui/lotj-canopy-art.lua")
 local cockpit = dofile("src/adapters/ui/lotj-cockpit.lua")
 
@@ -19,5 +19,14 @@ for _, hw in ipairs(art.hw) do
   assert(art.css:find(pattern, 1, true), hw .. ": its painting")
   assert(art.css:find('[data-hw="' .. hw .. '"] .cp-frame{display:none}', 1, true), hw .. ": no SVG frame over it")
 end
-assert(not art.css:find('[data-hw="senate"]', 1, true), "a console without art keeps its SVG frame")
+assert(not art.css:find('[data-hw="unpainted"]', 1, true), "a console without art keeps its SVG frame")
 print("PASS: painted consoles hide their SVG frame, the others keep it")
+
+local themes = dofile("src/domain/deck-themes.lua")
+local painted = {}
+for _, hw in ipairs(art.hw) do painted[hw] = true end
+for _, key in ipairs(themes.ORDER) do
+  local hw = themes.get(key).hw
+  assert(painted[hw], key .. ": its console " .. hw .. " has a painted canopy")
+end
+print("PASS: every theme's console has a painted canopy")

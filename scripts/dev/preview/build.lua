@@ -47,7 +47,10 @@ local deckThemes = dofile("src/domain/deck-themes.lua")
 local deck = dofile("src/adapters/ui/lotj-deck.lua").create({
   themes = deckThemes,
   kit = kit, font = font, aurebesh = true, terminal = terminal, graphics = dofile("src/adapters/ui/lotj-graphics.lua"),
-  cockpit = dofile("src/adapters/ui/lotj-cockpit.lua"),
+  cockpit = (function()  -- as src/lotj.lua wires it: the painted canopies (ART-01) join the cockpit CSS
+    local ui, art = dofile("src/adapters/ui/lotj-cockpit.lua"), dofile("src/adapters/ui/lotj-canopy-art.lua")
+    return { markup = ui.markup, css = ui.css .. art.css, script = ui.script }
+  end)(),
   size = function() return { width = 1440, height = 900 } end,
   narrow = dofile("src/domain/deck.lua").NARROW,
   newApp = function() return {} end,

@@ -125,6 +125,33 @@ class RecraftTests(unittest.TestCase):
         self.assertEqual(a, 255, "the strut stays")
         self.assertEqual((r, g, b), (90, 95, 95), "its green is brought down to its other channels")
 
+    def test_the_auto_key_cuts_the_glass_colour_it_finds_in_the_middle(self):
+        folder = self.folder()
+        source = folder / "teal.png"
+        image = Image.new("RGB", (10, 10), (20, 110, 120))   # teal glass, not the green asked for
+        for x in range(10):
+            image.putpixel((x, 0), (200, 200, 205))           # white hull along the top
+        image.putpixel((0, 5), (70, 120, 130))                # a soft edge
+        image.save(source)
+        out = recraft.chroma_key(source, folder / "teal-cut.png", key="auto")
+        pixels = Image.open(out).convert("RGBA")
+        self.assertEqual(pixels.getpixel((5, 5))[3], 0, "the glass goes")
+        self.assertEqual(pixels.getpixel((5, 0)), (200, 200, 205, 255), "the hull stays as it was")
+        self.assertTrue(0 < pixels.getpixel((0, 5))[3] < 255, "an edge fades")
+
+    def test_despill_takes_the_green_cast_off_the_frame_the_auto_key_keeps(self):
+        folder = self.folder()
+        source = folder / "cast.png"
+        image = Image.new("RGB", (10, 10), (20, 110, 120))
+        image.putpixel((0, 0), (90, 160, 100))                # grey metal lit green by the glass
+        image.putpixel((1, 0), (40, 60, 200))                 # a blue light, no green in it
+        image.save(source)
+        out = recraft.chroma_key(source, folder / "cast-cut.png", key="auto", despill=True)
+        pixels = Image.open(out).convert("RGBA")
+        self.assertEqual(pixels.getpixel((0, 0)), (90, 100, 100, 255), "green no brighter than red or blue")
+        self.assertEqual(pixels.getpixel((1, 0)), (40, 60, 200, 255), "other colours stay")
+        self.assertEqual(pixels.getpixel((5, 5))[3], 0, "the glass still goes")
+
 
 if __name__ == "__main__":
     unittest.main()

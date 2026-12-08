@@ -9,5 +9,192 @@
     "credits": 70,
     "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key (#00ff00), 1024x512 WebP q80",
     "theme": "neutral"
+  },
+  {
+    "file": "senate.webp",
+    "image_id": "149e7f4a-4a8d-43ee-bac5-1f88e8a57413",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Clean white hull plating with red trim stripes, a rounded rectangular window, small blue hologram emitters glowing on the sill. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "republic"
+  },
+  {
+    "file": "temple.webp",
+    "image_id": null,
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Sandstone and aged bronze frame, very few controls, soft warm golden light, a trapezoid window narrowing toward the top. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "jedi"
+  },
+  {
+    "file": "droid.webp",
+    "image_id": "f26ebded-cf73-40d9-9624-df54781d00b5",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Organic insect-like curves, ochre and rust plating, hexagonal honeycomb texture on the frame, a rounded oval window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "cis"
+  },
+  {
+    "file": "bridge.webp",
+    "image_id": "f224c369-02ab-441f-82b2-e2eed7db7474",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Dark gunmetal frame forming a large octagonal window, thin spokes only along the outer rim that stop at the glass edge, rows of small square LED keys on the sill. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "empire"
+  },
+  {
+    "file": "rebel.webp",
+    "image_id": "643b42bf-04bc-46c0-8de7-c0e5a015bbee",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Battered grey snub-fighter frame with faded orange squadron stripes, a trapezoid window with thin struts only at the far sides, green targeting screen glow on the sill. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "rebel"
+  },
+  {
+    "file": "beskar.webp",
+    "image_id": "cdc98096-7424-4d71-96d0-a4e295bd6876",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Dark brushed steel armor frame with a T-shaped visor window (a wide horizontal slit over a vertical slot), charcoal panels, dull red accents. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "mandalorian"
+  },
+  {
+    "file": "palace.webp",
+    "image_id": "72f494de-3a2d-4667-81fd-e09bfdbf743c",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Gaudy gold frame with ornate filigree and jeweled studs, one wide rounded arch window, swamp green and spice brown panels. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "hutt"
+  },
+  {
+    "file": "sith.webp",
+    "image_id": "524eb7ac-3616-48f7-a1c2-a1d40bca4bcb",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Obsidian black jagged frame with sharp shard-like edges, thin crimson glowing lines, faint ancient runes etched into the frame, an angular window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "sith"
+  },
+  {
+    "file": "syndicate.webp",
+    "image_id": "881c68b2-c4c1-47e7-b6fc-71588874adaa",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Black glass and dark chrome frame, thin neon green edge lines, a small gold sunburst emblem in each corner, an elongated hexagon window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "blacksun"
+  },
+  {
+    "file": "royal.webp",
+    "image_id": "294e960b-9538-4b31-9c39-7853e0871e3c",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Polished mirror chrome frame with yellow livery accents and elegant flowing curves, a wide oval window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "naboo"
+  },
+  {
+    "file": "reef.webp",
+    "image_id": "cb177429-ad71-4bed-aae6-1d9b30fdaa4f",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Organic smooth hull in ocean blues and teal, one large round porthole window in the middle with two smaller portholes at the sides. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "moncal"
+  },
+  {
+    "file": "order.webp",
+    "image_id": "d7707838-5b26-44ed-968b-0f8ac7c1b239",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Glossy black frame with stark white panels and thin red lines, a sharp angular hexagonal window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "firstorder"
+  },
+  {
+    "file": "scrap.webp",
+    "image_id": "3bce34dc-3d75-4203-80f7-5e0937ff8589",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Mismatched patched scrap metal plates welded together, crude bolts, rust red and grime, an irregular jagged window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "raiders"
+  },
+  {
+    "file": "plasteel.webp",
+    "image_id": "bb2944ec-bc8b-4652-899a-7c329971532f",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Clean white plasteel panels with visible seams and orange safety markings, one wide rectangular window with rounded corners. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "durafly"
+  },
+  {
+    "file": "armory.webp",
+    "image_id": "8bc26195-9541-4048-b4cc-c4f6f4e035b6",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Olive drab armor plates, yellow and black hazard stripes on the sill, stencil marks, a wide armored slit window. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "merrsonn"
+  },
+  {
+    "file": "mining.webp",
+    "image_id": null,
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Oxidized iron frame with ochre dust, heavy bolted plates, a rectangular window with a protective grille only along its edges, dusty amber screen glow on the sill. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "mining"
+  },
+  {
+    "file": "salvage.webp",
+    "image_id": "04439e9b-1a88-446a-9d46-20a68b20c59f",
+    "prompt": "Interior first-person view from the pilot seat looking out through the cockpit window of a retro 1970s practical-model science-fiction starship. Weathered steel salvage-hauler frame with dents and patches of rust, strips of yellow tape with handwritten labels on the frame, a small work lamp clamped to the upper left corner, a rounded rectangular window, dry clean glass. The whole center of the window is open and unobstructed, no strut or bar crosses the middle; frame details only near the edges and corners, and a low instrument sill along the bottom edge. The window glass is one perfectly flat uniform pure green color (#00FF00) everywhere, no gradient, no stars, no reflections. Symmetric composition, no seat, no people, no text, no logos.",
+    "model": "recraftv4_1",
+    "size": "2:1",
+    "style_id": null,
+    "credits": 70,
+    "source": "Recraft recraftv4_1, cut with scripts/art/recraft.py key --key auto --despill, 1024x512 WebP q80",
+    "theme": "salvage"
   }
 ]

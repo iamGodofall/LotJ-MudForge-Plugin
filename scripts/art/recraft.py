@@ -4,7 +4,7 @@
 Usage:
   python scripts/art/recraft.py generate --name neutral --out scratch/art/cockpit \\
       --prompt "..." [--model recraftv4_1] [--size 2:1] [--n 2] [--style-id ID] [--colors #3c4048 #d08a2a]
-  python scripts/art/recraft.py key IN.png OUT.png [--key #00ff00]
+  python scripts/art/recraft.py key IN.png OUT.png [--key #00ff00 | --key auto [--despill]]
 
 The token is read from RECRAFT_API_TOKEN, else from ~/.config/lotj/recraft-token (outside the
 repository). It is never printed, logged or written to the manifest. Each image costs API
@@ -100,10 +100,18 @@ def generate(prompt: str, out: Path, api_token: str, name: str = "art", opener=u
     return saved
 
 
-def chroma_key(source: Path, target: Path, key: str = "#00ff00", low: int = 40, high: int = 160) -> Path:
-    """Makes the key colour (the canopy glass painted flat green) transparent, softly at the edges."""
+def chroma_key(source: Path, target: Path, key: str = "#00ff00", low: int = 40, high: int = 160,
+               despill: bool = False) -> Path:
+    """Makes the key colour (the canopy glass painted flat green) transparent, softly at the edges.
+
+    key="auto": the glass is whatever colour fills the middle of the picture (a model asked for
+    green may paint it teal); pixels near that colour go, by colour distance (_distance_key).
+    despill=True (auto only): green no brighter than red or blue, to take the glass's glow off the frame.
+    """
     from PIL import Image
 
+    if key == "auto":
+        return _distance_key(Image.open(source).convert("RGBA"), target, despill=despill)
     key_rgb = rgb(key)
     channel = key_rgb.index(max(key_rgb))
     others = [i for i in range(3) if i != channel]
@@ -130,6 +138,33 @@ def chroma_key(source: Path, target: Path, key: str = "#00ff00", low: int = 40, 
     return target
 
 
+def _distance_key(image, target: Path, low: float = 30, high: float = 80, despill: bool = False) -> Path:
+    """Keys out the median colour of the picture's middle fifth; edges fade and lose the glass tint."""
+    w, h = image.size
+    middle = image.crop((w * 2 // 5, h * 2 // 5, max(w * 3 // 5, w * 2 // 5 + 1), max(h * 3 // 5, h * 2 // 5 + 1)))
+    pixels = middle.get_flattened_data() if hasattr(middle, "get_flattened_data") else middle.getdata()
+    key = [sorted(p[i] for p in pixels)[len(pixels) // 2] for i in range(3)]
+    out = []
+    pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
+    for r, g, b, a in pixels:
+        d = ((r - key[0]) ** 2 + (g - key[1]) ** 2 + (b - key[2]) ** 2) ** 0.5
+        if d >= high:
+            out.append((r, g, b, a))
+            continue
+        if d <= low:
+            out.append((0, 0, 0, 0))
+            continue
+        k = (d - low) / (high - low)  # how much of the pixel is frame, not glass
+        frame = [min(255, max(0, round((c - (1 - k) * kc) / k))) for c, kc in zip((r, g, b), key)]
+        out.append((frame[0], frame[1], frame[2], min(a, round(255 * k))))
+    if despill:
+        out = [(r, min(g, max(r, b)), b, a) for r, g, b, a in out]
+    image.putdata(out)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target)
+    return target
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -145,7 +180,8 @@ def main(argv=None) -> int:
     cut = sub.add_parser("key")
     cut.add_argument("source", type=Path)
     cut.add_argument("target", type=Path)
-    cut.add_argument("--key", default="#00ff00")
+    cut.add_argument("--key", default="#00ff00", help="#rrggbb, or auto: the colour in the middle")
+    cut.add_argument("--despill", action="store_true", help="with auto: take the green glow off the frame")
     args = parser.parse_args(argv)
     try:
         if args.action == "generate":
@@ -153,7 +189,7 @@ def main(argv=None) -> int:
                                  size=args.size, n=args.n, style_id=args.style_id, colors=args.colors):
                 print(path)
         else:
-            print(chroma_key(args.source, args.target, key=args.key))
+            print(chroma_key(args.source, args.target, key=args.key, despill=args.despill))
     except ArtError as error:
         print(f"recraft: {error}", file=sys.stderr)
         return 1
