@@ -175,8 +175,14 @@ function init()
   local skillBarRules = loadModule("src/domain/skill-bar.lua")
   local skillBarData = loadModule("src/domain/skill-bar-data.lua")
   local cockpitUi = loadModule("src/adapters/ui/lotj-cockpit.lua")
-  -- ART-01: painted canopy frames over the SVG ones, per console.
+  -- ART-01: painted canopy frames over the SVG ones, per console. The CSS comes in parts, each under
+  -- MudForge's 1 MB module file limit (scripts/ui/embed_canopy_art.py makes them).
   local canopyArt = loadModule("src/adapters/ui/lotj-canopy-art.lua")
+  do  -- a block, so the parts take no slot in this function's 200 locals (Lua 5.4)
+    local part1 = loadModule("src/adapters/ui/lotj-canopy-art-1.lua")
+    local part2 = loadModule("src/adapters/ui/lotj-canopy-art-2.lua")
+    canopyArt.css = part1 .. part2
+  end
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.

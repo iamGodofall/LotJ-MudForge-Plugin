@@ -320,6 +320,15 @@ local id = addTimer(40, function() sendWidgetMessage("log", { event = "lines" })
 - **Workaround:** the plugin's `addTimer` checks `getSession().connected` first and returns `""` offline without calling MudForge's; every caller already falls back (the RP LOG flushes at once) (`src/lotj.lua`).
 - **Request:** let `addTimer` start offline as `tempTimer` does (dropping only what it `send`s), or add an option such as `addTimer(ms, fn, { offline = true })`, or make the refusal quiet when the return value is checked.
 
+### 4.13 A plugin can't ship images: art must go into Lua strings under 1 MB each (2026-12-08)
+**Seen on:** web client (play.mudvault.org), MudForge 2.0.6967, importing the plugin ZIP.
+
+- **Expected:** a plugin can carry its images (here 18 painted cockpit canopies, about 900 KB of WebP) as files in its ZIP and point its widgets at them.
+- **Actual:** only `.lua` module files are imported, so the images become base64 CSS inside a Lua string. One such module was 1.2 MB and the import stopped with **"The plugin's module files cannot be imported: 'src/adapters/ui/lotj-canopy-art.lua' is 1.2 MB — a module file can be at most 1 MB"** (the guide's §16.4 limit).
+- **Impact:** art costs a third more as base64, is parsed as Lua on every load, and must be split by hand into several module files, each loaded by a literal `loadModule` line.
+- **Workaround:** `scripts/ui/embed_canopy_art.py` splits the CSS into `lotj-canopy-art-<n>.lua` parts under 900 KB, and the packaging test fails any file over 1 MB or a plugin over 8 MB.
+- **Request:** asset files in a plugin (images, fonts) with a URL a widget can use, for example `pluginAssetUrl("art/freighter.webp")`; or count module limits per plugin only.
+
 ## 6. Testing and tooling
 
 ### 6.2 Hot reload doesn't pick up a module file that is new on disk (2026-12-01)

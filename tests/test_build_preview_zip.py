@@ -143,6 +143,8 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/domain/hail.lua": "src/domain/hail.lua",
             "LOTJ Companion/src/application/quick-actions-tip.lua": "src/application/quick-actions-tip.lua",
             "LOTJ Companion/src/adapters/ui/lotj-canopy-art.lua": "src/adapters/ui/lotj-canopy-art.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-canopy-art-1.lua": "src/adapters/ui/lotj-canopy-art-1.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-canopy-art-2.lua": "src/adapters/ui/lotj-canopy-art-2.lua",
             "LOTJ Companion/src/application/automation.lua": "src/application/automation.lua",
             "LOTJ Companion/src/domain/prompt-info.lua": "src/domain/prompt-info.lua",
             "LOTJ Companion/src/application/bot.lua": "src/application/bot.lua",
@@ -167,6 +169,11 @@ class PreviewZipTests(unittest.TestCase):
                 for member, source in expected.items():
                     with self.subTest(member=member):
                         self.assertEqual(archive.read(member), (ROOT / source).read_bytes())
+                # MudForge refuses an import with a module file over 1 MB or a plugin over 8 MB (guide 16.4).
+                sizes = {info.filename: info.file_size for info in archive.infolist()}
+                for member, size in sizes.items():
+                    self.assertLess(size, 1_000_000, member + " is over MudForge's 1 MB module file limit")
+                self.assertLess(sum(sizes.values()), 8_000_000, "the plugin is over MudForge's 8 MB limit")
 
 
 if __name__ == "__main__":
