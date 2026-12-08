@@ -178,9 +178,11 @@ function init()
   -- ART-01: painted canopy frames over the SVG ones, per console. The CSS comes in parts, each under
   -- MudForge's 1 MB module file limit (scripts/ui/embed_canopy_art.py makes them).
   local canopyArt = loadModule("src/adapters/ui/lotj-canopy-art.lua")
-  local canopyCss1 = loadModule("src/adapters/ui/lotj-canopy-art-1.lua")
-  local canopyCss2 = loadModule("src/adapters/ui/lotj-canopy-art-2.lua")
-  canopyArt.css = canopyCss1 .. canopyCss2
+  do  -- a block, so the parts take no slot in this function's 200 locals (Lua 5.4)
+    local part1 = loadModule("src/adapters/ui/lotj-canopy-art-1.lua")
+    local part2 = loadModule("src/adapters/ui/lotj-canopy-art-2.lua")
+    canopyArt.css = part1 .. part2
+  end
   local frames = loadModule("src/adapters/ui/lotj-console-frames.lua")
   -- Plugin widgets (ours and other plugins') keep their own look; only the
   -- client's built-in widgets get the console frame.
