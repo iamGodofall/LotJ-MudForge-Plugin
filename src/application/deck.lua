@@ -252,7 +252,7 @@ local function new(ports)
   local function learned() return ports.skills and ports.skills() end
   local function skillsView()
     if not ports.skillBar then return {} end
-    local groups = ports.skillBar.bar(learned())
+    local groups = ports.skillBar.bar(learned(), now())
     for _, group in ipairs(groups) do group.label = tr("deck.skills.class." .. group.id, nil, group.class) end
     return groups
   end
@@ -527,7 +527,7 @@ local function new(ports)
 
   -- skill(id): a skills bar key: the skill's command, sent or prefilled.
   function api.skill(id)
-    local action = ports.skillBar and ports.skillBar.press(learned(), id)
+    local action = ports.skillBar and ports.skillBar.press(learned(), id, now())
     if not action then return false end
     if action.send then return ports.send(action.send) == true end
     ports.publish({ event = "prefill", text = action.prefill })

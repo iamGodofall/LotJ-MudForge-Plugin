@@ -30,3 +30,28 @@ do -- a click: the command, sent or prefilled for its argument; only a learned b
   assert(skillBar.bar(learnedAll)[1].id == "bounty_hunting")
   print("PASS: a skill key sends its command, or prefills it when it needs a target")
 end
+
+do -- Live 2026-12-08: BEG showed in the cockpit. A skill shows only where it is used:
+  -- character skills on the ground (combat also aboard in a fight), ship skills aboard,
+  -- flight skills in space at the controls, hover FLY at the controls off space.
+  local learned = { beg = true, kick = true, dock = true, fly = true, hijack = true, ["first aid"] = true, showclan = true, jam = true }
+  local function ids(here)
+    local out = {}
+    for _, group in ipairs(skillBar.bar(learned, here)) do
+      for _, key in ipairs(group.keys) do out[#out + 1] = key.id end
+    end
+    return table.concat(out, ",")
+  end
+  local ground = { place = "ground" }
+  local docked = { place = "ship", piloting = true, space = false }
+  local flying = { place = "ship", piloting = true, space = true }
+  local fight = { place = "ship", piloting = false, space = true, combat = true }
+  assert(ids(ground) == "kick,beg,showclan,first aid", ids(ground))
+  assert(ids(docked) == "fly,hijack,showclan,first aid", ids(docked))
+  assert(ids(flying) == "dock,hijack,showclan,jam,first aid", ids(flying))
+  assert(ids(fight) == "kick,hijack,showclan,first aid", ids(fight))
+  assert(ids(nil) == "kick,dock,fly,beg,hijack,showclan,jam,first aid", "no place known: every learned skill")
+  assert(skillBar.press(learned, "beg", flying) == nil, "not usable here: the key does nothing")
+  assert(skillBar.press(learned, "beg", ground).prefill == "beg ")
+  print("PASS: a skill key shows only where the skill is used")
+end
