@@ -151,7 +151,16 @@ local function new(ports)
   local function readLine(line)
     if not pending and not draining and not proximity then return end
     local reading = ports.radarScan.read(line)
-    if not reading then return end
+    if not reading then
+      -- Live 2026-12-08: the readout opens with the system's name on a line of its own.
+      local request = pending
+      if request and not request.header and #request.contacts == 0 and not request.origin
+        and type(line) == "string" and line:match("^%s*%w[%w '%-]*%s*$") then
+        request.header = true
+        return true
+      end
+      return
+    end
     if not pending and not draining then
       if reading.kind == "failed" then
         stopProximity()
