@@ -744,8 +744,12 @@ do -- boarding, landing and leaving: LotJ sends no Ship.Info, its lines move the
   assert(walker.last(D, "view").view.place == "ship", "boarding: the helm")
   walker.gmcp("Room.Info", { vnum = 73713, name = "Z-95 Academy Trainer Cockpit", planet = "Ring of Kafrene", exits = {} })
   assert(walker.last(D, "view").view.place == "ship", "a ship room with a planet stays the helm")
-  walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true, speed = 75, maxSpeed = 75, posX = 4988, posY = 5025, posZ = 4971 })
-  assert(walker.last(D, "view").view.throttle == true, "in space: the throttle is live")
+  walker.gmcp("Ship.Info", { hull = 60, maxHull = 60, piloting = true, speed = 0, maxSpeed = 75, posX = 4988, posY = 5025, posZ = 4971 })
+  local pad = walker.last(D, "view").view
+  assert(pad.throttle == false and pad.cockpit and pad.cockpit.space == false, "on the pad (LotJ sends posX docked): the hangar, no stars")
+  walker.line("The ship leaves the platform far behind as it completes its inaugural launch.")
+  local up = walker.last(D, "view").view
+  assert(up.throttle == true and up.cockpit.space == true, "in space: the throttle is live, the canopy shows the stars")
   walker.line("Landing sequence complete.")
   assert(walker.last(D, "view").view.throttle == false, "landed: no longer in space")
   walker.line("You exit the ship.")
