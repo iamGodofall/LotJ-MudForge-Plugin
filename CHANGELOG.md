@@ -15,6 +15,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 - At the controls on the pad, the canopy showed stars: LotJ sends the ship's coordinates while it is docked. After boarding or landing the ship counts as docked until the launch or hyperjump line, or a speed above 0.
 - **Stutter in flight (PERF-01):** the deck no longer rebuilds every key on each game update (about every 2 s in flight, ~100 ms each time): a panel whose data did not change keeps its keys, so none repaints its wear or is measured again; a contact that only moved keeps its row (its menu and click too), and the 3D radar is built again only when what it shows changed.
+- **Stutter in flight (PERF-02):** each ship update builds the deck view once, not three times, and the plugin sends half the messages to the screen; a label without placeholders skips the translation formatter, and repeated translations are reused until the language changes (about 4x less work per update).
 - A skill key shows only where the skill is used (BEG showed at the helm): character skills off a ship (combat also aboard in a fight), Slicer and Medical anywhere, flight skills in space at the controls, hover FLY at the controls off space.
 
 ## [1.1.0] - 2026-12-08

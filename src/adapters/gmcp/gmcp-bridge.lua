@@ -1,13 +1,18 @@
 -- GMCP adapter (FND-02/03): the single onGMCPUpdate listener for each package
 -- the plugin reads publishes "gmcp:<package>" on the application event bus.
--- install(onGMCPUpdate, events, packages) registers them once.
+-- install(onGMCPUpdate, events, packages, around) registers them once;
+-- around(fn), when given, runs each packet's listeners (PERF-02: the deck
+-- publishes one view per packet).
 
 local PACKAGES = { "Char.Vitals", "Ship.Info", "Ship.System", "Galaxy.Systems",
   "Char.Enemy", "Char.Info", "Char.Chat" }
 
-local function install(onGMCPUpdate, events, packages)
+local function install(onGMCPUpdate, events, packages, around)
   for _, package in ipairs(packages or PACKAGES) do
-    onGMCPUpdate(package, function(data) events.publish("gmcp:" .. package, data) end)
+    onGMCPUpdate(package, function(data)
+      local function publish() events.publish("gmcp:" .. package, data) end
+      if around then around(publish) else publish() end
+    end)
   end
 end
 
