@@ -142,6 +142,7 @@ class PreviewZipTests(unittest.TestCase):
             "LOTJ Companion/src/application/hail.lua": "src/application/hail.lua",
             "LOTJ Companion/src/domain/hail.lua": "src/domain/hail.lua",
             "LOTJ Companion/src/application/quick-actions-tip.lua": "src/application/quick-actions-tip.lua",
+            "LOTJ Companion/src/adapters/ui/lotj-canopy-art.lua": "src/adapters/ui/lotj-canopy-art.lua",
             "LOTJ Companion/src/application/automation.lua": "src/application/automation.lua",
             "LOTJ Companion/src/domain/prompt-info.lua": "src/domain/prompt-info.lua",
             "LOTJ Companion/src/application/bot.lua": "src/application/bot.lua",
