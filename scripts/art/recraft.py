@@ -109,11 +109,17 @@ def chroma_key(source: Path, target: Path, key: str = "#00ff00", low: int = 40, 
     others = [i for i in range(3) if i != channel]
     image = Image.open(source).convert("RGBA")
     out = []
-    for r, g, b, a in image.getdata():
+    pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
+    for r, g, b, a in pixels:
         px = [r, g, b]
-        spill = px[channel] - max(px[i] for i in others)
-        if spill <= low:
+        rest = max(px[i] for i in others)
+        spill = px[channel] - rest
+        if spill <= 0:
             out.append((r, g, b, a))
+            continue
+        if spill <= low:  # metal that stays, lit by the green glass: take the glow off
+            px[channel] = rest
+            out.append((px[0], px[1], px[2], a))
             continue
         alpha = 0 if spill >= high else round(255 * (1 - (spill - low) / (high - low)))
         px[channel] = max(px[i] for i in others)  # take the green light off the edge

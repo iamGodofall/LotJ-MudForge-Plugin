@@ -116,6 +116,15 @@ class RecraftTests(unittest.TestCase):
         self.assertTrue(0 < pixels.getpixel((2, 0))[3] < 255, "an edge pixel fades")
         self.assertLess(pixels.getpixel((2, 0))[1], 200, "and loses the green spill")
 
+    def test_the_chroma_key_takes_the_green_glow_off_the_metal_that_stays(self):
+        folder = self.folder()
+        source = folder / "strut.png"
+        Image.new("RGB", (1, 1), (90, 120, 95)).save(source)  # grey strut lit by the green glass
+        out = recraft.chroma_key(source, folder / "strut-cut.png")
+        r, g, b, a = Image.open(out).convert("RGBA").getpixel((0, 0))
+        self.assertEqual(a, 255, "the strut stays")
+        self.assertEqual((r, g, b), (90, 95, 95), "its green is brought down to its other channels")
+
 
 if __name__ == "__main__":
     unittest.main()
