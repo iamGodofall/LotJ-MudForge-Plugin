@@ -53,7 +53,7 @@ deck.target({ status = "none" })
 assert(last("view").view.contacts[1].target == false)
 -- UI-09: a contact row's menu names the contact; FACE and COURSE need the controls.
 view = last("view").view
-assert(#view.contactMenu == 5 and view.contactMenu[3].id == "course" and view.contactMenu[4].label == "COURSE AWAY")
+assert(#view.contactMenu == 7 and view.contactMenu[3].id == "course" and view.contactMenu[4].label == "COURSE AWAY")
 assert(deck.contact("course", 1) == true and sent[#sent] == "course 3 4 0", "COURSE flies to where the radar saw it")
 assert(deck.contact("face", 1) == true and sent[#sent] == "face Junker 24")
 assert(deck.contact("hail", "1") == true and last("prefill").text == "hail Junker 24 ")
@@ -371,4 +371,22 @@ do -- DECK-27: the skills bar from the practice answer, by class; a click sends 
   bare.ready()
   assert(#view().skills == 0 and bare.skill("kick") == false, "no skills port: no bar")
   print("PASS: the skills bar shows the learned live skills by class; a key uses the skill")
+end
+
+do -- The user (2026-12-08): every contact command on CONTACTS and the radar, the canopy's too.
+  local out2, sent2 = {}, {}
+  local d = app.new({ rules = rules, cockpit = dofile("src/domain/cockpit.lua"),
+    publish = function(m) out2[#out2 + 1] = m end, send = function(command) sent2[#sent2 + 1] = command; return true end })
+  local function last2(event) for i = #out2, 1, -1 do if out2[i].event == event then return out2[i] end end end
+  d.ready()
+  d.ship({ aboard = true, piloting = true, space = true }, {})
+  d.radar({ x = 0, y = 0, z = 0 }, { { name = "Junker 24", x = 1000, y = 0, z = 0 } })
+  local ids = {}
+  for _, item in ipairs(last2("view").view.contactMenu) do ids[#ids + 1] = item.id end
+  assert(table.concat(ids, " ") == "target face course away jump land hail matchvector dock board tractorbeam jam", table.concat(ids, " "))
+  assert(d.contact("jump", 1) == true and last2("prefill").text == "calculate local 400 0 0 ")
+  assert(d.contact("matchvector", 1) == true and sent2[#sent2] == "matchvector Junker 24")
+  assert(d.contact("dock", 1) == true and last2("prefill").text == "dock Junker 24 ")
+  assert(d.contact("nope", 1) == false)
+  print("PASS: a contact's menu holds every command on it: course, jump, land and the canopy's")
 end
