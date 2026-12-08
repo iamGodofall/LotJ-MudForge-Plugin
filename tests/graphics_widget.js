@@ -507,6 +507,17 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100 });
   radarHit.dispatch("pointerup", { clientX: 150, clientY: 100 });
   assert.deepEqual(locked, ["Junker 24"], "a click locks it");
+  // Live 2026-12-08: three contacts on one bearing, all at the stem's cap, wrote their
+  // names over each other ("RINGKAF…"). Labels that would meet stack upwards.
+  scope.draw([
+    { name: "Ring of Kafrene", label: "RING OF KAFRENE +55000", dx: 55000, dy: -45000, dz: 55000, world: true },
+    { name: "Legends", label: "LEGENDS +55500", dx: 55500, dy: -44500, dz: 55500 },
+    { name: "Training Day", label: "TRAINING DAY +57000", dx: 57000, dy: -43000, dz: 57000 },
+  ], 91362);
+  const crowd = log.scene.children[log.scene.children.length - 1].children.filter(o => o.element && /blip/.test(o.element.className));
+  const heights = crowd.map(o => o.position.y).sort((a, b) => a - b);
+  assert.equal(crowd.length, 3);
+  assert.ok(heights[1] - heights[0] >= 5 && heights[2] - heights[1] >= 5, "each name on its own line: " + heights.join(", "));
   scope.draw([], 1000);
   assert.ok(blips[0].geometry.disposed, "a new sweep frees the old one");
   console.log("PASS: the radar draws contacts in 3D on height stems and locks on a click");

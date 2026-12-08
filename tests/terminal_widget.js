@@ -9,6 +9,7 @@ const { sandbox } = require("./support/mini_dom.js");
 const LUA = "src/adapters/ui/lotj-terminal.lua";
 const markup = /local MARKUP = \[==\[([\s\S]*?)\]==\]/.exec(fs.readFileSync(LUA, "utf8"))[1];
 const env = sandbox(markup);
+env.ResizeObserver = class { constructor(fn) { env.resized = fn; } observe(el) { env.observed = el; } };
 widgetScript.run(LUA, env);
 const { document, posted } = env;
 const take = () => posted.splice(0);
@@ -70,6 +71,20 @@ assert.ok(out.children[2].classList.contains("echo"));
 assert.equal(out.children[2].children[0].textContent, "> look");
 assert.equal(out.scrollTop, 0, "scrolled up: stays put");
 console.log("PASS: lines render with their colours and batches append");
+
+{ // Live 2026-12-08: the canopy opened over the RP LOG and the log stopped at an old line.
+  // A log that was at its end stays at its end when its box shrinks; one scrolled up stays put.
+  assert.equal(env.observed, out, "the RP LOG watches its own size");
+  const scrolled = () => (out.listeners.scroll || []).forEach(fn => fn());
+  out.clientHeight = 100; out.scrollHeight = 500; out.scrollTop = 400; scrolled();
+  out.clientHeight = 60; env.resized();
+  assert.equal(out.scrollTop, 500, "at the end before the canopy opened: still at the end");
+  out.clientHeight = 100; out.scrollTop = 120; scrolled();
+  out.clientHeight = 60; env.resized();
+  assert.equal(out.scrollTop, 120, "scrolled up to read: stays where the player left it");
+  out.scrollTop = 0; out.clientHeight = 100; out.scrollHeight = 500;
+  console.log("PASS: the RP LOG stays at its end when the canopy opens over it");
+}
 
 // retract removes lines by id
 term.receive({ event: "term.retract", ids: { "1": 2, "2": 99, "3": null } });

@@ -840,6 +840,20 @@ local SCRIPT = [==[<script>
       var us = new T.Mesh(new T.ConeGeometry(2.2, 6, 3), v.material(c.us, { emissive: c.us, emissiveIntensity: 0.4 }));
       us.rotation.x = -Math.PI / 2;
       group.add(us);
+      // Live 2026-12-08: contacts on one bearing wrote their names over each other.
+      // A label that would meet one already placed moves up a line.
+      var placed = [], LINE = 5, NEAR = 14;
+      function free(x, y, z) {
+        for (var moved = true; moved;) {
+          moved = false;
+          for (var i = 0; i < placed.length; i++) {
+            var p = placed[i];
+            if (Math.abs(p.x - x) < NEAR && Math.abs(p.z - z) < NEAR && Math.abs(p.y - y) < LINE) { y = p.y + LINE; moved = true; }
+          }
+        }
+        placed.push({ x: x, y: y, z: z });
+        return y;
+      }
       contacts.forEach(function (k) {
         var colour = k.target ? c.target : k.world ? c.world : c.ship;
         var x = k.dx / range * REACH, z = -k.dy / range * REACH, y = Math.max(-REACH * 0.6, Math.min(REACH * 0.6, k.dz / range * REACH));
@@ -861,7 +875,7 @@ local SCRIPT = [==[<script>
           lock.position.copy(blip.position);
           group.add(lock);
         }
-        group.add(v.tag(k.label, "holo-tag blip" + (k.target ? " target" : k.world ? " world" : ""), new T.Vector3(x, y + 4, z)));
+        group.add(v.tag(k.label, "holo-tag blip" + (k.target ? " target" : k.world ? " world" : ""), new T.Vector3(x, free(x, y + 4, z), z)));
       });
       v.end();
     };

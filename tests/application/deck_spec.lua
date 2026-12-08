@@ -122,6 +122,23 @@ assert(deck.fire() == true and sent[#sent] == "fire missile")
 assert(deck.hyperspace() == false)
 deck.flight({ hyperReady = true })
 assert(deck.hyperspace() == true and sent[#sent] == "hyperspace")
+-- NAV-07, live 2026-12-08: the game released chaff and the deck showed nothing. The CHAFF
+-- key stays lit while the chaff is out.
+do
+local views = {}
+local flying = app.new({ rules = rules, send = function() return true end,
+  publish = function(message) if message.event == "view" then views[#views + 1] = message.view end end })
+flying.ship({ aboard = true, piloting = true, space = true }, {})
+local function chaffKey()
+  for _, k in ipairs(views[#views].radarKeys) do if k.id == "chaff" then return k end end
+end
+assert(chaffKey() and not chaffKey().active, "no chaff out: the key is dark")
+flying.flight({ hyperReady = false, chaff = true })
+assert(chaffKey().active == true, "chaff out: the key is lit")
+flying.flight({ hyperReady = false, chaff = false })
+assert(not chaffKey().active, "the chaff cleared: dark again")
+print("PASS: the CHAFF key is lit while the chaff is out")
+end
 
 -- Holomap.
 deck.walk(4); deck.floor(1); deck.recenter()

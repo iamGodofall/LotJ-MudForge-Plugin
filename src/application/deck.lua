@@ -257,6 +257,13 @@ local function new(ports)
     return groups
   end
 
+  -- NAV-07: the CHAFF key stays lit while the chaff is out (flight-status.lua).
+  local function chaffLit(keys)
+    local out = state.flight and state.flight.chaff == true
+    for _, key in ipairs(keys) do if key.id == "chaff" then key.active = out end end
+    return keys
+  end
+
   local function view()
     local context = now()
     local look = lookView()
@@ -268,7 +275,7 @@ local function new(ports)
       keys = keyed(rules.keys(context, ports.allowed), "deck.act."), helmKeys = keyed(rules.helmKeys(context, ports.allowed), "deck.act."),
       -- SAYTO / TELL / GIVE: only for another person (DECK-11).
       lookKeys = look and look.who == "person" and keyed(rules.lookKeys(context, ports.allowed), "deck.act.") or {},
-      radarKeys = keyed(rules.radarKeys(context, ports.allowed), "deck.act."),
+      radarKeys = chaffLit(keyed(rules.radarKeys(context, ports.allowed), "deck.act.")),
       skills = skillsView(),
       stations = stations(),
       room = roomView(),
