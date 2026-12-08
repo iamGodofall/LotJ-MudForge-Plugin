@@ -453,6 +453,8 @@ html,body{margin:0;height:100%;background:var(--hull,var(--case));overflow:hidde
 .rp-body .line.pre{--pre-gutter:124px;--pre-max:11px;word-break:normal}
 .rp-body .line::before{content:attr(data-time);position:absolute;left:6px;top:7px;font:9px/12px var(--jet);color:var(--edge)}
 .rp-body .line::after{content:"·";position:absolute;left:90px;top:5px;color:var(--edge)}
+.rp-body .line.cont{padding-top:0;margin-top:-6px}
+.rp-body .line.cont::before,.rp-body .line.cont::after{content:none}
 .rp-body .line.echo{color:var(--cream);--out:transparent}
 .rp-body .line.note{color:var(--muted);font-style:italic}
 .rp-body .line.note::after{content:"◆";color:var(--amber)}
@@ -1620,9 +1622,15 @@ local SCRIPT = [==[<script>
     if (row) linkify(row, message);
     else pendingLinks[message.id] = message;
   }
+  var WRAP = 60, longRow = null;  // a game line this long was probably wrapped; the last such row
   if (term) {
-    term.onAppend = function (row, line) {
-      row.setAttribute("data-time", clock());
+    term.onAppend = function (row, line, index) {
+      // Live 2026-12-08: the game wraps long text at ~78 columns. In one batch, a plain line
+      // after a long plain line goes on from it: one entry, one time stamp.
+      var rows = row.parentNode ? row.parentNode.children : [], prev = rows.length > 1 ? rows[rows.length - 2] : null;
+      if (index > 0 && !line.kind && prev && prev === longRow && prev.className === "line") row.classList.add("cont");
+      else row.setAttribute("data-time", clock());
+      longRow = !line.kind && String(line.text).replace(/\x1b\[[0-9;]*m/g, "").length >= WRAP ? row : null;
       if (pending[line.id]) { decorate(row, pending[line.id]); delete pending[line.id]; }
       if (pendingLinks[line.id]) { linkify(row, pendingLinks[line.id]); delete pendingLinks[line.id]; }
     };

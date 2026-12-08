@@ -485,6 +485,13 @@ var LotjTerminal = (function () {
     return items.filter(function (item) { return item !== null && item !== undefined; });
   }
   function atBottom() { return out.scrollTop + out.clientHeight >= out.scrollHeight - 4; }
+  // Live 2026-12-08: the canopy opening over the RP LOG shrank it and left it at an old line.
+  // A log at its end stays there when its box changes size; one the player scrolled up stays put.
+  var stuck = true;
+  out.addEventListener("scroll", function () { stuck = atBottom(); });
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(function () { if (stuck) out.scrollTop = out.scrollHeight; }).observe(out);
+  }
   function fill(row, line) {
     var parsed = parse(line.kind === "echo" ? "> " + line.text : String(line.text), line.kind === "note" ? initial() : ansi);
     if (!line.kind) ansi = parsed.state;
@@ -499,7 +506,7 @@ var LotjTerminal = (function () {
   // A row of a fixed-column game table (PRACTICE, SLIST): runs of 3+ spaces
   // between words, a deep indent before a word, or a long rule of dashes.
   var TABLE = /\S {3,}\S|^ {4,}\S|-{12,}/;
-  function append(line) {
+  function append(line, index) {
     var row = document.createElement("div");
     row.className = line.kind === "echo" || line.kind === "note" ? "line " + line.kind : "line";
     row.setAttribute("data-id", line.id);
@@ -507,7 +514,7 @@ var LotjTerminal = (function () {
     if (!line.kind && TABLE.test(plain)) row.classList.add("pre");
     out.appendChild(row);
     byId[line.id] = row;
-    if (typeof api.onAppend === "function") api.onAppend(row, line);
+    if (typeof api.onAppend === "function") api.onAppend(row, line, index || 0);
     if (line.kind === "echo") settle(row, line);
     if (translating && !line.kind && !row.classList.contains("pre") && LETTERS.test(plain)) incoming(row, plain);
     while (out.children.length > LIMIT) {
@@ -543,7 +550,7 @@ var LotjTerminal = (function () {
   function show(lines, pin) {
     var stick = pin || atBottom();
     lines.forEach(append);
-    if (stick) out.scrollTop = out.scrollHeight;
+    if (stick) { out.scrollTop = out.scrollHeight; stuck = true; }
   }
   function retract(ids) {
     ids.forEach(function (id) {

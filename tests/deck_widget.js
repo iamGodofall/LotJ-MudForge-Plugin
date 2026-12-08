@@ -423,6 +423,27 @@ assert.equal(out.children[2].getAttribute("data-time"), "09:05");
 assert.equal(out.children[2].className, "line");
 console.log("PASS: the RP LOG stamps lines and tags chat, before or after the line arrives");
 
+{ // Live 2026-12-08: the game wraps a room description at ~78 columns, and each wrapped
+  // piece got its own time stamp. In one batch, a line that goes on from a long plain line
+  // is its continuation: no stamp. A short line, a command or the next batch starts anew.
+  const start = out.children.length;
+  env.receive({ event: "term.lines", lines: [
+    { id: 40, text: "A wide durasteel corridor stretches north, its walls scored by blaster fire and" },
+    { id: 41, text: "patched with mismatched plates." },
+    { id: 42, text: "Exits: north south" },
+    { id: 43, text: "look", kind: "echo" },
+  ] });
+  const rows = Array.from(out.children).slice(start);
+  assert.equal(rows[0].getAttribute("data-time"), "09:05", "the paragraph's first line has the time");
+  assert.ok(rows[1].classList.contains("cont"), "the wrapped piece continues it");
+  assert.equal(rows[1].getAttribute("data-time"), null, "no time on the continuation");
+  assert.ok(!rows[2].classList.contains("cont"), "after a short line: a new entry");
+  assert.ok(!rows[3].classList.contains("cont"), "a command is never a continuation");
+  env.receive({ event: "term.lines", lines: [{ id: 44, text: "Another batch." }] });
+  assert.ok(!out.children[out.children.length - 1].classList.contains("cont"), "a new batch starts anew");
+  console.log("PASS: a wrapped paragraph reads as one RP LOG entry");
+}
+
 // Command bar: modes, history, prefill, secret.
 env.receive({ event: "view", view: view() });
 const input = $("cmd");
