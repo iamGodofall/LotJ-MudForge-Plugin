@@ -53,7 +53,8 @@ deck.target({ status = "none" })
 assert(last("view").view.contacts[1].target == false)
 -- UI-09: a contact row's menu names the contact; FACE and COURSE need the controls.
 view = last("view").view
-assert(#view.contactMenu == 4 and view.contactMenu[3].id == "away" and view.contactMenu[3].label == "COURSE AWAY")
+assert(#view.contactMenu == 5 and view.contactMenu[3].id == "course" and view.contactMenu[4].label == "COURSE AWAY")
+assert(deck.contact("course", 1) == true and sent[#sent] == "course 3 4 0", "COURSE flies to where the radar saw it")
 assert(deck.contact("face", 1) == true and sent[#sent] == "face Junker 24")
 assert(deck.contact("hail", "1") == true and last("prefill").text == "hail Junker 24 ")
 assert(deck.contact("face", 2) == false and deck.contact("dock", 1) == false and deck.contact("face", "x") == false)

@@ -1264,9 +1264,17 @@ console.log("PASS: the AUTO panel draws loops and switches with tooltips and sen
   assert.equal(menus[5].items.slice(2).map(i => i.id).join(), "contact:target:2,contact:hail:2");
   row.click();
   assert.deepEqual(w.posted.splice(0), [["lock", { name: "Kuat" }]]);
+  // The radar's points have the same menu (right click or long press on the 3D radar).
+  w.gfx.radar.opts.onMenu("Kuat", { clientX: 5, clientY: 6 });
+  assert.equal(menus[6].items[0].text, "Kuat");
+  assert.equal(menus[6].items.slice(2).map(i => i.id).join(), "contact:target:2,contact:hail:2");
+  assert.equal(menus[6].a.clientX, 5, "at the pointer");
+  const before = menus.length;
+  w.gfx.radar.opts.onMenu("Gone", { clientX: 5, clientY: 6 });
+  assert.equal(menus.length, before, "a point no longer on the radar opens nothing");
   w.receive({ event: "view", view: ship({}) });
   $w("contacts").children[0].dispatch("keydown", { key: "ContextMenu" });
-  assert.equal(menus[6].items.length, 2, "no commands known: the name only");
+  assert.equal(menus[7].items.length, 2, "no commands known: the name only");
   console.log("PASS: MORE ▾ and CONTACTS menus open by right click, long press and the keyboard");
 }
 { // SHIP-02 + UI-09: the cockpit canopy's flight menu opens through menuOn.

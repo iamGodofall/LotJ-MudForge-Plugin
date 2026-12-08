@@ -6,6 +6,10 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ## [Unreleased]
 
+### Added
+
+- **COURSE to a radar contact:** a contact's menu has COURSE, which flies to where the radar saw it (`course X Y Z`; LotJ steers only to coordinates). The points on the 3D radar open the same menu as the CONTACTS rows, with a right click (not a drag) or a long press.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

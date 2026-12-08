@@ -474,7 +474,9 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   const radarStage = sky.document.getElementById("stage");
   const locked = [];
   const radarColours = () => ({ ring: "#F0B13A", us: "#F2E6C9", ship: "#F0B13A", world: "#3FB950", target: "#E5484D" });
-  const scope = rg.radar(radarStage, { colors: radarColours, onLock: n => locked.push(n), onFail() { throw new Error("must not fail"); } });
+  const menus = [];
+  const scope = rg.radar(radarStage, { colors: radarColours, onLock: n => locked.push(n), onMenu: (n, at) => menus.push([n, at.clientX]),
+    onFail() { throw new Error("must not fail"); } });
   const contacts = [
     { name: "Junker 24", label: "JUNKER 24 +120", dx: 300, dy: 120, dz: 120, target: true, world: false },
     { name: "Kuat Station", label: "KUAT STATION −40", dx: 600, dy: 0, dz: -40, target: false, world: true },
@@ -507,6 +509,30 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100 });
   radarHit.dispatch("pointerup", { clientX: 150, clientY: 100 });
   assert.deepEqual(locked, ["Junker 24"], "a click locks it");
+  // Live 2026-12-08: a radar point had no menu, so no way to set a course to it.
+  // A right click (no drag) or a long press opens the contact's menu; a right drag still turns.
+  radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100, button: 2 });
+  radarHit.dispatch("pointerup", { clientX: 150, clientY: 100, button: 2 });
+  assert.deepEqual(menus, [["Junker 24", 150]], "a right click opens the contact's menu");
+  assert.deepEqual(locked, ["Junker 24"], "and does not lock it");
+  radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100, button: 2 });
+  radarHit.dispatch("pointerup", { clientX: 190, clientY: 100, button: 2 });
+  assert.equal(menus.length, 1, "a right drag turns the radar, no menu");
+  const timers = [];
+  sky.setTimeout = fn => timers.push(fn);
+  sky.clearTimeout = id => { if (id) timers[id - 1] = null; };
+  radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100, button: 0, pointerType: "touch" });
+  radarHit.dispatch("pointermove", { clientX: 151, clientY: 100, pointerType: "touch" });
+  timers.forEach(fn => fn && fn());
+  assert.deepEqual(menus[1], ["Junker 24", 150], "a long press opens it on a touch screen");
+  radarHit.dispatch("pointerup", { clientX: 150, clientY: 100, button: 0, pointerType: "touch" });
+  assert.deepEqual(locked, ["Junker 24"], "the finger lifting after a long press does not lock");
+  timers.length = 0;
+  radarHit.dispatch("pointerdown", { clientX: 150, clientY: 100, button: 0, pointerType: "touch" });
+  radarHit.dispatch("pointermove", { clientX: 170, clientY: 100, pointerType: "touch" });
+  timers.forEach(fn => fn && fn());
+  radarHit.dispatch("pointerup", { clientX: 170, clientY: 100, button: 0, pointerType: "touch" });
+  assert.equal(menus.length, 2, "a finger that pans opens no menu");
   // Live 2026-12-08: three contacts on one bearing, all at the stem's cap, wrote their
   // names over each other ("RINGKAF…"). Labels that would meet stack upwards.
   scope.draw([

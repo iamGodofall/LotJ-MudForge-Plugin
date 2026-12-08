@@ -568,7 +568,9 @@ local function new(ports)
   -- contact(id, index): a CONTACTS row's menu choice on the index-th contact.
   function api.contact(id, index)
     local blip = rules.radar(state.position, state.contacts)[tonumber(index) or 0]
-    local action = blip and rules.contact(now(), id, blip.name)
+    local p = state.position or {}
+    local at = blip and { x = (tonumber(p.x) or 0) + blip.dx, y = (tonumber(p.y) or 0) + blip.dy, z = (tonumber(p.z) or 0) + blip.dz }
+    local action = blip and rules.contact(now(), id, blip.name, at)
     if not action then return false end
     if action.send then return ports.send(action.send) == true end
     ports.publish({ event = "prefill", text = action.prefill })
