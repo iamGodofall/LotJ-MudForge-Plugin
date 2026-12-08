@@ -364,6 +364,9 @@ do -- DECK-27: the skills bar from the practice answer, by class; a click sends 
   assert(d.skill("kick") == true and sentSkills[#sentSkills] == "kick")
   assert(d.skill("first aid") == true and out[#out].event == "prefill" and out[#out].text == "first ")
   assert(d.skill("dodge") == false and d.skill("bash") == false)
+  learned = { kick = true, beg = true }
+  d.ship({ aboard = true, piloting = true, space = true }, {})
+  assert(#view().skills == 0 and d.skill("beg") == false, "at the helm in space: no BEG, no KICK")
   local bare = app.new({ rules = rules, publish = function(m) out[#out + 1] = m end, send = function() return true end })
   bare.ready()
   assert(#view().skills == 0 and bare.skill("kick") == false, "no skills port: no bar")
