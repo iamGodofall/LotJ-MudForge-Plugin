@@ -8,6 +8,7 @@ The plugin table version in `src/lotj.lua` and the newest release here must matc
 
 ### Added
 
+- **Flight test fixes (2026-12-08):** the RP LOG stays at its last line when the canopy opens over it; a room description the game wraps reads as one entry; the radar's system line no longer shows alone in the RP LOG; radar contacts on one bearing stack their names instead of writing over each other; the CHAFF key burns while the chaff is out.
 - **A painted canopy (ART-01):** every theme's cockpit window is painted art (Recraft, its glass cut out) instead of the drawn frame: the neutral freighter, the Republic's white senate cruiser, the Hutts' gilded palace barge, the Mandalorian T-visor and the other fifteen; the stars, speed streaks, reticle and contacts show through it. `scripts/art/recraft.py` makes the art and keeps each prompt and cost.
 - **Quick Actions tip on phones (UI-19):** picking a deck theme on a phone says once, per world, where to hide MudForge's own Look / Inv / Who / Score row (Settings → Automation → Quick Actions → Show quick actions on phones). The deck turns to the RP LOG so the TIP popup is seen. A plugin cannot hide the row itself (MudForge feedback 2.7).
 
