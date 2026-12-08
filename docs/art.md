@@ -28,3 +28,16 @@ python scripts/art/recraft.py generate --name neutral --out scratch/art/cockpit 
   --prompt "..."
 python scripts/art/recraft.py key scratch/art/cockpit/neutral-1.png scratch/art/cockpit/neutral-1-cut.png
 ```
+
+The model often paints the glass teal instead of pure green, and lights the frame with its glow.
+`--key auto` keys out whatever colour fills the middle of the picture, and `--despill` keeps the
+frame's green no brighter than its red or blue:
+
+```sh
+python scripts/art/recraft.py key scratch/art/cockpit/senate-2.webp scratch/art/cockpit/senate-2-cut.png   --key auto --despill
+```
+
+Then resize the cut to 1024x512, save it as `assets/art/canopy/<hw>.webp` (WebP q80, alpha 90),
+add its entry to `assets/art/canopy/manifest.json` and run `python scripts/ui/embed_canopy_art.py`.
+Run `generate` one call at a time: parallel calls into the same folder can lose manifest entries
+(the temple and mining entries were rebuilt from the batch's prompt, without an `image_id`).
